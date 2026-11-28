@@ -321,8 +321,22 @@ export default function OrdersAdmin({ onOpenEmailTemplates, initialMailDraft, re
       setCheckingAllMails(false);
     }
   };
-  return <section aria-busy={busy || checkingAllMails}>
-    <div className="admin-top"><div><h1>Đơn hàng</h1><p className="admin-muted">Tìm đơn theo mã, SĐT hoặc email; bấm vào tiêu đề cột để sắp xếp nhanh.</p></div>{view === "orders" && <div className="admin-actions"><button type="button" className="admin-btn" disabled={busy || !visibleOrders.length} onClick={exportCsv}>Xuất CSV ({visibleOrders.length})</button><button type="button" className="admin-btn" aria-busy={checkingAllMails} disabled={busy || checkingAllMails} onClick={checkAllMails}>{checkingAllMails ? "Đang kiểm tra mail…" : "Kiểm tra 20 đơn gần nhất"}</button><button className="admin-btn" disabled={busy || checkingAllMails} onClick={() => perform(async () => { const data = await fetchOrdersCached({ force: true }); extended.current = false; setOrders(data.orders); setCursor(data.nextCursor); setReady(true); onOrderChanged?.(); })}>Tải lại</button></div>}</div>
+  const [connectingPayos, setConnectingPayos] = useState(false);
+  const connectPayosWebhook = async () => {
+    if (connectingPayos || busy) return;
+    setConnectingPayos(true);
+    setNotice(null);
+    try {
+      const result = await orderRequest({ action: "confirmPayosWebhook" });
+      setNotice({ text: result.message || "Đã kết nối Webhook PayOS thành công." });
+    } catch (error) {
+      setNotice({ error: true, text: error.message });
+    } finally {
+      setConnectingPayos(false);
+    }
+  };
+  return <section aria-busy={busy || checkingAllMails || connectingPayos}>
+    <div className="admin-top"><div><h1>Đơn hàng</h1><p className="admin-muted">Tìm đơn theo mã, SĐT hoặc email; bấm vào tiêu đề cột để sắp xếp nhanh.</p></div>{view === "orders" && <div className="admin-actions"><button type="button" className="admin-btn" disabled={busy || !visibleOrders.length} onClick={exportCsv}>Xuất CSV ({visibleOrders.length})</button><button type="button" className="admin-btn" aria-busy={connectingPayos} disabled={busy || connectingPayos} onClick={connectPayosWebhook}>{connectingPayos ? "Đang kết nối PayOS…" : "Kết nối Webhook PayOS"}</button><button type="button" className="admin-btn" aria-busy={checkingAllMails} disabled={busy || checkingAllMails} onClick={checkAllMails}>{checkingAllMails ? "Đang kiểm tra mail…" : "Kiểm tra 20 đơn gần nhất"}</button><button className="admin-btn" disabled={busy || checkingAllMails} onClick={() => perform(async () => { const data = await fetchOrdersCached({ force: true }); extended.current = false; setOrders(data.orders); setCursor(data.nextCursor); setReady(true); onOrderChanged?.(); })}>Tải lại</button></div>}</div>
     <nav className="admin-section-tabs" aria-label="Các mục đơn hàng">{sectionTabs.map(([key, label]) => <button key={key} type="button" aria-current={view === key ? "page" : undefined} onClick={() => navigate(key)}>{label}</button>)}</nav>
     {view === "automation" && canUseNewsletter && <OrderEmails canUseNewsletter={canUseNewsletter} initialDraft={initialMailDraft?.purpose === "automation" ? initialMailDraft : null} onManageTemplates={onOpenEmailTemplates} />}
     {view === "history" && <OrderMailHistory refreshKey={mailRevision} onReuse={(draft, original) => setComposer({ draft, reused: true, original })} />}

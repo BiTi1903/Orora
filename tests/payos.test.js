@@ -224,3 +224,21 @@ test("bank_transfer order gracefully falls back to static VietQR if PayOS API fa
   assert.equal(res.statusCode, 201);
   assert.equal(res.body.payos, undefined);
 });
+
+test("confirmPayosWebhook registers /api/payos-webhook via PayOS confirm-webhook API", async () => {
+  const { confirmPayosWebhook } = await import("../server/payos.js");
+  const calls = [];
+  const res = await confirmPayosWebhook({
+    webhookUrl: "https://ororavn.com/api/payos-webhook",
+    env: PAYOS_ENV,
+    fetchImpl: async (url, init) => {
+      calls.push({ url, headers: init.headers, body: JSON.parse(init.body) });
+      return { ok: true, json: async () => ({ code: "00", desc: "Ok" }) };
+    },
+  });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "https://api-merchant.payos.vn/confirm-webhook");
+  assert.equal(calls[0].body.webhookUrl, "https://ororavn.com/api/payos-webhook");
+  assert.equal(res.webhookUrl, "https://ororavn.com/api/payos-webhook");
+});
+

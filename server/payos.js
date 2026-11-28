@@ -143,3 +143,29 @@ export async function createPayosPaymentLink({
     status: String(d.status || "PENDING"),
   };
 }
+
+export async function confirmPayosWebhook({
+  webhookUrl,
+  env = process.env,
+  fetchImpl = fetch,
+}) {
+  if (!payosConfigured(env)) {
+    throw Object.assign(new Error("Chưa cấu hình đủ PAYOS_CLIENT_ID, PAYOS_API_KEY và PAYOS_CHECKSUM_KEY trên Vercel."), { status: 400 });
+  }
+  const response = await fetchImpl(`${PAYOS_API_ORIGIN}/confirm-webhook`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-client-id": String(env.PAYOS_CLIENT_ID).trim(),
+      "x-api-key": String(env.PAYOS_API_KEY).trim(),
+    },
+    body: JSON.stringify({ webhookUrl }),
+    signal: AbortSignal.timeout(10000),
+  });
+  const json = await response.json().catch(() => null);
+  if (!response.ok || json?.code !== "00") {
+    throw Object.assign(new Error(json?.desc || "PayOS từ chối xác nhận Webhook URL. Kiểm tra lại 3 khóa trên Vercel và đảm bảo đã Redeploy."), { status: 502 });
+  }
+  return { webhookUrl, raw: json };
+}
+

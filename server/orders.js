@@ -17,7 +17,7 @@ import { parseVndPrice, sameVndPrice, availablePaymentMethods, PAYMENT_LABELS } 
 import { requireAdmin, resolveAdminPermissions } from "./admin-auth.js";
 import { evaluateRateLimit, rateLimitDocRef, rateLimitSalt } from "./request-limits.js";
 import { normalizeTrackingPhone } from "../src/lib/order-tracking.js";
-import { allocatePayosOrderCode, createPayosPaymentLink, payosConfigured, verifyPayosSignature } from "./payos.js";
+import { allocatePayosOrderCode, confirmPayosWebhook, createPayosPaymentLink, payosConfigured, verifyPayosSignature } from "./payos.js";
 import { analyticsDay } from "../src/lib/analytics.js";
 
 const uuid = (value) => typeof value === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value);
@@ -417,7 +417,7 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
     }
   };
 }
-export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupUser, checkOutlook, env = process.env, clock = () => Date.now() }) {
+export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupUser, checkOutlook, env = process.env, clock = () => Date.now(), fetchImpl }) {
   return async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     if (!["GET", "POST"].includes(req.method)) { res.setHeader("Allow", "GET, POST"); return res.status(405).json({ message: "Phương thức không được hỗ trợ." }); }
@@ -600,6 +600,12 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
         return res.status(200).json({ orders: page.docs.map(formatOrderDoc), nextCursor: page.docs.length === 50 ? page.docs.at(-1).id : null });
       }
       const body = readBody(req, env, 40000);
+      if (body.action === "confirmPayosWebhook") {
+        const siteOrigin = new URL(env.NEWSLETTER_SITE_ORIGIN || "https://ororavn.com").origin;
+        const webhookUrl = `${siteOrigin}/api/payos-webhook`;
+        await confirmPayosWebhook({ webhookUrl, env, fetchImpl });
+        return res.status(200).json({ ok: true, webhookUrl, message: `Đã đăng ký Webhook PayOS thành công (${webhookUrl}).` });
+      }
       if (body.action === "savePromotion") {
         const ref = db.collection("promotions").doc(promotionCode(body.code));
         const rule = promotionRule(body);
