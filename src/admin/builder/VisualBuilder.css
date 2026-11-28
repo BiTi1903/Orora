@@ -1007,3 +1007,8 @@
   .builder-layout[data-pane="preview"] .builder-settings { display: none; }
   .builder-toolbar { position: static; }
 }
+
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .storefront-effect-preview { transition: translate var(--shop-effect-duration) ease; }
+  .storefront-effect-preview:hover { translate: 0 var(--shop-button-lift); }
+}

@@ -9,7 +9,8 @@ export const BUTTON_ICON_PATHS={arrow:'M4 12h16m-6-6 6 6-6 6',external:'M5 19 19
 
 export const BUTTON_ICON_DEFAULTS={
   "heroPrimary": {
-    "text": "↗"
+    props: {width:12,height:12,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.7},
+    shapes: [{tag:"path",props:{d:BUTTON_ICON_PATHS.external}}]
   },
   "trackingSubmit": {
     "text": "→"

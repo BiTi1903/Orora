@@ -33,7 +33,8 @@ test('carousel controls are exposed to assistive tools and offscreen slides are 
  const perView=page.viewportSize().width<=600?1:page.viewportSize().width<=1000?2:3;
  await expect(page.locator('.gallery-slide:not([inert])')).toHaveCount(perView);
  await expect(page.locator('[aria-hidden="true"] button')).toHaveCount(0);
- const positions=await page.locator('.gallery-slide:not([inert]) .buy-button').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().bottom));
+ await expect(page.locator('.gallery-fixed-links .buy-button')).toHaveCount(perView);
+ const positions=await page.locator('.gallery-fixed-links .buy-button').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().bottom));
  expect(Math.max(...positions)-Math.min(...positions)).toBeLessThan(2);
  const card=await page.locator('.gallery-slide:not([inert]) .gallery-image').first().boundingBox();
  const arrow=await page.getByRole('button',{name:'Sản phẩm sau',exact:true}).boundingBox();

@@ -109,7 +109,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .gallery-item:hover { transform: translateY(-3px); }
+  .gallery-item:hover { transform: translateY(var(--shop-card-lift,-3px)); }
 }
 
 /* KHUNG ẢNH — chiều cao / tỷ lệ qua biến CSS từ ProductCard */
@@ -122,7 +122,7 @@
   overflow: hidden;
   background: #fff;
   border-radius: 8px;
-  box-shadow: 0 3px 10px rgba(64, 32, 44, .08);
+  box-shadow: 0 3px 10px rgb(64 32 44 / var(--shop-photo-shadow,.08));
   border: 0 solid transparent;
   isolation: isolate;
   transition: box-shadow 0.5s ease;
@@ -181,8 +181,8 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .gallery-item:hover .gallery-image { box-shadow: 0 5px 14px rgba(64, 32, 44, .12); }
-  .gallery-item:hover .gallery-image img:not(.gallery-image-secondary) { transform: scale(1.025); }
+  .gallery-item:hover .gallery-image { box-shadow: 0 5px 14px rgb(64 32 44 / var(--shop-photo-shadow,.08)); }
+  .gallery-item:hover .gallery-image img:not(.gallery-image-secondary) { transform: scale(var(--shop-photo-scale,1.025)); }
 }
 
 /* INFO */

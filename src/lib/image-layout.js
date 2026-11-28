@@ -4,6 +4,7 @@ export function mobileImageVars(layout = {}) {
   const radius = Math.max(0, Number(layout.mobileRadius ?? 8) || 0);
   const fit = ["cover", "contain", "fill"].includes(layout.mobileObjectFit) ? layout.mobileObjectFit : layout.objectFit || "cover";
   return {
+    "--mobile-image-width": `${Math.min(100, Math.max(70, Number(layout.mobileWidthPercent) || 96))}%`,
     "--mobile-image-height": height > 0 ? `${height}px` : "auto",
     "--mobile-image-aspect": height > 0 ? "auto" : ratio,
     "--mobile-image-border": `${Math.max(0, Number(layout.mobileBorderWidth) || 0)}px`,

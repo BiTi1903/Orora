@@ -17,7 +17,7 @@ export function startHomeAnimations(root){
     if(titles.length)timeline.from(titles,{y:16,opacity:.4,stagger:.1},label?'-=0.15':0);
    });
    below('.gallery-item').forEach(node=>{
-    gsap.from(node,{y:18,opacity:.5,scrollTrigger:{trigger:node,start:'top 92%',end:'top 65%',scrub:1}});
+    gsap.from(node,{y:() => Number(getComputedStyle(root).getPropertyValue("--shop-entry-distance").trim() || 18),opacity:.5,scrollTrigger:{trigger:node,start:'top 92%',end:'top 65%',scrub:1}});
     const image=node.querySelector('img');
     if(image)gsap.fromTo(image,{scale:1.025},{scale:1,scrollTrigger:{trigger:node,start:'top 92%',end:'top 50%',scrub:1}});
    });

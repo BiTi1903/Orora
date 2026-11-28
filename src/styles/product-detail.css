@@ -875,7 +875,7 @@
   background: transparent; box-shadow: none;
 }
 .product-detail-shell .product-detail-gallery .product-detail-image {
-  flex-shrink: 0; border-width: 0; border-radius: 8px; box-shadow: 0 3px 10px rgba(64, 32, 44, .08);
+  flex-shrink: 0; border-width: 0; border-radius: 8px; box-shadow: 0 3px 10px rgb(64 32 44 / var(--shop-photo-shadow,.08));
 }
 .product-detail-shell .product-detail-gallery .product-detail-thumbs-wrap { flex-shrink: 0; }
 @media (max-width: 600px) {

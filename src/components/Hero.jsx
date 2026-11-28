@@ -242,7 +242,7 @@ function Hero({
             className={`hero-btn hero-btn-primary ${selectedClass("btnPrimary")}`}
             style={{
               ...toCss(hs.btnPrimary,{responsive:true}),
-              ...(hs.btnPrimary?.backgroundColor ? { background: hs.btnPrimary.backgroundColor, backgroundColor: hs.btnPrimary.backgroundColor } : {}),
+              background: hs.btnPrimary?.transparentFill ? "transparent" : hs.btnPrimary?.backgroundColor,
               ...(hs.btnPrimary?.borderColor ? { borderColor: hs.btnPrimary.borderColor } : {}),
               ...(hs.btnPrimary?.borderRadius != null ? { borderRadius: `${hs.btnPrimary.borderRadius}px` } : {}),
             }}
@@ -256,7 +256,7 @@ function Hero({
           <a
             href={preview ? undefined : c.heroButtonLink || "#about"}
             className={`hero-btn hero-btn-ghost ${selectedClass("btnSecondary")}`}
-            style={{...toCss(hs.btnSecondary,{responsive:true}),backgroundColor:hs.btnSecondary?.backgroundColor,borderColor:hs.btnSecondary?.borderColor,borderRadius:hs.btnSecondary?.borderRadius==null?undefined:`${hs.btnSecondary.borderRadius}px`}}
+            style={{...toCss(hs.btnSecondary,{responsive:true}),background:hs.btnSecondary?.transparentFill ? "transparent" : hs.btnSecondary?.backgroundColor,borderColor:hs.btnSecondary?.borderColor,borderRadius:hs.btnSecondary?.borderRadius==null?undefined:`${hs.btnSecondary.borderRadius}px`}}
           data-builder-key={preview ? "btnSecondary" : undefined}
             onClick={select("btnSecondary")}
           >

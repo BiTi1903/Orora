@@ -270,8 +270,12 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  border: 1px solid rgb(20 20 20 / .26);
+  border-radius: 5px;
+  color: #171717;
+  background: transparent;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 1px;
@@ -282,30 +286,11 @@
 
 .hero-btn span { display: inline-block; transition: transform 0.3s ease; }
 
-.hero-btn-primary {
-  color: #fff;
-  background: linear-gradient(135deg, var(--store-button-pink), var(--store-button-pink-dark));
-  box-shadow: 0 2px 7px rgba(138, 42, 78, .10);
-}
+.hero-btn-primary { font-weight: 600; border-color: rgb(20 20 20 / .48); }
 
-.hero-btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 3px 8px rgba(138, 42, 78, 0.10);
-}
-
-.hero-btn-primary:hover span { transform: translateX(2px); }
-
-.hero-btn-ghost {
-  color: #852447;
-  background: rgba(255, 250, 252, 0.96);
-  border-color: #b8587b;
-  backdrop-filter: blur(8px);
-}
-
-.hero-btn-ghost:hover {
-  background: #fff;
-  transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(58, 21, 38, 0.1);
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .hero-btn:hover { transform: translateY(-1px); border-color: currentColor; }
+  .hero-btn-primary:hover span { transform: translateX(2px); }
 }
 
 /* =====================================================

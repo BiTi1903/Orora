@@ -14,6 +14,19 @@ export default function SurfaceSettings({value={},onChange}){
  const chatAnchor=useRef(null);
  const fields=items=>items.map(([key,label,fallback,min,max,step=1])=><label className="builder-field" key={key}>{label}<input type="number" min={min} max={max} step={step} value={value[key]??fallback} onChange={e=>onChange({[key]:Number(e.target.value)})}/></label>);
  return <>
+  <SettingGroup title="Kiểu nút và hiệu ứng sản phẩm">
+   {fields([
+    ['buttonRadius','Bo góc nút (px)',26,0,48],
+    ['effectDuration','Thời gian hiệu ứng nút (ms)',280,0,800,20],
+    ['buttonShadow','Độ đậm bóng nút (%)',10,0,40],
+    ['buttonLift','Độ nổi nút khi rê chuột (px)',3,0,8],
+    ['photoShadow','Độ đậm bóng ảnh (%)',8,0,40],
+    ['cardLift','Độ nổi thẻ sản phẩm (px)',3,0,10],
+    ['photoZoom','Phóng ảnh khi rê chuột (%)',2.5,0,12,.5],
+    ['entryDistance','Độ trượt khi sản phẩm xuất hiện (px)',18,0,48],
+   ])}
+   <button type="button" className="admin-btn storefront-effect-preview" style={{'--shop-button-lift':`-${value.buttonLift??3}px`,'--shop-effect-duration':`${value.effectDuration??280}ms`,borderRadius:value.buttonRadius??26,boxShadow:`0 3px 10px rgb(64 32 44 / ${value.buttonShadow??10}%)`}}>Xem sản phẩm</button>
+  </SettingGroup>
   <SettingGroup title="Hiệu ứng nhấn nút — website và admin">
    <label className="admin-check"><input type="checkbox" role="switch" checked={value.pressFeedback!==false} onChange={e=>onChange({pressFeedback:e.target.checked})}/>Hiệu ứng nhấn cho toàn bộ nút</label>
    <label className="admin-check"><input type="checkbox" role="switch" checked={value.cursorSparkle===true} onChange={e=>onChange({cursorSparkle:e.target.checked})}/>Hiệu ứng lấp lánh theo chuột (máy tính)</label>

@@ -22,8 +22,10 @@ test('builder keeps saved navigation settings and saves only the edited leaf',as
  await expect(page.getByLabel('Chiều rộng khung chat AI (px)',{exact:true})).toHaveValue('310');
  await expect(page.getByLabel('Chiều rộng menu (% màn hình)',{exact:true})).toHaveValue('45');
  await page.getByLabel('Chiều rộng khung chat AI (px)',{exact:true}).fill('320');
+ await page.getByLabel('Bo góc nút (px)',{exact:true}).fill('19');
+ await expect(page.frameLocator('iframe').locator('html')).toHaveCSS('--shop-button-radius','19px');
  await page.getByRole('button',{name:'💾 Lưu tất cả',exact:true}).click();
- await expect.poll(()=>page.evaluate(()=>window.__saved)).toEqual({navStyles:{surfaces:{chatPanelWidth:320}}});
+ await expect.poll(()=>page.evaluate(()=>window.__saved)).toEqual({navStyles:{surfaces:{chatPanelWidth:320,buttonRadius:19}}});
 });
 
 test('mobile iframe previews use their own viewport and the same glass configuration',async({page})=>{
@@ -34,7 +36,9 @@ test('mobile iframe previews use their own viewport and the same glass configura
  });
  const frame=page.frameLocator('iframe');
  await expect(frame.locator('html')).toHaveAttribute('data-glass-buttons','');
- await expect(frame.locator('.hero-btn')).toHaveCSS('background-image',/linear-gradient/);
+ await expect(frame.locator('.hero-btn')).toHaveCSS('background-image','none');
+ await expect(frame.locator('.hero-btn')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+ await expect(frame.locator('.hero-btn')).toHaveCSS('color','rgb(23, 23, 23)');
  await expect(frame.locator('.gallery-slide:not([inert])')).toHaveCount(1);
  expect(await page.locator('html').getAttribute('data-glass-buttons')).toBeNull();
  await page.getByRole('button',{name:'Tắt kính preview'}).click();

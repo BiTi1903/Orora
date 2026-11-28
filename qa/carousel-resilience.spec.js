@@ -39,3 +39,26 @@ test('vertical scroll and cancelled horizontal gestures do not change the select
  await gesture(page,[[120,302]]);
  await expect(page.locator('.gallery-slide:not([inert])').first()).toContainText('Sản phẩm 2');
 });
+
+test('stationary view links follow swipes and wraparound; the saved option restores sliding links', async ({page}) => {
+ await catalog(page);
+ const first = page.locator('.gallery-fixed-links .buy-button').first();
+ await expect(first).toHaveAttribute('href','/product/san-pham-1');
+ await gesture(page,[[120,302]]);
+ await expect(first).toHaveAttribute('href','/product/san-pham-2');
+ await page.getByRole('button',{name:'Xem Sản phẩm 5',exact:true}).click();
+ await page.getByRole('button',{name:'Sản phẩm sau',exact:true}).click();
+ await expect(first).toHaveAttribute('href','/product/san-pham-1');
+ await page.clock.runFor(900);
+ await expect(first).toHaveAttribute('href','/product/san-pham-1');
+ await page.route('**/src/hooks/useHomeContent.js*',route=>route.fulfill({contentType:'application/javascript',body:
+  'export default function home(){return {loading:false,collectionStyles:{carousel:{autoPlay:false,stationaryView:false}},productCardStyles:{imageLayout:{mobileWidthPercent:92}}}}'}));
+ await page.reload();
+ await expect(page.locator('.gallery-fixed-links')).toHaveCount(0);
+ const slide = page.locator('.gallery-slide:not([inert])').first();
+ await expect(slide.locator('.buy-button')).toHaveAttribute('href','/product/san-pham-1');
+ if(page.viewportSize().width<=768) {
+  const card=await slide.boundingBox(),image=await slide.locator('.gallery-image').boundingBox();
+  expect(Math.abs(image.width-card.width*.92)).toBeLessThan(1);
+ }
+});

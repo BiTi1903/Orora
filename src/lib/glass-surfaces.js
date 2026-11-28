@@ -8,7 +8,16 @@ const bounded = (value, fallback, min, max) => {
 export function applyGlassSurfaces(root, settings = {}) {
   for (const name of FLAGS) root.toggleAttribute(`data-glass-${name}`, settings[name] !== false);
   const rim = bounded(settings.rimOpacity, .8, 0, 1);
+  root.setAttribute('data-storefront-finish', '');
   const variables = {
+    '--shop-effect-duration': `${bounded(settings.effectDuration,280,0,800)}ms`,
+    '--shop-button-radius': `${bounded(settings.buttonRadius, 26, 0, 48)}px`,
+    '--shop-button-shadow': String(bounded(settings.buttonShadow, 10, 0, 40) / 100),
+    '--shop-button-lift': `${-bounded(settings.buttonLift, 3, 0, 8)}px`,
+    '--shop-photo-shadow': String(bounded(settings.photoShadow, 8, 0, 40) / 100),
+    '--shop-card-lift': `${-bounded(settings.cardLift, 3, 0, 10)}px`,
+    '--shop-photo-scale': String(1 + bounded(settings.photoZoom, 2.5, 0, 12) / 100),
+    '--shop-entry-distance': String(bounded(settings.entryDistance, 18, 0, 48)),
     '--surface-rim-opacity': String(rim),
     '--surface-rim-strength': `${rim * 100}%`,
     '--surface-blur': `${bounded(settings.blur, 18, 0, 30)}px`,
@@ -17,6 +26,7 @@ export function applyGlassSurfaces(root, settings = {}) {
   };
   for (const [key, value] of Object.entries(variables)) root.style.setProperty(key, value);
   return () => {
+    root.removeAttribute('data-storefront-finish');
     for (const name of FLAGS) root.removeAttribute(`data-glass-${name}`);
     for (const key of Object.keys(variables)) root.style.removeProperty(key);
   };

@@ -9,6 +9,7 @@ import useVisiblePlayback from "../hooks/useVisiblePlayback";
 import { productNumber, productSlug, withProductIdentity } from "../lib/product-identity";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ProductViewLink from "./ProductViewLink";
 import ProductCard from "./ProductCard";
 import useCategories from "../hooks/useCategories";
 import useProducts from "../hooks/useProducts";
@@ -65,6 +66,8 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
   const canPlay=useVisiblePlayback(viewRef,!preview&&looping&&carouselSettings.autoPlay!==false);
   const seconds=Number(carouselSettings.intervalSeconds);
   const interval=Number.isFinite(seconds)&&seconds>=1&&seconds<=30?seconds*1000:3000;
+  const stationary = looping && carouselSettings.stationaryView !== false;
+  const slideMs = Math.min(1400, Math.max(150, Number(carouselSettings.slideMs) || 800));
   const pad = Math.max(perView, 1);
   const stockIndex = looping ? index % Math.max(1, count) : 0;
   const stockStart = Math.floor(stockIndex / 40) * 40;
@@ -133,9 +136,9 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
     const id = window.setTimeout(() => {
       setAnimating(false);
       setSlide(0);
-    }, 820);
+    }, slideMs + 20);
     return () => window.clearTimeout(id);
-  }, [index, looping, count, setSlide]);
+  }, [index, looping, count, setSlide, slideMs]);
 
   useEffect(() => {
     const el = viewRef.current;
@@ -143,9 +146,9 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
 
     const start = (e) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
-      if (e.target.closest(".gallery-dots, .gallery-nav")) return;
-      dragRef.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
       movedRef.current = false;
+      if (e.target.closest(".gallery-dots, .gallery-nav, .gallery-fixed-links")) return;
+      dragRef.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
       setPaused(true);
       setDragging(true);
     };
@@ -211,7 +214,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
       onMouseLeave={() => { if (!dragRef.current) setPaused(false); }}
       onDragStart={(e) => e.preventDefault()}
       onClickCapture={(e) => {
-        if (!movedRef.current) return;
+        if (!movedRef.current || e.detail === 0 || e.target.closest(".gallery-fixed-links")) return;
         e.preventDefault();
         e.stopPropagation();
         movedRef.current = false;
@@ -224,7 +227,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
       )}
       <div
         className={`gallery-track${animating && !dragging ? " is-animating" : ""}`}
-        style={{ gap, transform: `translateX(${offset})` }}
+        style={{ gap, transitionDuration: animating && !dragging ? `${slideMs}ms` : undefined, transform: `translateX(${offset})` }}
       >
 {slides.map((product, i) => (
           <div
@@ -235,6 +238,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
           >
             <ProductCard productId={product.id} stock={carouselStock[product.id]}
               image={product.image}
+              stationaryView={stationary}
               imageSizes={perView === 1 ? "100vw" : undefined}
               secondaryImage={cardSecondaryImage(product)}
               number={productNumber(product, products)}
@@ -253,6 +257,20 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
         ))}
       </div>
 
+      {stationary && <div className="gallery-fixed-links" style={{
+        gridTemplateColumns: `repeat(${perView}, minmax(0, 1fr))`, gap,
+        "--view-width": `${cardStyles.desktopActions?.buttonWidth ?? 104}px`,
+        "--view-bg": cardStyles.desktopActions?.background,
+        "--view-fg": cardStyles.desktopActions?.color,
+        "--view-size": cardStyles.desktopActions?.fontSize != null ? `${cardStyles.desktopActions.fontSize}px` : undefined,
+        "--view-radius": cardStyles.desktopActions?.radius != null ? `${cardStyles.desktopActions.radius}px` : undefined,
+      }}>
+        {Array.from({length: perView}, (_, slot) => {
+          const product = products[(index + slot) % count];
+          return <ProductViewLink key={slot} slug={productSlug(product, products)} image={product.image}
+            styles={cardStyles} builderKey={keyMap?.cardButton || "cardButton"} {...{preview, selectedElement, onSelect}} />;
+        })}
+      </div>}
       {looping && (
         <button type="button" className="gallery-nav next" aria-label="Sản phẩm sau" onClick={goNext}>
           ›

@@ -1,6 +1,7 @@
 /* Mobile purchase and reading density; desktop rules are intentionally untouched.
    Scoped overrides also beat older CMS desktop sizes applied inline. */
 @media(max-width:768px) {
+ #root .product-detail-gallery .product-detail-image { width:var(--mobile-image-width,96%)!important; margin-inline:auto; align-self:center; }
  #root .product-detail .product-detail-info,
  #root .product-detail .product-information { padding:var(--pd-mobile-padding)!important; }
  #root .product-detail .product-detail-number { font-size:var(--mobile-font-size,11px)!important; margin-bottom:10px; padding:5px 10px; }

@@ -1,3 +1,10 @@
+## 29/11/2026 — Nút hero trong suốt và nút xem đứng yên trong dải sản phẩm
+
+- Hai nút hero mặc định nền trong, chữ đen và bo 5 px. Bộ chỉnh Hero cho phép chọn nền trong hoặc màu riêng cho từng nút.
+- Dải sản phẩm tách nút xem khỏi phần trượt. Mỗi vị trí giữ đúng liên kết khi vuốt, tự chạy và quay về đầu. Admin chỉnh được tốc độ trượt và có thể chuyển lại cách trượt cả nút.
+- Ảnh sản phẩm trên mobile rộng mặc định 96% và căn giữa. Mục khung ảnh mobile của thẻ và trang chi tiết cho chỉnh chiều rộng riêng. Trong Visual Builder, phần Navbar cho chỉnh bo góc, bóng và hiệu ứng nổi của nút, bóng ảnh, mức phóng, độ nổi của thẻ và khoảng dịch chuyển lúc xuất hiện.
+- Kiểm tra đạt 316 kiểm thử Node, lint, build và giới hạn bundle. Nhóm kiểm thử giao diện sản phẩm/admin đạt 92 lượt, bỏ qua 4 theo thiết bị; sau chỉnh hero, nhóm giao diện liên quan đạt 39 lượt, bỏ qua 1. Bản xem thử với nội dung trang chủ xác nhận cả hai nút nền trong, chữ #171717 ở 390 và 1440 px. Không cần chuyển đổi dữ liệu.
+
 ## 29/11/2026 — Làm mềm góc ảnh, bóng và chuyển động của sản phẩm
 
 - Đặt mặc định bo góc 8 px cho ảnh danh mục, ảnh chính trang chi tiết và nút hero. Thêm bóng mỏng dưới ảnh và tăng nhẹ độ nổi khi rê chuột trên máy tính. Bộ chỉnh ảnh và nút hiển thị cùng giá trị mặc định.
