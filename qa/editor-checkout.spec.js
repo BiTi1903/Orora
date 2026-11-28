@@ -201,6 +201,7 @@ test('the compact thumbnail strip shows two square images with borderless previe
  });
  const previous = page.getByRole('button',{name:'Ảnh phụ trước',exact:true});
  await expect(previous.locator('img')).toHaveAttribute('src', /sample-4/);
+ await expect(previous.locator('.thumb-chevron')).toBeVisible();
  await previous.click();
  await expect(tiles.first()).toHaveAccessibleName('Ảnh phụ 4');
  await expect(tiles.first()).toHaveAttribute('aria-selected', 'true');
@@ -227,6 +228,18 @@ test('the compact thumbnail strip shows two square images with borderless previe
  await swipe(16, 96);
  await expect(tiles.first()).toHaveAccessibleName('Ảnh phụ 2');
  await fit(page);
+});
+
+test('two secondary images can be selected with the thumbnail arrows', async ({page}) => {
+ const pair = {...product, image:'/cover.png', additionalImages:['/first.png','/second.png']};
+ await detail(page, null, {'lib/api.js':`export const getProduct=async()=>(${JSON.stringify(pair)});`});
+ const next = page.getByRole('button',{name:'Ảnh phụ sau',exact:true});
+ await next.click();
+ await expect(page.getByRole('tab',{name:'Ảnh phụ 1',exact:true})).toHaveAttribute('aria-selected','true');
+ await next.click();
+ await expect(page.getByRole('tab',{name:'Ảnh phụ 2',exact:true})).toHaveAttribute('aria-selected','true');
+ await page.getByRole('button',{name:'Ảnh phụ trước',exact:true}).click();
+ await expect(page.getByRole('tab',{name:'Ảnh phụ 1',exact:true})).toHaveAttribute('aria-selected','true');
 });
 
 test('detail builder exposes review styling without publishing sample reviews', async ({page}) => {

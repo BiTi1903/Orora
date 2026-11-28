@@ -2,9 +2,12 @@ import {test,expect} from '@playwright/test';
 import {mount,render,reveal,fit} from './fixtures';
 
 test('petal counts adapt by viewport, speed changes smoothly without replacing nodes, and reduced motion hides them',async({page})=>{
- await mount(page,`import Petals from '/src/components/Petals.jsx';function Fixture(){const [speed,set]=R.useState(1);return R.createElement(R.Fragment,null,R.createElement('button',{onClick:()=>set(2)},'Nhanh hơn'),R.createElement(Petals,{settings:{count:8,mobileCount:3,speed}}));};${render('R.createElement(Fixture)')}`);
- const petals=page.locator('.petal');await expect(petals).toHaveCount(8);await expect(page.locator('.petal:visible')).toHaveCount(page.viewportSize().width<=768?3:8);await expect(petals.first()).toHaveCSS('animation-duration','20s');await expect(page.locator('.petals')).toHaveCSS('pointer-events','none');
+ await mount(page,`import Petals from '/src/components/Petals.jsx';function Fixture(){const [speed,set]=R.useState(1);return R.createElement(R.Fragment,null,R.createElement('button',{onClick:()=>set(2)},'Nhanh hơn'),R.createElement(Petals,{settings:{enabled:true,count:8,mobileCount:3,speed}}));};${render('R.createElement(Fixture)')}`);
+ const petals=page.locator('.petal');await expect(petals).toHaveCount(0);
+ await page.getByRole('button',{name:'Bật cánh hoa',exact:true}).click();await expect(petals).toHaveCount(8);await expect(page.locator('.petal:visible')).toHaveCount(page.viewportSize().width<=768?3:8);await expect(petals.first()).toHaveCSS('animation-duration','20s');await expect(page.locator('.petals')).toHaveCSS('pointer-events','none');
  await petals.first().evaluate(node=>window.__originalPetal=node);await page.getByRole('button',{name:'Nhanh hơn',exact:true}).click();await expect(petals.first()).toHaveCSS('animation-duration','10s');expect(await petals.first().evaluate(node=>node===window.__originalPetal)).toBe(true);
+ await page.getByRole('button',{name:'Tắt cánh hoa',exact:true}).click();await expect(petals).toHaveCount(0);
+ await page.getByRole('button',{name:'Bật cánh hoa',exact:true}).click();await expect(petals).toHaveCount(8);
  await page.emulateMedia({reducedMotion:'reduce'});await expect(page.locator('.petals')).toBeHidden();await fit(page);
 });
 
@@ -13,7 +16,7 @@ test('builder previews petals and icon changes and saves only their changed leav
   'hooks/useHomeContent.js':'export default function home(){return {loading:false}}',
   'hooks/useProducts.js':'export default function products(){return {products:[],loading:false}}',
   'hooks/useCategories.js':'export default function categories(){return {categories:[]}}',
-  'lib/api.js':`export const getProduct=async()=>null;export const getHomeContent=async()=>({navStyles:{surfaces:{blur:18,petals:{color:'#123456',future:'keep'},buttonIcons:{heroPrimary:{kind:'external',future:'keep'}}}}});export const saveHomeContent=async patch=>window.__saved=patch;`,
+  'lib/api.js':`export const getProduct=async()=>null;export const getHomeContent=async()=>({navStyles:{surfaces:{blur:18,petals:{enabled:true,color:'#123456',future:'keep'},buttonIcons:{heroPrimary:{kind:'external',future:'keep'}}}}});export const saveHomeContent=async patch=>window.__saved=patch;`,
  });
  await page.locator('.builder-sections').getByRole('button',{name:/Navbar/}).click();await page.getByRole('tab',{name:'Thiết lập mục',exact:true}).click();await page.getByText('Hiệu ứng, cánh hoa và icon nút',{exact:true}).click();
  const count=page.getByLabel('Số cánh hoa trên desktop',{exact:true});await reveal(count);await count.fill('18');await page.getByLabel('Số cánh hoa trên điện thoại',{exact:true}).fill('6');await page.getByLabel('Tốc độ rơi (1 = mặc định)',{exact:true}).fill('2');

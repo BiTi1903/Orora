@@ -388,6 +388,7 @@ function ProductDetail({
   const objectFitValue = imageLayout.objectFit || "cover";
 
   const thumbsWrapStyle = {
+    "--pd-arrow-color": thumbsLayout.arrowColor || "var(--rose-deep)",
     marginTop: px(thumbsLayout.marginTop),
     marginRight: px(thumbsLayout.marginRight),
     marginBottom: px(thumbsLayout.marginBottom),
@@ -428,8 +429,9 @@ function ProductDetail({
   })();
 
   const canSlideThumbs = thumbPool.length > 2;
-  const prevThumb = canSlideThumbs ? thumbPool[(thumbStart - 1 + thumbPool.length) % thumbPool.length] : null;
-  const nextThumb = canSlideThumbs ? thumbPool[(thumbStart + 2) % thumbPool.length] : null;
+  const pairIndex = thumbPool.indexOf(displaySrc);
+  const prevThumb = canSlideThumbs ? thumbPool[(thumbStart - 1 + thumbPool.length) % thumbPool.length] : thumbPool.length === 2 ? thumbPool[pairIndex === 1 ? 0 : 1] : null;
+  const nextThumb = canSlideThumbs ? thumbPool[(thumbStart + 2) % thumbPool.length] : thumbPool.length === 2 ? thumbPool[pairIndex === 0 ? 1 : 0] : null;
   const goThumbPrev = () => {
     if (!canSlideThumbs) return;
     setThumbStart((s) => (s - 1 + thumbPool.length) % thumbPool.length);
@@ -760,6 +762,7 @@ function ProductDetail({
                   }}
                 >
                   <img src={cdnSrc(prevThumb, THUMB)} alt="" draggable={false} />
+                  <span className="thumb-chevron" aria-hidden="true" />
                 </button>
               )}
 
@@ -811,6 +814,7 @@ function ProductDetail({
                   }}
                 >
                   <img src={cdnSrc(nextThumb, THUMB)} alt="" draggable={false} />
+                  <span className="thumb-chevron" aria-hidden="true" />
                 </button>
               )}
             </div>

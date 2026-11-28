@@ -611,7 +611,17 @@
   border-radius: var(--pd-thumb-radius, 12px);
 }
 
+.product-detail-thumb-peek .thumb-chevron {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: solid var(--pd-arrow-color);
+  border-width: 0 3px 3px 0;
+  transform: rotate(-45deg);
+}
+.product-detail-thumb-peek.prev .thumb-chevron { transform: rotate(135deg); }
 .product-detail-thumb-peek {
+  position: relative;
   display: grid;
   place-items: center;
   width: 44px;

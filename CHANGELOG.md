@@ -1,3 +1,10 @@
+## 29/11/2026 — Tắt mặc định cánh hoa và thêm mũi tên chuyển ảnh phụ
+
+- Trang chủ mặc định tắt cánh hoa. Khi quản trị viên cho phép hiệu ứng, khách có thể bật hoặc tắt ở cuối trang. Trình duyệt ghi nhớ lựa chọn. Bộ chỉnh giao diện cho phép đổi nhãn, màu nút và xem trước.
+- Trang chi tiết sản phẩm có mũi tên trái và phải khi có ít nhất hai ảnh phụ. Dải ảnh giữ thao tác vuốt khi còn ảnh ngoài khung. Admin chỉnh được màu mũi tên trong mục Ảnh phụ.
+- Kiểm tra đạt 316 kiểm thử Node, ESLint, build và giới hạn bundle. 24 lượt Playwright đạt trên bốn chiều rộng từ 320 đến 1440 px.
+- Không cần chuyển đổi dữ liệu. Tùy chỉnh giao diện dùng cấu hình hiện có, lựa chọn của khách lưu trên thiết bị.
+
 ## 28/11/2026 — Thu gọn checkout và bổ sung số liệu vận hành admin
 
 - Checkout tóm tắt lựa chọn, mở chỉnh khi cần, giảm nhắc phí giao hàng và nhớ lựa chọn nhận tin trong tab. Nếu gửi lại đơn đã lưu với lựa chọn khác, hiển thị mã đơn và lựa chọn ban đầu.

@@ -140,6 +140,8 @@ export default function ProductImageSettings({ selected, data, productDetail, on
           <small className="builder-help">
             Khung riêng cho hàng ảnh phụ (thumbnail). Bấm từng ảnh vẫn đổi ảnh chính.
           </small>
+          <ColorField label="Màu mũi tên chuyển ảnh" value={layout.arrowColor} fallback="#92536c"
+            onChange={(arrowColor) => onStyleChange({ arrowColor })} />
         </SettingGroup>
 
         <SettingGroup title="Kích thước & khoảng cách">
