@@ -2,6 +2,32 @@ import TodayTasks from "./TodayTasks";
 import { useEffect, useState } from "react";
 import { explainError, getProducts } from "../lib/api";
 
+const backupRuns = "https://api.github.com/repos/BiTi1903/Orora/actions/workflows/firestore-backup.yml/runs";
+async function latestBackup(successOnly) {
+  const response = await fetch(backupRuns + (successOnly ? "?status=success&per_page=1" : "?per_page=1"),{credentials:"omit"});
+  if (!response.ok) throw new Error();
+  return (await response.json()).workflow_runs[0];
+}
+function BackupStatus(){
+  const [info,setInfo]=useState(null);
+  async function refresh(){
+    setInfo({loading:true});
+    try {
+      const [last,success]=await Promise.all([latestBackup(false),latestBackup(true)]);
+      setInfo({last,success});
+    } catch {setInfo({error:true});}
+  }
+  return <details className="admin-card" onToggle={e=>{if(e.currentTarget.open && !info)refresh();}}><summary>Sao lưu và khôi phục</summary>
+    {info?.loading?<p role="status">Đang kiểm tra lịch sử sao lưu…</p>:info?.error?<p>Chưa đọc được lịch sử từ GitHub.</p>:info&&<>
+      <p>Lần chạy gần nhất: {({skipped:"Bỏ qua",success:"Thành công",failure:"Lỗi",cancelled:"Đã hủy"})[info.last?.conclusion] || info.last?.status || "Chưa ghi nhận"}.</p>
+      <p>Lần xuất Firestore thành công gần nhất: {info.success?new Date(info.success.updated_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"Chưa thấy trong lịch sử tác vụ"}.</p>
+    </>}
+    <button type="button" className="admin-btn" disabled={info?.loading} onClick={refresh}>Kiểm tra lại</button>{" "}
+    <a href="https://github.com/BiTi1903/Orora/actions/workflows/firestore-backup.yml" target="_blank" rel="noreferrer">Xem lịch sử sao lưu</a>
+    <p>Bản xuất Firestore chỉ chứa dữ liệu và đường dẫn ảnh. Hãy thử khôi phục sản phẩm cùng tệp ảnh từ nơi lưu ảnh vào môi trường riêng.</p>
+  </details>;
+}
+
 export default function Dashboard({ pendingCount, statusCounts, onOpenOrder, onOpenOrders, onOpenProducts, onOpenInventory, onOpenAnalytics, revision }) {
   const [count, setCount] = useState(null);
   const [error, setError] = useState("");
@@ -38,5 +64,6 @@ export default function Dashboard({ pendingCount, statusCounts, onOpenOrder, onO
       </button>
     </div>
     <TodayTasks onOpenOrder={onOpenOrder} onOpenInventory={onOpenInventory} revision={revision} />
+    <BackupStatus />
   </section>;
 }

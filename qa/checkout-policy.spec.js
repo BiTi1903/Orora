@@ -50,3 +50,15 @@ test('newsletter is initially checked and checkout respects opting out',async({p
   expect(await newsletter.evaluate(input=>new FormData(input.form).has(input.name))).toBe(false);
   await expect(page.locator('input[name="consent"]')).not.toBeChecked();
 });
+
+test('reopened checkout retains the newsletter choice and exposes selection on request',async({page})=>{
+  await mount(page,`import Order from '/src/components/OrderForm.jsx';${render("R.createElement(Order,{product:{id:'1',name:'SP',price:'100000'},home:{},onClose:()=>{}})")}`);
+  const newsletter=page.getByRole('checkbox',{name:/Nhận tin về sản phẩm mới/});
+  await newsletter.uncheck();
+  await page.reload();
+  await expect(newsletter).not.toBeChecked();
+  const edit=page.getByRole('button',{name:'Thay đổi',exact:true});
+  await expect(edit).toHaveAttribute('aria-expanded','false');
+  await edit.click();
+  await expect(page.getByRole('button',{name:'Thu gọn',exact:true})).toHaveAttribute('aria-expanded','true');
+});

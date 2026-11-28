@@ -99,9 +99,10 @@ export function createNewsletterAdminHandler({ getDb, verifyToken, sendMail, loo
         if (cursor && !/^[a-f0-9]{64}$/.test(cursor)) return reply(400, { message: "Trang không hợp lệ." });
         let query = contacts.orderBy("__name__").limit(50);
         if (cursor) query = query.startAfter(cursor);
-        const [page, welcome, history, orderTemplate] = await Promise.all([
+        const [page, welcome, history, orderTemplate, workerStatus] = await Promise.all([
           query.get(), settings.get(), campaigns.orderBy("createdAt", "desc").limit(20).get(),
           db.collection("newsletterSettings").doc("orderConfirmation").get(),
+          db.collection("newsletterSettings").doc("campaignWorker").get(),
         ]);
         const emailCache = new Map();
         const campaignHistory = await Promise.all(history.docs.map(async (doc) => {
@@ -116,6 +117,7 @@ export function createNewsletterAdminHandler({ getDb, verifyToken, sendMail, loo
           return { id: doc.id, ...data, ...(recipientEmails ? { recipientEmails } : {}), actor: data.actor || data.createdBy || "", manual: true, createdAt: millis(data.createdAt) };
         }));
         return reply(200, {
+          workerLastSeen:workerStatus?.data()?.lastSeen || null,
           contacts: page.docs.map(publicContact),
           nextCursor: page.docs.length === 50 ? page.docs.at(-1).id : null,
           orderTemplate: orderTemplate.exists ? { ...validateOrderTemplate(orderTemplate.data()), ...templateIdentity(orderTemplate.data()) } : DEFAULT_ORDER_MESSAGE,
@@ -446,7 +448,7 @@ export function createNewsletterAdminHandler({ getDb, verifyToken, sendMail, loo
         await db.runTransaction(async (tx) => {
           const current = await tx.get(campaign);
           if (current.data().lease !== lease) throw new Error("campaign_busy");
-          tx.set(campaign, { cursor, status: completed ? "completed" : worker && !paused ? "queued" : "paused", ...(state.scheduledAt ? {nextSendAt:completed || paused || !worker ? null : Date.now()} : {}), leaseUntil: 0, updatedAt: new Date() }, { merge: true });
+          tx.set(campaign, { cursor, pauseReason:paused ? lastError?.errorMessage || "Kiểm tra kết quả gửi." : "", status: completed ? "completed" : worker && !paused ? "queued" : "paused", ...(state.scheduledAt ? {nextSendAt:completed || paused || !worker ? null : Date.now()} : {}), leaseUntil: 0, updatedAt: new Date() }, { merge: true });
         });
         if (worker) return reply(200,{processed:true,completed,paused});
         const saved = (await campaign.get()).data();
@@ -455,7 +457,7 @@ export function createNewsletterAdminHandler({ getDb, verifyToken, sendMail, loo
         // Release only our lease. Reserved deliveries remain non-retryable if their outcome is unknown.
         await db.runTransaction(async (tx) => {
           const current = await tx.get(campaign);
-          if (current.data()?.lease === lease) tx.set(campaign, { status: "paused", ...(worker ? {nextSendAt:null} : {}), leaseUntil: 0 }, { merge: true });
+          if (current.data()?.lease === lease) tx.set(campaign, { status: "paused", pauseReason:"Đợt gửi bị gián đoạn. Kiểm tra cấu hình gửi và kết quả trước khi tiếp tục.", ...(worker ? {nextSendAt:null} : {}), leaseUntil: 0 }, { merge: true });
         });
         throw error;
       }

@@ -1,3 +1,10 @@
+## 28/11/2026 — Thu gọn checkout và bổ sung số liệu vận hành admin
+
+- Checkout tóm tắt lựa chọn, mở chỉnh khi cần, giảm nhắc phí giao hàng và nhớ lựa chọn nhận tin trong tab. Nếu gửi lại đơn đã lưu với lựa chọn khác, hiển thị mã đơn và lựa chọn ban đầu.
+- Admin thống kê ghi rõ giá trị đơn theo ngày đặt; đếm bốn bước mua theo nhóm màn hình trong dữ liệu tổng hợp từ thời điểm triển khai. Lịch sử chiến dịch hiện thời điểm worker và lý do tạm dừng cho các đợt mới. Tổng quan cho kiểm tra lịch sử xuất Firestore từ GitHub; hai lần chạy gần nhất bị bỏ qua, chưa có lần thành công trong lịch sử workflow. Chưa phục hồi thử dữ liệu thật.
+- 310 kiểm thử Node, 10 lượt Playwright checkout và 2 lượt giỏ hàng/tổng quan đạt. Build và lint đạt. Không chuyển đổi dữ liệu cũ.
+
+
 ## 28/11/2026 — Tinh gọn màn thanh toán PayOS, bỏ QR trong email và gửi thư theo trạng thái thanh toán (nhắc sau 5 phút)
 
 - **Lý do**: Giảm nguy cơ khách bấm nhầm hoặc quét chuyển 2 lần, bỏ nút *Mở trang thanh toán PayOS* và bỏ ảnh QR trong mẫu email; chỉ gửi email **Xác nhận thanh toán thành công & chuẩn bị giao hàng** khi tiền đã vào, đồng thời tự gửi email nhắc hoàn tất thanh toán nếu đơn chuyển khoản quá 5 phút chưa thanh toán (kể cả khi khách lỡ thoát màn hình).

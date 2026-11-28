@@ -571,3 +571,12 @@ test("checkout newsletter consent is optional and preserves suppression",async()
   await call({...body(),marketingConsent:true});
   assert.equal((await contacts.doc(contact.id).get()).data().status,"unsubscribed");
 });
+
+test('retry reports original consent if the order was already accepted',async()=>{
+  const {call,db}=await setup();
+  const data={...body(),marketingConsent:true};
+  const first=await call(data);
+  const retry=await call({...data,marketingConsent:false});
+  assert.equal(retry.statusCode,409);assert.ok(retry.body.message.includes(first.body.code));
+  assert.equal((await db.collection('orders').get()).docs.length,1);
+});

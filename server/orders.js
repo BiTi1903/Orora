@@ -297,6 +297,10 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
         const variantStockSnaps = new Map(uniqueVariantStockKeys.map((key, idx) => [key, snaps[variantOffset + idx]]));
         if (existing.exists) {
           if (existing.data().requestHash !== digest) throw Object.assign(new Error("Đơn này đã được tiếp nhận. Vui lòng liên hệ ORORA nếu muốn thay đổi thông tin."), { status: 409 });
+          if ((existing.data().marketingConsent===true)!==(body.marketingConsent===true)) {
+            const prior=existing.data().marketingConsent ? "có chọn nhận tin" : "không chọn nhận tin";
+            throw Object.assign(new Error(`Đơn ${existing.data().code} đã được tiếp nhận với lựa chọn “${prior}”. Bạn có thể tra cứu đơn hoặc hủy nhận tin qua liên kết trong email.`),{status:409});
+          }
           return { record: existing.data(), created: false, rateLimited: 0 };
         }
         const limitWrites = [];

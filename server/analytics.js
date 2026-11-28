@@ -10,7 +10,7 @@ const keyed=(salt,value)=>createHmac('sha256',salt).update(value).digest('hex');
 async function collect(db,req,body,time,env){
   const day=analyticsDay(time),expiresAt=new Date(time+3*86400000);
   const path=analyticsPath(body.path);
-  if(!path||!uuid(body.visitorId)||!uuid(body.eventId)||!['page_view','product_click'].includes(body.type)||(body.type==='product_click'&&!path.startsWith('/product/')))throw fail(400,'Sự kiện không hợp lệ.');
+  if(!path||!uuid(body.visitorId)||!uuid(body.eventId)||!['page_view','product_click','add_cart','checkout_start','order_success'].includes(body.type)||(body.type==='product_click'&&!path.startsWith('/product/')))throw fail(400,'Sự kiện không hợp lệ.');
   const product=path.startsWith('/product/');
   const ip=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim().slice(0,160);
   const salt=env.ANALYTICS_RATE_SALT?.trim()||rateLimitSalt(env)||'orora-analytics';
@@ -32,7 +32,11 @@ async function collect(db,req,body,time,env){
     tx.set(visitor, { day, expiresAt });
     tx.set(event, { day, expiresAt });
     const prevDaily = dailyDoc.data() || {};
+    const device=['mobile','desktop'].includes(body.device) ? body.device : null;
+    const stage=isPageView ? (product?'product_view':null) : isProductClick ? null : body.type;
+    const funnelKey=device && stage ? `${device}_${stage}` : null;
     tx.set(daily, {
+      ...(funnelKey ? {[funnelKey]:(prevDaily[funnelKey]||0)+1} : {}),
       day,
       pageViews: (prevDaily.pageViews || 0) + (isPageView ? 1 : 0),
       visitors: (prevDaily.visitors || 0) + (isNewVisitor ? 1 : 0),
@@ -110,7 +114,15 @@ async function report(db,time,days){
   for(const product of products){bind(product.publicId,product);bind(String(product.publicId||'').padStart(2,'0'),product);}
   const ranking=new Map();
   for(const doc of metrics.docs){const metric=doc.data();let route;try{route=decodeURIComponent(metric.path.slice(9));}catch{continue;}const product=routes.get(route);const key=product?.id||metric.path;if(!ranking.has(key))ranking.set(key,{id:product?.id||null,name:product?.name||route,path:metric.path,clicks:0,views:0});const entry=ranking.get(key);entry.clicks+=metric.clicks||0;entry.views+=metric.views||0;}
-  return {series,documentsRead,products:[...ranking.values()].sort((a,b)=>b.clicks-a.clicks||b.views-a.views).slice(0,20),recordedSince,updatedAt:time};
+  const funnel={};
+  for(const device of ['mobile','desktop']){
+    funnel[device]={};
+    for(const stage of ['product_view','add_cart','checkout_start','order_success']){
+      const key=device+'_'+stage;
+      funnel[device][stage]=[...visits.values()].reduce((sum,day)=>sum+(day[key]||0),0);
+    }
+  }
+  return {series,funnel,documentsRead,products:[...ranking.values()].sort((a,b)=>b.clicks-a.clicks||b.views-a.views).slice(0,20),recordedSince,updatedAt:time};
 }
 export function createAnalyticsHandler({getDb,verifyToken,env=process.env,now=()=>Date.now()}){
   return async(req,res)=>{

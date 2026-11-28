@@ -293,6 +293,7 @@ export function OrderFormBuilderSettings({selected,productDetail,onChange}){
  if(selected==='ofConsent'){
   return <>
    <SettingGroup title="Ô tích đồng ý">
+    {labelField('selectionEdit','Nút chỉnh lựa chọn')}{labelField('selectionDone','Nút thu gọn lựa chọn')}
     {labelField('marketingConsentText','Lời mời nhận tin',3)}
     {labelField('consentText','Nội dung câu đồng ý',3)}
    </SettingGroup>

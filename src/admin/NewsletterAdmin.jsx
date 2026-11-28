@@ -66,6 +66,7 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
   const [selectedContacts, setSelectedContacts] = useState([]);
   const [contactFilter, setContactFilter] = useState("all");
   const [emailSearch, setEmailSearch] = useState("");
+  const [workerSeen,setWorkerSeen]=useState(cached?.workerLastSeen);
   const [campaigns, setCampaigns] = useState(() => cached?.campaigns || []);
   const [cursor, setCursor] = useState(() => cached?.nextCursor ?? null);
   const [ready, setReady] = useState(() => Boolean(cached));
@@ -88,6 +89,7 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
     setContacts(data.contacts);
     setSelectedContacts([]);
     setCursor(data.nextCursor);
+    setWorkerSeen(data.workerLastSeen);
     setCampaigns(data.campaigns);
     setWelcome(data.welcome);
     setSavedWelcome(data.welcome);
@@ -260,11 +262,11 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
           </div>}
           {view === "history" && <div className="admin-card">
             <h2>Lịch sử gửi đến danh sách đăng ký <TranslationHelp label="lịch sử chiến dịch email">Bấm Check để kiểm tra trạng thái thực tế trên Outlook (đã gửi, bị trả lại). Nếu chiến dịch đang tạm dừng, bấm Tiếp tục gửi để gửi nốt những địa chỉ chưa xử lý.</TranslationHelp></h2>
-            <p className="admin-muted">20 thư gần nhất. Lịch sử thư xác nhận mua hàng nằm trong chi tiết từng đơn.</p>
+            <p className="admin-muted">Tác vụ gửi nền kiểm tra lần cuối: {workerSeen?new Date(workerSeen).toLocaleString("vi-VN"):"chưa ghi nhận"}. 20 thư gần nhất. Lịch sử thư xác nhận mua hàng nằm trong chi tiết từng đơn.</p>
 
             <div style={{ overflowX: "auto" }}><table className="admin-table"><thead><tr><th>Tiêu đề</th><th>Mẫu lúc gửi</th><th>Tài khoản thao tác</th><th>Người nhận</th><th>Trạng thái</th><th>Kết quả</th><th>Thao tác</th></tr></thead>
               <tbody>{!campaigns.length && <tr><td colSpan={7}>Chưa có thư gửi đến danh sách đăng ký.</td></tr>}{campaigns.map((item) => <tr key={item.id}>
-                <td className="mail-history-subject" title={item.subject}>{item.subject}</td><td><button type="button" className="admin-template-link" onClick={() => setPreview({ title: campaignTemplates.byMail.get(item.id)?.label || "Mẫu thư đã gửi", message: { design: item.design, subject: item.subject, text: item.text }, kind: "private" })}>{campaignTemplates.byMail.get(item.id)?.label || "Xem mẫu"}</button></td><td>{mailActorLabel(item)}</td><td>{item.recipientIds ? <details className="newsletter-history-recipients"><summary>{item.recipientIds.length} email đã chọn</summary><ul>{item.recipientIds.map((id, index) => <li key={id}>{item.recipientEmails?.[index] || `Email cũ không còn trong danh sách (${id.slice(0, 8)}…)`}</li>)}</ul></details> : (AUDIENCES[item.segment||"all"]+(item.segment==="product"?" · "+item.productId:""))}</td><td>{STATUS[item.status] || item.status}{item.scheduledAt && <small>{new Date(item.scheduledAt).toLocaleString("vi-VN")}</small>}</td><td><span className="mail-result-count">{item.accepted || 0} đã nhận</span>{item.failed > 0 && <small className="mail-result-error">{item.failed} lỗi</small>}{item.unknown > 0 && <small className="order-summary-note">{item.unknown} chưa rõ</small>}</td>
+                <td className="mail-history-subject" title={item.subject}>{item.subject}</td><td><button type="button" className="admin-template-link" onClick={() => setPreview({ title: campaignTemplates.byMail.get(item.id)?.label || "Mẫu thư đã gửi", message: { design: item.design, subject: item.subject, text: item.text }, kind: "private" })}>{campaignTemplates.byMail.get(item.id)?.label || "Xem mẫu"}</button></td><td>{mailActorLabel(item)}</td><td>{item.recipientIds ? <details className="newsletter-history-recipients"><summary>{item.recipientIds.length} email đã chọn</summary><ul>{item.recipientIds.map((id, index) => <li key={id}>{item.recipientEmails?.[index] || `Email cũ không còn trong danh sách (${id.slice(0, 8)}…)`}</li>)}</ul></details> : (AUDIENCES[item.segment||"all"]+(item.segment==="product"?" · "+item.productId:""))}</td><td>{STATUS[item.status] || item.status}{item.status==="paused"&&item.pauseReason&&<small>{item.pauseReason}</small>}{item.scheduledAt && <small>Bắt đầu sớm nhất: {new Date(item.scheduledAt).toLocaleString("vi-VN")}</small>}</td><td><span className="mail-result-count">{item.accepted || 0} đã nhận</span>{item.failed > 0 && <small className="mail-result-error">{item.failed} lỗi</small>}{item.unknown > 0 && <small className="order-summary-note">{item.unknown} chưa rõ</small>}</td>
                 <td><button type="button" className="admin-btn" onClick={() => setOutlookCampaign(item)}>Check</button>{!["completed","cancelled"].includes(item.status) && !item.nextSendAt && <button type="button" className="admin-btn" disabled={busy} onClick={async () => {
                   if (await confirm(`Tiếp tục gửi thư “${item.subject}”?`, { title: "Tiếp tục chiến dịch", confirmLabel: "Tiếp tục gửi" })) perform(() => run(item.id));
                 }}>Tiếp tục gửi</button>}{item.status==="queued"&&<button type="button" className="admin-btn" disabled={busy} onClick={async()=>{

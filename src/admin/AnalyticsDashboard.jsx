@@ -70,7 +70,7 @@ function RevenueBarChart({ series }) {
     <div className="admin-card analytics-chart-card">
       <div className="analytics-card-head">
         <div>
-          <h3>Doanh thu đã thanh toán theo ngày</h3>
+          <h3>Giá trị đơn đã thanh toán theo ngày đặt</h3>
           <p className="analytics-card-sub">
             Tổng kỳ: <strong>{formatVnd(totalRevenue)}</strong>
             {peak > 0 ? ` · Ngày cao nhất: ${formatVnd(peak)}` : ""}
@@ -591,7 +591,7 @@ export default function AnalyticsDashboard() {
 
   const exportCsv = () => {
     if (!series.length) return;
-    const header = ["Ngày", "Doanh thu (VND)", "Đơn đã thanh toán", "Lượt xem", "Khách/ngày", "Bấm sản phẩm"];
+    const header = ["Ngày", "Giá trị đơn đã thanh toán theo ngày đặt (VND)", "Đơn đã thanh toán", "Lượt xem", "Khách/ngày", "Bấm sản phẩm"];
     const rows = [...series]
       .reverse()
       .map((day) => [
@@ -670,6 +670,11 @@ export default function AnalyticsDashboard() {
               <div className="admin-card analytics-skeleton-card" key={idx} />
             ))}
           </div>
+          {data?.funnel&&<section className="admin-card"><h3>Hành trình mua hàng</h3>
+            <p className="admin-muted">Lượt thao tác ghi nhận từ khi bật đo lường. Khách mua ngay có thể bỏ qua giỏ hàng.</p>
+            <table className="admin-table"><thead><tr><th>Bước</th><th>Điện thoại</th><th>Máy tính / tablet</th></tr></thead><tbody>
+              {Object.entries({product_view:"Xem sản phẩm",add_cart:"Thêm vào giỏ",checkout_start:"Mở checkout",order_success:"Nhận xác nhận đặt đơn"}).map(([key,label])=><tr key={key}><th>{label}</th><td>{data.funnel.mobile[key]}</td><td>{data.funnel.desktop[key]}</td></tr>)}
+            </tbody></table></section>}
           <div className="analytics-charts">
             <div className="admin-card analytics-skeleton-chart" />
             <div className="admin-card analytics-skeleton-chart" />
@@ -682,7 +687,7 @@ export default function AnalyticsDashboard() {
           <div className="analytics-kpis">
             {[
               [
-                "Doanh thu đã thanh toán",
+                "Giá trị đơn đã thanh toán theo ngày đặt",
                 formatVnd(paidAmount),
                 paidOrders > 0 ? `TB ${formatVnd(aov)} / đơn` : "Chưa phát sinh đơn thanh toán",
                 true,
@@ -734,6 +739,11 @@ export default function AnalyticsDashboard() {
             </p>
           )}
 
+          {data?.funnel&&<section className="admin-card"><h3>Hành trình mua hàng</h3>
+            <p className="admin-muted">Lượt thao tác ghi nhận từ khi bật đo lường. Khách mua ngay có thể bỏ qua giỏ hàng.</p>
+            <table className="admin-table"><thead><tr><th>Bước</th><th>Điện thoại</th><th>Máy tính / tablet</th></tr></thead><tbody>
+              {Object.entries({product_view:"Xem sản phẩm",add_cart:"Thêm vào giỏ",checkout_start:"Mở checkout",order_success:"Nhận xác nhận đặt đơn"}).map(([key,label])=><tr key={key}><th>{label}</th><td>{data.funnel.mobile[key]}</td><td>{data.funnel.desktop[key]}</td></tr>)}
+            </tbody></table></section>}
           <div className="analytics-charts">
             <RevenueBarChart series={series} />
             <TrafficLineChart series={series} />

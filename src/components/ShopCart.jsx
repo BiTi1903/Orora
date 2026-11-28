@@ -1,3 +1,4 @@
+import {send as trackShopEvent} from '../lib/shop-analytics';
 import {freeShippingMessage} from "../lib/shipping";
 import useStorefrontStock from '../hooks/useStorefrontStock';
 import {subscribeNavbarCartSlot,getNavbarCartSlot} from '../lib/navbar-cart-slot';
@@ -51,6 +52,7 @@ export default function ShopCart(){
   const existing=current.find(r=>r.id===product.id&&r.variantId===variantId);
   if(existing?existing.quantity>=20:current.length>=100)return;
   setRows(old=>{const found=old.find(r=>r.id===product.id&&r.variantId===variantId);return found?old.map(r=>r===found?{...r,quantity:Math.min(20,r.quantity+amount)}:r):old.length<100?[...old,{id:product.id,variantId,quantity:amount}]:old;});
+  trackShopEvent("add_cart");
   setNotice(copy.added);
   if(settings.animation!==false)fly(source,cdnSrc(product.image,THUMB));
  }

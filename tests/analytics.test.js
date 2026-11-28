@@ -94,3 +94,14 @@ test('analytics retries after a mid-transaction failure without double-counting 
   assert.equal(report.products.length,1);
   assert.equal(report.products[0].clicks,1);
 });
+
+test('shopping journey counts events by device and deduplicates retries',async()=>{
+  const {call}=setup();
+  for(const [device,type] of [['mobile','page_view'],['desktop','add_cart'],['mobile','checkout_start'],['mobile','order_success']]){
+    const data={...event(undefined,'/product/gel',type),device};
+    await call(data);await call(data);
+  }
+  const {funnel}= (await call()).body;
+  assert.deepEqual(funnel.mobile,{product_view:1,add_cart:0,checkout_start:1,order_success:1});
+  assert.equal(funnel.desktop.add_cart,1);
+});

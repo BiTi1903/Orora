@@ -21,6 +21,10 @@ function readProfile(preview){
 }
 
 function OrderFormFields({promo,onEdit,product,items=null,subtotal,options,variantId,quantity,onVariantChange,onQuantityChange,addresses,provinceCode,wardCode,onProvinceChange,onWardChange,methods,unitPrice,shipping,total,appearance={},busy=false,error,onSubmit,preview=false,selectedElement,onSelect}){
+ const [marketing,setMarketing]=useState(()=>{
+  try{return preview || sessionStorage.getItem('orora.checkout.marketing')!=='off';}catch{return true;}
+ });
+ const [editSelection,setEditSelection]=useState(false);
  const [phoneError,setPhoneError]=useState(false);
  const locale=useLocale();
  const tr=(val)=>preview?val:translatePhrase(val,locale);
@@ -102,21 +106,23 @@ function OrderFormFields({promo,onEdit,product,items=null,subtotal,options,varia
      )}
      <div className="checkout-product-meta">
       <p {...mark('ofProductName','order-product-name')} style={productNameStyle}>{isMulti?`Giỏ hàng (${items.length} sản phẩm)`:product.name}</p>
-      {copy.intro&&<p {...mark('ofIntro','order-help')} style={helpTextStyle}>{copy.intro}</p>}
+      {!isMulti&&!preview&&<span>{options.find(o=>o.id===variantId)?.label} × {quantity}</span>}
+      {preview&&copy.intro&&<p {...mark('ofIntro','order-help')} style={helpTextStyle}>{copy.intro}</p>}
      </div>
     </div>
     <strong {...mark('ofPrice','checkout-item-price')} style={pricePillStyle} aria-label="Giá sản phẩm">{itemTotal}</strong>
    </div>
    {isMulti ? (
-    <ul className="checkout-items-list" aria-label="Danh sách sản phẩm đặt mua">
+    <details open={preview || undefined}><summary>{tr('Xem danh sách sản phẩm')}</summary><ul className="checkout-items-list" aria-label="Danh sách sản phẩm đặt mua">
      {items.map((item,idx)=><li key={`${item.productId}:${item.variantId}:${idx}`}>
       <span>{item.name}{item.variantLabel?` (${item.variantLabel})`:''} <small>× {item.quantity}</small></span>
       <strong>{item.unitPrice===null?'Liên hệ':formatVnd(item.unitPrice*item.quantity)}</strong>
      </li>)}
-    </ul>
+    </ul></details>
    ) : (
     <>
-     <div {...mark('ofSelection')} style={selectionStyle}>
+     {!preview&&<button type="button" className="order-retry-btn" aria-expanded={editSelection||Boolean(options.length&&!variantId)} onClick={()=>setEditSelection(!editSelection)}>{label(editSelection?'selectionDone':'selectionEdit')}</button>}
+     <div hidden={!preview&&!editSelection&&!(options.length&&!variantId)} {...mark('ofSelection')} style={selectionStyle}>
       <fieldset className="checkout-selection-fieldset" disabled={busy||preview}>
        <ProductPurchaseSelection product={product} options={options} variantId={variantId} quantity={quantity} labels={{volume:label('volumeLabel'),quantity:label('quantityLabel')}} onVariantChange={next=>{onEdit?.();setVariantError(false);onVariantChange(next);}} onQuantityChange={next=>{onEdit?.();onQuantityChange?.(next);}} disabled={busy||preview} required/>
       </fieldset>
@@ -145,7 +151,7 @@ function OrderFormFields({promo,onEdit,product,items=null,subtotal,options,varia
      {addresses.error&&<div className="order-error order-error-action" role="alert"><span>{addresses.error}</span><button type="button" className="order-retry-btn" onClick={addresses.retry}>Tải lại địa chỉ</button></div>}
      <label>{label('addressDetailLabel')}<textarea name="addressDetail" rows={2} defaultValue={savedProfile.addressDetail||''} onChange={e=>storeProfile(e.currentTarget.form,remember)} required minLength={5} maxLength={350} autoComplete="street-address" readOnly={preview} tabIndex={preview?-1:undefined} placeholder={label('addressDetailPlaceholder')}/></label>
      {addressError&&(!provinceCode||!wardCode||shipping.blocked)&&<p className="order-error" role="alert">{!provinceCode||!wardCode?"Vui lòng chọn tỉnh/thành và phường/xã để tiếp tục.":shipping.reason||"Chưa tính được phí giao hàng cho địa chỉ này."}</p>}
-     {(shipping.reason||(preview&&!provinceCode&&label('addressHint')))&&!addressError&&<p className="order-help checkout-shipping-note" style={helpTextStyle}>{shipping.reason||label('addressHint')}</p>}
+     {(shipping.fee!==null||preview)&&(shipping.reason||(preview&&!provinceCode&&label('addressHint')))&&!addressError&&<p className="order-help checkout-shipping-note" style={helpTextStyle}>{shipping.reason||label('addressHint')}</p>}
     </div>
    </section>
    <section className="checkout-section checkout-card">
@@ -186,10 +192,10 @@ function OrderFormFields({promo,onEdit,product,items=null,subtotal,options,varia
     <div className="order-summary checkout-total"><span>{shipping.fee===null?label('subtotalPendingLabel'):label('totalLabel')}</span><strong style={summaryTotalStyle}>{displayTotal}</strong></div>
    </section>
    <label {...mark('ofConsent','order-consent')} style={consentStyle} onClick={preview&&onSelect?event=>{event.preventDefault();pick('ofConsent',event);}:undefined}><input name="consent" type="checkbox" required tabIndex={preview?-1:undefined}/><span>{label('consentText')} {<a href="/chinh-sach" target="_blank" rel="noopener noreferrer" className="order-consent-link" onClick={event=>event.stopPropagation()}>(Chính sách bảo mật & đổi trả)</a>}</span></label>
-   <label className="order-consent" style={consentStyle}><input type="checkbox" name="marketingConsent" defaultChecked disabled={preview}/><span>{label('marketingConsentText')}</span></label>
+   <label className="order-consent" style={consentStyle}><input type="checkbox" name="marketingConsent" checked={marketing} disabled={preview} onChange={e=>{setMarketing(e.target.checked);try{sessionStorage.setItem('orora.checkout.marketing',e.target.checked?'on':'off');}catch{/* Storage is optional. */}}}/><span>{label('marketingConsentText')}</span></label>
    {!methods.length&&<p role="status">Website đang tạm ngưng nhận đơn. Vui lòng liên hệ ORORA hoặc mua qua các kênh bên trên.</p>}
    {error&&<p className="order-error" role="alert">{error}</p>}
-   <div {...mark('ofSubmit','checkout-sticky')}><div className="checkout-submit"><div className="checkout-mobile-total"><small>{shipping.fee===null?tr('Tạm tính'):label('totalLabel')}</small><strong>{displayTotal}</strong>{shipping.fee===null&&<small>{shipping.blocked&&provinceCode&&wardCode?tr(shipping.reason):tr('Chờ phí giao hàng')}</small>}</div><button type={preview?'button':'submit'} className="website-order-submit" aria-busy={busy} style={checkoutSubmitStyle(appearance,busy)} disabled={(preview&&!onSelect)||busy||!methods.length} onClick={preview&&onSelect?event=>{event.preventDefault();pick('ofSubmit',event);}:undefined}>{tr(busy?(appearance.orderBusyLabel?.trim()&&appearance.orderBusyLabel.trim()!=='Đang gửi đơn hàng…'?appearance.orderBusyLabel.trim():'Đang đặt hàng…'):appearance.orderSubmitLabel?.trim()||'Đặt hàng ngay')}</button></div></div>
+   <div {...mark('ofSubmit','checkout-sticky')}><div className="checkout-submit"><div className="checkout-mobile-total"><small>{shipping.fee===null?tr('Tạm tính'):label('totalLabel')}</small><strong>{displayTotal}</strong></div><button type={preview?'button':'submit'} className="website-order-submit" aria-busy={busy} style={checkoutSubmitStyle(appearance,busy)} disabled={(preview&&!onSelect)||busy||!methods.length} onClick={preview&&onSelect?event=>{event.preventDefault();pick('ofSubmit',event);}:undefined}>{tr(busy?(appearance.orderBusyLabel?.trim()&&appearance.orderBusyLabel.trim()!=='Đang gửi đơn hàng…'?appearance.orderBusyLabel.trim():'Đang đặt hàng…'):appearance.orderSubmitLabel?.trim()||'Đặt hàng ngay')}</button></div></div>
   </fieldset>
  </form>;
 }

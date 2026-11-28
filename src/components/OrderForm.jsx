@@ -1,3 +1,4 @@
+import {send as trackShopEvent} from '../lib/shop-analytics';
 import { OrderSuccessContent } from './OrderSuccessView';
 import { toCss } from "../lib/typography";
 import OrderFormFields from "./OrderFormFields";
@@ -7,7 +8,7 @@ import { MAX_ORDER_QUANTITY, productVolumeOptions, selectedVolumeOption, volumeP
 import ModalDialog from "./ModalDialog";
 import useAddressOptions from "../hooks/useAddressOptions";
 import { shippingFeeFor } from "../lib/shipping";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { availablePaymentMethods, parseVndPrice } from "../lib/commerce";
 import { useLocale, translatePhrase } from "../lib/i18n";
 
@@ -67,6 +68,11 @@ export default function OrderForm({ product, cartItems, home, onClose, selection
   const appearance = useMemo(() => home.productDetailStyles?.purchaseOptions || {}, [home.productDetailStyles?.purchaseOptions]);
   const [result, setResult] = useState(null);
   const requestId = useRef(crypto.randomUUID());
+  const hasProduct=Boolean(activeProduct);
+  useEffect(()=>{
+    if(!hasProduct)return;
+    trackShopEvent("checkout_start",window.location.pathname,requestId.current);
+  },[hasProduct]);
   const methods = useMemo(() => availablePaymentMethods(home), [home]);
   const unitPrice = isMulti ? null : parseVndPrice(priceText);
   const subtotal = isMulti
@@ -146,6 +152,7 @@ export default function OrderForm({ product, cartItems, home, onClose, selection
           window.dispatchEvent(new CustomEvent("orora-cart-remove", { detail: { id: activeProduct.id || activeProduct.slug, variantId: startVariantId || variantId, quantity } }));
         }
       }
+      trackShopEvent("order_success");
       dirty.current=false;
       setResult({ ...orderedProduct, ...json, requestId: requestId.current, recipient });
     } catch (error) { setResult({ error: error.name === "AbortError" ? appearance.orderTimeoutLabel?.trim() || "Chưa nhận được phản hồi. Bạn có thể thử gửi lại với cùng thông tin hoặc tra cứu đơn hàng để kiểm tra." : error instanceof TypeError || error instanceof SyntaxError ? "Kết nối bị gián đoạn. Hãy thử gửi lại hoặc liên hệ ORORA." : error.message || "Chưa gửi được đơn. Vui lòng thử lại." }); }
