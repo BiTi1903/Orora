@@ -279,6 +279,30 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
         const list = await db.collection("promotions").get();
         return res.status(200).json({promotions:list.docs.map(doc=>({code:doc.id,...doc.data()}))});
       }
+      if (req.method === "GET" && req.query?.promotionUsage) {
+        const code = promotionCode(req.query.promotionUsage);
+        const snap = await orders.where("promotionCode", "==", code).get();
+        const usedOrders = snap.docs
+          .map((doc) => {
+            const d = doc.data();
+            return {
+              id: doc.id,
+              code: d.code || "",
+              customerName: d.customer?.name || "",
+              customerPhone: d.customer?.phone || "",
+              customerEmail: d.customer?.email || "",
+              discount: Number(d.discount) || 0,
+              subtotal: d.subtotal ?? null,
+              totalAmount: d.totalAmount ?? null,
+              status: d.status || "new",
+              paymentStatus: d.paymentStatus || "unpaid",
+              createdAt: millis(d.createdAt),
+            };
+          })
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        const totalDiscount = usedOrders.reduce((sum, item) => sum + item.discount, 0);
+        return res.status(200).json({ code, orders: usedOrders, totalDiscount });
+      }
       if (req.method === "GET" && req.query?.mailReviewCount === "1") {
         const snapshot = await db.collection(reviewCollection("orders")).where("issueAt", ">", 0).count().get();
         return res.status(200).json({count:snapshot.data().count});
@@ -422,6 +446,16 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
           tx.set(ref,rule,{merge:true});
         });
         return res.status(200).json({ok:true});
+      }
+      if (body.action === "deletePromotion") {
+        const code = promotionCode(body.code);
+        const ref = db.collection("promotions").doc(code);
+        const existing = await ref.get();
+        if (!existing.exists) return res.status(404).json({ message: "Không tìm thấy mã quà này." });
+        const redemptions = await ref.collection("redemptions").get();
+        for (const doc of redemptions.docs) await doc.ref.delete();
+        await ref.delete();
+        return res.status(200).json({ ok: true, message: `Đã xóa mã quà ${code}.` });
       }
       if (body.action === "checkReview") return res.status(200).json(await checkReview(db, "orders", body.ids, checkOutlook));
       if (body.action === "checkOrderOutlook") {

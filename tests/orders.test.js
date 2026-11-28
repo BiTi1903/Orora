@@ -545,6 +545,17 @@ test("validated promotions discount trusted prices and consume a single use on r
   assert.equal((await call(order)).statusCode,201);
   assert.equal((await call({...order,requestId:randomUUID()})).statusCode,400);
   assert.equal((await db.collection("promotions").doc("THANKS").get()).data().used,1);
+  const usage=await staff(null,{query:{promotionUsage:"thanks"}});
+  assert.equal(usage.statusCode,200);
+  assert.equal(usage.body.code,"THANKS");
+  assert.equal(usage.body.orders.length,1);
+  assert.equal(usage.body.orders[0].customerEmail,order.email);
+  assert.equal(usage.body.totalDiscount,50000);
+  const del=await staff({action:"deletePromotion",code:"THANKS"});
+  assert.equal(del.statusCode,200);
+  assert.equal((await db.collection("promotions").doc("THANKS").get()).exists,false);
+  assert.equal((await staff({action:"deletePromotion",code:"THANKS"})).statusCode,404);
+  assert.equal((await db.collection("orders").doc(order.requestId).get()).data().discount,50000);
 });
 
 test("checkout newsletter consent is optional and preserves suppression",async()=>{

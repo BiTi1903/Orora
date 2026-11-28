@@ -1,3 +1,13 @@
+## 28/11/2026 — Thiết kế lại Tổng quan (Việc cần xử lý) và Mã quà (bổ sung Xóa mã & Kiểm tra ai đã nhập mã)
+
+- **Lý do**: Bố cục cũ của *Việc cần xử lý* và *Mã quà* còn dàn trải, thiếu phân cấp trực quan; đồng thời quản trị viên cần thêm tính năng **Xóa mã quà** và **Xem danh sách khách hàng / đơn hàng đã nhập từng mã**.
+- **Thay đổi chính**:
+  - `src/admin/TodayTasks.jsx`, `src/styles/admin.css`: Chuyển *Việc cần xử lý* thành bảng vận hành 2 cột rõ ràng (*Đơn chờ xác nhận* bên trái, *Thư cần kiểm tra* bên phải) có bộ đếm nổi bật, vùng cuộn gọn, thẻ đơn hiển thị mã đơn, tên khách, tổng tiền, thời gian và nút *Gọi khách*; tách khu vực cảnh báo *Thư xác nhận bị kẹt* và *Sản phẩm sắp hết hàng* thành 2 thẻ riêng phía dưới kèm nút hướng dẫn `i`.
+  - `server/orders.js`: Bổ sung `GET ?promotionUsage=<CODE>` truy vấn danh sách đơn hàng đã áp dụng mã (kèm tên khách, email, SĐT, số tiền giảm, tổng đơn, trạng thái, thời gian và tổng tiền giảm của mã) và `POST { action: "deletePromotion" }` xóa mã cùng bộ đếm lượt theo email mà vẫn giữ nguyên dữ liệu giảm giá trên các đơn cũ.
+  - `src/admin/PromotionsAdmin.jsx`, `src/admin/gift-codes.css`, `src/admin/AdminApp.jsx`: Thiết kế lại giao diện 2 cột đồng bộ hệ thống Admin ORORA; bổ sung nút *Gợi ý mã ngẫu nhiên*, thanh *Tóm tắt điều kiện áp dụng* trực tiếp, tìm kiếm & lọc trạng thái (*Đang bật / Đã tắt / Hết hạn / Hết lượt*), sao chép mã 1 chạm, nút **Xóa** (có hộp thoại xác nhận) và hộp thoại **Ai đã dùng** bấm trực tiếp mã đơn để nhảy sang chi tiết đơn hàng.
+- **Kiểm tra đã chạy**: `npm run check` (308/308 unit tests gồm kiểm thử `promotionUsage` & `deletePromotion`, ESLint, Vite build, giới hạn bundle) và Playwright (`qa/dashboard-tasks.spec.js`, `qa/checkout-policy.spec.js` tại `390px` & `1440px` — 10/10 bài đạt).
+- **Ảnh hưởng database**: `deletePromotion` xóa tài liệu `promotions/{CODE}` và subcollection `redemptions` liên quan; không thay đổi schema hay ảnh hưởng đến lịch sử đơn hàng đã tạo.
+
 ## 28/11/2026 — Thiết kế lại giao diện khung Nhận ưu đãi ngay (Newsletter)
 
 - **Lý do**: Sửa bố cục khung đăng ký nhận tin trước đây bị xếp chồng dọc rời rạc (ô email, checkbox đồng ý và nút đăng ký nằm thành 3 tầng ngay cả trên máy tính) và khung bao quá rộng thiếu cân đối.

@@ -201,7 +201,7 @@ function AdminWorkspace({ user }) {
     if (tab === "translations") return <TranslationAdmin />;
     if (tab === "products") return <ProductsAdmin />;
     if (tab === "chat") return <ChatSettings />;
-    if (tab === "promotions") return <PromotionsAdmin />;
+    if (tab === "promotions") return <PromotionsAdmin onOpenOrder={(id) => { setPendingRequest({ id, allStatuses: true }); navigate("orders"); }} />;
     if (tab === "orders") {
       return (
         <OrdersAdmin
