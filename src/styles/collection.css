@@ -6,7 +6,7 @@
   width: 100%;
   min-height: auto;
   padding: 72px 7% 96px;
-  background: linear-gradient(180deg, var(--bg) 0%, var(--blush) 50%, var(--petal) 100%);
+  background: linear-gradient(180deg, #fff 0%, #fffafb 52%, #fff 100%);
   color: var(--plum);
   overflow: hidden;
 }
@@ -22,14 +22,14 @@
 .collection::before {
   width: 560px; height: 560px;
   top: -180px; right: -180px;
-  background: rgba(247, 184, 208, 0.4);
+  background: rgba(247, 184, 208, 0.12);
   filter: blur(100px);
 }
 
 .collection::after {
   width: 440px; height: 440px;
   bottom: -180px; left: -140px;
-  background: rgba(226, 103, 143, 0.16);
+  background: rgba(226, 103, 143, 0.05);
   filter: blur(100px);
 }
 
@@ -108,7 +108,7 @@
   box-sizing: border-box;
 }
 
-.gallery-item:hover { transform: translateY(-8px); }
+.gallery-item:hover { transform: translateY(-2px); }
 
 /* KHUNG ẢNH — chiều cao / tỷ lệ qua biến CSS từ ProductCard */
 .gallery-image {
@@ -119,9 +119,8 @@
   aspect-ratio: var(--pc-aspect, 4 / 5);
   overflow: hidden;
   background: #fff;
-  border-radius: 26px;
-  border: 6px solid #fff;
-  box-shadow: var(--shadow-soft);
+  border-radius: 2px;
+  border: 0 solid transparent;
   isolation: isolate;
   transition: box-shadow 0.5s ease;
   box-sizing: border-box;
@@ -178,8 +177,8 @@
     linear-gradient(to bottom, transparent 65%, rgba(184, 68, 109, 0.14));
 }
 
-.gallery-item:hover .gallery-image { box-shadow: var(--shadow-lift); }
-.gallery-item:hover .gallery-image img:not(.gallery-image-secondary) { transform: scale(1.07); filter: saturate(1.06); }
+.gallery-item:hover .gallery-image { box-shadow: none; }
+.gallery-item:hover .gallery-image img:not(.gallery-image-secondary) { transform: scale(1.015); }
 
 /* INFO */
 .gallery-info {
@@ -252,7 +251,7 @@
   .collection { padding: 120px 20px 80px; }
   .collection-header { margin-bottom: 50px; }
   .gallery { gap: 24px 14px; }
-  .gallery-image { border-width: 4px; border-radius: 20px; }
+  .gallery-image { border-width: 0; }
   .gallery-info { flex-direction: column; gap: 2px; }
   .gallery-info p, .gallery-info h3 { font-size: 18px; }
   .collection-bottom { margin-top: 70px; }
@@ -366,3 +365,9 @@
 .collection .gallery-item .product-bottom { margin-top:auto; padding-top:18px; }
 
 .collection .gallery-viewport .gallery-nav { top:var(--gallery-arrow-y, 160px); transform:translateY(-50%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .collection .gallery-item, .collection .gallery-image, .collection .gallery-image img,
+  .collection .gallery-track.is-animating { transition: none; }
+  .collection .gallery-item:hover, .collection .gallery-item:hover .gallery-image img { transform: none; }
+}

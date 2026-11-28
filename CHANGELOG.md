@@ -1,3 +1,10 @@
+## 29/11/2026 — Tinh gọn giao diện mua sắm và phóng lớn sản phẩm trên điện thoại
+
+- Đưa nút xem sản phẩm lên đầu hero, nối các trường nhãn, liên kết và kiểu chữ với đúng vị trí trong Visual Builder. Thanh điều hướng trên tự ẩn theo chiều cuộn và hiện lại khi dùng bàn phím. Có công tắc trong thiết lập navbar.
+- Dải sản phẩm mặc định hiển thị một thẻ ở màn hình ≤600 px. Admin có thể chọn lại hai thẻ. Ảnh tải theo kích thước thẻ; bỏ khung ảnh ngoài ở trang chi tiết, giảm bo góc, khoảng cách và biên độ chuyển động. Có thể chỉnh viền và bo ảnh mobile trong bộ chỉnh ảnh.
+- Trong bản xem thử dùng ảnh sản phẩm ORORA, khung ảnh danh mục rộng 366 px trên màn hình 390 px. Kiểm tra trên bản sửa cuối gồm 316 kiểm thử Node đạt, lint, build và giới hạn bundle đạt. Playwright trên 320, 390, 768 và 1440 px có 85 lượt đạt và 3 lượt bỏ qua theo kích thước màn hình.
+- Không sửa dữ liệu đang lưu. Các tùy chọn mới dùng cấu hình giao diện hiện có khi quản trị viên lưu.
+
 ## 29/11/2026 — Tắt mặc định cánh hoa và thêm mũi tên chuyển ảnh phụ
 
 - Trang chủ mặc định tắt cánh hoa. Khi quản trị viên cho phép hiệu ứng, khách có thể bật hoặc tắt ở cuối trang. Trình duyệt ghi nhớ lựa chọn. Bộ chỉnh giao diện cho phép đổi nhãn, màu nút và xem trước.

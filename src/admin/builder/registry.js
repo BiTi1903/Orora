@@ -13,14 +13,14 @@ const HERO_FIELD_MAP = {
   rotator: { type: "heroRotator", label: "Các từ đổi liên tục" },
   btnPrimary: {
     type: "heroButton",
-    textKey: "heroButtonText",
-    linkKey: "heroButtonLink",
+    textKey: "shopButtonText",
+    linkKey: "shopButtonLink",
     label: "Nút chính",
   },
   btnSecondary: {
     type: "heroButton",
-    textKey: "shopButtonText",
-    linkKey: "shopButtonLink",
+    textKey: "heroButtonText",
+    linkKey: "heroButtonLink",
     label: "Nút phụ",
   },
   chip1: { type: "heroText", key: "heroChip1", label: "Thẻ nổi 1" },

@@ -238,7 +238,7 @@ function Hero({
         ========================= */}
         <div className="hero-actions">
           <a
-            href={preview ? undefined : c.heroButtonLink || "#about"}
+            href={preview ? undefined : c.shopButtonLink || "#shop"}
             className={`hero-btn hero-btn-primary ${selectedClass("btnPrimary")}`}
             style={{
               ...toCss(hs.btnPrimary,{responsive:true}),
@@ -249,18 +249,18 @@ function Hero({
           data-builder-key={preview ? "btnPrimary" : undefined}
             onClick={select("btnPrimary")}
           >
-            {label(c.heroButtonText)}
+            {label(!c.shopButtonText || c.shopButtonText.trim() === "Products" ? "Xem sản phẩm" : c.shopButtonText)}
             <ButtonIcon name="heroPrimary"/>
           </a>
 
           <a
-            href={preview ? undefined : c.shopButtonLink || "#shop"}
+            href={preview ? undefined : c.heroButtonLink || "#about"}
             className={`hero-btn hero-btn-ghost ${selectedClass("btnSecondary")}`}
             style={{...toCss(hs.btnSecondary,{responsive:true}),backgroundColor:hs.btnSecondary?.backgroundColor,borderColor:hs.btnSecondary?.borderColor,borderRadius:hs.btnSecondary?.borderRadius==null?undefined:`${hs.btnSecondary.borderRadius}px`}}
           data-builder-key={preview ? "btnSecondary" : undefined}
             onClick={select("btnSecondary")}
           >
-            {label(c.shopButtonText || "Xem sản phẩm")}
+            {label(c.heroButtonText || "Khám phá")}
           </a>
         </div>
       </div>

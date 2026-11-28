@@ -35,7 +35,7 @@ test('mobile iframe previews use their own viewport and the same glass configura
  const frame=page.frameLocator('iframe');
  await expect(frame.locator('html')).toHaveAttribute('data-glass-buttons','');
  await expect(frame.locator('.hero-btn')).toHaveCSS('background-image',/linear-gradient/);
- await expect(frame.locator('.gallery-slide:not([inert])')).toHaveCount(2);
+ await expect(frame.locator('.gallery-slide:not([inert])')).toHaveCount(1);
  expect(await page.locator('html').getAttribute('data-glass-buttons')).toBeNull();
  await page.getByRole('button',{name:'Tắt kính preview'}).click();
  await expect(frame.locator('html')).not.toHaveAttribute('data-glass-buttons','');

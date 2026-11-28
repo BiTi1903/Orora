@@ -289,6 +289,24 @@ function Navbar({
     return () => observer.disconnect();
   }, [preview]);
 
+  const hideOnScroll = styles.surfaces?.hideNavOnScroll !== false;
+  useEffect(() => {
+    if (preview || menuOpen || !hideOnScroll) return;
+    const nav = navRef.current;
+    let previous = Math.max(0, window.scrollY);
+    function followScroll() {
+      const y = Math.max(0, window.scrollY);
+      if (y > nav.offsetHeight && Math.abs(y - previous) < 6) return;
+      nav.toggleAttribute("data-scroll-hidden", y > nav.offsetHeight && y > previous);
+      previous = y;
+    }
+    window.addEventListener("scroll", followScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", followScroll);
+      nav.removeAttribute("data-scroll-hidden");
+    };
+  }, [hideOnScroll, menuOpen, preview, location.pathname]);
+
   const toggleMenu = () => setMenuPath(menuOpen ? null : location.pathname);
   const closeMenu = () => setMenuPath(null);
 

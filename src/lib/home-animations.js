@@ -13,13 +13,13 @@ export function startHomeAnimations(root){
    below('.collection').forEach(section=>{
     const label=section.querySelector('.collection-label'),titles=section.querySelectorAll('.collection-title-line');
     const timeline=gsap.timeline({scrollTrigger:{trigger:section,start:'top 82%',end:'top 45%',scrub:1}});
-    if(label)timeline.from(label,{x:-24,opacity:0});
-    if(titles.length)timeline.from(titles,{y:40,opacity:0,stagger:.12},label?'-=0.15':0);
+    if(label)timeline.from(label,{x:-8,opacity:.4});
+    if(titles.length)timeline.from(titles,{y:16,opacity:.4,stagger:.1},label?'-=0.15':0);
    });
    below('.gallery-item').forEach(node=>{
-    gsap.from(node,{y:42,opacity:0,scrollTrigger:{trigger:node,start:'top 92%',end:'top 65%',scrub:1}});
+    gsap.from(node,{y:14,opacity:.55,scrollTrigger:{trigger:node,start:'top 92%',end:'top 65%',scrub:1}});
     const image=node.querySelector('img');
-    if(image)gsap.fromTo(image,{scale:1.06},{scale:1,scrollTrigger:{trigger:node,start:'top 92%',end:'top 50%',scrub:1}});
+    if(image)gsap.fromTo(image,{scale:1.025},{scale:1,scrollTrigger:{trigger:node,start:'top 92%',end:'top 50%',scrub:1}});
    });
    below('.collection-bottom').forEach(node=>gsap.from(node,{y:24,opacity:0,scrollTrigger:{trigger:node,start:'top 92%',end:'top 68%',scrub:1}}));
    ScrollTrigger.refresh();

@@ -271,7 +271,7 @@
   justify-content: center;
   gap: 12px;
   border: 1px solid transparent;
-  border-radius: 50px;
+  border-radius: 4px;
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 1px;
@@ -285,15 +285,15 @@
 .hero-btn-primary {
   color: #fff;
   background: linear-gradient(135deg, var(--store-button-pink), var(--store-button-pink-dark));
-  box-shadow: 0 8px 22px rgba(138, 42, 78, 0.2);
+  box-shadow: none;
 }
 
 .hero-btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgba(138, 42, 78, 0.28);
+  box-shadow: 0 3px 8px rgba(138, 42, 78, 0.10);
 }
 
-.hero-btn-primary:hover span { transform: translate(3px, -2px); }
+.hero-btn-primary:hover span { transform: translateX(2px); }
 
 .hero-btn-ghost {
   color: #852447;

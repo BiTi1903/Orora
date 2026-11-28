@@ -15,6 +15,7 @@ function ProductCard({
   stock,
   image,
   secondaryImage = "",
+  imageSizes,
   number,
   name,
   description,
@@ -233,13 +234,14 @@ style={frameStyle}        data-builder-key={preview ? k("cardImage") : undefined
           <ProductSlideshow
             images={[cdnSrc(image, CARD)]}
             alt={name}
+            sizes={imageSizes}
             showDots={false}
           />
           {!preview && secondaryImage && secondaryImage !== image && (
             <img
               className="gallery-image-secondary"
               key={secondaryImage}
-              {...responsiveImage(secondaryImage, {width: 1200, widths: [800, 1200, 1600], sizes: "(min-width: 1200px) 480px, 50vw", q: "auto:best"})}
+              {...responsiveImage(secondaryImage, {width: 1200, widths: [800, 1200, 1600], sizes: imageSizes || "(min-width: 1200px) 480px, 50vw", q: "auto:best"})}
               onLoad={event => { event.currentTarget.dataset.ready = "true"; }}
               alt=""
               loading="lazy"

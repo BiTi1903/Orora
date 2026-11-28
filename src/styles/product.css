@@ -33,7 +33,7 @@
   gap: 8px;
   padding: 11px 22px;
   border: 0;
-  border-radius: 30px;
+  border-radius: 4px;
   background: linear-gradient(135deg, var(--store-button-pink), var(--store-button-pink-dark));
   color: #fff;
   font-size: var(--text-caption);
@@ -155,7 +155,7 @@
   .gallery-info p, .product-description, .product-price { overflow-wrap: anywhere; }
 }
 
-/* Compact two-column cards on phones, including products with desktop builder sizes. */
+/* Adapt saved desktop card sizes to the available phone width. */
 @media (max-width: 768px) {
   .collection { min-height: auto; padding: 64px 16px; }
   .collection .collection-header { margin-bottom: 28px; }
@@ -166,7 +166,7 @@
     width: 100% !important; height: var(--mobile-image-height, auto) !important;
     min-height: 0 !important; max-height: none !important;
     aspect-ratio: var(--mobile-image-aspect, 1 / 1) !important; border-radius: var(--mobile-image-radius, 16px) !important;
-    border-width: 3px !important;
+    border-width: var(--mobile-image-border, 0px) !important;
   }
   .collection .product-slideshow-link { inset: 0 !important; }
   .collection .gallery-info { padding: 12px 0 0; gap: 4px; flex-direction: column; }

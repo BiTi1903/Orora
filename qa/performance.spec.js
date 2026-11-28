@@ -30,7 +30,7 @@ test('carousel controls are exposed to assistive tools and offscreen slides are 
   'hooks/useCategories.js':'export default function cats(){return {categories:[]}}',
   'hooks/useProducts.js':`export default function products(){return {products:${JSON.stringify(products)},loading:false}}`,
  });
- const perView=page.viewportSize().width<=1000?2:3;
+ const perView=page.viewportSize().width<=600?1:page.viewportSize().width<=1000?2:3;
  await expect(page.locator('.gallery-slide:not([inert])')).toHaveCount(perView);
  await expect(page.locator('[aria-hidden="true"] button')).toHaveCount(0);
  const positions=await page.locator('.gallery-slide:not([inert]) .buy-button').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().bottom));

@@ -15,32 +15,35 @@ import useProducts from "../hooks/useProducts";
 import useHomeContent from "../hooks/useHomeContent";
 import { toCss } from "../lib/typography";
 
-function useCarouselMetrics(rootRef) {
-  const read = (w) => ({
-    perView: w <= 1000 ? 2 : 3,
-    gap: w <= 768 ? 14 : w <= 1000 ? 20 : 28,
-  });
+function carouselMetrics(w, phoneCount) {
+  return {
+    perView: w <= 600 ? phoneCount : w <= 1000 ? 2 : 3,
+    gap: w <= 768 ? 10 : w <= 1000 ? 20 : 28,
+  };
+}
+
+function useCarouselMetrics(rootRef, phoneCount) {
   const [metrics, setMetrics] = useState(() =>
-    typeof window === "undefined" ? { perView: 3, gap: 28 } : read(window.innerWidth),
+    typeof window === "undefined" ? { perView: 3, gap: 28 } : carouselMetrics(window.innerWidth, phoneCount),
   );
 
   useEffect(() => {
     const viewport = rootRef.current?.ownerDocument.defaultView || window;
     const update = () => {
-      const next = read(viewport.innerWidth);
+      const next = carouselMetrics(viewport.innerWidth, phoneCount);
       setMetrics((prev) => (prev.perView === next.perView && prev.gap === next.gap ? prev : next));
     };
     update();
     viewport.addEventListener("resize", update);
     return () => viewport.removeEventListener("resize", update);
-  }, [rootRef]);
+  }, [rootRef, phoneCount]);
 
   return metrics;
 }
 
 function ProductCarousel({ products, cardStyles, preview, selectedElement, onSelect, keyMap = null, groupLayout = false, carouselSettings = {} }) {
   const viewRef = useRef(null);
-  const { perView, gap } = useCarouselMetrics(viewRef);
+  const { perView, gap } = useCarouselMetrics(viewRef, Number(carouselSettings.phoneCount) === 2 ? 2 : 1);
   useEffect(()=>{
     const view=viewRef.current;if(!view)return;
     const measure=()=>{const image=view.querySelector('.gallery-image');if(!image)return;let y=image.offsetHeight/2,node=image;while(node&&node!==view){y+=node.offsetTop;node=node.offsetParent;}view.style.setProperty('--gallery-arrow-y',`${y}px`);};
@@ -232,6 +235,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
           >
             <ProductCard productId={product.id} stock={carouselStock[product.id]}
               image={product.image}
+              imageSizes={perView === 1 ? "100vw" : undefined}
               secondaryImage={cardSecondaryImage(product)}
               number={productNumber(product, products)}
               name={product.name}

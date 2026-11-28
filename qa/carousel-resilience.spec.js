@@ -9,7 +9,7 @@ async function catalog(page){
   'hooks/useCategories.js':'export default function categories(){return {categories:[]}}',
   'hooks/useProducts.js':`export default function useProducts(){return {products:${JSON.stringify(products)},loading:false}}`,
  });
- await expect(page.locator('.gallery-slide:not([inert])')).toHaveCount(page.viewportSize().width<=1000?2:3);
+ await expect(page.locator('.gallery-slide:not([inert])')).toHaveCount(page.viewportSize().width<=600?1:page.viewportSize().width<=1000?2:3);
  await page.clock.runFor(100);
 }
 async function gesture(page,points,end='pointerup'){
@@ -22,7 +22,7 @@ async function gesture(page,points,end='pointerup'){
 test('rapid next clicks never advance past the cloned end slides',async({page})=>{
  await catalog(page);
  await page.getByRole('button',{name:'Sản phẩm sau',exact:true}).evaluate(button=>{for(let i=0;i<12;i++)button.click();});
- await expect(page.locator('.gallery-slide:not([inert])')).toHaveCount(page.viewportSize().width<=1000?2:3);
+ await expect(page.locator('.gallery-slide:not([inert])')).toHaveCount(page.viewportSize().width<=600?1:page.viewportSize().width<=1000?2:3);
  await page.clock.runFor(900);
  await expect(page.locator('.gallery-slide:not([inert])').first()).toContainText('Sản phẩm 1');
  await page.getByRole('button',{name:'Sản phẩm sau',exact:true}).click();
