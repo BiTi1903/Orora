@@ -39,6 +39,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
  const [copiedKey,setCopiedKey]=useState('');
  const [qr,setQr]=useState(null);
  const [copyError,setCopyError]=useState("");
+ const [livePaymentStatus,setLivePaymentStatus]=useState(order.paymentStatus||'unpaid');
  const copyValue=async(key,val)=>{
   if(preview||!val)return;
   try {
@@ -65,15 +66,39 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
  const trackingStyle=toCss(appearance.receiptTrackingStyle,{responsive:true});
  const closeStyle=toCss(appearance.receiptCloseStyle,{responsive:true});
  const displayMessage=tr(appearance.receiptMessage?.trim()||order.message||SAMPLE_ORDER.message);
- const transferNote=(appearance.bankTransferNote||copy.bankTransferNote).replace(/\{\{code\}\}/g,order.code);
- const bank=resolveBank(appearance.bankCode||appearance.bankName);
- const payload=(preview||order.paymentMethod==="bank_transfer")?transferPayload(bank,appearance.bankAccountNumber,order.totalAmount,transferNote):"";
+ const payos=!preview&&order.payos?.qrCode?order.payos:null;
+ const transferNote=payos?.description||(appearance.bankTransferNote||copy.bankTransferNote).replace(/\{\{code\}\}/g,order.code);
+ const bank=resolveBank(payos?.bin||appearance.bankCode||appearance.bankName);
+ const bankDisplayName=payos?(bank?.name||appearance.bankName||''):(appearance.bankName||'');
+ const bankAccountNumber=payos?.accountNumber||appearance.bankAccountNumber||'';
+ const bankAccountName=payos?.accountName||appearance.bankAccountName||'';
+ const transferAmount=payos?.amount||order.totalAmount||0;
+ const payload=payos?.qrCode||((preview||order.paymentMethod==="bank_transfer")?transferPayload(bank,appearance.bankAccountNumber,order.totalAmount,transferNote):"");
  useEffect(()=>{
   let active=true;
-  if(payload)import("qrcode").then(({default:encoder})=>encoder.toDataURL(payload,{width:280})).then(url=>{if(active)setQr({payload,url});}).catch(()=>{if(active)setQr(null);});
+  if(payload)import("qrcode").then(({default:encoder})=>encoder.toDataURL(payload,{width:280,margin:2})).then(url=>{if(active)setQr({payload,url});}).catch(()=>{if(active)setQr(null);});
   return ()=>{active=false;};
  },[payload]);
+ useEffect(()=>{
+  if(preview||order.paymentMethod!=='bank_transfer'||!order.requestId||!payos?.orderCode||livePaymentStatus==='paid')return;
+  let active=true;
+  let attempts=0;
+  const poll=async()=>{
+   if(!active||attempts>=150)return;
+   attempts+=1;
+   try {
+    const res=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'checkPaymentStatus',requestId:order.requestId})});
+    if(!res.ok)return;
+    const data=await res.json();
+    if(active&&data?.paymentStatus==='paid'){setLivePaymentStatus('paid');}
+   } catch { /* ignore transient poll failure */ }
+  };
+  const timer=window.setInterval(poll,4000);
+  return ()=>{active=false;window.clearInterval(timer);};
+ },[preview,order.paymentMethod,order.requestId,payos?.orderCode,livePaymentStatus]);
  const qrUrl=qr?.payload===payload?qr.url:"";
+ const isPaid=!preview&&livePaymentStatus==='paid';
+ const hasBankInfo=Boolean(payos||appearance.bankName||appearance.bankAccountNumber||appearance.bankAccountName);
  const mailNote=tr(appearance.receiptEmailNote?.trim()
   ||(order.mailStatus==='accepted'
    ?'Vui lòng kiểm tra email xác nhận và mục thư rác.'
@@ -101,7 +126,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
      <h3 style={cardHeadingStyle}>{text('receiptNextStepsHeading')}</h3>
      <ol className="order-progress-steps" aria-label="Tiến trình đơn hàng">
       <li className="is-done"><span>1</span><strong>Đã tiếp nhận</strong></li>
-      <li><span>2</span><strong>Xác nhận & đóng gói</strong></li>
+      <li className={isPaid?'is-done':undefined}><span>2</span><strong>{isPaid?'Đã thanh toán':'Xác nhận & đóng gói'}</strong></li>
       <li><span>3</span><strong>Giao tận nơi</strong></li>
      </ol>
      <p className="order-help" style={nextStepsStyle}>{text('receiptNextStepsBody')}</p>
@@ -110,7 +135,12 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
    {(order.paymentMethod==='bank_transfer'||preview)&&(
     <div {...mark('osBank','order-received-details checkout-card order-bank-card')} style={bankTextStyle}>
      <h3 style={cardHeadingStyle}>{text('bankHeading')}</h3>
-     {appearance.bankName||appearance.bankAccountNumber||appearance.bankAccountName?(
+     {isPaid?(
+      <div className="order-paid-confirmed" role="status">
+       <strong>✓ Đã nhận thanh toán thành công!</strong>
+       <span>Hệ thống đã xác nhận tự động khoản chuyển khoản {transferAmount>0?formatVnd(transferAmount):''} cho đơn {order.code}. ORORA sẽ tiến hành đóng gói và giao hàng cho bạn ngay.</span>
+      </div>
+     ):hasBankInfo?(
       <>
        {preview && !payload && <p>Chọn ngân hàng và nhập số tài khoản hợp lệ để xem mã QR mẫu.</p>}
        {copyError&&<p role="status">{copyError}</p>}
@@ -118,12 +148,27 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
         <div className="order-vietqr">
          <img src={qrUrl} alt="Mã QR chuyển khoản VietQR" loading="lazy" decoding="async"/>
          <span>Quét mã VietQR bằng app ngân hàng — tự điền số tiền & nội dung</span>
+         {payos&&(
+          <div className="order-payos-status" role="status">
+           <span className="order-payos-dot" aria-hidden="true"/>
+           Đang chờ xác nhận chuyển khoản tự động…
+          </div>
+         )}
+         {!preview&&(
+          <div className="order-qr-actions">
+           <a className="order-qr-download" href={qrUrl} download={`ORORA-QR-${order.code}.png`}>Tải mã QR về máy</a>
+           {payos?.checkoutUrl&&(
+            <a className="order-payos-link" href={payos.checkoutUrl} target="_blank" rel="noopener noreferrer">Mở trang thanh toán PayOS</a>
+           )}
+          </div>
+         )}
         </div>
        )}
        <dl>
-        {appearance.bankName&&<div><dt>Ngân hàng</dt><dd>{appearance.bankName}</dd></div>}
-        {appearance.bankAccountNumber&&<div><dt>Số tài khoản</dt><dd className="order-copy-dd"><span>{appearance.bankAccountNumber}</span>{!preview&&<button type="button" className="order-copy-pill" onClick={()=>copyValue('bank',appearance.bankAccountNumber)}>{copiedKey==='bank'?'✓ Đã chép':'Sao chép'}</button>}</dd></div>}
-        {appearance.bankAccountName&&<div><dt>Chủ tài khoản</dt><dd>{appearance.bankAccountName}</dd></div>}
+        {bankDisplayName&&<div><dt>Ngân hàng</dt><dd>{bankDisplayName}</dd></div>}
+        {bankAccountNumber&&<div><dt>Số tài khoản</dt><dd className="order-copy-dd"><span>{bankAccountNumber}</span>{!preview&&<button type="button" className="order-copy-pill" onClick={()=>copyValue('bank',bankAccountNumber)}>{copiedKey==='bank'?'✓ Đã chép':'Sao chép'}</button>}</dd></div>}
+        {bankAccountName&&<div><dt>Chủ tài khoản</dt><dd>{bankAccountName}</dd></div>}
+        {transferAmount>0&&<div><dt>Số tiền</dt><dd className="order-copy-dd"><span>{formatVnd(transferAmount)}</span>{!preview&&<button type="button" className="order-copy-pill" onClick={()=>copyValue('amount',String(transferAmount))}>{copiedKey==='amount'?'✓ Đã chép':'Sao chép'}</button>}</dd></div>}
         <div><dt>Nội dung chuyển khoản</dt><dd className="order-copy-dd"><span>{transferNote}</span>{!preview&&<button type="button" className="order-copy-pill" onClick={()=>copyValue('note',transferNote)}>{copiedKey==='note'?'✓ Đã chép':'Sao chép'}</button>}</dd></div>
        </dl>
       </>

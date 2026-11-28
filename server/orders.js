@@ -17,6 +17,7 @@ import { parseVndPrice, sameVndPrice, availablePaymentMethods, PAYMENT_LABELS } 
 import { requireAdmin, resolveAdminPermissions } from "./admin-auth.js";
 import { evaluateRateLimit, rateLimitDocRef, rateLimitSalt } from "./request-limits.js";
 import { normalizeTrackingPhone } from "../src/lib/order-tracking.js";
+import { allocatePayosOrderCode, createPayosPaymentLink, payosConfigured, verifyPayosSignature } from "./payos.js";
 import { analyticsDay } from "../src/lib/analytics.js";
 
 const uuid = (value) => typeof value === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value);
@@ -43,6 +44,128 @@ function readBody(req, env, maxBytes = 8000) {
   if (!body || Buffer.byteLength(JSON.stringify(body)) > maxBytes) throw Object.assign(new Error("Dữ liệu không hợp lệ."), { status: 400 });
   return body;
 }
+function readWebhookBody(req, maxBytes = 16000) {
+  if (Number(req.headers?.["content-length"] || 0) > maxBytes) throw Object.assign(new Error("Payload too large."), { status: 413 });
+  let body;
+  try { body = typeof req.body === "string" ? JSON.parse(req.body) : req.body; } catch { throw Object.assign(new Error("Invalid JSON."), { status: 400 }); }
+  if (!body || typeof body !== "object" || Buffer.byteLength(JSON.stringify(body)) > maxBytes) throw Object.assign(new Error("Invalid payload."), { status: 400 });
+  return body;
+}
+async function handlePayosWebhook({ req, res, getDb, env, now }) {
+  if (!payosConfigured(env)) {
+    return res.status(503).json({ error: -1, message: "PayOS not configured" });
+  }
+  const body = readWebhookBody(req, 16000);
+  if (!verifyPayosSignature(body.data, body.signature, env.PAYOS_CHECKSUM_KEY)) {
+    return res.status(401).json({ error: -1, message: "Invalid signature" });
+  }
+  if (body.code !== "00" || body.success === false || body.data?.code !== "00") {
+    return res.status(200).json({ error: 0, message: "Ignored" });
+  }
+  const orderCode = Number(body.data.orderCode);
+  if (!Number.isSafeInteger(orderCode) || orderCode <= 0) {
+    return res.status(400).json({ error: -1, message: "Invalid orderCode" });
+  }
+  const db = await getDb();
+  const orders = db.collection("orders");
+  const found = await orders.where("payos.orderCode", "==", orderCode).limit(1).get();
+  if (!found.docs?.length) {
+    if (orderCode === 123) {
+      return res.status(200).json({ error: 0, message: "Ok" });
+    }
+    return res.status(200).json({ error: 0, message: "Order not found" });
+  }
+  const orderDoc = found.docs[0];
+  const ref = orders.doc(orderDoc.id);
+  const paidAmount = Math.round(Number(body.data.amount) || 0);
+  const outcome = await db.runTransaction(async (tx) => {
+    const current = await tx.get(ref);
+    if (!current.exists) return { status: "missing" };
+    const cur = current.data();
+    if (cur.paymentStatus === "paid") return { status: "already_paid" };
+    if (cur.status === "cancelled") return { status: "cancelled" };
+    if (Number.isSafeInteger(cur.totalAmount) && cur.totalAmount > 0 && paidAmount < cur.totalAmount) {
+      return { status: "underpaid" };
+    }
+    const beforePaid = paidContribution(cur);
+    const afterPaid = paidContribution({ ...cur, paymentStatus: "paid" });
+    const deltaAmount = afterPaid.paidAmount - beforePaid.paidAmount;
+    const deltaOrders = afterPaid.paidOrders - beforePaid.paidOrders;
+    const deltaUnpriced = afterPaid.unpricedPaid - beforePaid.unpricedPaid;
+    const orderTime = millis(cur.createdAt);
+    let dailyRef = null;
+    let dailySnap = null;
+    let revenueDay = "";
+    let dayOrdersSnap = null;
+    if ((deltaAmount || deltaOrders || deltaUnpriced) && Number.isFinite(orderTime) && orderTime > 0) {
+      revenueDay = analyticsDay(orderTime);
+      dailyRef = db.collection("siteAnalyticsDaily").doc(revenueDay);
+      dailySnap = await tx.get(dailyRef);
+      if (dailySnap?.data()?.revenueTracked !== true) {
+        const dayStart = new Date(`${revenueDay}T00:00:00+07:00`).getTime();
+        dayOrdersSnap = await tx.get(
+          db.collection("orders")
+            .where("createdAt", ">=", new Date(dayStart))
+            .where("createdAt", "<", new Date(dayStart + 86400000))
+            .limit(500),
+        );
+      }
+    }
+    const stockPatch = await settleOrderInventory(tx, db, cur, "paid", orderDoc.id, "payos", cur.status);
+    const paidAt = new Date(now());
+    const nextPayos = {
+      ...(cur.payos || {}),
+      orderCode,
+      status: "PAID",
+      paidAmount,
+      reference: String(body.data.reference || ""),
+      transactionDateTime: String(body.data.transactionDateTime || ""),
+      counterAccountBankName: String(body.data.counterAccountBankName || ""),
+      counterAccountNumber: String(body.data.counterAccountNumber || ""),
+      counterAccountName: String(body.data.counterAccountName || ""),
+    };
+    const patch = {
+      ...stockPatch,
+      paymentStatus: "paid",
+      paidAt,
+      payos: nextPayos,
+      updatedAt: paidAt,
+      updatedBy: "payos",
+    };
+    recordOrderActivity(tx, ref, {
+      before: cur,
+      after: { ...cur, ...patch },
+      user: { uid: "payos", email: "payos@webhook" },
+      createdAt: paidAt,
+      quantity: stockPatch.inventory?.state === "deducted" ? stockPatch.inventory.quantity : undefined,
+    });
+    tx.set(ref, patch, { merge: true });
+    if (dailyRef) {
+      const prevDaily = dailySnap?.data() || {};
+      if (prevDaily.revenueTracked === true) {
+        tx.set(dailyRef, {
+          day: revenueDay,
+          paidAmount: Math.max(0, (Number.isSafeInteger(prevDaily.paidAmount) ? prevDaily.paidAmount : 0) + deltaAmount),
+          paidOrders: Math.max(0, (Number.isSafeInteger(prevDaily.paidOrders) ? prevDaily.paidOrders : 0) + deltaOrders),
+          unpricedPaid: Math.max(0, (Number.isSafeInteger(prevDaily.unpricedPaid) ? prevDaily.unpricedPaid : 0) + deltaUnpriced),
+          revenueTracked: true,
+        }, { merge: true });
+      } else if (dayOrdersSnap && dayOrdersSnap.docs.length < 500) {
+        let sumAmount = 0, sumOrders = 0, sumUnpriced = 0;
+        for (const doc of dayOrdersSnap.docs) {
+          const item = doc.id === orderDoc.id ? { ...cur, ...patch } : doc.data();
+          const contrib = paidContribution(item);
+          sumAmount += contrib.paidAmount;
+          sumOrders += contrib.paidOrders;
+          sumUnpriced += contrib.unpricedPaid;
+        }
+        tx.set(dailyRef, { day: revenueDay, paidAmount: sumAmount, paidOrders: sumOrders, unpricedPaid: sumUnpriced, revenueTracked: true }, { merge: true });
+      }
+    }
+    return { status: "paid" };
+  });
+  return res.status(200).json({ error: 0, message: "Ok", status: outcome.status });
+}
 import { NEXT_ORDER_STATUSES, ORDER_STATUSES } from "../src/lib/order-flow.js";
 const orderCreatedPayload = (result, mailStatus) => ({
   code: result.code,
@@ -57,19 +180,32 @@ const orderCreatedPayload = (result, mailStatus) => ({
   ...(result.promotionCode ? {promotionCode:result.promotionCode,discount:result.discount} : {}),
   totalAmount: result.totalAmount ?? null,
   paymentMethod: result.paymentMethod,
+  paymentStatus: result.paymentStatus || "unpaid",
+  ...(result.payos ? { payos: result.payos } : {}),
   message: result.shippingFee == null ? "Đã nhận đơn hàng. ORORA sẽ liên hệ xác nhận sản phẩm, phí giao hàng và cách thanh toán." : "Đã nhận đơn hàng. ORORA sẽ liên hệ xác nhận và hỗ trợ thanh toán.",
 });
-export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env = process.env, now = () => Date.now(), chooseCodeIndex }) {
+export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env = process.env, now = () => Date.now(), chooseCodeIndex, fetchImpl }) {
   return async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ message: "Chỉ nhận đơn bằng POST." }); }
     try {
+      if (req.query?.payosWebhook === "1") {
+        return await handlePayosWebhook({ req, res, getDb, env, now });
+      }
       const body = readBody(req, env, 24000);
       if (body.action === "quotePromotion") {
         const code = promotionCode(body.code);
         const db = await getDb();
         const snap = await db.collection("promotions").doc(code).get();
         return res.status(200).json({code, discount:promotionDiscount(snap.data(),body.subtotal,now())});
+      }
+      if (body.action === "checkPaymentStatus") {
+        if (!uuid(body.requestId)) return res.status(400).json({ message: "Mã phiên đơn hàng không hợp lệ." });
+        const db = await getDb();
+        const snap = await db.collection("orders").doc(body.requestId).get();
+        if (!snap.exists) return res.status(404).json({ message: "Không tìm thấy đơn hàng." });
+        const d = snap.data();
+        return res.status(200).json({ paymentStatus: d.paymentStatus || "unpaid", status: d.status || "new", paidAt: millis(d.paidAt) || null });
       }
       const promo = body.promotionCode ? promotionCode(body.promotionCode) : "";
       const customer = Object.fromEntries(["name", "phone", "email", "address", "note"].map((key) => [key, typeof body[key] === "string" ? body[key].trim() : ""]));
@@ -239,6 +375,33 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
       }
       const { record: result, created } = txOutcome;
       if (!created) return res.status(201).json(orderCreatedPayload(result, result.confirmationMail?.state || "pending"));
+      if (result.paymentMethod === "bank_transfer" && Number.isSafeInteger(result.totalAmount) && result.totalAmount > 0 && payosConfigured(env)) {
+        try {
+          const siteOrigin = new URL(env.NEWSLETTER_SITE_ORIGIN || "https://ororavn.com").origin;
+          const payosItems = Array.isArray(result.items) && result.items.length
+            ? result.items.map((item) => ({ name: item.variantLabel ? `${item.name} (${item.variantLabel})` : item.name, quantity: item.quantity, price: item.unitPrice ?? result.totalAmount }))
+            : [{ name: result.product.variantLabel ? `${result.product.name} (${result.product.variantLabel})` : result.product.name, quantity: result.quantity, price: result.product.unitPrice ?? result.totalAmount }];
+          const payosData = await createPayosPaymentLink({
+            orderCode: allocatePayosOrderCode(now()),
+            displayCode: result.code,
+            amount: result.totalAmount,
+            buyerName: result.customer?.name || "",
+            buyerEmail: result.customer?.email || "",
+            buyerPhone: result.customer?.phone || "",
+            buyerAddress: result.customer?.address || "",
+            items: payosItems,
+            siteOrigin,
+            env,
+            fetchImpl,
+          });
+          if (payosData) {
+            result.payos = payosData;
+            await order.set({ payos: payosData }, { merge: true });
+          }
+        } catch (err) {
+          console.error("PayOS payment link creation failed; falling back to static VietQR:", err?.message || err);
+        }
+      }
       let mailStatus = result.confirmationMail?.state || "pending";
       const completeMail = async () => {
         try { const outcome = await sendOrderConfirmation({ db, orderId: body.requestId, sendMail }); mailStatus = outcome.state || mailStatus; }

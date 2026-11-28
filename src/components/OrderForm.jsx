@@ -147,7 +147,7 @@ export default function OrderForm({ product, cartItems, home, onClose, selection
         }
       }
       dirty.current=false;
-      setResult({ ...orderedProduct, ...json, recipient });
+      setResult({ ...orderedProduct, ...json, requestId: requestId.current, recipient });
     } catch (error) { setResult({ error: error.name === "AbortError" ? appearance.orderTimeoutLabel?.trim() || "Chưa nhận được phản hồi. Bạn có thể thử gửi lại với cùng thông tin hoặc tra cứu đơn hàng để kiểm tra." : error instanceof TypeError || error instanceof SyntaxError ? "Kết nối bị gián đoạn. Hãy thử gửi lại hoặc liên hệ ORORA." : error.message || "Chưa gửi được đơn. Vui lòng thử lại." }); }
     finally { window.clearTimeout(timeout); submitting.current = false; setBusy(false); }
   }} /></ModalDialog>;

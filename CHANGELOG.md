@@ -1,3 +1,18 @@
+## 28/11/2026 — Tích hợp thanh toán tự động PayOS (VietQR động + Webhook xác nhận tiền tự động)
+
+- **Lý do**: Cho phép khách đặt đơn chuyển khoản ngân hàng nhận mã VietQR động của PayOS (tự điền đúng số tiền & nội dung) và hệ thống tự động đối soát khi tiền về tài khoản mà quản trị viên không phải kiểm tra thủ công từng đơn.
+- **Thay đổi chính**:
+  - `server/payos.js`: Thêm bộ tiện ích PayOS v2 (`payosConfigured`, `payosSignData`, `verifyPayosSignature` với `timingSafeEqual`, `allocatePayosOrderCode`, `formatPayosDescription` chuẩn ASCII tối đa 25 ký tự và `createPayosPaymentLink` có timeout 8 giây).
+  - `vercel.json`: Thêm rewrite `/api/payos-webhook` → `/api/orders?payosWebhook=1` để giữ nguyên số lượng serverless function trên Vercel Hobby (11/12).
+  - `server/orders.js`:
+    - Tự động tạo link thanh toán & mã VietQR PayOS cho đơn `bank_transfer` có tổng tiền xác định khi cấu hình đủ `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`; nếu thiếu biến môi trường hoặc PayOS gặp sự cố mạng sẽ tự lùi về VietQR tĩnh hiện có mà không làm lỗi đặt đơn.
+    - Bổ sung `POST /api/payos-webhook` (xác thực chữ ký HMAC-SHA256 trước bước kiểm tra `Origin` trình duyệt, chấp nhận gói kiểm tra `orderCode === 123` của PayOS, từ chối chuyển thiếu tiền, tự động cập nhật `paymentStatus: "paid"`, trừ tồn kho một lần qua `settleOrderInventory`, ghi nhật ký hoạt động đơn và cập nhật doanh thu `siteAnalyticsDaily` trong cùng giao dịch Firestore, chống cộng trùng khi webhook gửi lại).
+    - Bổ sung `POST /api/orders { action: "checkPaymentStatus", requestId }` trả về trạng thái thanh toán trực tiếp cho màn hình cảm ơn.
+  - `src/components/OrderForm.jsx`, `src/components/OrderSuccessView.jsx`, `src/styles/checkout.css`: Hiển thị mã VietQR động từ PayOS (hoặc VietQR tĩnh dự phòng), bổ sung dòng *Số tiền* kèm nút *Sao chép*, nút **Tải mã QR về máy**, nút **Mở trang thanh toán PayOS**, trạng thái tự động kiểm tra mỗi 4 giây và tự chuyển sang thông báo **✓ Đã nhận thanh toán thành công!** ngay khi PayOS báo tiền về. Giữ nguyên toàn bộ điểm chọn tùy chỉnh giao diện trong Visual Builder.
+  - `tests/payos.test.js`: Thêm 4 bài kiểm thử cho chữ ký PayOS, tạo mã VietQR động, webhook (sai chữ ký, gói test `123`, chuyển thiếu tiền, thanh toán đủ, gửi lặp chống trừ kho 2 lần), lùi về VietQR tĩnh khi lỗi mạng và kiểm tra trạng thái thanh toán.
+- **Kiểm tra đã chạy**: `npm run check` (312/312 unit tests gồm `tests/payos.test.js` & `tests/vercel-routing.test.js`, ESLint, Vite build, giới hạn bundle) và Playwright (`qa/bank-qr.spec.js`, `qa/checkout-policy.spec.js` tại `320px`, `390px`, `768px`, `1440px` — 20/20 bài đạt). Chưa kết nối tài khoản PayOS thật trên môi trường kiểm thử; cần cấu hình 3 biến môi trường trên Vercel và Webhook URL trên `my.payos.vn` để kích hoạt.
+- **Ảnh hưởng database**: Lưu thêm trường tùy chọn `payos` (`orderCode`, `paymentLinkId`, `checkoutUrl`, `qrCode`, `bin`, `accountNumber`, `accountName`, `description`, `amount`, `status`, thông tin đối soát khi đã thanh toán) và `paidAt` trên tài liệu `orders/{requestId}`; không thay đổi cấu trúc đơn hàng cũ và không cần tạo composite index mới (truy vấn trường đơn `payos.orderCode`).
+
 ## 28/11/2026 — Thiết kế lại Tổng quan (Việc cần xử lý) và Mã quà (bổ sung Xóa mã & Kiểm tra ai đã nhập mã)
 
 - **Lý do**: Bố cục cũ của *Việc cần xử lý* và *Mã quà* còn dàn trải, thiếu phân cấp trực quan; đồng thời quản trị viên cần thêm tính năng **Xóa mã quà** và **Xem danh sách khách hàng / đơn hàng đã nhập từng mã**.
