@@ -1,3 +1,8 @@
+## 29/11/2026 — Phối lại hai nút trang chủ theo tông hồng ORORA
+
+- Đổi màu chữ và viền mặc định ở Hero và bộ chỉnh admin. Nút Xem sản phẩm dùng sắc mận đậm, Discover dùng màu mận dịu và viền hồng phấn.
+- Đã kiểm tra màu trên nền ảnh trang chủ ở 390 và 1440 px. Bốn lượt kiểm thử preview admin và build đạt. Không thay đổi database.
+
 ## 29/11/2026 — Nút hero trong suốt và nút xem đứng yên trong dải sản phẩm
 
 - Hai nút hero mặc định nền trong, chữ đen và bo 5 px. Bộ chỉnh Hero cho phép chọn nền trong hoặc màu riêng cho từng nút.

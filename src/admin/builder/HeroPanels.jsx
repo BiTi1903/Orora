@@ -177,7 +177,7 @@ export function HeroSettings(props) {
   }});
   const primary = hero.heroStyles?.btnPrimary || {};
   const secondary = hero.heroStyles?.btnSecondary || {};
-  const ratio = contrastRatio(secondary.color || '#171717', secondary.transparentFill ? 'transparent' : secondary.backgroundColor || 'transparent');
+  const ratio = contrastRatio(secondary.color || '#694354', secondary.transparentFill ? 'transparent' : secondary.backgroundColor || 'transparent');
   const lowContrast = ratio != null && ratio < 4.5;
 
   return <>
@@ -186,14 +186,14 @@ export function HeroSettings(props) {
       <label className="admin-check"><input type="checkbox" checked={primary.transparentFill ?? !primary.backgroundColor}
         onChange={e=>style('btnPrimary',{transparentFill:e.target.checked,backgroundColor:primary.backgroundColor || '#ffffff'})}/>Nền trong suốt</label>
       <ColorField label="Màu nền nút chính" value={primary.backgroundColor || '#ffffff'} onChange={backgroundColor => style('btnPrimary', {backgroundColor, transparentFill:false})}/>
-      <ColorField label="Viền nút chính" value={primary.borderColor || '#888888'} onChange={borderColor => style('btnPrimary', {borderColor})}/>
+      <ColorField label="Viền nút chính" value={primary.borderColor || '#bf8ca1'} onChange={borderColor => style('btnPrimary', {borderColor})}/>
       <label className="builder-field">Bo góc nút chính (px)<input type="number" min="0" max="80" placeholder="5" value={primary.borderRadius ?? ""} onChange={event => style('btnPrimary', {borderRadius: Number(event.target.value)})}/></label>
     </SettingGroup>}
     {selected === 'btnSecondary' && <SettingGroup title="Nền và độ tương phản nút phụ">
       <label className="admin-check"><input type="checkbox" checked={secondary.transparentFill ?? !secondary.backgroundColor}
         onChange={e=>style('btnSecondary',{transparentFill:e.target.checked,backgroundColor:secondary.backgroundColor || '#ffffff'})}/>Nền trong suốt</label>
       <ColorField label="Nền nút phụ" value={secondary.backgroundColor || '#ffffff'} onChange={backgroundColor => style('btnSecondary', {backgroundColor, transparentFill:false})}/>
-      <ColorField label="Viền nút phụ" value={secondary.borderColor || '#bbbbbb'} onChange={borderColor => style('btnSecondary', {borderColor})}/>
+      <ColorField label="Viền nút phụ" value={secondary.borderColor || '#dbb7c5'} onChange={borderColor => style('btnSecondary', {borderColor})}/>
       <label className="builder-field">Bo góc nút phụ (px)<input type="number" min="0" max="80" placeholder="5" value={secondary.borderRadius ?? ""} onChange={event => style('btnSecondary', {borderRadius: Number(event.target.value)})}/></label>
       <p className="builder-help" role={lowContrast ? 'alert' : undefined}>
         {ratio == null ? 'Chưa tính được độ tương phản cho màu này.' : `Độ tương phản ước tính: ${ratio.toFixed(2)}:1.${lowContrast ? ' Dưới 4,5:1 — nên tăng tương phản chữ và nền.' : ''}`}

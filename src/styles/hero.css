@@ -270,9 +270,9 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  border: 1px solid rgb(20 20 20 / .26);
+  border: 1px solid #dbb7c5;
   border-radius: 5px;
-  color: #171717;
+  color: #694354;
   background: transparent;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -286,7 +286,7 @@
 
 .hero-btn span { display: inline-block; transition: transform 0.3s ease; }
 
-.hero-btn-primary { font-weight: 600; border-color: rgb(20 20 20 / .48); }
+.hero-btn-primary { font-weight: 600; color: #79334f; border-color: #bf8ca1; }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .hero-btn:hover { transform: translateY(-1px); border-color: currentColor; }
