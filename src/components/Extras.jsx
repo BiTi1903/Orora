@@ -388,77 +388,82 @@ export function Newsletter({
 
   const Content = (
     <>
-      <h2 className="ex-title">
-        <span
-          className={selectedClass("nlTitle")}
-          data-builder-key={preview ? "nlTitle" : undefined}
-          onClick={select("nlTitle")}
-          style={css("title")}
-        >
-          {c.newsletterTitle}{" "}
-        </span>
-        <em
-          className={selectedClass("nlHighlight")}
-          data-builder-key={preview ? "nlHighlight" : undefined}
-          onClick={select("nlHighlight")}
-          style={css("highlight")}
-        >
-          {c.newsletterHighlight}
-        </em>
-      </h2>
-
-      <p
-        className={`newsletter-p ${selectedClass("nlText")}`}
-        data-builder-key={preview ? "nlText" : undefined}
-        onClick={select("nlText")}
-        style={css("text")}
-      >
-        {c.newsletterText}
-      </p>
-
-      <form
-        className="news-form"
-        aria-busy={!preview && submission.busy}
-        onSubmit={subscribe}
-      >
-        <div className="news-form-row">
-          <input
-            type="email"
-            name="email"
-            autoComplete="email"
-            maxLength={254}
-            required={!preview}
-            placeholder={c.newsletterPlaceholder || "Email của bạn"}
-            aria-label="Email"
-            className={selectedClass("nlPlaceholder")}
-            data-builder-key={preview ? "nlPlaceholder" : undefined}
-            onClick={select("nlPlaceholder")}
-            style={css("input")}
-            readOnly={preview}
-          />
-
-        {
-            <label className={`newsletter-consent ${selectedClass("nlConsent")}`} data-builder-key={preview ? "nlConsent" : undefined} onClick={select("nlConsent")} style={css("consent")}>
-              <input type="checkbox" name="consent" required={!preview} disabled={preview} />
-              <span>{c.newsletterConsent ?? "Tôi đồng ý nhận email về sản phẩm và ưu đãi từ ORORA. Có thể hủy đăng ký bất cứ lúc nào."}</span>
-            </label>
-        }
-          <button
-            type="submit"
-            disabled={!preview && submission.busy}
-            aria-busy={!preview && submission.busy}
-            className={selectedClass("nlButton")}
-            data-builder-key={preview ? "nlButton" : undefined}
-            onClick={select("nlButton")}
-            style={css("button")}
+      <div className="newsletter-inner">
+        <h2 className="ex-title newsletter-title">
+          <span
+            className={selectedClass("nlTitle")}
+            data-builder-key={preview ? "nlTitle" : undefined}
+            onClick={select("nlTitle")}
+            style={css("title")}
           >
-            {submission.busy ? busyLabel : c.newsletterButton || "Đăng ký"}
-          </button>
-        </div>
-      </form>
-      {!preview && submission.message && (
-        <p role="status" className={`newsletter-result ${submission.ok ? "success" : "error"}`}>{submission.message}</p>
-      )}
+            {c.newsletterTitle}{" "}
+          </span>
+          <em
+            className={selectedClass("nlHighlight")}
+            data-builder-key={preview ? "nlHighlight" : undefined}
+            onClick={select("nlHighlight")}
+            style={css("highlight")}
+          >
+            {c.newsletterHighlight}
+          </em>
+        </h2>
+
+        <p
+          className={`newsletter-p ${selectedClass("nlText")}`}
+          data-builder-key={preview ? "nlText" : undefined}
+          onClick={select("nlText")}
+          style={css("text")}
+        >
+          {c.newsletterText}
+        </p>
+
+        <form
+          className="news-form"
+          aria-busy={!preview && submission.busy}
+          onSubmit={subscribe}
+        >
+          <div className="news-form-row">
+            <input
+              type="email"
+              name="email"
+              autoComplete="email"
+              maxLength={254}
+              required={!preview}
+              placeholder={c.newsletterPlaceholder || "Email của bạn"}
+              aria-label="Email"
+              className={selectedClass("nlPlaceholder")}
+              data-builder-key={preview ? "nlPlaceholder" : undefined}
+              onClick={select("nlPlaceholder")}
+              style={css("input")}
+              readOnly={preview}
+            />
+            <button
+              type="submit"
+              disabled={!preview && submission.busy}
+              aria-busy={!preview && submission.busy}
+              className={selectedClass("nlButton")}
+              data-builder-key={preview ? "nlButton" : undefined}
+              onClick={select("nlButton")}
+              style={css("button")}
+            >
+              {submission.busy ? busyLabel : c.newsletterButton || "Đăng ký"}
+            </button>
+          </div>
+
+          <label
+            className={`newsletter-consent ${selectedClass("nlConsent")}`}
+            data-builder-key={preview ? "nlConsent" : undefined}
+            onClick={select("nlConsent")}
+            style={css("consent")}
+          >
+            <input type="checkbox" name="consent" required={!preview} disabled={preview} />
+            <span>{c.newsletterConsent ?? "Tôi đồng ý nhận email về sản phẩm và ưu đãi từ ORORA. Có thể hủy đăng ký bất cứ lúc nào."}</span>
+          </label>
+        </form>
+        {!preview && submission.message && (
+          <p role="status" className={`newsletter-result ${submission.ok ? "success" : "error"}`}>{submission.message}</p>
+        )}
+      </div>
     </>
   );
 

@@ -1,3 +1,11 @@
+## 28/11/2026 — Thiết kế lại giao diện khung Nhận ưu đãi ngay (Newsletter)
+
+- **Lý do**: Sửa bố cục khung đăng ký nhận tin trước đây bị xếp chồng dọc rời rạc (ô email, checkbox đồng ý và nút đăng ký nằm thành 3 tầng ngay cả trên máy tính) và khung bao quá rộng thiếu cân đối.
+- **Thay đổi chính**:
+  - `src/components/Extras.jsx`, `src/styles/extras.css`, `src/styles/storefront-polish.css`: Đưa ô nhập email và nút đăng ký lên chung một hàng ngang gọn gàng trên máy tính (tự xếp dọc đầy chiều rộng trên điện thoại `≤ 720px`), tách dòng đồng ý nhận tin xuống ngay bên dưới thanh nhập; giới hạn chiều rộng khung tối đa `1040px` căn giữa với tỷ lệ đệm thoáng, viền mảnh, nền hồng kem dịu và hộp thông báo kết quả dạng thẻ rõ ràng. Giữ nguyên toàn bộ điểm chọn và tùy chỉnh chữ/màu/khung trong Visual Builder.
+- **Kiểm tra đã chạy**: `npm run lint`, `npm run build` và Playwright `qa/mobile-polish.spec.js` (8/8 bài kiểm thử ở `390px` & `1440px`) đều đạt.
+- **Ảnh hưởng database**: Không ảnh hưởng.
+
 ## 28/11/2026 — Tinh chỉnh nhẹ hiệu ứng & độ bóng giao diện theo phong cách Luxury Editorial
 
 - **Lý do**: Giảm cảm giác bóng loáng và chuyển động rườm rà ở màn đầu, thẻ sản phẩm, nút bấm và lớp kính điện thoại, đồng thời giữ lại nét mềm mại đặc trưng của thương hiệu ORORA và giữ nguyên toàn bộ công tắc tùy chỉnh trong Admin Visual Builder.

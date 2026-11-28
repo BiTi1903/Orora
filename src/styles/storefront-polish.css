@@ -42,7 +42,7 @@
   #root > main .scroll-text-label { margin-bottom: 24px; letter-spacing: 2px; }
   #root > main .feature-grid, #root > main .review-grid { margin-top: 28px; gap: 16px; }
   #root > main .feature-card, #root > main .review { padding: 24px; border-radius: 20px; }
-  #root > main .newsletter { margin: 0 16px 56px; padding: 36px 20px; border-radius: 24px; }
+  #root > main .newsletter { width: calc(100% - 32px); margin: 0 auto 56px; padding: 36px 20px; border-radius: 24px; }
   #root > main .footer { padding: 48px 20px 24px; }
   #root > main .footer-main { gap: 28px; padding-bottom: 28px; }
   #root > main .product-detail-content { width: calc(100% - 32px); gap: 24px; padding-bottom: 48px; }
