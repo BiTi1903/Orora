@@ -1,3 +1,15 @@
+## 28/11/2026 — Tinh gọn màn thanh toán PayOS, bỏ QR trong email và gửi thư theo trạng thái thanh toán (nhắc sau 5 phút)
+
+- **Lý do**: Giảm nguy cơ khách bấm nhầm hoặc quét chuyển 2 lần, bỏ nút *Mở trang thanh toán PayOS* và bỏ ảnh QR trong mẫu email; chỉ gửi email **Xác nhận thanh toán thành công & chuẩn bị giao hàng** khi tiền đã vào, đồng thời tự gửi email nhắc hoàn tất thanh toán nếu đơn chuyển khoản quá 5 phút chưa thanh toán (kể cả khi khách lỡ thoát màn hình).
+- **Thay đổi chính**:
+  - `src/components/OrderSuccessView.jsx`: Bỏ nút *Mở trang thanh toán PayOS*; bổ sung kiểm tra trạng thái thanh toán tức thì khi khách quay lại tab web từ app ngân hàng (`visibilitychange` / `focus`), thêm dòng nhắc chuyển khoản 1 lần và cập nhật thông báo trạng thái email chờ thanh toán.
+  - `src/lib/mail-html.js`: Bỏ ảnh QR khỏi khối chuyển khoản trong mẫu email HTML (chỉ giữ bảng thông tin tài khoản dạng chữ cho thư nhắc thanh toán chưa trả, ưu tiên thông tin tài khoản PayOS nếu có).
+  - `src/lib/mail-presets.js`, `server/order-mail.js`, `src/admin/order-api.js`: Thêm 2 mẫu có thể chỉnh sửa trong Email Studio (`builtin-payment-confirmed`: *Xác nhận thanh toán thành công & chuẩn bị giao*, `builtin-payment-reminder`: *Nhắc hoàn tất thanh toán sau 5 phút*), bổ sung `sendPaymentConfirmedMail` & `sendPaymentReminderMail` dùng transaction chống gửi trùng và nhãn trạng thái `awaiting_payment` (*Chờ thanh toán*) trong Admin.
+  - `server/orders.js`, `.github/workflows/campaigns.yml`: Đơn `bank_transfer` qua PayOS vẫn lưu đơn ngay khi bấm đặt hàng nhưng giữ trạng thái `confirmationMail.state = "awaiting_payment"` và đặt mốc `paymentReminderDueAt = +5 phút`; khi PayOS webhook (hoặc Admin) chốt `paid` mới gửi email xác nhận thanh toán thành công & chuẩn bị giao; bổ sung endpoint `GET /api/orders?dispatchPaymentReminders=1` (xác thực `CRON_SECRET`) chạy tự động mỗi 5 phút từ workflow `campaigns.yml` để gửi thư nhắc cho đơn chưa thanh toán quá 5 phút.
+  - `tests/mail-html.test.js`, `tests/payos.test.js`: Cập nhật kiểm thử xác nhận không chèn ảnh QR vào email và thêm kiểm thử toàn bộ luồng trì hoãn email đến khi thanh toán + gửi thư nhắc sau 5 phút không gửi lặp.
+- **Kiểm tra đã chạy**: `npm run check` (314/314 unit tests, ESLint, Vite build, giới hạn bundle).
+- **Ảnh hưởng database**: Lưu thêm 2 trường tùy chọn `paymentReminderDueAt` và `paymentReminderSentAt` cùng subcollection event `mailEvents/payment-reminder` trên tài liệu `orders/{requestId}`; không thay đổi schema đơn cũ và không cần composite index mới.
+
 ## 28/11/2026 — Tích hợp thanh toán tự động PayOS (VietQR động + Webhook xác nhận tiền tự động)
 
 - **Lý do**: Cho phép khách đặt đơn chuyển khoản ngân hàng nhận mã VietQR động của PayOS (tự điền đúng số tiền & nội dung) và hệ thống tự động đối soát khi tiền về tài khoản mà quản trị viên không phải kiểm tra thủ công từng đơn.

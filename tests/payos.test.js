@@ -242,3 +242,103 @@ test("confirmPayosWebhook registers /api/payos-webhook via PayOS confirm-webhook
   assert.equal(res.webhookUrl, "https://ororavn.com/api/payos-webhook");
 });
 
+test("bank_transfer defers confirmation email until paid and sends 5-minute unpaid reminder only if still unpaid", async () => {
+  const db = memoryDb();
+  await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
+  await db.collection("inventory").doc("serum").set({ quantity: 10, version: 1 });
+  await db.collection("settings").doc("home").set({
+    shopLinks: { paymentMethods: ["bank_transfer"] },
+    shippingSettings: { enabled: true, freeAbove: null, provinces: { "79": { fee: 0 } } },
+    productDetailStyles: { purchaseOptions: { bankName: "MBBank", bankCode: "970422", bankAccountNumber: "1903170203", bankAccountName: "LE BAO THIEN" } },
+  });
+
+  const sentMails = [];
+  let clockMs = 1764300000000;
+  const envWithCron = { ...PAYOS_ENV, CRON_SECRET: "cron-secret-123" };
+  const fetchImpl = async (_url, init) => {
+    const reqJson = JSON.parse(init.body);
+    return {
+      ok: true,
+      json: async () => ({
+        code: "00",
+        desc: "success",
+        data: {
+          orderCode: reqJson.orderCode,
+          paymentLinkId: "plink_test_mail",
+          checkoutUrl: "https://pay.payos.vn/web/plink_test_mail",
+          qrCode: "00020101021238570010A000000727012700069704220113VQRQTEST0020208QRIBFTTA530370454065000005802VN6304ABCD",
+          bin: "970422",
+          accountNumber: "VQRQTEST002",
+          accountName: "ORORA VIETNAM",
+          description: reqJson.description,
+          amount: reqJson.amount,
+          status: "PENDING",
+        },
+      }),
+    };
+  };
+
+  const handler = createOrderHandler({
+    getDb: () => db,
+    env: envWithCron,
+    now: () => clockMs,
+    fetchImpl,
+    sendMail: async (recipient, message) => { sentMails.push({ recipient, message }); return { messageId: `msg-${sentMails.length}` }; },
+  });
+
+  // 1. Place order -> saved immediately, NO confirmation email sent yet (awaiting_payment)
+  const order1 = sampleOrderBody();
+  const res1 = response();
+  await handler({ method: "POST", headers: HEADERS, body: order1 }, res1);
+  assert.equal(res1.statusCode, 201);
+  assert.equal(res1.body.mailStatus, "awaiting_payment");
+  assert.equal(sentMails.length, 0);
+
+  // 2. Dispatch reminder before 5 minutes -> sends nothing
+  clockMs += 3 * 60 * 1000;
+  const earlyCron = response();
+  await handler({ method: "GET", query: { dispatchPaymentReminders: "1" }, headers: { authorization: "Bearer cron-secret-123" } }, earlyCron);
+  assert.equal(earlyCron.statusCode, 200);
+  assert.equal(earlyCron.body.sent, 0);
+  assert.equal(sentMails.length, 0);
+
+  // 3. Dispatch reminder after 5 minutes -> sends unpaid payment reminder (NO QR image!)
+  clockMs += 3 * 60 * 1000;
+  const dueCron = response();
+  await handler({ method: "GET", query: { dispatchPaymentReminders: "1" }, headers: { authorization: "Bearer cron-secret-123" } }, dueCron);
+  assert.equal(dueCron.statusCode, 200);
+  assert.equal(dueCron.body.sent, 1);
+  assert.equal(sentMails.length, 1);
+  assert.match(sentMails[0].message.subject, /Hoàn tất thanh toán/);
+  assert.ok(!sentMails[0].message.html.includes("img.vietqr.io"));
+
+  // 4. Running cron again does NOT send a duplicate reminder
+  const replayCron = response();
+  await handler({ method: "GET", query: { dispatchPaymentReminders: "1" }, headers: { authorization: "Bearer cron-secret-123" } }, replayCron);
+  assert.equal(replayCron.statusCode, 200);
+  assert.equal(replayCron.body.sent, 0);
+  assert.equal(sentMails.length, 1);
+
+  // 5. PayOS webhook marks order paid -> immediately sends "Xác nhận thanh toán thành công & chuẩn bị giao" email (NO QR image!)
+  const paidData = {
+    code: "00",
+    orderCode: res1.body.payos.orderCode,
+    amount: 500000,
+    description: `ORORA ${res1.body.code}`,
+    reference: "FT2611280099",
+    transactionDateTime: "2026-11-28 15:00:00",
+  };
+  const paidRes = response();
+  await handler({
+    method: "POST",
+    query: { payosWebhook: "1" },
+    headers: { "content-type": "application/json" },
+    body: { code: "00", success: true, data: paidData, signature: payosSignData(paidData, PAYOS_ENV.PAYOS_CHECKSUM_KEY) },
+  }, paidRes);
+  assert.equal(paidRes.statusCode, 200);
+  assert.equal(sentMails.length, 2);
+  assert.match(sentMails[1].message.subject, /đã nhận thanh toán/i);
+  assert.ok(!sentMails[1].message.html.includes("img.vietqr.io"));
+});
+
+

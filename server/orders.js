@@ -11,7 +11,7 @@ import { syncOutlookStatus, syncOutlookBatch, OUTLOOK_ERROR_MESSAGES } from "./o
 import { effectiveMailState } from "../src/lib/mail-state.js";
 import { templateIdentity } from "./template-snapshot.js";
 import { mailActor, resolveMailActors } from "./mail-actor.js";
-import { deliverStatusMail, sendOrderConfirmation, validOrderEmail } from "./order-mail.js";
+import { deliverStatusMail, sendOrderConfirmation, sendPaymentConfirmedMail, sendPaymentReminderMail, validOrderEmail } from "./order-mail.js";
 import { createHash } from "node:crypto";
 import { parseVndPrice, sameVndPrice, availablePaymentMethods, PAYMENT_LABELS } from "../src/lib/commerce.js";
 import { requireAdmin, resolveAdminPermissions } from "./admin-auth.js";
@@ -51,7 +51,7 @@ function readWebhookBody(req, maxBytes = 16000) {
   if (!body || typeof body !== "object" || Buffer.byteLength(JSON.stringify(body)) > maxBytes) throw Object.assign(new Error("Invalid payload."), { status: 400 });
   return body;
 }
-async function handlePayosWebhook({ req, res, getDb, env, now }) {
+async function handlePayosWebhook({ req, res, getDb, sendMail, env, now }) {
   if (!payosConfigured(env)) {
     return res.status(503).json({ error: -1, message: "PayOS not configured" });
   }
@@ -164,7 +164,39 @@ async function handlePayosWebhook({ req, res, getDb, env, now }) {
     }
     return { status: "paid" };
   });
+  if (outcome.status === "paid" && sendMail) {
+    try { await sendPaymentConfirmedMail({ db, orderId: orderDoc.id, sendMail, env }); }
+    catch { console.error("PayOS payment confirmed; payment email processing did not finish"); }
+  }
   return res.status(200).json({ error: 0, message: "Ok", status: outcome.status });
+}
+async function handlePaymentReminderDispatch({ req, res, getDb, sendMail, env, now }) {
+  if (!env.CRON_SECRET || req.headers.authorization !== "Bearer " + env.CRON_SECRET) {
+    return res.status(403).json({ message: "Không có quyền chạy lịch." });
+  }
+  const db = await getDb();
+  const clockMs = now();
+  const cutoff = clockMs - 24 * 60 * 60 * 1000;
+  const snap = await db.collection("orders").where("paymentStatus", "==", "unpaid").limit(100).get();
+  const due = snap.docs
+    .filter((doc) => {
+      const d = doc.data();
+      if (d.paymentMethod !== "bank_transfer" || d.status === "cancelled" || d.paymentReminderSentAt) return false;
+      const dueMs = millis(d.paymentReminderDueAt);
+      const createdMs = millis(d.createdAt);
+      return dueMs > 0 && dueMs <= clockMs && createdMs >= cutoff;
+    })
+    .slice(0, 20);
+  let sent = 0;
+  for (const doc of due) {
+    try {
+      const outcome = await sendPaymentReminderMail({ db, orderId: doc.id, sendMail, env });
+      if (outcome?.state === "accepted") sent += 1;
+    } catch {
+      console.error("Unpaid payment reminder failed for order", doc.id);
+    }
+  }
+  return res.status(200).json({ ok: true, checked: due.length, sent });
 }
 import { NEXT_ORDER_STATUSES, ORDER_STATUSES } from "../src/lib/order-flow.js";
 const orderCreatedPayload = (result, mailStatus) => ({
@@ -187,10 +219,14 @@ const orderCreatedPayload = (result, mailStatus) => ({
 export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env = process.env, now = () => Date.now(), chooseCodeIndex, fetchImpl }) {
   return async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
+    if (req.method === "GET" && req.query?.dispatchPaymentReminders === "1") {
+      try { return await handlePaymentReminderDispatch({ req, res, getDb, sendMail, env, now }); }
+      catch { return res.status(503).json({ message: "Chưa xử lý được nhắc thanh toán." }); }
+    }
     if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ message: "Chỉ nhận đơn bằng POST." }); }
     try {
       if (req.query?.payosWebhook === "1") {
-        return await handlePayosWebhook({ req, res, getDb, env, now });
+        return await handlePayosWebhook({ req, res, getDb, sendMail, env, now });
       }
       const body = readBody(req, env, 24000);
       if (body.action === "quotePromotion") {
@@ -334,6 +370,7 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
         const summaryProduct = resolvedItems.length === 1
           ? { id: first.id, name: first.name, image: first.image, priceText: first.priceText, unitPrice: first.unitPrice, ...(first.variantId ? { variantId: first.variantId, variantLabel: first.variantLabel } : {}) }
           : { id: first.id, name: `${first.name} (+${resolvedItems.length - 1} sản phẩm khác)`, image: first.image, priceText: subtotal === null ? "" : String(subtotal), unitPrice: null };
+        const deferBankMail = body.paymentMethod === "bank_transfer" && Number.isSafeInteger(totalAmount) && totalAmount > 0 && payosConfigured(env);
         const record = {
           code: allocated.code,
           orderDate,
@@ -343,7 +380,9 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
           ...(resolvedItems.length > 1 ? { items: resolvedItems } : {}),
           subtotal, totalAmount, ...(promo ? {promotionCode:promo,discount} : {}),
           paymentMethod: body.paymentMethod,
-          confirmationMail: { state: "pending", updatedAt: createdAt }, paymentStatus: "unpaid", shippingFee: shipping.fee, status: "new", channel: "website", createdAt, requestHash: digest,
+          confirmationMail: { state: deferBankMail ? "awaiting_payment" : "pending", updatedAt: createdAt },
+          ...(deferBankMail ? { paymentReminderDueAt: new Date(clockMs + 5 * 60 * 1000) } : {}),
+          paymentStatus: "unpaid", shippingFee: shipping.fee, status: "new", channel: "website", createdAt, requestHash: digest,
         };
         const reservationPlans = [];
         for (const entry of qtyByStockTarget.values()) {
@@ -403,7 +442,9 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
         }
       }
       let mailStatus = result.confirmationMail?.state || "pending";
+      const awaitingPayment = mailStatus === "awaiting_payment";
       const completeMail = async () => {
+        if (awaitingPayment) return;
         try { const outcome = await sendOrderConfirmation({ db, orderId: body.requestId, sendMail }); mailStatus = outcome.state || mailStatus; }
         catch { console.error("Order accepted; confirmation mail processing did not finish"); }
       };
@@ -809,10 +850,15 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
             state:"queued", createdAt:patch.updatedAt, updatedAt:patch.updatedAt,
           });
         }
-        return { inventory: stockPatch.inventory || cur.inventory || null, activity, notifyStatus, missingEmail };
+        const notifyPaidConfirmation = cur.paymentStatus !== "paid" && nextPaymentStatus === "paid" && cur.confirmationMail?.state === "awaiting_payment" && validOrderEmail(cur.customer?.email);
+        return { inventory: stockPatch.inventory || cur.inventory || null, activity, notifyStatus, missingEmail, notifyPaidConfirmation };
       });
-      const { notifyStatus, missingEmail, ...updated } = result;
+      const { notifyStatus, missingEmail, notifyPaidConfirmation, ...updated } = result;
       let mailState = null;
+      if (notifyPaidConfirmation && sendMail) {
+        try { const outcome = await sendPaymentConfirmedMail({ db, orderId: body.id, sendMail, env }); mailState = outcome?.state || mailState; }
+        catch { mailState = "unknown"; }
+      }
       if (notifyStatus && !missingEmail) {
         try { mailState = await deliverStatusMail({ db, orderRef:orders.doc(body.id), status:body.status, sendMail, env }); }
         catch { mailState = "unknown"; }

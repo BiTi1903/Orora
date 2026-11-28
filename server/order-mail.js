@@ -162,3 +162,122 @@ export async function deliverStatusMail({ db, orderRef, status, sendMail, env })
   });
   return state;
 }
+
+export async function sendPaymentConfirmedMail({ db, orderId, sendMail, env = process.env }) {
+  const orderRef = db.collection("orders").doc(orderId);
+  const eventRef = orderRef.collection("mailEvents").doc("confirmation-auto");
+  const preset = findMailPreset("payment_confirmed");
+  const templateRef = db.collection("newsletterTemplates").doc(preset.id);
+  const claimed = await db.runTransaction(async (tx) => {
+    const [order, event, saved, home] = await tx.getAll(orderRef, eventRef, templateRef, db.collection("settings").doc("home"));
+    if (!order.exists || event.exists) return null;
+    const data = order.data();
+    if (!validOrderEmail(data.customer?.email)) return null;
+    const template = saved.exists ? saved.data() : preset;
+    const metadata = {
+      templateName: template.name || preset.name,
+      templateSubject: template.subject,
+      templateText: template.text,
+      ...(saved.exists ? { templateId: saved.id, templateRevision: template.revision || 1 } : {}),
+    };
+    const message = renderOrderMessage(validateOrderTemplate(template), data, env, {
+      trackingEnabled: sectionIsEnabled(home.data(), "ordertracking"),
+      bankInfo: null,
+    });
+    const createdAt = new Date();
+    tx.set(eventRef, {
+      type: "paymentConfirmed",
+      recipient: data.customer.email,
+      subject: message.subject,
+      text: message.text,
+      ...metadata,
+      state: "sending",
+      createdAt,
+      updatedAt: createdAt,
+      actor: "automatic",
+      manual: false,
+    });
+    tx.set(orderRef, { confirmationMail: { state: "sending", eventId: eventRef.id, updatedAt: createdAt } }, { merge: true });
+    return { recipient: data.customer.email, code: data.code, message, metadata };
+  });
+  if (!claimed) return { duplicate: true };
+  let state = "accepted";
+  let tracking = {};
+  let failure = {};
+  try {
+    if (typeof sendMail !== "function") throw new Error("mail_configuration_missing");
+    tracking = safeMailTracking(await sendMail(claimed.recipient, claimed.message));
+  } catch (error) {
+    failure = describeMailError(error);
+    tracking = safeMailTracking(error.mailTracking);
+    state = ["mail_configuration_missing", "mail_transport_invalid", "mail_auth_failed", "mail_send_failed", "mail_smtp_auth_failed", "mail_smtp_connection_failed"].includes(error.message) ? "failed" : "unknown";
+  }
+  const updatedAt = new Date();
+  await db.runTransaction(async (tx) => {
+    if (state === "accepted") await recordTemplateUse(tx, db, claimed.metadata);
+    tx.set(eventRef, { state, ...failure, ...tracking, updatedAt }, { merge: true });
+    tx.set(orderRef, { confirmationMail: { state, eventId: eventRef.id, updatedAt } }, { merge: true });
+    tx.set(db.collection("orderMailReview").doc(orderId + "-" + eventRef.id), reviewRecord("order", claimed.recipient, state, tracking, eventRef.path, claimed.code));
+  });
+  return { state };
+}
+
+export async function sendPaymentReminderMail({ db, orderId, sendMail, env = process.env }) {
+  const orderRef = db.collection("orders").doc(orderId);
+  const eventRef = orderRef.collection("mailEvents").doc("payment-reminder");
+  const preset = findMailPreset("payment_reminder");
+  const templateRef = db.collection("newsletterTemplates").doc(preset.id);
+  const claimed = await db.runTransaction(async (tx) => {
+    const [order, event, saved, home] = await tx.getAll(orderRef, eventRef, templateRef, db.collection("settings").doc("home"));
+    if (!order.exists || event.exists) return null;
+    const data = order.data();
+    if (data.paymentMethod !== "bank_transfer" || data.paymentStatus === "paid" || data.status === "cancelled" || data.paymentReminderSentAt) return null;
+    if (!validOrderEmail(data.customer?.email)) return null;
+    const template = saved.exists ? saved.data() : preset;
+    const metadata = {
+      templateName: template.name || preset.name,
+      templateSubject: template.subject,
+      templateText: template.text,
+      ...(saved.exists ? { templateId: saved.id, templateRevision: template.revision || 1 } : {}),
+    };
+    const message = renderOrderMessage(validateOrderTemplate(template), data, env, {
+      trackingEnabled: sectionIsEnabled(home.data(), "ordertracking"),
+      bankInfo: home.data()?.productDetailStyles?.purchaseOptions || null,
+    });
+    const createdAt = new Date();
+    tx.set(eventRef, {
+      type: "paymentReminder",
+      recipient: data.customer.email,
+      subject: message.subject,
+      text: message.text,
+      ...metadata,
+      state: "sending",
+      createdAt,
+      updatedAt: createdAt,
+      actor: "automatic",
+      manual: false,
+    });
+    tx.set(orderRef, { paymentReminderSentAt: createdAt }, { merge: true });
+    return { recipient: data.customer.email, code: data.code, message, metadata };
+  });
+  if (!claimed) return { skipped: true };
+  let state = "accepted";
+  let tracking = {};
+  let failure = {};
+  try {
+    if (typeof sendMail !== "function") throw new Error("mail_configuration_missing");
+    tracking = safeMailTracking(await sendMail(claimed.recipient, claimed.message));
+  } catch (error) {
+    failure = describeMailError(error);
+    tracking = safeMailTracking(error.mailTracking);
+    state = ["mail_configuration_missing", "mail_transport_invalid", "mail_auth_failed", "mail_send_failed", "mail_smtp_auth_failed", "mail_smtp_connection_failed"].includes(error.message) ? "failed" : "unknown";
+  }
+  const updatedAt = new Date();
+  await db.runTransaction(async (tx) => {
+    if (state === "accepted") await recordTemplateUse(tx, db, claimed.metadata);
+    tx.set(eventRef, { state, ...failure, ...tracking, updatedAt }, { merge: true });
+    tx.set(db.collection("orderMailReview").doc(orderId + "-" + eventRef.id), reviewRecord("order", claimed.recipient, state, tracking, eventRef.path, claimed.code));
+  });
+  return { state };
+}
+

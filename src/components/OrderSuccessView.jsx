@@ -83,8 +83,10 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
   if(preview||order.paymentMethod!=='bank_transfer'||!order.requestId||!payos?.orderCode||livePaymentStatus==='paid')return;
   let active=true;
   let attempts=0;
+  let inFlight=false;
   const poll=async()=>{
-   if(!active||attempts>=150)return;
+   if(!active||inFlight||attempts>=150)return;
+   inFlight=true;
    attempts+=1;
    try {
     const res=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'checkPaymentStatus',requestId:order.requestId})});
@@ -92,19 +94,27 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
     const data=await res.json();
     if(active&&data?.paymentStatus==='paid'){setLivePaymentStatus('paid');}
    } catch { /* ignore transient poll failure */ }
+   finally { inFlight=false; }
   };
+  const onReturn=()=>{if(document.visibilityState==='visible')poll();};
   const timer=window.setInterval(poll,4000);
-  return ()=>{active=false;window.clearInterval(timer);};
+  document.addEventListener('visibilitychange',onReturn);
+  window.addEventListener('focus',poll);
+  return ()=>{active=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',onReturn);window.removeEventListener('focus',poll);};
  },[preview,order.paymentMethod,order.requestId,payos?.orderCode,livePaymentStatus]);
  const qrUrl=qr?.payload===payload?qr.url:"";
  const isPaid=!preview&&livePaymentStatus==='paid';
  const hasBankInfo=Boolean(payos||appearance.bankName||appearance.bankAccountNumber||appearance.bankAccountName);
  const mailNote=tr(appearance.receiptEmailNote?.trim()
-  ||(order.mailStatus==='accepted'
-   ?'Vui lòng kiểm tra email xác nhận và mục thư rác.'
-   :order.mailStatus==='failed'
-    ?'Đơn đã được nhận nhưng chưa gửi được email xác nhận. Bạn có thể liên hệ ORORA với mã đơn bên trên.'
-    :copy.receiptEmailNote));
+  ||(order.mailStatus==='awaiting_payment'
+   ?(isPaid
+    ?'Email xác nhận thanh toán thành công & chuẩn bị giao hàng đã được gửi đến hộp thư của bạn.'
+    :'Email xác nhận thanh toán & chuẩn bị giao hàng sẽ được gửi ngay khi hệ thống nhận được chuyển khoản.')
+   :order.mailStatus==='accepted'
+    ?'Vui lòng kiểm tra email xác nhận và mục thư rác.'
+    :order.mailStatus==='failed'
+     ?'Đơn đã được nhận nhưng chưa gửi được email xác nhận. Bạn có thể liên hệ ORORA với mã đơn bên trên.'
+     :copy.receiptEmailNote));
 
  return (
   <section className="order-received" aria-label="Thông tin đơn đã nhận" style={textStyle}>
@@ -147,7 +157,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
        {qrUrl&&(
         <div className="order-vietqr">
          <img src={qrUrl} alt="Mã QR chuyển khoản VietQR" loading="lazy" decoding="async"/>
-         <span>Quét mã VietQR bằng app ngân hàng — tự điền số tiền & nội dung</span>
+         <span>{payos?'Chỉ chuyển khoản 1 lần — hệ thống tự xác nhận ngay khi tiền về.':'Quét mã VietQR bằng app ngân hàng — tự điền số tiền & nội dung'}</span>
          {payos&&(
           <div className="order-payos-status" role="status">
            <span className="order-payos-dot" aria-hidden="true"/>
@@ -157,9 +167,6 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
          {!preview&&(
           <div className="order-qr-actions">
            <a className="order-qr-download" href={qrUrl} download={`ORORA-QR-${order.code}.png`}>Tải mã QR về máy</a>
-           {payos?.checkoutUrl&&(
-            <a className="order-payos-link" href={payos.checkoutUrl} target="_blank" rel="noopener noreferrer">Mở trang thanh toán PayOS</a>
-           )}
           </div>
          )}
         </div>

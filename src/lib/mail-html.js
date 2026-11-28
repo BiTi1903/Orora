@@ -3,7 +3,7 @@ import { mailDesign } from "./mail-design.js";
 import { orderTrackingMail } from "./order-tracking-mail.js";
 import { PAYMENT_LABELS, formatProductPrice, formatVnd } from "./commerce.js";
 import { orderProductName } from "./product-options.js";
-import { vietQrUrl } from "./vietqr.js";
+import { resolveBank } from "./vietqr.js";
 
 const DEFAULT_ORIGIN = "https://ororavn.com";
 const DEFAULT_CONTACT_EMAIL = "sales@ororavn.com";
@@ -508,16 +508,15 @@ function renderBankTransferBlock(order, bankInfo, frame, interactivePreview = fa
       </tr>
     </table>`;
   }
-  const bankCode = String(bankInfo?.bankCode || "").trim();
-  const bankName = String(bankInfo?.bankName || "").trim();
-  const accountNumber = String(bankInfo?.bankAccountNumber || "").trim();
-  const accountName = String(bankInfo?.bankAccountName || "").trim();
+  const payos = order?.payos && order.payos.accountNumber ? order.payos : null;
+  const bankCode = String(payos?.bin || bankInfo?.bankCode || "").trim();
+  const resolved = resolveBank(bankCode || bankInfo?.bankName || "");
+  const bankName = String(payos ? (resolved?.name || bankInfo?.bankName || "") : (bankInfo?.bankName || resolved?.name || "")).trim();
+  const accountNumber = String(payos?.accountNumber || bankInfo?.bankAccountNumber || "").trim();
+  const accountName = String(payos?.accountName || bankInfo?.bankAccountName || "").trim();
   const transferNoteTemplate = String(bankInfo?.bankTransferNote || "").trim() || "Thanh toán đơn {{code}}";
-  const transferNote = transferNoteTemplate.replace(/\{\{code\}\}/g, order?.code || "");
+  const transferNote = String(payos?.description || transferNoteTemplate.replace(/\{\{code\}\}/g, order?.code || "")).trim();
   const hasBankDetails = Boolean((bankCode || bankName) && accountNumber && accountName);
-  const qrUrl = hasBankDetails
-    ? vietQrUrl({ bankName: bankCode || bankName, accountNumber, accountName, amount, transferNote })
-    : "";
 
   if (!hasBankDetails) {
     return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"${sectionAttr("Các khối", interactivePreview)} style="margin:20px 0 0 0;background-color:${frame.cardBg};border:1px solid ${frame.cardBorder};border-radius:14px;">
@@ -541,10 +540,6 @@ function renderBankTransferBlock(order, bankInfo, frame, interactivePreview = fa
           <tr><td style="padding:4px 0;font-size:13px;color:${frame.footerText};">Số tiền</td><td style="padding:4px 0;font-size:14px;font-weight:700;color:${frame.headingColor};">${escapeHtml(formatVnd(amount))}</td></tr>
           <tr><td style="padding:4px 0;font-size:13px;color:${frame.footerText};">Nội dung CK</td><td style="padding:4px 0;font-size:13.5px;font-weight:700;font-family:${FONT_MONO};color:${frame.headingColor};">${escapeHtml(transferNote)}</td></tr>
         </table>
-        ${qrUrl ? `<div style="margin-top:14px;text-align:center;">
-          <img src="${escapeHtml(qrUrl)}" alt="Mã VietQR thanh toán đơn ${escapeHtml(order?.code || "")}" width="180" style="display:inline-block;width:180px;max-width:100%;height:auto;border-radius:10px;border:1px solid ${frame.border};background:#ffffff;padding:6px;" />
-          <div style="margin-top:6px;font-size:11.5px;color:${frame.footerText};">Quét mã VietQR bằng ứng dụng ngân hàng để chuyển khoản nhanh</div>
-        </div>` : ""}
       </td>
     </tr>
   </table>`;

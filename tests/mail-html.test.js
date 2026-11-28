@@ -75,7 +75,7 @@ test("renderOrderEmailHtml renders multi-item table, 3-step tracker, trackingCod
   assert.ok(html.includes("Gel dưỡng ORORA"));
   assert.ok(html.includes("GHTK-889900"));
   assert.ok(html.includes("0011001234567"));
-  assert.ok(html.includes("https://img.vietqr.io/image/VCB-0011001234567-compact2.png"));
+  assert.ok(!html.includes("img.vietqr.io"));
   assert.ok(html.includes("https://ororavn.com/tra-cuu-don-hang?code=OW_2048B"));
   assert.ok(!html.includes("<b>Minh</b>"));
   assert.ok(!html.includes("<script>x</script>"));
@@ -209,7 +209,8 @@ test("bank transfer email never invites second payment when paid and never rende
     siteOrigin: "https://ororavn.com",
     bankInfo: { bankCode: "970436", bankName: "Ngân hàng tùy chỉnh", bankAccountNumber: "0011001234567", bankAccountName: "ORORA" },
   });
-  assert.ok(binHtml.includes("https://img.vietqr.io/image/VCB-0011001234567-compact2.png"));
+  assert.ok(binHtml.includes("0011001234567"));
+  assert.ok(!binHtml.includes("img.vietqr.io"));
 });
 
 test("custom frame survives newsletter delivery and is shared by all HTML previews", () => {
@@ -294,7 +295,7 @@ test("Email Studio supports inline formatting, per-section typography/colors, co
 
 test("built-in templates include a campaign and omit unconfigured discounts", async () => {
   const { BUILTIN_MAIL_PRESETS, findMailPreset } = await import("../src/lib/mail-presets.js");
-  assert.equal(BUILTIN_MAIL_PRESETS.length, 5);
+  assert.equal(BUILTIN_MAIL_PRESETS.length, 7);
 
   const sampleOrder = {
     code: "OW_STAGE9",
@@ -318,7 +319,7 @@ test("built-in templates include a campaign and omit unconfigured discounts", as
   const receivedPreset = findMailPreset("builtin-order-confirmation");
   const receivedMsg = renderOrderMessage(receivedPreset, sampleOrder, ENV, { bankInfo });
   assert.match(receivedMsg.html, /Đã tiếp nhận đơn hàng/);
-  assert.match(receivedMsg.html, /img\.vietqr\.io/);
+  assert.doesNotMatch(receivedMsg.html, /img\.vietqr\.io/);
 
   const shippingPreset = findMailPreset("builtin-order-shipping");
   const shippingMsg = renderOrderMessage(shippingPreset, sampleOrder, ENV, { bankInfo });
