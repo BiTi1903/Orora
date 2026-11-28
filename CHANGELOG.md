@@ -1,3 +1,8 @@
+## 29/11/2026 — Làm mềm góc ảnh, bóng và chuyển động của sản phẩm
+
+- Đặt mặc định bo góc 8 px cho ảnh danh mục, ảnh chính trang chi tiết và nút hero. Thêm bóng mỏng dưới ảnh và tăng nhẹ độ nổi khi rê chuột trên máy tính. Bộ chỉnh ảnh và nút hiển thị cùng giá trị mặc định.
+- Kiểm tra đạt 316 kiểm thử Node, lint, build và giới hạn bundle. Playwright đạt 11 lượt ở chiều rộng 390 và 1440 px, bỏ qua một lượt dành riêng cho desktop. Không thay đổi database.
+
 ## 29/11/2026 — Tinh gọn giao diện mua sắm và phóng lớn sản phẩm trên điện thoại
 
 - Đưa nút xem sản phẩm lên đầu hero, nối các trường nhãn, liên kết và kiểu chữ với đúng vị trí trong Visual Builder. Thanh điều hướng trên tự ẩn theo chiều cuộn và hiện lại khi dùng bàn phím. Có công tắc trong thiết lập navbar.

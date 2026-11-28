@@ -185,12 +185,12 @@ export function HeroSettings(props) {
     {selected === 'btnPrimary' && <SettingGroup title="Nền và khung nút chính">
       <ColorField label="Màu nền nút chính" value={primary.backgroundColor || '#b8446d'} onChange={backgroundColor => style('btnPrimary', {backgroundColor})}/>
       <ColorField label="Viền nút chính" value={primary.borderColor || '#b8446d'} onChange={borderColor => style('btnPrimary', {borderColor})}/>
-      <label className="builder-field">Bo góc nút chính (px)<input type="number" min="0" max="80" value={primary.borderRadius ?? 4} onChange={event => style('btnPrimary', {borderRadius: Number(event.target.value)})}/></label>
+      <label className="builder-field">Bo góc nút chính (px)<input type="number" min="0" max="80" value={primary.borderRadius ?? 8} onChange={event => style('btnPrimary', {borderRadius: Number(event.target.value)})}/></label>
     </SettingGroup>}
     {selected === 'btnSecondary' && <SettingGroup title="Nền và độ tương phản nút phụ">
       <ColorField label="Nền nút phụ" value={secondary.backgroundColor || '#fffafc'} onChange={backgroundColor => style('btnSecondary', {backgroundColor})}/>
       <ColorField label="Viền nút phụ" value={secondary.borderColor || '#a9345f'} onChange={borderColor => style('btnSecondary', {borderColor})}/>
-      <label className="builder-field">Bo góc nút phụ (px)<input type="number" min="0" max="80" value={secondary.borderRadius ?? 4} onChange={event => style('btnSecondary', {borderRadius: Number(event.target.value)})}/></label>
+      <label className="builder-field">Bo góc nút phụ (px)<input type="number" min="0" max="80" value={secondary.borderRadius ?? 8} onChange={event => style('btnSecondary', {borderRadius: Number(event.target.value)})}/></label>
       <p className="builder-help" role={lowContrast ? 'alert' : undefined}>
         {ratio == null ? 'Chưa tính được độ tương phản cho màu này.' : `Độ tương phản ước tính: ${ratio.toFixed(2)}:1.${lowContrast ? ' Dưới 4,5:1 — nên tăng tương phản chữ và nền.' : ''}`}
         {' '}Kiểm tra thêm trên ảnh thật; nền kính có thể làm thay đổi kết quả.

@@ -8,7 +8,7 @@ export default function MobileImageSettings({ layout, onChange }) {
       <SelectField label="Chiều cao ảnh mobile" value={layout.mobileHeight ?? 0} options={[0, 120, 160, 180, 200, 240, 280, 320, 360, 400, 480]} suffix="px" onChange={(value) => onChange({ mobileHeight: Number(value) })} />
       <small className="builder-help">Chiều cao = 0 dùng tỷ lệ. Chiều cao cố định sẽ ưu tiên hơn tỷ lệ.</small>
       <SelectField label="Viền ảnh mobile" value={layout.mobileBorderWidth ?? 0} options={[0,1,2,4,6]} suffix="px" onChange={value => onChange({mobileBorderWidth:Number(value)})} />
-      <SelectField label="Bo góc mobile" value={layout.mobileRadius ?? 0} options={[0, 8, 12, 16, 20, 24, 32, 40]} suffix="px" onChange={(value) => onChange({ mobileRadius: Number(value) })} />
+      <SelectField label="Bo góc mobile" value={layout.mobileRadius ?? 8} options={[0, 8, 12, 16, 20, 24, 32, 40]} suffix="px" onChange={(value) => onChange({ mobileRadius: Number(value) })} />
       <SelectField label="Cách hiển thị ảnh mobile" value={layout.mobileObjectFit ?? layout.objectFit ?? "cover"} options={["cover", "contain", "fill"]} onChange={(value) => onChange({ mobileObjectFit: value })} />
     </SettingGroup>
   );

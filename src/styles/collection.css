@@ -108,7 +108,9 @@
   box-sizing: border-box;
 }
 
-.gallery-item:hover { transform: translateY(-2px); }
+@media (hover: hover) and (pointer: fine) {
+  .gallery-item:hover { transform: translateY(-3px); }
+}
 
 /* KHUNG ẢNH — chiều cao / tỷ lệ qua biến CSS từ ProductCard */
 .gallery-image {
@@ -119,7 +121,8 @@
   aspect-ratio: var(--pc-aspect, 4 / 5);
   overflow: hidden;
   background: #fff;
-  border-radius: 2px;
+  border-radius: 8px;
+  box-shadow: 0 3px 10px rgba(64, 32, 44, .08);
   border: 0 solid transparent;
   isolation: isolate;
   transition: box-shadow 0.5s ease;
@@ -177,8 +180,10 @@
     linear-gradient(to bottom, transparent 65%, rgba(184, 68, 109, 0.14));
 }
 
-.gallery-item:hover .gallery-image { box-shadow: none; }
-.gallery-item:hover .gallery-image img:not(.gallery-image-secondary) { transform: scale(1.015); }
+@media (hover: hover) and (pointer: fine) {
+  .gallery-item:hover .gallery-image { box-shadow: 0 5px 14px rgba(64, 32, 44, .12); }
+  .gallery-item:hover .gallery-image img:not(.gallery-image-secondary) { transform: scale(1.025); }
+}
 
 /* INFO */
 .gallery-info {
@@ -369,5 +374,5 @@
 @media (prefers-reduced-motion: reduce) {
   .collection .gallery-item, .collection .gallery-image, .collection .gallery-image img,
   .collection .gallery-track.is-animating { transition: none; }
-  .collection .gallery-item:hover, .collection .gallery-item:hover .gallery-image img { transform: none; }
+  .collection .gallery-item:hover, .collection .gallery-item:hover .gallery-image img:not(.gallery-image-secondary) { transform: none; }
 }
