@@ -1,3 +1,4 @@
+import {StorefrontLayout, storefrontLayout} from '../../lib/storefront-layout';
 import {ButtonIconProvider} from "../../components/ButtonIcon";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -99,7 +100,7 @@ export default function PreviewFrame({ device, children, surfaces, zoom="fit", s
           srcDoc={'<!doctype html><html lang="vi"><head><meta name="viewport" content="width=device-width,initial-scale=1" /></head><body><div id="root"><main id="preview-root"></main></div></body></html>'}
           onLoad={(event) => setFrameDocument(event.currentTarget.contentDocument)} />
       </div>
-      {frameDocument && createPortal(<ButtonIconProvider value={surfaces?.buttonIcons}>{children}</ButtonIconProvider>, frameDocument.getElementById("preview-root"))}
+      {frameDocument && createPortal(<StorefrontLayout.Provider value={storefrontLayout(surfaces)}><ButtonIconProvider value={surfaces?.buttonIcons}>{children}</ButtonIconProvider></StorefrontLayout.Provider>, frameDocument.getElementById("preview-root"))}
     </div>
   );
 }

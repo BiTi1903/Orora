@@ -1,3 +1,4 @@
+import {useClassicLayout} from '../lib/storefront-layout';
 import {useLocale, translatePhrase} from "../lib/i18n";
 import {secondaryProductImages} from "../lib/product-content";
 import { sectionIsEnabled } from "../lib/page-sections";
@@ -43,8 +44,10 @@ function useCarouselMetrics(rootRef, phoneCount) {
 }
 
 function ProductCarousel({ products, cardStyles, preview, selectedElement, onSelect, keyMap = null, groupLayout = false, carouselSettings = {} }) {
+  const classic = useClassicLayout();
   const viewRef = useRef(null);
-  const { perView, gap } = useCarouselMetrics(viewRef, Number(carouselSettings.phoneCount) === 2 ? 2 : 1);
+  const { perView, gap: measuredGap } = useCarouselMetrics(viewRef, classic || Number(carouselSettings.phoneCount) === 2 ? 2 : 1);
+  const gap = classic && measuredGap === 10 ? 14 : measuredGap;
   useEffect(()=>{
     const view=viewRef.current;if(!view)return;
     const measure=()=>{const image=view.querySelector('.gallery-image');if(!image)return;let y=image.offsetHeight/2,node=image;while(node&&node!==view){y+=node.offsetTop;node=node.offsetParent;}view.style.setProperty('--gallery-arrow-y',`${y}px`);};
@@ -66,7 +69,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
   const canPlay=useVisiblePlayback(viewRef,!preview&&looping&&carouselSettings.autoPlay!==false);
   const seconds=Number(carouselSettings.intervalSeconds);
   const interval=Number.isFinite(seconds)&&seconds>=1&&seconds<=30?seconds*1000:3000;
-  const stationary = looping && carouselSettings.stationaryView !== false;
+  const stationary = !classic && looping && carouselSettings.stationaryView !== false;
   const slideMs = Math.min(1400, Math.max(150, Number(carouselSettings.slideMs) || 800));
   const pad = Math.max(perView, 1);
   const stockIndex = looping ? index % Math.max(1, count) : 0;

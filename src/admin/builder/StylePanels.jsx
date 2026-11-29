@@ -307,7 +307,7 @@ export function StylePanel({
         selected={
           <>
             {section === "hero" && (
-              <HeroSettings selected={selected} data={data} hero={hero} onChange={onChange} />
+              <HeroSettings classic={navbar.navStyles?.surfaces?.layout !== "pink"} selected={selected} data={data} hero={hero} onChange={onChange} />
             )}
 
             {section === "collection" && (

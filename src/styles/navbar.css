@@ -1,7 +1,25 @@
 /* =====================================================
    NAVBAR — kính mờ trắng hồng
 ===================================================== */
-.navbar {
+:where(html[data-orora-layout="classic"]) .navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  width: 100%;
+  padding: 20px 7%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--plum);
+  background: rgba(255, 250, 252, 0.7);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 8px 30px rgba(184, 68, 109, 0.06);
+  transition: background 0.4s ease, box-shadow 0.4s ease, padding 0.4s ease;
+}
+:where(html:not([data-orora-layout="classic"])) .navbar {
   position: fixed;
   top: 0;
   left: 0;
@@ -20,11 +38,11 @@
   transition: translate .32s cubic-bezier(.22,.68,.22,1), background 0.4s ease, box-shadow 0.4s ease, padding 0.4s ease;
 }
 
-.navbar[data-scroll-hidden]:not(:has(:focus-visible, [aria-expanded="true"], details[open])) {
+:where(html:not([data-orora-layout="classic"])) .navbar[data-scroll-hidden]:not(:has(:focus-visible, [aria-expanded="true"], details[open])) {
   translate: 0 calc(-100% - 8px);
 }
 @media (prefers-reduced-motion: reduce) {
-  .navbar { transition: none; }
+  :where(html:not([data-orora-layout="classic"])) .navbar { transition: none; }
 }
 
 /* LOGO */

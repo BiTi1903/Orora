@@ -1,3 +1,4 @@
+import {useClassicLayout} from '../lib/storefront-layout';
 import { sectionIsEnabled } from "../lib/page-sections";
 import {navigationLabel} from "../lib/i18n";
 import ButtonIcon from "./ButtonIcon";
@@ -289,7 +290,8 @@ function Navbar({
     return () => observer.disconnect();
   }, [preview]);
 
-  const hideOnScroll = styles.surfaces?.hideNavOnScroll !== false;
+  const classic = useClassicLayout();
+  const hideOnScroll = !classic && styles.surfaces?.hideNavOnScroll !== false;
   useEffect(() => {
     if (preview || menuOpen || !hideOnScroll) return;
     const nav = navRef.current;

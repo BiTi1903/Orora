@@ -577,7 +577,7 @@ function createHero(data = {}) {
         : DEFAULT_HERO.heroRotator,
     heroButtonText: data.heroButtonText ?? DEFAULT_HERO.heroButtonText,
     heroButtonLink: data.heroButtonLink ?? DEFAULT_HERO.heroButtonLink,
-    shopButtonText: data.shopButtonText === "Products" ? DEFAULT_HERO.shopButtonText : data.shopButtonText ?? DEFAULT_HERO.shopButtonText,
+    shopButtonText: data.shopButtonText ?? DEFAULT_HERO.shopButtonText,
     shopButtonLink: data.shopButtonLink ?? DEFAULT_HERO.shopButtonLink,
     heroImage: data.heroImage ?? DEFAULT_HERO.heroImage,
     heroImageMobile: data.heroImageMobile ?? data.heroMobileImage ?? DEFAULT_HERO.heroImageMobile,

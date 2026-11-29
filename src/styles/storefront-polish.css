@@ -28,27 +28,36 @@
   #root > main .hero-btn { min-height: 46px; }
   #root > main .marquee { padding-block: 16px; }
   #root > main .marquee span { font-size: 20px; gap: 22px; padding-right: 22px; }
-  #root > main .about { padding: 44px 20px; gap: 20px; }
+  :where(html[data-orora-layout="classic"]) #root > main .about { padding: 64px 20px; gap: 32px; }
+  :where(html:not([data-orora-layout="classic"])) #root > main .about { padding: 44px 20px; gap: 20px; }
   #root > main .about-image-wrapper { min-height: 0; max-height: 420px; }
   #root > main .about-label { margin-bottom: 16px; max-width: 100%; }
   #root > main .about-content h2 { margin-bottom: 20px; }
   #root > main .about-text { margin-bottom: 24px; }
   #root > main .about-stats { gap: 20px; }
-  #root > main .collection { padding: 44px 12px; }
+  :where(html[data-orora-layout="classic"]) #root > main .collection { padding-block: 64px; }
+  :where(html:not([data-orora-layout="classic"])) #root > main .collection { padding: 44px 12px; }
   #root > main .collection-header { margin-bottom: 28px; gap: 12px; }
   #root > main .collection-header h2 { font-size: var(--text-section-title); letter-spacing: -1px; line-height: var(--text-section-leading); }
   #root > main .collection-categories { margin-bottom: 16px; }
   #root > main .scroll-text, #root > main .ex-section { padding: 64px 20px; }
   #root > main .scroll-text-label { margin-bottom: 24px; letter-spacing: 2px; }
   #root > main .feature-grid, #root > main .review-grid { margin-top: 28px; gap: 16px; }
-  #root > main .feature-card, #root > main .review { padding: 18px; border-radius: 4px; }
-  #root > main .newsletter { width: calc(100% - 32px); margin: 0 auto 36px; padding: 28px 16px; border-radius: 4px; }
+  :where(html[data-orora-layout="classic"]) #root > main .feature-card, :where(html[data-orora-layout="classic"]) #root > main .review { padding: 24px; border-radius: 20px; }
+  :where(html:not([data-orora-layout="classic"])) #root > main .feature-card, :where(html:not([data-orora-layout="classic"])) #root > main .review { padding: 18px; border-radius: 4px; }
+  :where(html[data-orora-layout="classic"]) #root > main .newsletter { width: calc(100% - 32px); margin: 0 auto 56px; padding: 36px 20px; border-radius: 24px; }
+  :where(html:not([data-orora-layout="classic"])) #root > main .newsletter { width: calc(100% - 32px); margin: 0 auto 36px; padding: 28px 16px; border-radius: 4px; }
   #root > main .footer { padding: 48px 20px 24px; }
   #root > main .footer-main { gap: 28px; padding-bottom: 28px; }
   #root > main .product-detail-content { width: calc(100% - 32px); gap: 24px; padding-bottom: 48px; }
   #root > main .product-detail-gallery { width: 100% !important; max-width: 420px; }
-  #root > main .product-detail-image,
-  #root > main .product-detail-image.product-detail-image--fixed-h {
+  :where(html[data-orora-layout="classic"]) #root > main .product-detail-image,
+  :where(html[data-orora-layout="classic"]) #root > main .product-detail-image.product-detail-image--fixed-h {
+    height: var(--mobile-image-height, auto) !important; min-height: 0 !important; max-height: none !important;
+    aspect-ratio: var(--mobile-image-aspect, 1 / 1) !important; border-width: 4px; border-radius: var(--mobile-image-radius, 20px) !important;
+  }
+  :where(html:not([data-orora-layout="classic"])) #root > main .product-detail-image,
+  :where(html:not([data-orora-layout="classic"])) #root > main .product-detail-image.product-detail-image--fixed-h {
     height: var(--mobile-image-height, auto) !important; min-height: 0 !important; max-height: none !important;
     aspect-ratio: var(--mobile-image-aspect, 1 / 1) !important; border-width: var(--mobile-image-border, 0px) !important; border-radius: var(--mobile-image-radius, 0px) !important;
   }

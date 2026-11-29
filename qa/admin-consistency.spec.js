@@ -22,14 +22,20 @@ test('builder keeps saved navigation settings and saves only the edited leaf',as
  await expect(page.getByLabel('Chiều rộng khung chat AI (px)',{exact:true})).toHaveValue('310');
  await expect(page.getByLabel('Chiều rộng menu (% màn hình)',{exact:true})).toHaveValue('45');
  await page.getByLabel('Chiều rộng khung chat AI (px)',{exact:true}).fill('320');
+ await page.getByText('Bố cục cửa hàng',{exact:true}).click();
+ const layout=page.getByLabel('Bố cục hiển thị');
+ await expect(layout).toHaveValue('classic');
+ await expect(page.frameLocator('iframe').locator('html')).toHaveAttribute('data-orora-layout','classic');
+ await layout.selectOption('pink');
+ await expect(page.frameLocator('iframe').locator('html')).toHaveAttribute('data-orora-layout','pink');
  await page.getByLabel('Bo góc nút (px)',{exact:true}).fill('19');
  await expect(page.frameLocator('iframe').locator('html')).toHaveCSS('--shop-button-radius','19px');
  await page.getByRole('button',{name:'💾 Lưu tất cả',exact:true}).click();
- await expect.poll(()=>page.evaluate(()=>window.__saved)).toEqual({navStyles:{surfaces:{chatPanelWidth:320,buttonRadius:19}}});
+ await expect.poll(()=>page.evaluate(()=>window.__saved)).toEqual({navStyles:{surfaces:{chatPanelWidth:320,buttonRadius:19,layout:"pink"}}});
 });
 
 test('mobile iframe previews use their own viewport and the same glass configuration',async({page})=>{
- await mount(page,`import Frame from '/src/admin/builder/PreviewFrame.jsx';import Collection from '/src/components/Collection.jsx';function Fixture(){const [glass,setGlass]=R.useState(true);return R.createElement(R.Fragment,null,R.createElement('button',{onClick:()=>setGlass(false)},'Tắt kính preview'),R.createElement(Frame,{device:'mobile',surfaces:{buttons:glass,rims:glass,opacity:85}},R.createElement('a',{className:'hero-btn hero-btn-primary'},'Khám phá'),R.createElement(Collection,{preview:true,previewData:{collectionTitle:'Sản phẩm'},sampleProducts:[1,2,3].map(i=>({id:String(i),name:'Sản phẩm '+i,price:'100000'}))})))};${render('R.createElement(Fixture)')}`,{
+ await mount(page,`import Frame from '/src/admin/builder/PreviewFrame.jsx';import Collection from '/src/components/Collection.jsx';function Fixture(){const [glass,setGlass]=R.useState(true);return R.createElement(R.Fragment,null,R.createElement('button',{onClick:()=>setGlass(false)},'Tắt kính preview'),R.createElement(Frame,{device:'mobile',surfaces:{layout:"pink",buttons:glass,rims:glass,opacity:85}},R.createElement('a',{className:'hero-btn hero-btn-primary'},'Khám phá'),R.createElement(Collection,{preview:true,previewData:{collectionTitle:'Sản phẩm'},sampleProducts:[1,2,3].map(i=>({id:String(i),name:'Sản phẩm '+i,price:'100000'}))})))};${render('R.createElement(Fixture)')}`,{
   'hooks/useHomeContent.js':'export default function home(){return {loading:false}}',
   'hooks/useProducts.js':'export default function products(){return {products:[],loading:false}}',
   'hooks/useCategories.js':'export default function categories(){return {categories:[]}}',
@@ -38,7 +44,8 @@ test('mobile iframe previews use their own viewport and the same glass configura
  await expect(frame.locator('html')).toHaveAttribute('data-glass-buttons','');
  await expect(frame.locator('.hero-btn')).toHaveCSS('background-image','none');
  await expect(frame.locator('.hero-btn')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
- await expect(frame.locator('.hero-btn')).toHaveCSS('color','rgb(121, 51, 79)');
+ await expect(frame.locator('.hero-btn')).toHaveCSS('color','rgb(172, 53, 101)');
+ await expect(frame.locator('.hero-btn')).toHaveCSS('border-top-color','rgba(0, 0, 0, 0)');
  await expect(frame.locator('.gallery-slide:not([inert])')).toHaveCount(1);
  expect(await page.locator('html').getAttribute('data-glass-buttons')).toBeNull();
  await page.getByRole('button',{name:'Tắt kính preview'}).click();
@@ -51,4 +58,20 @@ test('lookup guidance typography respects admin settings',async({page})=>{
  await mount(page,`import Search from '/src/components/OrderTrackingSearch.jsx';import {trackingCopy} from '/src/lib/order-tracking-copy.js';import '/src/styles/product-detail.css';${render("R.createElement(Search,{copy:trackingCopy(),styles:{text:{modeBody:{fontSize:19,lineHeight:1.8,color:'#123456'}}},mode:'phone',code:'',phone:'',preview:true,onMode:()=>{},onCode:()=>{},onPhone:()=>{}})")}`);
  await expect(page.locator('.order-tracking-mode-hint')).toHaveCSS('font-size','19px');
  await expect(page.locator('.order-tracking-mode-hint')).toHaveCSS('color','rgb(18, 52, 86)');
+});
+
+test('classic opens by default and pink switches hero order and phone card count together', async ({page})=>{
+ await mount(page,`import Frame from '/src/admin/builder/PreviewFrame.jsx';import Hero from '/src/components/Hero.jsx';import Collection from '/src/components/Collection.jsx';
+ function Fixture(){const [surfaces,set]=R.useState({});return R.createElement(R.Fragment,null,R.createElement('button',{onClick:()=>set({layout:'pink'})},'Đổi bố cục'),R.createElement(Frame,{device:'mobile',surfaces},R.createElement(Hero),R.createElement(Collection)))};
+ ${render('R.createElement(Fixture)')}`,{
+ 'hooks/useHomeContent.js':'export default function home(){return {loading:false,heroButtonText:"Discover",shopButtonText:"Products"}}',
+ 'hooks/useCategories.js':'export default function categories(){return {categories:[]}}',
+ 'hooks/useProducts.js':'export default function products(){return {products:[1,2,3].map(id=>({id:String(id),name:"SP "+id})),loading:false}}',
+ });
+ const frame=page.frameLocator('iframe'), action=frame.locator('.hero-actions a').first(), cards=frame.locator('.gallery-slide:not([inert])');
+ await expect(action).toHaveAttribute('href','#about');
+ await expect(action).toContainText('Discover');await expect(cards).toHaveCount(2);
+ await page.getByRole('button',{name:'Đổi bố cục'}).click();
+ await expect(action).toHaveAttribute('href','#shop');await expect(action).toContainText('Xem sản phẩm');
+ await expect(cards).toHaveCount(1);await expect(action).toHaveCSS('color','rgb(172, 53, 101)');
 });

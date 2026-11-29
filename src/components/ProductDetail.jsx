@@ -1,3 +1,4 @@
+import {useClassicLayout} from '../lib/storefront-layout';
 import { sectionIsEnabled } from "../lib/page-sections";
 import useStorefrontStock from "../hooks/useStorefrontStock";
 import ButtonIcon from "./ButtonIcon";
@@ -96,6 +97,7 @@ function ProductDetail({
   selectedElement = "",
   onSelect,
 }) {
+  const classic = useClassicLayout();
   const locale = useLocale();
   const tr = (val) => (preview ? val : translatePhrase(val, locale));
   const cartLocation=useLocation();
@@ -356,7 +358,7 @@ function ProductDetail({
   };
 
   const mainImageBoxStyle = {
-    ...mobileImageVars(imageLayout),
+    ...mobileImageVars(imageLayout, classic),
     width: "100%",
     ["--pd-height"]: fixedHeight != null ? `${fixedHeight}px` : "auto",
     ["--pd-aspect"]:

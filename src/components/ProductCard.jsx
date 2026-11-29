@@ -1,3 +1,4 @@
+import {useClassicLayout} from '../lib/storefront-layout';
 import ProductViewLink from "./ProductViewLink";
 import ButtonIcon from "./ButtonIcon";
 import '../styles/product-card-actions.css';
@@ -32,6 +33,7 @@ function ProductCard({
     /* true = ngang/margin áp dụng cả thẻ (ảnh + tên + mô tả + giá đi cùng) */
   groupLayout = false,
 }) {
+  const classic = useClassicLayout();
   const locale = useLocale();
   const tr = (val) => (!preview && locale !== "vi" ? translatePhrase(val, locale) : val);
   const location = useLocation();
@@ -146,7 +148,7 @@ function ProductCard({
       : `${widthPercent}%`;
 
   const imageFrameStyle = {
-    ...mobileImageVars(imageLayout),
+    ...mobileImageVars(imageLayout, classic),
     // Biến CSS để thắng rule trong collection.css
     ["--pc-width"]: widthExpr,
     ["--pc-height"]: fixedHeight != null ? `${fixedHeight}px` : "auto",

@@ -1,3 +1,4 @@
+import {storefrontLayout} from './storefront-layout';
 const FLAGS = ['header', 'chat', 'top', 'tabs', 'close', 'buttons', 'frames', 'rims'];
 const bounded = (value, fallback, min, max) => {
   const number = Number(value ?? fallback);
@@ -8,6 +9,7 @@ const bounded = (value, fallback, min, max) => {
 export function applyGlassSurfaces(root, settings = {}) {
   for (const name of FLAGS) root.toggleAttribute(`data-glass-${name}`, settings[name] !== false);
   const rim = bounded(settings.rimOpacity, .8, 0, 1);
+  root.setAttribute('data-orora-layout',storefrontLayout(settings));
   root.setAttribute('data-storefront-finish', '');
   const variables = {
     '--shop-effect-duration': `${bounded(settings.effectDuration,280,0,800)}ms`,
@@ -27,6 +29,7 @@ export function applyGlassSurfaces(root, settings = {}) {
   for (const [key, value] of Object.entries(variables)) root.style.setProperty(key, value);
   return () => {
     root.removeAttribute('data-storefront-finish');
+    root.removeAttribute('data-orora-layout');
     for (const name of FLAGS) root.removeAttribute(`data-glass-${name}`);
     for (const key of Object.keys(variables)) root.style.removeProperty(key);
   };

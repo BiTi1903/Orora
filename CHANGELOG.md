@@ -1,3 +1,9 @@
+## 29/11/2026 — Khôi phục bố cục cũ mặc định và cho chọn mẫu chữ hồng
+
+- Lấy giao diện ở commit 02d8853 làm mốc cho bố cục cũ. Khôi phục kiểu nút, thứ tự hành động, khung ảnh và dải hai thẻ trên điện thoại. Mẫu mới dùng nút hero chữ hồng không khung, ưu tiên Xem sản phẩm và dải ảnh lớn.
+- Visual Builder → Navbar → Thiết lập mục → Bố cục cửa hàng cho xem trước và lưu mẫu. Cửa hàng chưa chọn mẫu sẽ dùng bố cục cũ. Lựa chọn lưu trong navStyles.surfaces.layout, không cần chuyển đổi database.
+- Lint, build và kiểm tra dung lượng đạt. Bảy lượt Playwright đạt, gồm kiểm tra mặc định, đổi mẫu trong preview, lưu lựa chọn và đổi đồng thời nút chính cùng số thẻ sản phẩm.
+
 ## 29/11/2026 — Phối lại hai nút trang chủ theo tông hồng ORORA
 
 - Đổi màu chữ và viền mặc định ở Hero và bộ chỉnh admin. Nút Xem sản phẩm dùng sắc mận đậm, Discover dùng màu mận dịu và viền hồng phấn.

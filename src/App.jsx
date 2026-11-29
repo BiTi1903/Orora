@@ -1,3 +1,4 @@
+import {StorefrontLayout, storefrontLayout} from './lib/storefront-layout';
 import {useLocale} from "./lib/i18n";
 import {translateVisiblePhrases} from "./lib/phrase-overrides";
 import {ButtonIconProvider} from "./components/ButtonIcon";
@@ -96,10 +97,11 @@ function App() {
     window.addEventListener('scroll',start,{passive:true,once:true});
     if(window.scrollY>0)start();
     return()=>{cancelled=true;window.removeEventListener('scroll',start);stop?.();};
-  },[location.pathname,home.loading,visibility]);
+  },[location.pathname,home.loading,visibility,home.navStyles?.surfaces?.layout]);
 
 
   return (
+    <StorefrontLayout.Provider value={storefrontLayout(home.navStyles?.surfaces)}>
     <ButtonIconProvider value={home.navStyles?.surfaces?.buttonIcons}>
 
       <ButtonPressFeedback settings={home.navStyles?.surfaces} />
@@ -190,6 +192,7 @@ function App() {
       {!location.pathname.startsWith("/admin") && <><ShopCart/><ChatButton /><MobileGlass/><MobileShopNav /></>}
 
     </ButtonIconProvider>
+    </StorefrontLayout.Provider>
   );
 }
 

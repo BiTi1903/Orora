@@ -26,7 +26,25 @@
   color: var(--rose-deep);
 }
 
-.buy-button {
+:where(html[data-orora-layout="classic"]) .buy-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 22px;
+  border: 0;
+  border-radius: 30px;
+  background: linear-gradient(135deg, var(--store-button-pink), var(--store-button-pink-dark));
+  color: #fff;
+  font-size: var(--text-caption);
+  font-weight: 500;
+  letter-spacing: 1px;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(138, 42, 78, 0.18);
+  transition: transform 0.3s var(--ease), box-shadow 0.3s ease;
+}
+
+:where(html:not([data-orora-layout="classic"])) .buy-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -106,7 +124,12 @@
   z-index: 2;
 }
 
-.gallery-item:hover .product-slideshow img.is-active {
+:where(html[data-orora-layout="classic"]) .gallery-item:hover .product-slideshow img.is-active {
+  transform: scale(1.03);
+  filter: saturate(1.02);
+}
+
+:where(html:not([data-orora-layout="classic"])) .gallery-item:hover .product-slideshow img.is-active {
   transform: scale(var(--shop-photo-scale,1.025));
   filter: saturate(1.02);
 }
@@ -161,8 +184,15 @@
   .collection .collection-header { margin-bottom: 28px; }
   .collection .product-description:empty { display: none; }
   .collection .gallery-item { width: 100% !important; margin: 0 !important; padding: 0; }
-  .collection .gallery-image,
-  .collection .gallery-image.gallery-image--fixed-h {
+  :where(html[data-orora-layout="classic"]) .collection .gallery-image,
+  :where(html[data-orora-layout="classic"]) .collection .gallery-image.gallery-image--fixed-h {
+    width: 100% !important; height: var(--mobile-image-height, auto) !important;
+    min-height: 0 !important; max-height: none !important;
+    aspect-ratio: var(--mobile-image-aspect, 1 / 1) !important; border-radius: var(--mobile-image-radius, 16px) !important;
+    border-width: 3px !important;
+  }
+  :where(html:not([data-orora-layout="classic"])) .collection .gallery-image,
+  :where(html:not([data-orora-layout="classic"])) .collection .gallery-image.gallery-image--fixed-h {
     width: var(--mobile-image-width, 96%) !important; margin-inline: auto !important; height: var(--mobile-image-height, auto) !important;
     min-height: 0 !important; max-height: none !important;
     aspect-ratio: var(--mobile-image-aspect, 1 / 1) !important; border-radius: var(--mobile-image-radius, 16px) !important;

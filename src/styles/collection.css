@@ -1,7 +1,16 @@
 /* =====================================================
    COLLECTION
 ===================================================== */
-.collection {
+:where(html[data-orora-layout="classic"]) .collection {
+  position: relative;
+  width: 100%;
+  min-height: auto;
+  padding: 72px 7% 96px;
+  background: linear-gradient(180deg, var(--bg) 0%, var(--blush) 50%, var(--petal) 100%);
+  color: var(--plum);
+  overflow: hidden;
+}
+:where(html:not([data-orora-layout="classic"])) .collection {
   position: relative;
   width: 100%;
   min-height: auto;
@@ -19,14 +28,28 @@
   pointer-events: none;
 }
 
-.collection::before {
+:where(html[data-orora-layout="classic"]) .collection::before {
+  width: 560px; height: 560px;
+  top: -180px; right: -180px;
+  background: rgba(247, 184, 208, 0.4);
+  filter: blur(100px);
+}
+
+:where(html:not([data-orora-layout="classic"])) .collection::before {
   width: 560px; height: 560px;
   top: -180px; right: -180px;
   background: rgba(247, 184, 208, 0.12);
   filter: blur(100px);
 }
 
-.collection::after {
+:where(html[data-orora-layout="classic"]) .collection::after {
+  width: 440px; height: 440px;
+  bottom: -180px; left: -140px;
+  background: rgba(226, 103, 143, 0.16);
+  filter: blur(100px);
+}
+
+:where(html:not([data-orora-layout="classic"])) .collection::after {
   width: 440px; height: 440px;
   bottom: -180px; left: -140px;
   background: rgba(226, 103, 143, 0.05);
@@ -108,12 +131,29 @@
   box-sizing: border-box;
 }
 
+:where(html[data-orora-layout="classic"]) .gallery-item:hover { transform: translateY(-8px); }
+
 @media (hover: hover) and (pointer: fine) {
-  .gallery-item:hover { transform: translateY(var(--shop-card-lift,-3px)); }
+  :where(html:not([data-orora-layout="classic"])) .gallery-item:hover { transform: translateY(var(--shop-card-lift,-3px)); }
 }
 
 /* KHUNG ẢNH — chiều cao / tỷ lệ qua biến CSS từ ProductCard */
-.gallery-image {
+:where(html[data-orora-layout="classic"]) .gallery-image {
+  position: relative;
+  width: var(--pc-width, 100%);
+  max-width: 100%;
+  height: var(--pc-height, auto);
+  aspect-ratio: var(--pc-aspect, 4 / 5);
+  overflow: hidden;
+  background: #fff;
+  border-radius: 26px;
+  border: 6px solid #fff;
+  box-shadow: var(--shadow-soft);
+  isolation: isolate;
+  transition: box-shadow 0.5s ease;
+  box-sizing: border-box;
+}
+:where(html:not([data-orora-layout="classic"])) .gallery-image {
   position: relative;
   width: var(--pc-width, 100%);
   max-width: 100%;
@@ -180,9 +220,12 @@
     linear-gradient(to bottom, transparent 65%, rgba(184, 68, 109, 0.14));
 }
 
+:where(html[data-orora-layout="classic"]) .gallery-item:hover .gallery-image { box-shadow: var(--shadow-lift); }
+:where(html[data-orora-layout="classic"]) .gallery-item:hover .gallery-image img:not(.gallery-image-secondary) { transform: scale(1.07); filter: saturate(1.06); }
+
 @media (hover: hover) and (pointer: fine) {
-  .gallery-item:hover .gallery-image { box-shadow: 0 5px 14px rgb(64 32 44 / var(--shop-photo-shadow,.08)); }
-  .gallery-item:hover .gallery-image img:not(.gallery-image-secondary) { transform: scale(var(--shop-photo-scale,1.025)); }
+  :where(html:not([data-orora-layout="classic"])) .gallery-item:hover .gallery-image { box-shadow: 0 5px 14px rgb(64 32 44 / var(--shop-photo-shadow,.08)); }
+  :where(html:not([data-orora-layout="classic"])) .gallery-item:hover .gallery-image img:not(.gallery-image-secondary) { transform: scale(var(--shop-photo-scale,1.025)); }
 }
 
 /* INFO */
@@ -256,7 +299,8 @@
   .collection { padding: 120px 20px 80px; }
   .collection-header { margin-bottom: 50px; }
   .gallery { gap: 24px 14px; }
-  .gallery-image { border-width: 0; }
+  :where(html[data-orora-layout="classic"]) .gallery-image { border-width: 4px; border-radius: 20px; }
+  :where(html:not([data-orora-layout="classic"])) .gallery-image { border-width: 0; }
   .gallery-info { flex-direction: column; gap: 2px; }
   .gallery-info p, .gallery-info h3 { font-size: 18px; }
   .collection-bottom { margin-top: 70px; }
@@ -372,7 +416,6 @@
 .collection .gallery-viewport .gallery-nav { top:var(--gallery-arrow-y, 160px); transform:translateY(-50%); }
 
 @media (prefers-reduced-motion: reduce) {
-  .collection .gallery-item, .collection .gallery-image, .collection .gallery-image img,
-  .collection .gallery-track.is-animating { transition: none; }
-  .collection .gallery-item:hover, .collection .gallery-item:hover .gallery-image img:not(.gallery-image-secondary) { transform: none; }
+  :where(html:not([data-orora-layout="classic"])) .collection .gallery-item, :where(html:not([data-orora-layout="classic"])) .collection .gallery-image, :where(html:not([data-orora-layout="classic"])) .collection .gallery-image img, :where(html:not([data-orora-layout="classic"])) .collection .gallery-track.is-animating { transition: none; }
+  :where(html:not([data-orora-layout="classic"])) .collection .gallery-item:hover, :where(html:not([data-orora-layout="classic"])) .collection .gallery-item:hover .gallery-image img:not(.gallery-image-secondary) { transform: none; }
 }

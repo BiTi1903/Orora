@@ -94,6 +94,16 @@ export function NavbarSettings({ selected, navbar, onChange, onStyleChange }) {
 export function NavbarSectionSettings({ navbar, onChange, includeCart = true, includeLang = true }) {
   return (
     <>
+      <InspectorGroup title="Bố cục cửa hàng">
+        <label className="builder-field">Bố cục hiển thị
+          <select value={navbar.navStyles?.surfaces?.layout || "classic"} onChange={e=>onChange({navStyles:{
+            ...navbar.navStyles,surfaces:{...navbar.navStyles?.surfaces,layout:e.target.value}
+          }})}>
+            <option value="classic">Bố cục cũ (mặc định)</option>
+            <option value="pink">Bố cục mới — chữ hồng, không khung</option>
+          </select>
+        </label>
+      </InspectorGroup>
       {includeLang && (
         <InspectorGroup title="Đa ngôn ngữ (VI / EN / JP)">
           <LanguageSwitcherSettings navbar={navbar} onChange={onChange} />

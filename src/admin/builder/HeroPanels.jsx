@@ -3,7 +3,7 @@ import {contrastRatio} from "../../lib/color-contrast";
 import ImageUploadControl from "./ImageUploadControl";
 import { SettingGroup, StyleTypographyBlock, ColorField } from "./ui";
 
-function HeroFieldSettings({ data, hero, onChange }) {
+function HeroFieldSettings({ data, hero, onChange, classic, selected }) {
   const fieldId=useId();
   if (!data || data.type === "heroEmpty") {
     return (
@@ -111,7 +111,10 @@ function HeroFieldSettings({ data, hero, onChange }) {
   }
 
   if (data.type === "heroButton") {
-    const { textKey, linkKey, label } = data.meta;
+    const {label} = data.meta;
+    const prefix = selected === "btnPrimary" ? "heroButton" : "shopButton";
+    const textKey = classic ? prefix+"Text" : data.meta.textKey;
+    const linkKey = classic ? prefix+"Link" : data.meta.linkKey;
     return (
       <SettingGroup title={label}>
         <div className="builder-field">
@@ -177,7 +180,7 @@ export function HeroSettings(props) {
   }});
   const primary = hero.heroStyles?.btnPrimary || {};
   const secondary = hero.heroStyles?.btnSecondary || {};
-  const ratio = contrastRatio(secondary.color || '#694354', secondary.transparentFill ? 'transparent' : secondary.backgroundColor || 'transparent');
+  const ratio = contrastRatio(secondary.color || '#ac466e', secondary.transparentFill ? 'transparent' : secondary.backgroundColor || 'transparent');
   const lowContrast = ratio != null && ratio < 4.5;
 
   return <>
@@ -186,6 +189,8 @@ export function HeroSettings(props) {
       <label className="admin-check"><input type="checkbox" checked={primary.transparentFill ?? !primary.backgroundColor}
         onChange={e=>style('btnPrimary',{transparentFill:e.target.checked,backgroundColor:primary.backgroundColor || '#ffffff'})}/>Nền trong suốt</label>
       <ColorField label="Màu nền nút chính" value={primary.backgroundColor || '#ffffff'} onChange={backgroundColor => style('btnPrimary', {backgroundColor, transparentFill:false})}/>
+      <label className="admin-check"><input type="checkbox" checked={!!primary.borderColor && primary.borderColor !== 'transparent'}
+        onChange={e=>style('btnPrimary',{borderColor:e.target.checked ? '#cf89a6' : 'transparent'})}/>Hiện viền nút chính</label>
       <ColorField label="Viền nút chính" value={primary.borderColor || '#bf8ca1'} onChange={borderColor => style('btnPrimary', {borderColor})}/>
       <label className="builder-field">Bo góc nút chính (px)<input type="number" min="0" max="80" placeholder="5" value={primary.borderRadius ?? ""} onChange={event => style('btnPrimary', {borderRadius: Number(event.target.value)})}/></label>
     </SettingGroup>}
@@ -193,6 +198,8 @@ export function HeroSettings(props) {
       <label className="admin-check"><input type="checkbox" checked={secondary.transparentFill ?? !secondary.backgroundColor}
         onChange={e=>style('btnSecondary',{transparentFill:e.target.checked,backgroundColor:secondary.backgroundColor || '#ffffff'})}/>Nền trong suốt</label>
       <ColorField label="Nền nút phụ" value={secondary.backgroundColor || '#ffffff'} onChange={backgroundColor => style('btnSecondary', {backgroundColor, transparentFill:false})}/>
+      <label className="admin-check"><input type="checkbox" checked={!!secondary.borderColor && secondary.borderColor !== 'transparent'}
+        onChange={e=>style('btnSecondary',{borderColor:e.target.checked ? '#cf89a6' : 'transparent'})}/>Hiện viền nút phụ</label>
       <ColorField label="Viền nút phụ" value={secondary.borderColor || '#dbb7c5'} onChange={borderColor => style('btnSecondary', {borderColor})}/>
       <label className="builder-field">Bo góc nút phụ (px)<input type="number" min="0" max="80" placeholder="5" value={secondary.borderRadius ?? ""} onChange={event => style('btnSecondary', {borderRadius: Number(event.target.value)})}/></label>
       <p className="builder-help" role={lowContrast ? 'alert' : undefined}>

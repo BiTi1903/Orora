@@ -1,3 +1,4 @@
+import {useClassicLayout} from '../lib/storefront-layout';
 import {navigationLabel,useLocale} from "../lib/i18n";
 import ButtonIcon from "./ButtonIcon";
 import useHeroFonts from "../hooks/useHeroFonts";
@@ -13,6 +14,7 @@ function Hero({
   selectedElement = "",
   onSelect,
 }) {
+  const classic = useClassicLayout();
   const locale=useLocale();
   const label=value=>preview?value:navigationLabel(value,locale);
   const live = useHomeContent();
@@ -238,7 +240,7 @@ function Hero({
         ========================= */}
         <div className="hero-actions">
           <a
-            href={preview ? undefined : c.shopButtonLink || "#shop"}
+            href={preview ? undefined : classic ? c.heroButtonLink || "#about" : c.shopButtonLink || "#shop"}
             className={`hero-btn hero-btn-primary ${selectedClass("btnPrimary")}`}
             style={{
               ...toCss(hs.btnPrimary,{responsive:true}),
@@ -249,18 +251,18 @@ function Hero({
           data-builder-key={preview ? "btnPrimary" : undefined}
             onClick={select("btnPrimary")}
           >
-            {label(!c.shopButtonText || c.shopButtonText.trim() === "Products" ? "Xem sản phẩm" : c.shopButtonText)}
+            {label(classic ? c.heroButtonText || "Khám phá" : !c.shopButtonText || c.shopButtonText.trim() === "Products" ? "Xem sản phẩm" : c.shopButtonText)}
             <ButtonIcon name="heroPrimary"/>
           </a>
 
           <a
-            href={preview ? undefined : c.heroButtonLink || "#about"}
+            href={preview ? undefined : classic ? c.shopButtonLink || "#shop" : c.heroButtonLink || "#about"}
             className={`hero-btn hero-btn-ghost ${selectedClass("btnSecondary")}`}
             style={{...toCss(hs.btnSecondary,{responsive:true}),background:hs.btnSecondary?.transparentFill ? "transparent" : hs.btnSecondary?.backgroundColor,borderColor:hs.btnSecondary?.borderColor,borderRadius:hs.btnSecondary?.borderRadius==null?undefined:`${hs.btnSecondary.borderRadius}px`}}
           data-builder-key={preview ? "btnSecondary" : undefined}
             onClick={select("btnSecondary")}
           >
-            {label(c.heroButtonText || "Khám phá")}
+            {label(classic ? c.shopButtonText || "Xem sản phẩm" : c.heroButtonText || "Khám phá")}
           </a>
         </div>
       </div>

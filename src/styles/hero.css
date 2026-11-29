@@ -260,7 +260,7 @@
   animation: heroFade 0.9s 1s var(--ease) both;
 }
 
-.hero-btn {
+:where(html[data-orora-layout="classic"]) .hero-btn {
   box-sizing: border-box;
   margin: 0;
   height: 50px;
@@ -270,12 +270,30 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  border: 1px solid #dbb7c5;
+  border: 1px solid transparent;
+  border-radius: 50px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  line-height: 1;
+  white-space: nowrap;
+  transition: transform 0.3s var(--ease), box-shadow 0.3s ease, background 0.3s ease;
+}
+
+:where(html:not([data-orora-layout="classic"])) .hero-btn {
+  box-sizing: border-box;
+  margin: 0;
+  height: 50px;
+  min-width: 172px;
+  padding: 0 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: 1px solid transparent;
   border-radius: 5px;
-  color: #694354;
+  color: #ac466e;
   background: transparent;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 1px;
@@ -286,11 +304,37 @@
 
 .hero-btn span { display: inline-block; transition: transform 0.3s ease; }
 
-.hero-btn-primary { font-weight: 600; color: #79334f; border-color: #bf8ca1; }
+:where(html[data-orora-layout="classic"]) .hero-btn-primary {
+  color: #fff;
+  background: linear-gradient(135deg, var(--store-button-pink), var(--store-button-pink-dark));
+  box-shadow: 0 8px 22px rgba(138, 42, 78, 0.2);
+}
+
+:where(html:not([data-orora-layout="classic"])) .hero-btn-primary { font-weight: 600; color: #ac3565; }
+
+:where(html[data-orora-layout="classic"]) .hero-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(138, 42, 78, 0.28);
+}
+
+:where(html[data-orora-layout="classic"]) .hero-btn-primary:hover span { transform: translate(3px, -2px); }
+
+:where(html[data-orora-layout="classic"]) .hero-btn-ghost {
+  color: #852447;
+  background: rgba(255, 250, 252, 0.96);
+  border-color: #b8587b;
+  backdrop-filter: blur(8px);
+}
+
+:where(html[data-orora-layout="classic"]) .hero-btn-ghost:hover {
+  background: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(58, 21, 38, 0.1);
+}
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .hero-btn:hover { transform: translateY(-1px); border-color: currentColor; }
-  .hero-btn-primary:hover span { transform: translateX(2px); }
+  :where(html:not([data-orora-layout="classic"])) .hero-btn:hover { transform: translateY(-1px); text-decoration: underline; text-underline-offset: .25em; }
+  :where(html:not([data-orora-layout="classic"])) .hero-btn-primary:hover span { transform: translateX(2px); }
 }
 
 /* =====================================================
