@@ -53,8 +53,31 @@
 }
 
 .lookbook-grid.is-compact {
-  max-width: 820px;
+  max-width: 920px;
   margin: 0 auto;
+}
+
+.lookbook-grid.is-single {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 100%;
+  width: 100%;
+}
+
+.lookbook-grid.is-single .lookbook-card {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.lookbook-grid.is-single .lookbook-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.lookbook-grid.is-single .lookbook-media {
+  border-radius: 18px;
+  box-shadow: 0 12px 32px rgba(45, 18, 32, 0.08);
 }
 
 .lookbook-card {
@@ -254,6 +277,19 @@
     flex: 0 0 78%;
     max-width: 310px;
     scroll-snap-align: center;
+  }
+
+  .lookbook-grid.is-single {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: visible;
+    padding: 0;
+  }
+
+  .lookbook-grid.is-single .lookbook-card {
+    flex: none;
+    max-width: 100%;
+    width: 100%;
   }
 
   .lookbook-card:hover {

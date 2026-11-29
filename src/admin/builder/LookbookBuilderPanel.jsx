@@ -163,6 +163,7 @@ export default function LookbookBuilderPanel({ value, products = [], onChange })
             <label>
               Số cột trên máy tính
               <select value={form.columnsDesktop} onChange={(e) => patch({ columnsDesktop: Number(e.target.value) })}>
+                <option value={1}>1 cột (Toàn khung rộng)</option>
                 <option value={2}>2 cột</option>
                 <option value={3}>3 cột (Khuyên dùng)</option>
                 <option value={4}>4 cột</option>

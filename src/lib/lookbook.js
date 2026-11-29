@@ -60,7 +60,7 @@ export function normalizeLookbook(raw) {
   const src = raw && typeof raw === "object" ? raw : {};
   const aspectRatio = ["9/16", "4/5", "16/9"].includes(src.aspectRatio) ? src.aspectRatio : DEFAULT_LOOKBOOK.aspectRatio;
   const cols = Number(src.columnsDesktop);
-  const columnsDesktop = [2, 3, 4].includes(cols) ? cols : DEFAULT_LOOKBOOK.columnsDesktop;
+  const columnsDesktop = [1, 2, 3, 4].includes(cols) ? cols : DEFAULT_LOOKBOOK.columnsDesktop;
   const items = Array.isArray(src.items)
     ? src.items.map((item, idx) => ({
         id: String(item?.id || `lb-${idx + 1}`),
