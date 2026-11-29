@@ -21,6 +21,7 @@ import useProductReveal from "../hooks/useProductReveal";
 import useProductPanelSize from "../hooks/useProductPanelSize";
 import ProductInformation from "./ProductInformation";
 import ProductAssurances from "./ProductAssurances";
+import { LookbookView } from "./Lookbook";
 import ProductReviews from "./ProductReviews";
 import ProductImageLightbox from "./ProductImageLightbox";
 import RecentlyViewedProducts from "./RecentlyViewedProducts";
@@ -1009,7 +1010,8 @@ function ProductDetail({
       {!home.loading && <><ProductCareGuide value={careGuideForProduct(home.productCareGuide, product)} /><ProductFaq value={home.productFaq} product={product} /></>}
       </div>
       <div className="product-side-column">
-        {sectionIsEnabled(home,"policies") && <ProductAssurances policies={home.productPolicies} shippingSettings={home.shippingSettings} textProps={textProps} />}
+        {ps.showAssurances === true && sectionIsEnabled(home,"policies") && <ProductAssurances policies={home.productPolicies} shippingSettings={home.shippingSettings} textProps={textProps} />}
+        {!home.loading && <LookbookView value={home.lookbook} products={preview ? previewProducts : []} currentProduct={product} compact preview={preview} />}
         {visible("slogan") && <ProductSloganCard home={home} styles={ps} textProps={textProps} cardProps={{ className: selectedClass("pdSloganCard"), "data-builder-key": preview ? "pdSloganCard" : undefined, onClick: preview ? select("pdSloganCard") : undefined }} />}
         <RelatedProductsSidebar product={product} preview={preview} previewProducts={previewProducts} styles={ps} selectedElement={selectedElement} onSelect={onSelect} />
       </div>

@@ -16,6 +16,32 @@
   width: min(92%, 1180px);
 }
 
+.lookbook-section.is-sidebar {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 18px 14px;
+  border-radius: 18px;
+}
+
+.lookbook-section.is-sidebar .lookbook-header {
+  margin-bottom: 14px;
+  gap: 6px;
+}
+
+.lookbook-section.is-sidebar .lookbook-title {
+  font-size: clamp(20px, 2vw, 25px);
+}
+
+.lookbook-section.is-sidebar .lookbook-desc {
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.lookbook-section.is-sidebar .lookbook-grid {
+  gap: 14px;
+}
+
 .lookbook-header {
   max-width: 640px;
   margin: 0 auto clamp(24px, 3.6vw, 40px);
@@ -270,6 +296,12 @@
     margin: 18px 8px;
     padding: 20px 10px;
     border-radius: 18px;
+  }
+
+  .lookbook-section.is-sidebar {
+    width: 100%;
+    margin: 0;
+    padding: 16px 12px;
   }
 
   .lookbook-header {

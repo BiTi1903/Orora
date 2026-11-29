@@ -118,6 +118,15 @@ export default function LookbookBuilderPanel({ value, products = [], onChange })
             <input
               type="checkbox"
               role="switch"
+              checked={form.showOnProductDetail !== false}
+              onChange={(e) => patch({ showOnProductDetail: e.target.checked })}
+            />
+            Hiển thị khung video này ở trang chi tiết sản phẩm (thay khung cam kết)
+          </label>
+          <label className="admin-check">
+            <input
+              type="checkbox"
+              role="switch"
               checked={form.autoplayMuted === true}
               onChange={(e) => patch({ autoplayMuted: e.target.checked })}
             />

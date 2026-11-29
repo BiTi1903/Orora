@@ -1,3 +1,14 @@
+## 29/11/2026 — Ẩn khung Cam kết ở trang chi tiết sản phẩm và thay bằng khung Lookbook Video
+
+- **Lý do**: Làm gọn cột bên trang chi tiết sản phẩm bằng cách ẩn khung *Cam kết* mặc định (`ProductAssurances`) và đặt trực tiếp khung **Lookbook Video** dùng chung cấu hình từ Admin Visual Builder ngay vị trí đó.
+- **Thay đổi chính**:
+  - `src/components/ProductDetail.jsx`: Ẩn `<ProductAssurances />` mặc định ở cột bên (chỉ hiện nếu bật cờ `showAssurances === true`, trang `/chinh-sach` vẫn hoạt động bình thường); hiển thị `<LookbookView compact currentProduct={product} />` ngay tại vị trí cột bên.
+  - `src/lib/lookbook.js`, `src/components/Lookbook.jsx`, `src/styles/lookbook.css`: Bổ sung cờ `showOnProductDetail` (mặc định `true`), hàm `lookbookItemsForProduct` ưu tiên video gắn đúng sản phẩm đang xem (nếu chưa gắn riêng sẽ hiển thị video chung từ Lookbook), chế độ `.lookbook-section.is-sidebar` gọn đẹp 1 cột vừa khít cột bên trên cả máy tính và điện thoại.
+  - `src/admin/builder/LookbookBuilderPanel.jsx`: Thêm công tắc bật/tắt *Hiển thị khung video này ở trang chi tiết sản phẩm (thay khung cam kết)* ngay trong mục Lookbook Video của Visual Builder.
+  - `tests/lookbook.test.js`: Thêm kiểm thử `lookbookItemsForProduct` cho video theo sản phẩm và video dự phòng chung.
+- **Kiểm tra đã chạy**: `npm run check` (320/320 unit tests, ESLint, Vite build, giới hạn bundle).
+- **Ảnh hưởng database**: Lưu thêm trường tùy chọn `showOnProductDetail` trong `settings/home.lookbook`; không thay đổi dữ liệu cũ.
+
 ## 29/11/2026 — Mở ứng dụng thanh toán từ biên nhận
 
 - OrderSuccessView thêm nút mở MoMo và chọn ứng dụng ngân hàng để điền thông tin chuyển tiền qua VietQR. Với MoMo, khách chọn ảnh QR đã tải trong ứng dụng. Visual Builder cho chỉnh nhãn hai nút.

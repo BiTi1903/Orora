@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeLookbook, safeVideoUrl, DEFAULT_LOOKBOOK } from "../src/lib/lookbook.js";
+import { lookbookItemsForProduct, normalizeLookbook, safeVideoUrl, DEFAULT_LOOKBOOK } from "../src/lib/lookbook.js";
 import { editedSectionPayload } from "../src/admin/builder/save-sections.js";
 import { sectionIsEnabled } from "../src/lib/page-sections.js";
 
@@ -50,3 +50,15 @@ test("lookbook section integrates with page-sections and save-sections", () => {
   const saved = editedSectionPayload({ lookbook: { title: "Lookbook" }, heroTitle: "Hero" }, new Set(["lookbook"]));
   assert.deepEqual(Object.keys(saved), ["lookbook"]);
 });
+
+test("lookbookItemsForProduct prioritizes videos linked to current product and falls back to general videos", () => {
+  const lb = {
+    items: [
+      { id: "v1", productId: "mist", videoUrl: "https://res.cloudinary.com/demo/video/upload/mist.mp4", enabled: true },
+      { id: "v2", productId: "gel", videoUrl: "https://res.cloudinary.com/demo/video/upload/gel.mp4", enabled: true },
+    ],
+  };
+  assert.deepEqual(lookbookItemsForProduct(lb, { id: "mist" }).map((i) => i.id), ["v1"]);
+  assert.deepEqual(lookbookItemsForProduct(lb, { id: "other" }).map((i) => i.id), ["v1", "v2"]);
+});
+

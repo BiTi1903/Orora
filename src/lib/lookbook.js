@@ -20,6 +20,7 @@ export const LOOKBOOK_WIDTH_OPTIONS = [
 
 export const DEFAULT_LOOKBOOK = {
   enabled: true,
+  showOnProductDetail: true,
   eyebrow: "LOOKBOOK",
   title: "Cảm nhận chân thực",
   highlight: "từng giọt tinh chất",
@@ -93,6 +94,7 @@ export function normalizeLookbook(raw) {
     ...DEFAULT_LOOKBOOK,
     ...src,
     enabled: src.enabled !== false,
+    showOnProductDetail: src.showOnProductDetail !== false,
     aspectRatio,
     columnsDesktop,
     containerWidth,
@@ -110,4 +112,13 @@ export function safeVideoUrl(url) {
   } catch {
     return "";
   }
+}
+
+export function lookbookItemsForProduct(lookbook, product, { preview = false } = {}) {
+  const lb = normalizeLookbook(lookbook);
+  const enabledItems = lb.items.filter((item) => item.enabled !== false && (preview || safeVideoUrl(item.videoUrl)));
+  if (!product) return enabledItems;
+  const keys = new Set([product.id, product.slug].filter(Boolean));
+  const matched = enabledItems.filter((item) => item.productId && keys.has(item.productId));
+  return matched.length ? matched : enabledItems;
 }

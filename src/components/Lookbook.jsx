@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import useHomeContent from "../hooks/useHomeContent";
 import useProducts from "../hooks/useProducts";
 import { videoPosterFromUrl } from "../lib/cloudinary";
-import { normalizeLookbook, safeVideoUrl, SAMPLE_LOOKBOOK_ITEMS } from "../lib/lookbook";
+import { lookbookItemsForProduct, normalizeLookbook, safeVideoUrl, SAMPLE_LOOKBOOK_ITEMS } from "../lib/lookbook";
 import { sloganAppearance, sloganTextStyle } from "../lib/product-slogan";
 import { productPath } from "../lib/product-identity";
 import { useLocale, translatePhrase } from "../lib/i18n";
@@ -160,16 +160,18 @@ function LookbookCard({
   );
 }
 
-export function LookbookView({ value, products = [], preview = false }) {
+export function LookbookView({ value, products = [], preview = false, compact = false, currentProduct = null }) {
   const locale = useLocale();
   const tr = (val) => (!preview && locale !== "vi" ? translatePhrase(val, locale) : val);
   const lb = normalizeLookbook(value);
   const [playingId, setPlayingId] = useState("");
 
-  const enabledItems = lb.items.filter((item) => item.enabled !== false && (preview || safeVideoUrl(item.videoUrl)));
-  const items = enabledItems.length ? enabledItems : preview ? SAMPLE_LOOKBOOK_ITEMS : [];
+  const enabledItems = compact
+    ? lookbookItemsForProduct(lb, currentProduct, { preview })
+    : lb.items.filter((item) => item.enabled !== false && (preview || safeVideoUrl(item.videoUrl)));
+  const items = enabledItems.length ? enabledItems : preview ? (compact ? SAMPLE_LOOKBOOK_ITEMS.slice(0, 1) : SAMPLE_LOOKBOOK_ITEMS) : [];
 
-  if (!preview && (!lb.enabled || !items.length)) return null;
+  if (!preview && (!items.length || (compact ? !lb.showOnProductDetail : !lb.enabled))) return null;
 
   const frame = sloganAppearance(lb.card);
   const itemFrame = sloganAppearance(lb.itemCard);
@@ -179,12 +181,12 @@ export function LookbookView({ value, products = [], preview = false }) {
   const cardTitleStyle = sloganTextStyle(lb.cardTitleStyle);
   const cardCaptionStyle = sloganTextStyle(lb.cardCaptionStyle);
 
-  const cols = Math.min(lb.columnsDesktop, Math.max(1, items.length));
+  const cols = compact ? 1 : Math.min(lb.columnsDesktop, Math.max(1, items.length));
 
   return (
     <section
-      id="lookbook"
-      className={`lookbook-section is-width-${lb.containerWidth}`}
+      id={compact ? undefined : "lookbook"}
+      className={compact ? "lookbook-section is-sidebar" : `lookbook-section is-width-${lb.containerWidth}`}
       aria-label={lb.title || "Lookbook ORORA"}
       style={frame.style}
     >
@@ -215,6 +217,11 @@ export function LookbookView({ value, products = [], preview = false }) {
           const linkedProduct = item.productId
             ? products.find((p) => p.id === item.productId || p.slug === item.productId)
             : null;
+          const sameAsCurrent = Boolean(
+            currentProduct &&
+            linkedProduct &&
+            (linkedProduct.id === currentProduct.id || linkedProduct.slug === currentProduct.slug),
+          );
           return (
             <LookbookCard
               key={item.id}
@@ -224,7 +231,7 @@ export function LookbookView({ value, products = [], preview = false }) {
               isPlaying={playingId === item.id}
               onPlay={() => setPlayingId(item.id)}
               onStop={() => setPlayingId((cur) => (cur === item.id ? "" : cur))}
-              product={linkedProduct}
+              product={sameAsCurrent ? null : linkedProduct}
               products={products}
               itemFrame={itemFrame}
               titleStyle={cardTitleStyle}
