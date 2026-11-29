@@ -1,8 +1,16 @@
 export const LOOKBOOK_ASPECT_OPTIONS = [
   ["9/16", "Dọc 9:16 (Reels / TikTok)"],
+  ["2/3", "Dọc 2:3 (Ảnh đứng)"],
+  ["3/4", "Dọc 3:4 (Chân dung)"],
   ["4/5", "Dọc 4:5 (Tạp chí)"],
-  ["16/9", "Ngang 16:9 (Rộng)"],
+  ["1/1", "Vuông 1:1"],
+  ["4/3", "Ngang 4:3"],
+  ["3/2", "Ngang 3:2"],
+  ["16/9", "Ngang 16:9 (Full HD)"],
+  ["21/9", "Ngang 21:9 (Điện ảnh)"],
 ];
+
+const VALID_ASPECT_RATIOS = new Set(LOOKBOOK_ASPECT_OPTIONS.map(([value]) => value));
 
 export const LOOKBOOK_WIDTH_OPTIONS = [
   ["full", "Tràn gần hết màn hình (96%)"],
@@ -65,7 +73,7 @@ export const SAMPLE_LOOKBOOK_ITEMS = [
 
 export function normalizeLookbook(raw) {
   const src = raw && typeof raw === "object" ? raw : {};
-  const aspectRatio = ["9/16", "4/5", "16/9"].includes(src.aspectRatio) ? src.aspectRatio : DEFAULT_LOOKBOOK.aspectRatio;
+  const aspectRatio = VALID_ASPECT_RATIOS.has(src.aspectRatio) ? src.aspectRatio : DEFAULT_LOOKBOOK.aspectRatio;
   const cols = Number(src.columnsDesktop);
   const columnsDesktop = [1, 2, 3, 4].includes(cols) ? cols : DEFAULT_LOOKBOOK.columnsDesktop;
   const containerWidth = ["full", "wide", "standard"].includes(src.containerWidth) ? src.containerWidth : DEFAULT_LOOKBOOK.containerWidth;

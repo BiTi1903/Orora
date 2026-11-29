@@ -208,7 +208,7 @@ export function LookbookView({ value, products = [], preview = false }) {
       </header>
 
       <div
-        className={`lookbook-grid${cols === 1 ? " is-single" : cols === 2 && lb.aspectRatio !== "16/9" ? " is-compact" : ""}`}
+        className={`lookbook-grid${cols === 1 ? " is-single" : cols === 2 && !["4/3", "3/2", "16/9", "21/9"].includes(lb.aspectRatio) ? " is-compact" : ""}`}
         style={{ "--lookbook-cols": cols }}
       >
         {items.map((item) => {

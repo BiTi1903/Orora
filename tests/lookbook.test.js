@@ -25,11 +25,14 @@ test("normalizeLookbook sanitizes aspect ratio, columns, items and defaults", ()
   assert.equal(custom.items.length, 1);
   assert.equal(custom.items[0].enabled, true);
 
-  const single = normalizeLookbook({ columnsDesktop: 1, aspectRatio: "16/9" });
+  for (const ratio of ["9/16", "2/3", "3/4", "4/5", "1/1", "4/3", "3/2", "16/9", "21/9"]) {
+    assert.equal(normalizeLookbook({ aspectRatio: ratio }).aspectRatio, ratio);
+  }
+  const single = normalizeLookbook({ columnsDesktop: 1, aspectRatio: "21/9" });
   assert.equal(single.columnsDesktop, 1);
-  assert.equal(single.aspectRatio, "16/9");
+  assert.equal(single.aspectRatio, "21/9");
 
-  const invalid = normalizeLookbook({ aspectRatio: "1/1", columnsDesktop: 9 });
+  const invalid = normalizeLookbook({ aspectRatio: "7/5", columnsDesktop: 9 });
   assert.equal(invalid.aspectRatio, "9/16");
   assert.equal(invalid.columnsDesktop, 3);
 });
