@@ -64,17 +64,30 @@ test('classic opens by default and pink switches hero order and phone card count
  await mount(page,`import Frame from '/src/admin/builder/PreviewFrame.jsx';import Hero from '/src/components/Hero.jsx';import Collection from '/src/components/Collection.jsx';
  function Fixture(){const [surfaces,set]=R.useState({});return R.createElement(R.Fragment,null,R.createElement('button',{onClick:()=>set({layout:'pink'})},'Đổi bố cục'),R.createElement(Frame,{device:'mobile',surfaces},R.createElement(Hero),R.createElement(Collection)))};
  ${render('R.createElement(Fixture)')}`,{
- 'hooks/useHomeContent.js':'export default function home(){return {loading:false,heroButtonText:"Discover",shopButtonText:"Products"}}',
+ 'hooks/useHomeContent.js':'export default function home(){return {loading:false,heroScrollText:"SCROLL",heroButtonText:"Discover",shopButtonText:"Products"}}',
  'hooks/useCategories.js':'export default function categories(){return {categories:[]}}',
  'hooks/useProducts.js':'export default function products(){return {products:[1,2,3].map(id=>({id:String(id),name:"SP "+id})),loading:false}}',
  });
  const frame=page.frameLocator('iframe'), action=frame.locator('.hero-actions a').first(), cards=frame.locator('.gallery-slide:not([inert])');
  await expect(action).toHaveAttribute('href','#about');
  await expect(action).toContainText('Discover');await expect(cards).toHaveCount(2);
+ const collection=frame.locator('.collection');
+ const originalGradient=await collection.evaluate(el=>getComputedStyle(el).backgroundImage);
  await expect(frame.locator('.gallery-fixed-links')).toHaveCount(0);
  await page.getByRole('button',{name:'Đổi bố cục'}).click();
  await expect(action).toHaveAttribute('href','#shop');await expect(action).toContainText('Xem sản phẩm');
  await expect(cards).toHaveCount(1);await expect(action).toHaveCSS('color','rgb(146, 54, 85)');
+ await expect(collection).toHaveCSS('background-image',originalGradient);
+ await expect(action.locator('[data-button-icon]')).toHaveCount(0);
+ const positions=await frame.locator('.hero').evaluate(hero=>{
+   const rect=selector=>hero.querySelector(selector).getBoundingClientRect();
+   const links=rect('.hero-actions'), scroll=rect('.scroll'), section=hero.getBoundingClientRect();
+   return {gap:scroll.top-links.bottom,bottom:section.bottom-scroll.bottom,
+     centered:Math.abs(links.left+links.width/2-section.left-section.width/2)};
+ });
+ expect(positions.gap).toBeCloseTo(12,0);
+ expect(positions.bottom).toBeCloseTo(16,0);
+ expect(positions.centered).toBeLessThan(1);
  const buttons=frame.locator('.hero-actions a');
  await expect(buttons.last()).toContainText('Discover');
  for(const property of ['color','font-family','font-size','font-weight']){

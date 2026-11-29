@@ -1,6 +1,7 @@
 import { inspectorElements, ELEMENT_SECTIONS } from "./element-options";
 import { PAGE_SECTIONS } from "../../lib/page-sections";
 import Inspector, { InspectorGroup } from "./Inspector";
+import {ColorField} from "./ui";
 import HeroGlassSettings from "./HeroGlassSettings";
 import InformationTabsSettings from "./InformationTabsSettings";
 import MobileDetailSettings from "./MobileDetailSettings";
@@ -123,6 +124,12 @@ export function StylePanel({
             }
           />
         </InspectorGroup>
+        {navbar.navStyles?.surfaces?.layout === "pink" && <InspectorGroup title="Màu nền phần sản phẩm">
+          {[["middle","Màu giữa","#fff0f5"],["bottom","Màu dưới","#fde2ec"]].map(([key,label,fallback])=>
+            <ColorField key={key} label={label} value={collection.collectionStyles?.palette?.[key] || fallback}
+              onChange={color=>onChange({_styleGroup:"collectionStyles",_styleKey:"palette",style:{[key]:color}})}/>
+          )}
+        </InspectorGroup>}
         <InspectorGroup title="Bộ lọc sản phẩm">
           <CatalogFilterSettings
             value={collection.collectionStyles?.filters}

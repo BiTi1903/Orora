@@ -1,16 +1,7 @@
 /* =====================================================
    COLLECTION
 ===================================================== */
-:where(html[data-orora-layout="classic"]) .collection {
-  position: relative;
-  width: 100%;
-  min-height: auto;
-  padding: 72px 7% 96px;
-  background: linear-gradient(180deg, var(--bg) 0%, var(--blush) 50%, var(--petal) 100%);
-  color: var(--plum);
-  overflow: hidden;
-}
-:where(html:not([data-orora-layout="classic"])) .collection {
+.collection {
   position: relative;
   width: 100%;
   min-height: auto;
@@ -18,6 +9,11 @@
   background: linear-gradient(180deg, #fff 0%, #fffafb 52%, #fff 100%);
   color: var(--plum);
   overflow: hidden;
+}
+
+:where(html[data-orora-layout="classic"]) .collection,
+.collection[data-home-pink] {
+  background: linear-gradient(180deg, var(--bg) 0%, var(--collection-blush,var(--blush)) 50%, var(--collection-petal,var(--petal)) 100%);
 }
 
 .collection::before,
@@ -28,7 +24,8 @@
   pointer-events: none;
 }
 
-:where(html[data-orora-layout="classic"]) .collection::before {
+:where(html[data-orora-layout="classic"]) .collection::before,
+.collection[data-home-pink]::before {
   width: 560px; height: 560px;
   top: -180px; right: -180px;
   background: rgba(247, 184, 208, 0.4);
@@ -42,7 +39,8 @@
   filter: blur(100px);
 }
 
-:where(html[data-orora-layout="classic"]) .collection::after {
+:where(html[data-orora-layout="classic"]) .collection::after,
+.collection[data-home-pink]::after {
   width: 440px; height: 440px;
   bottom: -180px; left: -140px;
   background: rgba(226, 103, 143, 0.16);

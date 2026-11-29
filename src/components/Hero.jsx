@@ -96,6 +96,7 @@ function Hero({
   return (
     <section
       data-font-state={fontState}
+      style={!classic ? {"--hero-mobile-action-gap": `${shared.mobileBottomGap ?? 12}px`} : undefined}
       className={`hero ${preview ? "hero--preview" : ""}`}
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
@@ -179,6 +180,7 @@ function Hero({
           NỘI DUNG HERO
       ========================= */}
       <div className="hero-content" style={{visibility:fontState === "pending" ? "hidden" : undefined}} onClick={(e) => e.stopPropagation()}>
+        <div className="hero-copy">
         {typeof c.heroEyebrow === "string" && c.heroEyebrow.trim() && <p
           className={`small-text ${selectedClass("eyebrow")}`}
           style={toCss(hs.eyebrow,{responsive:true})}
@@ -237,6 +239,8 @@ function Hero({
           {label(c.heroRotatorSuffix ?? "mỗi ngày")}
         </p>}
 
+        </div>
+
         {/* =========================
             BUTTONS
         ========================= */}
@@ -254,7 +258,7 @@ function Hero({
             onClick={select("btnPrimary")}
           >
             {label(classic ? c.heroButtonText || "Khám phá" : !c.shopButtonText || c.shopButtonText.trim() === "Products" ? "Xem sản phẩm" : c.shopButtonText)}
-            <ButtonIcon name="heroPrimary"/>
+            {classic && <ButtonIcon name="heroPrimary"/>}
           </a>
 
           <a

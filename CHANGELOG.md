@@ -1,3 +1,9 @@
+## 29/11/2026 — Căn hai nút gần đáy ảnh trên mobile và khôi phục nền hồng phần sản phẩm
+
+- Trong bố cục mới, Hero bỏ mũi tên cạnh nút sản phẩm. Trên điện thoại hai nút cùng trục giữa và nằm ngay trên SCROLL. Visual Builder cho chỉnh khoảng cách dưới cụm nút.
+- Collection trên trang chủ dùng lại nền và hai vùng sáng hồng của bố cục cũ. Admin có thể đổi hai màu chuyển sắc trong thiết lập phần sản phẩm.
+- Lint, build và 12 lượt Playwright ở viewport 320, 390 và 1440 px đạt. Đã kiểm tra khoảng cách, căn giữa và đối chiếu nền giữa hai mẫu trong preview. Cấu hình dùng dữ liệu trang chủ hiện có, không cần chuyển đổi database.
+
 ## 29/11/2026 — Chuyển các chỉnh sửa trang chủ sang bố cục mới
 
 - Theo đính chính của chủ cửa hàng, Hero và Collection chỉ áp dụng sắc hồng nhẹ, kiểu chữ chung, vị trí hai nút và giỏ hàng cố định cho bố cục mới. Khôi phục kiểu nút và dải sản phẩm trước đó cho bố cục cũ.

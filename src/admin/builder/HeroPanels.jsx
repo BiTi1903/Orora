@@ -208,6 +208,7 @@ export function HeroSettings(props) {
         {' '}Kiểm tra thêm trên ảnh thật; nền kính có thể làm thay đổi kết quả.
       </p>
     </SettingGroup>}
+    {!props.classic && data?.type === "heroButton" && <label className="builder-field">Khoảng dưới cụm nút trên điện thoại (px)<input type="number" min="0" max="80" value={(hero.heroStyles?.pinkActions ?? hero.heroStyles?.classicActions)?.mobileBottomGap ?? 12} onChange={e=>style('pinkActions',{mobileBottomGap:Math.min(80,Math.max(0,Number(e.target.value)))})}/></label>}
     {!props.classic && data?.type === "heroButton" && <label className="builder-field">Hạ cụm nút (px)<input type="number" min="0" max="48" value={(hero.heroStyles?.pinkActions ?? hero.heroStyles?.classicActions)?.offset ?? 12} onChange={e=>style('pinkActions',{offset:Math.min(48,Math.max(0,Number(e.target.value)))})}/></label>}
     {!props.classic && data?.type === "heroButton" ? <StyleTypographyBlock title="Kiểu chữ chung cho hai nút" style={(hero.heroStyles?.pinkActions ?? hero.heroStyles?.classicActions) || {}} onStyleChange={patch=>style('pinkActions',patch)}/> : ["heroText", "heroButton"].includes(data?.type) && <StyleTypographyBlock title="Kiểu chữ phần đang chọn" style={hero.heroStyles?.[selected] || {}} onStyleChange={patch => style(selected, patch)}/>}
     {data?.type === "heroRotator" && <>

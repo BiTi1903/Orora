@@ -420,9 +420,11 @@ function Collection({
     );
   };
 
+  const classic = useClassicLayout();
+  const homePink = !classic && !isRelated;
   const sectionStyle = isRelated
     ? toCss(headStyles.section, { responsive: true })
-    : undefined;
+    : homePink ? {"--collection-blush": headStyles.palette?.middle, "--collection-petal": headStyles.palette?.bottom} : undefined;
   const headerStyle = isRelated
     ? toCss(headStyles.header, { responsive: true })
     : undefined;
@@ -432,6 +434,7 @@ function Collection({
     <section
       className={`collection ${preview ? "collection--preview" : ""} ${className} ${selectedClass(k("colSection"))}`.trim()}
       id={preview || excludeId ? undefined : "shop"}
+      data-home-pink={homePink || undefined}
       style={sectionStyle}
       data-builder-key={preview && isRelated ? k("colSection") : undefined}
       onClick={isRelated ? select(k("colSection")) : undefined}

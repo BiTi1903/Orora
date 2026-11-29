@@ -546,3 +546,28 @@ html[data-orora-layout="pink"] .hero-media::after {
  content:""; position:absolute; inset:0; pointer-events:none;
  background:linear-gradient(170deg,transparent 28%,rgb(250 199 217 / var(--pink-tint,.15)));
 }
+
+@media (max-width: 768px) {
+  html[data-orora-layout="pink"] .hero {
+    flex-direction: column;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  html[data-orora-layout="pink"] .hero-content {
+    flex: 1 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    align-items: center;
+    box-sizing: border-box;
+  }
+  html[data-orora-layout="pink"] .hero-actions {
+    flex-direction: column;
+    margin-bottom: var(--hero-mobile-action-gap, 12px);
+  }
+  html[data-orora-layout="pink"] .hero .scroll {
+    position: relative;
+    inset: auto;
+    transform: none;
+    flex: none;
+  }
+}
