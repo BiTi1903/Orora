@@ -1,3 +1,14 @@
+## 29/11/2026 — Lookbook Video riêng cho từng sản phẩm & tạm ẩn Slogan trên điện thoại ở trang chi tiết sản phẩm
+
+- **Lý do**: Mỗi sản phẩm cần quản lý bộ Lookbook Video riêng ngay trong trình sửa sản phẩm, đồng thời tạm ẩn khung Slogan trên điện thoại ở trang chi tiết sản phẩm để bố cục mobile gọn hơn.
+- **Thay đổi chính**:
+  - `src/admin/ProductLookbookEditor.jsx`, `src/admin/ProductsAdmin.jsx`, `server/storefront-catalog.js`: Thêm tab **Lookbook Video** riêng trong trình sửa từng sản phẩm (tải video MP4/MOV/WebM trực tiếp lên Cloudinary, ảnh bìa tự động hoặc tùy chọn, chọn 9 tỷ lệ khung, tiêu đề/mô tả riêng, tự chạy êm không tiếng và bật/tắt riêng cho từng sản phẩm); bổ sung trường `lookbook` vào danh mục công khai `storefront-catalog.js`.
+  - `src/lib/lookbook.js`, `src/components/ProductDetail.jsx`: Bổ sung `resolveProductLookbook` ưu tiên dùng `product.lookbook` riêng của sản phẩm (kế thừa kiểu chữ & khung từ Visual Builder → Lookbook Video), chỉ lùi về Lookbook trang chủ khi sản phẩm chưa có video riêng.
+  - `src/components/ProductSloganCard.jsx`, `src/styles/product-detail.css`, `src/admin/builder/SharedBuilderPanels.jsx`: Thêm tùy chọn `hideOnMobile` (mặc định bật) để tạm ẩn khung Slogan trên màn hình điện thoại (`≤ 768px`) ở trang chi tiết sản phẩm, có công tắc bật/tắt lại bất cứ lúc nào trong **Visual Builder → Slogan sản phẩm**.
+  - `tests/lookbook.test.js`: Thêm kiểm thử `resolveProductLookbook` cho video riêng từng sản phẩm, cờ tắt riêng và kế thừa giao diện chung.
+- **Kiểm tra đã chạy**: `npm run check` (321/321 unit tests, ESLint, Vite build, giới hạn bundle).
+- **Ảnh hưởng database**: Lưu thêm trường tùy chọn `lookbook` trên tài liệu `products/{id}` và `hideOnMobile` trong `settings/home.productSlogan`; không ảnh hưởng dữ liệu cũ.
+
 ## 29/11/2026 — Chọn ứng dụng thanh toán và truyền mã đơn cho MB
 
 - Biên nhận tách lựa chọn ngân hàng và MoMo. Danh sách VietQR gồm 35 ứng dụng Android, 33 ứng dụng iOS, có phân nhóm theo khả năng điền sẵn dữ liệu. MB nhận nội dung QR của đơn qua liên kết ứng dụng. MoMo dùng ảnh QR trong thư viện.

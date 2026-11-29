@@ -3,7 +3,7 @@ import {publishedProductReviews} from '../src/lib/product-content.js';
 
 import {translationRows} from "../src/lib/translation-rows.js";
 
-const fields = ('number name slug slugAliases price image image2 image3 image4 image5 image6 images additionalImages description shoppingGuide story material size color origin category categoryId detailSections detailVisibility productReviews volumeOptions translations translationSheet active publicId canonicalSlug').split(' ');
+const fields = ('number name slug slugAliases price image image2 image3 image4 image5 image6 images additionalImages description shoppingGuide story material size color origin category categoryId detailSections detailVisibility productReviews volumeOptions lookbook translations translationSheet active publicId canonicalSlug').split(' ');
 
 export function createCatalogHandler({getDb}) {
  return async (req,res)=>{

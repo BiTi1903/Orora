@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { lookbookItemsForProduct, normalizeLookbook, safeVideoUrl, DEFAULT_LOOKBOOK } from "../src/lib/lookbook.js";
+import { lookbookItemsForProduct, normalizeLookbook, resolveProductLookbook, safeVideoUrl, DEFAULT_LOOKBOOK } from "../src/lib/lookbook.js";
 import { editedSectionPayload } from "../src/admin/builder/save-sections.js";
 import { sectionIsEnabled } from "../src/lib/page-sections.js";
 
@@ -61,4 +61,28 @@ test("lookbookItemsForProduct prioritizes videos linked to current product and f
   assert.deepEqual(lookbookItemsForProduct(lb, { id: "mist" }).map((i) => i.id), ["v1"]);
   assert.deepEqual(lookbookItemsForProduct(lb, { id: "other" }).map((i) => i.id), ["v1", "v2"]);
 });
+
+test("resolveProductLookbook uses product own lookbook, respects disabled flag, and inherits home styling", () => {
+  const home = {
+    eyebrowStyle: { color: "#b8446d" },
+    items: [{ id: "home-v1", videoUrl: "https://res.cloudinary.com/demo/video/upload/home.mp4", enabled: true }],
+  };
+  const withOwn = {
+    id: "p1",
+    lookbook: {
+      title: "Video riêng sản phẩm",
+      aspectRatio: "16/9",
+      items: [{ id: "own-v1", videoUrl: "https://res.cloudinary.com/demo/video/upload/own.mp4", enabled: true }],
+    },
+  };
+  const resolved = resolveProductLookbook(home, withOwn);
+  assert.equal(resolved.title, "Video riêng sản phẩm");
+  assert.equal(resolved.aspectRatio, "16/9");
+  assert.deepEqual(resolved.eyebrowStyle, { color: "#b8446d" });
+  assert.deepEqual(resolved.items.map((i) => i.id), ["own-v1"]);
+
+  assert.equal(resolveProductLookbook(home, { id: "p2", lookbook: { enabled: false } }), null);
+  assert.deepEqual(resolveProductLookbook(home, { id: "p3" }).items.map((i) => i.id), ["home-v1"]);
+});
+
 

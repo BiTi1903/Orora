@@ -22,6 +22,7 @@ import useProductPanelSize from "../hooks/useProductPanelSize";
 import ProductInformation from "./ProductInformation";
 import ProductAssurances from "./ProductAssurances";
 import { LookbookView } from "./Lookbook";
+import { resolveProductLookbook } from "../lib/lookbook";
 import ProductReviews from "./ProductReviews";
 import ProductImageLightbox from "./ProductImageLightbox";
 import RecentlyViewedProducts from "./RecentlyViewedProducts";
@@ -1011,7 +1012,10 @@ function ProductDetail({
       </div>
       <div className="product-side-column">
         {ps.showAssurances === true && sectionIsEnabled(home,"policies") && <ProductAssurances policies={home.productPolicies} shippingSettings={home.shippingSettings} textProps={textProps} />}
-        {!home.loading && <LookbookView value={home.lookbook} products={preview ? previewProducts : []} currentProduct={product} compact preview={preview} />}
+        {!home.loading && (() => {
+          const productLookbook = resolveProductLookbook(home.lookbook, product, { preview });
+          return productLookbook ? <LookbookView value={productLookbook} products={preview ? previewProducts : []} currentProduct={product} compact preview={preview} /> : null;
+        })()}
         {visible("slogan") && <ProductSloganCard home={home} styles={ps} textProps={textProps} cardProps={{ className: selectedClass("pdSloganCard"), "data-builder-key": preview ? "pdSloganCard" : undefined, onClick: preview ? select("pdSloganCard") : undefined }} />}
         <RelatedProductsSidebar product={product} preview={preview} previewProducts={previewProducts} styles={ps} selectedElement={selectedElement} onSelect={onSelect} />
       </div>

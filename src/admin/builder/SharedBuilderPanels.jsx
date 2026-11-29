@@ -295,6 +295,15 @@ export function ProductSloganBuilderPanel({ slogan, styles, onChangeSlogan, onCh
             <input
               type="checkbox"
               role="switch"
+              checked={form.hideOnMobile !== false}
+              onChange={(e) => onChangeSlogan({ ...form, hideOnMobile: e.target.checked })}
+            />
+            Tạm ẩn Slogan trên điện thoại (chi tiết sản phẩm)
+          </label>
+          <label className="admin-check">
+            <input
+              type="checkbox"
+              role="switch"
               checked={s.sloganCard?.showTitle !== false}
               onChange={(e) => updateStyle("sloganCard", { showTitle: e.target.checked })}
             />

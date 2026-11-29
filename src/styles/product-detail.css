@@ -2045,3 +2045,9 @@
   text-align: center;
   color: var(--plum);
 }
+@media (max-width: 768px) {
+  .product-slogan-card.is-hidden-mobile {
+    display: none !important;
+  }
+}
+

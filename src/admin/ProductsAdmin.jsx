@@ -8,6 +8,7 @@ import ProductVolumeEditor from "./ProductVolumeEditor";
 import { validateVolumeOptions } from "../lib/product-options";
 import ProductReviewsEditor from "./ProductReviewsEditor";
 import ProductInformationEditor from "./ProductInformationEditor";
+import ProductLookbookEditor from "./ProductLookbookEditor";
 import { normalizeProductDetailVisibility, productInformationBlocks, productSectionGroup, PRODUCT_CONTENT_GROUPS, secondaryProductImages } from "../lib/product-content";
 import { useEffect, useRef, useState } from "react";
 import { explainError, getProducts, removeProduct, saveProduct, setProductCategory } from "../lib/api";
@@ -20,6 +21,7 @@ const empty = {
   image2: "", image3: "", image4: "", image5: "", image6: "",
   shoppingGuide: "", description: "", story: "", material: "", size: "", color: "", origin: "",
   detailVisibility: { description: false, specifications: false, usage: false },
+  lookbook: null,
   active: true, categoryId: "",
 };
 
@@ -190,7 +192,7 @@ export default function ProductsAdmin() {
 
   const query = search.trim().toLocaleLowerCase("vi-VN");
   const visibleItems = items.filter((product) => (status === "all" || (product.active !== false) === (status === "active")) && (!query || [product.name, productNumber(product, items), String(Number(productNumber(product, items)))].some((value) => String(value || "").toLocaleLowerCase("vi-VN").includes(query))));
-  const panels = [["basics", "Thông tin"], ["pricing", "Giá & dung tích"], ["images", "Hình ảnh"], ["content", "Nội dung"], ["reviews", "Đánh giá"]];
+  const panels = [["basics", "Thông tin"], ["pricing", "Giá & dung tích"], ["images", "Hình ảnh"], ["lookbook", "Lookbook Video"], ["content", "Nội dung"], ["reviews", "Đánh giá"]];
   return <section className="products-admin">
     <div className="admin-top"><div><h1>Sản phẩm</h1><p className="admin-muted">Quản lý sản phẩm, giá và nội dung hiển thị.</p></div>{!editing && <button className="admin-btn primary" onClick={startNew} disabled={loading || busy || uploading}>+ Thêm sản phẩm</button>}</div>
     {message && !editing && <div role="status" className={`admin-${message.type}`} style={{ marginBottom: 16 }}>{message.text}</div>}
@@ -198,7 +200,7 @@ export default function ProductsAdmin() {
       <div className="product-editor-toolbar">
         <div className="product-editor-toolbar-top"><div><h2>{isNew ? "Thêm sản phẩm" : "Chỉnh sửa sản phẩm"}</h2><p className="admin-muted">Mã SP #{form.number} · {form.name || "Sản phẩm mới"}</p></div><div className="admin-actions">{!isNew && form.id && <a className="admin-btn" href={productPath(form, items)} target="_blank" rel="noopener noreferrer">Xem trang sản phẩm ↗</a>}<button type="submit" className="admin-btn primary" aria-busy={busy} disabled={busy || uploading || !!categorySaving}>{busy ? "Đang lưu..." : "Lưu"}</button><button type="button" className="admin-btn" disabled={busy || uploading} onClick={async () => {if(!draftGuard.hasChanges()||await confirm("Đóng phần chỉnh sửa? Thay đổi chưa lưu sẽ bị bỏ.", { title: "Bỏ thay đổi sản phẩm", confirmLabel: "Bỏ thay đổi", danger: true }))setEditing(false);}}>Hủy</button></div></div>
         <nav className="product-editor-tabs" aria-label="Các phần chỉnh sửa sản phẩm">{panels.map(([key, title]) => <button key={key} type="button" aria-pressed={editorPanel === key} onClick={() => changePanel(key)}>{title}</button>)}</nav>
-        {uploading && <p className="admin-muted" role="status">Đang tải ảnh. Chờ ảnh tải xong rồi lưu.</p>}
+        {uploading && <p className="admin-muted" role="status">Đang tải tệp lên. Chờ tải xong rồi lưu.</p>}
         {message && <p role={message.type === "error" ? "alert" : "status"} className={`admin-${message.type}`}>{message.text}</p>}
       </div>
       {editorPanel === "basics" && <div className="product-editor-panel">
@@ -231,6 +233,14 @@ export default function ProductsAdmin() {
             <button type="button" className="admin-btn" disabled={busy || uploading} onClick={() => setMedia((current) => [...current, { id: crypto.randomUUID(), src: "" }])}>+ Thêm ảnh phụ</button>
           </section>
 
+      </div>}
+      {editorPanel === "lookbook" && <div className="product-editor-panel">
+        <ProductLookbookEditor
+          value={form.lookbook}
+          disabled={busy}
+          onUpload={uploadState}
+          onChange={(nextLookbook) => setForm((current) => ({ ...current, lookbook: nextLookbook }))}
+        />
       </div>}
       {editorPanel === "content" && <div className="product-editor-panel">
         <ProductInformationEditor sections={sections} visibility={form.detailVisibility} onChange={setSections}

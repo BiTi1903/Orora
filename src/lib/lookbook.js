@@ -122,3 +122,30 @@ export function lookbookItemsForProduct(lookbook, product, { preview = false } =
   const matched = enabledItems.filter((item) => item.productId && keys.has(item.productId));
   return matched.length ? matched : enabledItems;
 }
+
+export function resolveProductLookbook(homeLookbook, product, { preview = false } = {}) {
+  const base = normalizeLookbook(homeLookbook);
+  const ownRaw = product?.lookbook;
+  if (ownRaw && typeof ownRaw === "object") {
+    if (ownRaw.enabled === false) return null;
+    const own = normalizeLookbook(ownRaw);
+    const ownItems = own.items.filter((item) => item.enabled !== false && (preview || safeVideoUrl(item.videoUrl)));
+    if (ownItems.length) {
+      return {
+        ...base,
+        ...own,
+        eyebrowStyle: Object.keys(own.eyebrowStyle || {}).length ? own.eyebrowStyle : base.eyebrowStyle,
+        headingStyle: Object.keys(own.headingStyle || {}).length ? own.headingStyle : base.headingStyle,
+        bodyStyle: Object.keys(own.bodyStyle || {}).length ? own.bodyStyle : base.bodyStyle,
+        cardTitleStyle: Object.keys(own.cardTitleStyle || {}).length ? own.cardTitleStyle : base.cardTitleStyle,
+        cardCaptionStyle: Object.keys(own.cardCaptionStyle || {}).length ? own.cardCaptionStyle : base.cardCaptionStyle,
+        card: Object.keys(own.card || {}).length ? own.card : base.card,
+        itemCard: Object.keys(own.itemCard || {}).length ? own.itemCard : base.itemCard,
+        showOnProductDetail: true,
+        items: ownItems,
+      };
+    }
+  }
+  return base;
+}
+
