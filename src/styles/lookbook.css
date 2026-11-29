@@ -1,10 +1,19 @@
 .lookbook-section {
-  max-width: 1180px;
-  margin: clamp(32px, 5vw, 64px) auto;
-  padding: clamp(28px, 4.5vw, 52px) clamp(18px, 3vw, 40px);
-  border-radius: 26px;
+  width: min(96%, 1600px);
+  max-width: none;
+  margin: clamp(28px, 4vw, 56px) auto;
+  padding: clamp(24px, 3.5vw, 44px) clamp(14px, 2vw, 28px);
+  border-radius: 24px;
   background: linear-gradient(180deg, #fdfaf8 0%, #f9f3f5 100%);
   border: 1px solid rgba(184, 68, 109, 0.1);
+}
+
+.lookbook-section.is-width-wide {
+  width: min(94%, 1360px);
+}
+
+.lookbook-section.is-width-standard {
+  width: min(92%, 1180px);
 }
 
 .lookbook-header {
@@ -253,10 +262,33 @@
 }
 
 @media (max-width: 768px) {
-  .lookbook-section {
-    margin: 22px 12px;
-    padding: 24px 14px;
-    border-radius: 22px;
+  .lookbook-section,
+  .lookbook-section.is-width-wide,
+  .lookbook-section.is-width-standard {
+    width: auto;
+    max-width: none;
+    margin: 18px 8px;
+    padding: 20px 10px;
+    border-radius: 18px;
+  }
+
+  .lookbook-header {
+    margin-bottom: 18px;
+    gap: 6px;
+    padding: 0 6px;
+  }
+
+  .lookbook-title {
+    font-size: clamp(24px, 6.8vw, 30px);
+  }
+
+  .lookbook-desc {
+    font-size: 14px;
+  }
+
+  .lookbook-play-btn {
+    width: 50px;
+    height: 50px;
   }
 
   .lookbook-grid {
@@ -264,8 +296,8 @@
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
-    gap: 14px;
-    padding: 2px 2px 10px;
+    gap: 12px;
+    padding: 2px 2px 8px;
     scrollbar-width: none;
   }
 
@@ -274,8 +306,10 @@
   }
 
   .lookbook-card {
-    flex: 0 0 78%;
-    max-width: 310px;
+    flex: 0 0 86%;
+    max-width: 340px;
+    padding: 8px;
+    border-radius: 16px;
     scroll-snap-align: center;
   }
 
@@ -290,6 +324,11 @@
     flex: none;
     max-width: 100%;
     width: 100%;
+    padding: 0;
+  }
+
+  .lookbook-grid.is-single .lookbook-media {
+    border-radius: 14px;
   }
 
   .lookbook-card:hover {

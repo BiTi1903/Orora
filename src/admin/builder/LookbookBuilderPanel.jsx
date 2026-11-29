@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { cloudinaryConfigured, uploadVideo, videoPosterFromUrl } from "../../lib/cloudinary";
-import { LOOKBOOK_ASPECT_OPTIONS, normalizeLookbook } from "../../lib/lookbook";
+import { LOOKBOOK_ASPECT_OPTIONS, LOOKBOOK_WIDTH_OPTIONS, normalizeLookbook } from "../../lib/lookbook";
 import ImageField from "../ImageField";
 import { SloganAppearanceEditor, SloganTypographyEditor } from "../ProductSloganDesign";
 
@@ -167,6 +167,16 @@ export default function LookbookBuilderPanel({ value, products = [], onChange })
                 <option value={2}>2 cột</option>
                 <option value={3}>3 cột (Khuyên dùng)</option>
                 <option value={4}>4 cột</option>
+              </select>
+            </label>
+          </div>
+          <div className="admin-field">
+            <label>
+              Độ rộng khung ngang
+              <select value={form.containerWidth} onChange={(e) => patch({ containerWidth: e.target.value })}>
+                {LOOKBOOK_WIDTH_OPTIONS.map(([val, label]) => (
+                  <option key={val} value={val}>{label}</option>
+                ))}
               </select>
             </label>
           </div>

@@ -184,7 +184,7 @@ export function LookbookView({ value, products = [], preview = false }) {
   return (
     <section
       id="lookbook"
-      className="lookbook-section"
+      className={`lookbook-section is-width-${lb.containerWidth}`}
       aria-label={lb.title || "Lookbook ORORA"}
       style={frame.style}
     >

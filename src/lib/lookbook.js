@@ -4,6 +4,12 @@ export const LOOKBOOK_ASPECT_OPTIONS = [
   ["16/9", "Ngang 16:9 (Rộng)"],
 ];
 
+export const LOOKBOOK_WIDTH_OPTIONS = [
+  ["full", "Tràn gần hết màn hình (96%)"],
+  ["wide", "Rộng (1360px)"],
+  ["standard", "Tiêu chuẩn (1180px)"],
+];
+
 export const DEFAULT_LOOKBOOK = {
   enabled: true,
   eyebrow: "LOOKBOOK",
@@ -12,6 +18,7 @@ export const DEFAULT_LOOKBOOK = {
   description: "Khám phá chất sản phẩm mịn nhẹ, cách sử dụng và trải nghiệm thực tế cùng ORORA.",
   aspectRatio: "9/16",
   columnsDesktop: 3,
+  containerWidth: "full",
   autoplayMuted: false,
   items: [],
   eyebrowStyle: {},
@@ -61,6 +68,7 @@ export function normalizeLookbook(raw) {
   const aspectRatio = ["9/16", "4/5", "16/9"].includes(src.aspectRatio) ? src.aspectRatio : DEFAULT_LOOKBOOK.aspectRatio;
   const cols = Number(src.columnsDesktop);
   const columnsDesktop = [1, 2, 3, 4].includes(cols) ? cols : DEFAULT_LOOKBOOK.columnsDesktop;
+  const containerWidth = ["full", "wide", "standard"].includes(src.containerWidth) ? src.containerWidth : DEFAULT_LOOKBOOK.containerWidth;
   const items = Array.isArray(src.items)
     ? src.items.map((item, idx) => ({
         id: String(item?.id || `lb-${idx + 1}`),
@@ -79,6 +87,7 @@ export function normalizeLookbook(raw) {
     enabled: src.enabled !== false,
     aspectRatio,
     columnsDesktop,
+    containerWidth,
     autoplayMuted: src.autoplayMuted === true,
     items,
   };
