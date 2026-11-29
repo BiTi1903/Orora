@@ -6,6 +6,7 @@ export default function CollectionCarouselSettings({ value = {}, onChange }) {
   const seconds = Number.isFinite(interval) && interval >= 1 && interval <= 30 ? interval : 3;
   return <fieldset className="slogan-design-editor collection-carousel-settings">
     <legend>Dải sản phẩm</legend>
+    <label className="admin-check"><input type="checkbox" checked={value.stationaryCart !== false} onChange={e=>onChange({stationaryCart:e.target.checked})}/>Giữ nút giỏ hàng đứng yên trong bố cục cũ</label>
     <label className="builder-field">Số sản phẩm mỗi màn hình điện thoại
       <select value={value.phoneCount ?? 1} onChange={event => onChange({phoneCount: Number(event.target.value)})}>
         <option value={1}>1 sản phẩm lớn</option><option value={2}>2 sản phẩm</option>

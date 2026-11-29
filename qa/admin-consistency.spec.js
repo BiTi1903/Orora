@@ -71,6 +71,20 @@ test('classic opens by default and pink switches hero order and phone card count
  const frame=page.frameLocator('iframe'), action=frame.locator('.hero-actions a').first(), cards=frame.locator('.gallery-slide:not([inert])');
  await expect(action).toHaveAttribute('href','#about');
  await expect(action).toContainText('Discover');await expect(cards).toHaveCount(2);
+ const buttons=frame.locator('.hero-actions a');
+ await expect(buttons.last()).toContainText('Xem sản phẩm');
+ for(const property of ['color','font-family','font-size','font-weight']){
+   const value=await action.evaluate((el,key)=>getComputedStyle(el).getPropertyValue(key),property);
+   await expect(buttons.last()).toHaveCSS(property,value);
+ }
+ const cart=frame.locator('.classic-carousel-actions button').first();
+ const node=await cart.elementHandle();
+ await page.evaluate(()=>window.addEventListener('orora-cart-add',e=>window.__added=e.detail.id));
+ await frame.getByRole('button',{name:'Sản phẩm sau'}).click();
+ await expect(cart).toHaveAccessibleName(/SP 2/);
+ expect(await cart.evaluate((el,original)=>el===original,node)).toBe(true);
+ await cart.click();
+ await expect.poll(()=>page.evaluate(()=>window.__added)).toBe('2');
  await page.getByRole('button',{name:'Đổi bố cục'}).click();
  await expect(action).toHaveAttribute('href','#shop');await expect(action).toContainText('Xem sản phẩm');
  await expect(cards).toHaveCount(1);await expect(action).toHaveCSS('color','rgb(172, 53, 101)');

@@ -1,6 +1,6 @@
 import {useClassicLayout} from '../lib/storefront-layout';
 import ProductViewLink from "./ProductViewLink";
-import ButtonIcon from "./ButtonIcon";
+import ProductCartAction from "./ProductCartAction";
 import '../styles/product-card-actions.css';
 import { formatProductPrice } from "../lib/commerce";
 import { mobileImageVars } from "../lib/image-layout";
@@ -19,6 +19,7 @@ function ProductCard({
   secondaryImage = "",
   imageSizes,
   stationaryView = false,
+  stationaryCart = false,
   number,
   name,
   description,
@@ -299,7 +300,7 @@ style={frameStyle}        data-builder-key={preview ? k("cardImage") : undefined
 
           <div className="product-card-actions">
           {!stationaryView && <ProductViewLink {...{slug, image, styles, preview, selectedElement, onSelect}} builderKey={k("cardButton")} />}
-          {productId&&styles.cartEnabled!==false&&<button type="button" className="card-cart-button" disabled={stock === "out"} aria-label={tr(styles.cartLabel||'Thêm vào giỏ')} onClick={e=>{if(preview)return;e.stopPropagation();const r=e.currentTarget.getBoundingClientRect();window.dispatchEvent(new CustomEvent('orora-cart-add',{detail:{id:productId,source:{x:r.x,y:r.y,width:r.width,height:r.height}}}));}}><ButtonIcon name="productCart" defaultSize={22} allowHidden={false}/></button>}
+          {!stationaryCart && <ProductCartAction id={productId} {...{stock,styles,preview}}/>}
           </div>
         </div>
       </div>

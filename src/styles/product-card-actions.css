@@ -49,3 +49,9 @@
  }
  :where(html:not([data-orora-layout="classic"])) .gallery-slide .product-card-actions:not(:has(.buy-button)) { width:auto; grid-template-columns:auto; }
 }
+
+:where(html[data-orora-layout="classic"]) .gallery-fixed-links {display:grid;margin-top:8px;}
+.classic-carousel-actions {display:flex;align-items:center;gap:8px;min-width:0;}
+.classic-carousel-actions .buy-button {flex:1;min-width:0;min-height:44px;padding:6px;text-align:center;}
+.classic-carousel-actions .card-cart-button {display:grid;place-items:center;flex:0 0 44px;height:44px;border-radius:50%;border:1px solid #e9cbd7;background:#fffafc;color:var(--rose-deep);cursor:pointer;}
+.classic-carousel-actions .card-cart-button svg {width:22px;height:22px;}

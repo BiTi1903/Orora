@@ -16,6 +16,7 @@ function HeroFieldSettings({ data, hero, onChange, classic, selected }) {
   if (data.type === "heroImage") {
     return (
       <SettingGroup title="Ảnh nền">
+        {classic && <label className="builder-field">Sắc hồng trên ảnh (%)<input type="number" min="0" max="100" value={hero.heroStyles?.tintPercent ?? 15} onChange={e=>onChange({heroStyles:{...hero.heroStyles,tintPercent:Math.min(100,Math.max(0,Number(e.target.value)))}})}/></label>}
         <ImageUploadControl label="Ảnh nền máy tính" value={hero.heroImage || ""} width={2000} onChange={heroImage => onChange({ heroImage })}/>
         <ImageUploadControl label="Ảnh nền điện thoại" value={hero.heroImageMobile || ""} width={1200} onChange={heroImageMobile => onChange({ heroImageMobile })}/>
         <small className="builder-help">Ảnh hero này cũng được dùng làm ảnh đại diện khi chia sẻ link trang chủ. Ứng dụng nhắn tin có thể cần cập nhật lại ảnh đã lưu đệm.</small>
@@ -207,7 +208,8 @@ export function HeroSettings(props) {
         {' '}Kiểm tra thêm trên ảnh thật; nền kính có thể làm thay đổi kết quả.
       </p>
     </SettingGroup>}
-    {["heroText", "heroButton"].includes(data?.type) && <StyleTypographyBlock title="Kiểu chữ phần đang chọn" style={hero.heroStyles?.[selected] || {}} onStyleChange={patch => style(selected, patch)}/>}
+    {props.classic && data?.type === "heroButton" && <label className="builder-field">Hạ cụm nút (px)<input type="number" min="0" max="48" value={hero.heroStyles?.classicActions?.offset ?? 12} onChange={e=>style('classicActions',{offset:Math.min(48,Math.max(0,Number(e.target.value)))})}/></label>}
+    {props.classic && data?.type === "heroButton" ? <StyleTypographyBlock title="Kiểu chữ chung cho hai nút" style={hero.heroStyles?.classicActions || {}} onStyleChange={patch=>style('classicActions',patch)}/> : ["heroText", "heroButton"].includes(data?.type) && <StyleTypographyBlock title="Kiểu chữ phần đang chọn" style={hero.heroStyles?.[selected] || {}} onStyleChange={patch => style(selected, patch)}/>}
     {data?.type === "heroRotator" && <>
       <StyleTypographyBlock title="Chữ trước / sau" style={hero.heroStyles?.rotator || {}} onStyleChange={patch => style('rotator', patch)}/>
       <StyleTypographyBlock title="Từ thay đổi — kiểu chữ và độ đậm" style={hero.heroStyles?.rotatorAccent || {}} onStyleChange={patch => style('rotatorAccent', patch)}/>

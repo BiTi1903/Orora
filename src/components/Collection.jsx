@@ -10,6 +10,7 @@ import useVisiblePlayback from "../hooks/useVisiblePlayback";
 import { productNumber, productSlug, withProductIdentity } from "../lib/product-identity";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ProductCartAction from "./ProductCartAction";
 import ProductViewLink from "./ProductViewLink";
 import ProductCard from "./ProductCard";
 import useCategories from "../hooks/useCategories";
@@ -69,6 +70,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
   const canPlay=useVisiblePlayback(viewRef,!preview&&looping&&carouselSettings.autoPlay!==false);
   const seconds=Number(carouselSettings.intervalSeconds);
   const interval=Number.isFinite(seconds)&&seconds>=1&&seconds<=30?seconds*1000:3000;
+  const classicActions = classic && looping && carouselSettings.stationaryCart !== false && cardStyles.cartEnabled !== false;
   const stationary = !classic && looping && carouselSettings.stationaryView !== false;
   const slideMs = Math.min(1400, Math.max(150, Number(carouselSettings.slideMs) || 800));
   const pad = Math.max(perView, 1);
@@ -241,7 +243,8 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
           >
             <ProductCard productId={product.id} stock={carouselStock[product.id]}
               image={product.image}
-              stationaryView={stationary}
+              stationaryView={stationary || classicActions}
+              stationaryCart={classicActions}
               imageSizes={perView === 1 ? "100vw" : undefined}
               secondaryImage={cardSecondaryImage(product)}
               number={productNumber(product, products)}
@@ -260,7 +263,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
         ))}
       </div>
 
-      {stationary && <div className="gallery-fixed-links" style={{
+      {(stationary || classicActions) && <div className="gallery-fixed-links" style={{
         gridTemplateColumns: `repeat(${perView}, minmax(0, 1fr))`, gap,
         "--view-width": `${cardStyles.desktopActions?.buttonWidth ?? 104}px`,
         "--view-bg": cardStyles.desktopActions?.background,
@@ -270,8 +273,10 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
       }}>
         {Array.from({length: perView}, (_, slot) => {
           const product = products[(index + slot) % count];
-          return <ProductViewLink key={slot} slug={productSlug(product, products)} image={product.image}
+          const viewLink = <ProductViewLink key={slot} slug={productSlug(product, products)} image={product.image}
             styles={cardStyles} builderKey={keyMap?.cardButton || "cardButton"} {...{preview, selectedElement, onSelect}} />;
+          if (!classicActions) return viewLink;
+          return <div className="classic-carousel-actions" key={slot}>{viewLink}<ProductCartAction id={product.id} name={product.name} stock={carouselStock[product.id]} styles={cardStyles} preview={preview}/></div>;
         })}
       </div>}
       {looping && (

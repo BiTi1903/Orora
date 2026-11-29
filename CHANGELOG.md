@@ -1,3 +1,9 @@
+## 29/11/2026 — Giữ nút giỏ hàng khi trượt sản phẩm ở bố cục cũ
+
+- Dải sản phẩm trong Collection giữ các nút cố định theo cột. Nút giỏ hàng dùng mã và trạng thái tồn của sản phẩm đang hiển thị. Có thể đổi hành vi trong phần chỉnh dải sản phẩm.
+- Hero phủ hồng phấn nhẹ lên ảnh nền và hạ hai nút xuống 12 px. Discover và Xem sản phẩm dùng chung màu chữ và font. Visual Builder cho chỉnh sắc hồng, kiểu chữ chung và khoảng hạ nút. Các tùy chọn dùng cấu hình trang chủ hiện có, không cần chuyển đổi database.
+- Lint và build đạt. Tám lượt Playwright ở viewport 390 và 1440 px đạt, gồm kiểm tra chữ hai nút, giữ nguyên nút giỏ hàng và thêm đúng mã sản phẩm sau khi chuyển.
+
 ## 29/11/2026 — Khôi phục bố cục cũ mặc định và cho chọn mẫu chữ hồng
 
 - Lấy giao diện ở commit 02d8853 làm mốc cho bố cục cũ. Khôi phục kiểu nút, thứ tự hành động, khung ảnh và dải hai thẻ trên điện thoại. Mẫu mới dùng nút hero chữ hồng không khung, ưu tiên Xem sản phẩm và dải ảnh lớn.
