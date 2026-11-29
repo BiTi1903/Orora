@@ -1,3 +1,4 @@
+import {paymentApps} from "../lib/payment-apps";
 import { sectionIsEnabled } from "../lib/page-sections";
 import {resolveBank,transferPayload} from '../lib/vietqr';
 import {useState,useEffect} from 'react';
@@ -38,6 +39,10 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
  const tr=val=>(!preview&&locale!=='vi')?translatePhrase(val,locale):val;
  const [copiedKey,setCopiedKey]=useState('');
  const [payerApp,setPayerApp]=useState('');
+ const [wallet,setWallet]=useState(false);
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const apps=paymentApps.filter(app=>!ios||app.ios);
+ const selectedApp=apps.find(app=>app.id===payerApp);
  const [qr,setQr]=useState(null);
  const [copyError,setCopyError]=useState("");
  const [livePaymentStatus,setLivePaymentStatus]=useState(order.paymentStatus||'unpaid');
@@ -175,17 +180,27 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
           </div>
          )}
          {!preview&&(
-          <div className="order-qr-actions">
-           <a className="order-qr-download" href="momo://">{tr(appearance.openMomoLabel || "Mở MoMo")}</a>
-           {canOpenBank && <>
-            <select className="order-qr-download" aria-label="Chọn ứng dụng ngân hàng của bạn" value={payerApp} onChange={event=>setPayerApp(event.target.value)}>
-             <option value="">Chọn ngân hàng của bạn</option>
-             {Object.entries({acb:'ACB ONE',bidv:'BIDV SmartBanking',mb:'MB Bank',ocb:'OCB OMNI',icb:'VietinBank iPay'}).map(([id,name])=><option key={id} value={id}>{name}</option>)}
-            </select>
-            {bankParams && <a className="order-payos-link" href={`https://dl.vietqr.io/pay?${bankParams}`} target="_blank" rel="noreferrer">{tr(appearance.openBankLabel || "Mở ngân hàng")}</a>}
-           </>}
-           <a className="order-qr-download" href={qrUrl} download={`ORORA-QR-${order.code}.png`}>Tải mã QR về máy</a>
-           <small>Trên cùng điện thoại, tải mã QR rồi chọn ảnh trong mục Quét mã của MoMo. Ứng dụng ngân hàng hỗ trợ sẽ tự điền thông tin để bạn kiểm tra và xác nhận.</small>
+          <div className="payment-app-panel">
+           <div className="payment-app-modes" role="group" aria-label="Thanh toán bằng ứng dụng">
+            <button type="button" aria-pressed={!wallet} onClick={()=>setWallet(false)}>Ngân hàng</button>
+            <button type="button" aria-pressed={wallet} onClick={()=>setWallet(true)}>MoMo</button>
+           </div>
+           {wallet ? <>
+            <p>Tải ảnh mã QR, mở MoMo rồi chọn ảnh trong mục Quét mã.</p>
+            <a className="payment-app-primary" href="momo://">{tr(appearance.openMomoLabel || "Mở MoMo")}</a>
+           </> : canOpenBank ? <>
+            <label>Ứng dụng của bạn
+             <select aria-label="Chọn ứng dụng ngân hàng của bạn" value={payerApp} onChange={event=>setPayerApp(event.target.value)}>
+              <option value="">Chọn ngân hàng</option>
+              {[true,false].map(autofill=><optgroup key={String(autofill)} label={autofill?'Hỗ trợ điền thông tin đơn':'Quét ảnh QR trong ứng dụng'}>
+               {apps.filter(app=>app.autofill===autofill).map(app=><option key={app.id} value={app.id}>{app.name}</option>)}
+              </optgroup>)}
+             </select>
+            </label>
+            {selectedApp && <p>{selectedApp.autofill?'Kiểm tra người nhận và số tiền trước khi xác nhận.':'Tải mã QR rồi chọn ảnh trong ứng dụng để điền thông tin đơn.'}</p>}
+            {bankParams && <a className="payment-app-primary" href={payerApp==='mb'?`mbbank://applink?targetPage=QRPay&qrContent=${encodeURIComponent(payload)}`:`https://dl.vietqr.io/pay?${bankParams}`}>{tr(appearance.openBankLabel || "Mở ngân hàng")}</a>}
+           </> : <p>Quét mã trên màn hình hoặc tải ảnh để mở trong ứng dụng.</p>}
+           <a className="payment-app-download" href={qrUrl} download={`ORORA-QR-${order.code}.png`}>Tải ảnh mã QR</a>
           </div>
          )}
         </div>

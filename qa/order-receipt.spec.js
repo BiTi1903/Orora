@@ -82,8 +82,15 @@ test('receipt Zalo fallback reports an error instead of saved when download fail
 test('bank handoff carries the order amount, recipient and reference',async({page})=>{
  const order={code:'OR-TEST',paymentMethod:'bank_transfer',quantity:1,productName:'Mẫu',totalAmount:120000,recipient:{}};
  await mount(page,`import {OrderSuccessContent} from '/src/components/OrderSuccessView.jsx';${render(`R.createElement(OrderSuccessContent,{order:${JSON.stringify(order)},appearance:{bankName:'VCB',bankAccountNumber:'0012345678',bankTransferNote:'DH {{code}}'}})`)}`);
+ await page.getByRole('button',{name:'MoMo',exact:true}).click();
  await expect(page.getByRole('link',{name:'Mở MoMo'})).toHaveAttribute('href','momo://');
- await page.getByLabel('Chọn ứng dụng ngân hàng của bạn').selectOption('mb');
+ await page.getByRole('button',{name:'Ngân hàng',exact:true}).click();
+ const select=page.getByLabel('Chọn ứng dụng ngân hàng của bạn');
+ expect(await select.locator('option').count()).toBeGreaterThan(30);
+ await select.selectOption('mb');
+ const mb=new URL(await page.getByRole('link',{name:'Mở ngân hàng'}).getAttribute('href'));
+ expect(mb.searchParams.get('qrContent')).toContain('DH OR-TEST');
+ await select.selectOption('bidv');
  const url=new URL(await page.getByRole('link',{name:'Mở ngân hàng'}).getAttribute('href'));
- expect(Object.fromEntries(url.searchParams)).toMatchObject({app:'mb',ba:'0012345678@vcb',am:'120000',tn:'DH OR-TEST'});
+ expect(Object.fromEntries(url.searchParams)).toMatchObject({app:'bidv',ba:'0012345678@vcb',am:'120000',tn:'DH OR-TEST'});
 });

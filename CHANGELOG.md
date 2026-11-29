@@ -1,3 +1,8 @@
+## 29/11/2026 — Chọn ứng dụng thanh toán và truyền mã đơn cho MB
+
+- Biên nhận tách lựa chọn ngân hàng và MoMo. Danh sách VietQR gồm 35 ứng dụng Android, 33 ứng dụng iOS, có phân nhóm theo khả năng điền sẵn dữ liệu. MB nhận nội dung QR của đơn qua liên kết ứng dụng. MoMo dùng ảnh QR trong thư viện.
+- Build và hai lượt Playwright đạt (390 và 1440 px). Chưa thử giao dịch trong ứng dụng thật. Không thay đổi cơ sở dữ liệu.
+
 ## 29/11/2026 — Ẩn khung Cam kết ở trang chi tiết sản phẩm và thay bằng khung Lookbook Video
 
 - **Lý do**: Làm gọn cột bên trang chi tiết sản phẩm bằng cách ẩn khung *Cam kết* mặc định (`ProductAssurances`) và đặt trực tiếp khung **Lookbook Video** dùng chung cấu hình từ Admin Visual Builder ngay vị trí đó.
