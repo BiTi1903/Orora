@@ -37,6 +37,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
  const locale=useLocale();
  const tr=val=>(!preview&&locale!=='vi')?translatePhrase(val,locale):val;
  const [copiedKey,setCopiedKey]=useState('');
+ const [payerApp,setPayerApp]=useState('');
  const [qr,setQr]=useState(null);
  const [copyError,setCopyError]=useState("");
  const [livePaymentStatus,setLivePaymentStatus]=useState(order.paymentStatus||'unpaid');
@@ -102,6 +103,15 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
   window.addEventListener('focus',poll);
   return ()=>{active=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',onReturn);window.removeEventListener('focus',poll);};
  },[preview,order.paymentMethod,order.requestId,payos?.orderCode,livePaymentStatus]);
+ const recipientBank=payos?resolveBank(payos.bin):bank;
+ const recipientAccount=payos?payos.accountNumber:bankAccountNumber;
+ const amount=payos?payos.amount:transferAmount;
+ const memo=payos?payos.description:transferNote;
+ const canOpenBank=recipientBank && /^[a-zA-Z0-9]{6,24}$/.test(recipientAccount || '') && Number.isSafeInteger(amount) && amount>0 && memo;
+ const bankParams=canOpenBank && payerApp ? new URLSearchParams({
+  app:payerApp, ba:`${recipientAccount}@${recipientBank.code.toLowerCase()}`,
+  am:String(amount), tn:memo, url:window.location.origin
+ }) : null;
  const qrUrl=qr?.payload===payload?qr.url:"";
  const isPaid=!preview&&livePaymentStatus==='paid';
  const hasBankInfo=Boolean(payos||appearance.bankName||appearance.bankAccountNumber||appearance.bankAccountName);
@@ -166,7 +176,16 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
          )}
          {!preview&&(
           <div className="order-qr-actions">
+           <a className="order-qr-download" href="momo://">{tr(appearance.openMomoLabel || "Mở MoMo")}</a>
+           {canOpenBank && <>
+            <select className="order-qr-download" aria-label="Chọn ứng dụng ngân hàng của bạn" value={payerApp} onChange={event=>setPayerApp(event.target.value)}>
+             <option value="">Chọn ngân hàng của bạn</option>
+             {Object.entries({acb:'ACB ONE',bidv:'BIDV SmartBanking',mb:'MB Bank',ocb:'OCB OMNI',icb:'VietinBank iPay'}).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+            </select>
+            {bankParams && <a className="order-payos-link" href={`https://dl.vietqr.io/pay?${bankParams}`} target="_blank" rel="noreferrer">{tr(appearance.openBankLabel || "Mở ngân hàng")}</a>}
+           </>}
            <a className="order-qr-download" href={qrUrl} download={`ORORA-QR-${order.code}.png`}>Tải mã QR về máy</a>
+           <small>Trên cùng điện thoại, tải mã QR rồi chọn ảnh trong mục Quét mã của MoMo. Ứng dụng ngân hàng hỗ trợ sẽ tự điền thông tin để bạn kiểm tra và xác nhận.</small>
           </div>
          )}
         </div>

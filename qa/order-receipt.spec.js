@@ -78,3 +78,12 @@ test('receipt Zalo fallback reports an error instead of saved when download fail
  await expect(page.getByRole('alert')).toContainText('Chưa lưu được ảnh đơn hàng');
  await expect(page.locator('.receipt-download-note')).not.toContainText('Đã lưu ảnh đơn hàng');
 });
+
+test('bank handoff carries the order amount, recipient and reference',async({page})=>{
+ const order={code:'OR-TEST',paymentMethod:'bank_transfer',quantity:1,productName:'Mẫu',totalAmount:120000,recipient:{}};
+ await mount(page,`import {OrderSuccessContent} from '/src/components/OrderSuccessView.jsx';${render(`R.createElement(OrderSuccessContent,{order:${JSON.stringify(order)},appearance:{bankName:'VCB',bankAccountNumber:'0012345678',bankTransferNote:'DH {{code}}'}})`)}`);
+ await expect(page.getByRole('link',{name:'Mở MoMo'})).toHaveAttribute('href','momo://');
+ await page.getByLabel('Chọn ứng dụng ngân hàng của bạn').selectOption('mb');
+ const url=new URL(await page.getByRole('link',{name:'Mở ngân hàng'}).getAttribute('href'));
+ expect(Object.fromEntries(url.searchParams)).toMatchObject({app:'mb',ba:'0012345678@vcb',am:'120000',tn:'DH OR-TEST'});
+});

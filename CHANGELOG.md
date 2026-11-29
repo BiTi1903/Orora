@@ -1,3 +1,8 @@
+## 29/11/2026 — Mở ứng dụng thanh toán từ biên nhận
+
+- OrderSuccessView thêm nút mở MoMo và chọn ứng dụng ngân hàng để điền thông tin chuyển tiền qua VietQR. Với MoMo, khách chọn ảnh QR đã tải trong ứng dụng. Visual Builder cho chỉnh nhãn hai nút.
+- Build và hai lượt Playwright kiểm tra liên kết, số tiền, tài khoản và nội dung đơn hàng đạt. Chưa thử chuyển ứng dụng trên điện thoại thật. Không thay đổi database.
+
 ## 29/11/2026 — Thêm khu vực Lookbook Video trên trang chủ & trình tải video trong Admin Visual Builder
 
 - **Lý do**: Cho phép chủ website tải video thực tế (Reels/TikTok dọc hoặc video ngang) trực tiếp từ Admin để trưng bày theo phong cách Luxury Editorial trên trang chủ, gắn link sản phẩm và tùy chỉnh đầy đủ chữ, màu, khung.
