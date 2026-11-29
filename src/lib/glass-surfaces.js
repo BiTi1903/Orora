@@ -19,6 +19,7 @@ export function applyGlassSurfaces(root, settings = {}) {
     '--shop-photo-shadow': String(bounded(settings.photoShadow, 8, 0, 40) / 100),
     '--shop-card-lift': `${-bounded(settings.cardLift, 3, 0, 10)}px`,
     '--shop-photo-scale': String(1 + bounded(settings.photoZoom, 2.5, 0, 12) / 100),
+    '--form-error-color': settings.formErrorColor || '#81294d',
     '--home-scroll-pan': `${bounded(settings.scrollPan,2,0,4)}%`,
     '--home-scroll-scale': String(1 + bounded(settings.scrollPan,2,0,4) / 50),
     '--home-scroll-rise': `${bounded(settings.scrollPan,2,0,4) * 8}px`,

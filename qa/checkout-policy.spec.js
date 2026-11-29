@@ -62,3 +62,35 @@ test('reopened checkout retains the newsletter choice and exposes selection on r
   await edit.click();
   await expect(page.getByRole('button',{name:'Thu gọn',exact:true})).toHaveAttribute('aria-expanded','true');
 });
+
+test('newsletter consent uses localized inline feedback and submits once corrected', async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('orora_locale','en'));
+ let sent=0;
+ await page.route('**/api/subscribe',route=>{sent++;return route.fulfill({json:{message:'Subscribed'}});});
+ await mount(page,`import {Newsletter} from '/src/components/Extras.jsx';${render('R.createElement(Newsletter)')}`,{'hooks/useHomeContent.js':'export default ()=>({newsletterButton:"Subscribe"})'});
+ const form=page.locator('.news-form'), email=form.locator('[name=email]'), consent=form.locator('[name=consent]');
+ await email.fill('customer@example.com');
+ await form.getByRole('button').click();
+ await expect(consent).toBeFocused();
+ await expect(consent).toHaveAccessibleDescription('Tick the box to receive offers by email.');
+ expect(sent).toBe(0);
+ await consent.check();
+ await expect(form.getByRole('alert')).toHaveCount(0);
+ await form.getByRole('button').click();
+ await expect(page.getByRole('status')).toHaveText('Subscribed');
+ expect(sent).toBe(1);
+});
+
+test('checkout focuses invalid recipient fields and clears corrected inline feedback',async({page})=>{
+ await mount(page,`import Order from '/src/components/OrderForm.jsx';${render("R.createElement(Order,{product:{id:'1',name:'SP',price:'100000'},home:{},onClose:()=>{}})")}`);
+ const form=page.locator('.checkout-form'), name=form.locator('[name=name]'), phone=form.locator('[name=phone]');
+ await form.locator('[type=submit]').click();
+ await expect(name).toBeFocused();
+ await expect(name).toHaveAccessibleDescription(/ít nhất 2 ký tự/);
+ await name.fill('Hoa Mai');
+ await form.locator('[type=submit]').click();
+ await expect(phone).toBeFocused();
+ await expect(phone).toHaveAccessibleDescription(/7 đến 15/);
+ await phone.fill('0912345678');
+ await expect(form.locator('.orora-field-note')).toHaveCount(0);
+});

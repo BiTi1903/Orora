@@ -1,3 +1,4 @@
+import {useFormFeedback} from "./useFormFeedback";
 import {reviewCardStyle} from '../lib/review-card-style';
 import {cdnSrc} from "../lib/image-cdn";
 import { useEffect, useRef, useState } from "react";
@@ -350,6 +351,7 @@ export function Newsletter({
   const c = preview && previewData ? previewData : live || {};
   const styles = c.newsletterStyles || {};
   const [submission, setSubmission] = useState({ busy: false, ok: false, message: "" });
+  const feedback = useFormFeedback("newsletterConsent");
   const busyLabel = locale !== "vi" ? translatePhrase("Đang đăng ký…", locale) : "Đang đăng ký…";
 
   const subscribe = async (event) => {
@@ -421,6 +423,8 @@ export function Newsletter({
         <form
           className="news-form"
           aria-busy={!preview && submission.busy}
+          onInvalid={feedback.onInvalid}
+          onChange={feedback.onChange}
           onSubmit={subscribe}
         >
           <div className="news-form-row">
@@ -451,6 +455,7 @@ export function Newsletter({
             </button>
           </div>
 
+          {feedback.note("email")}
           <label
             className={`newsletter-consent ${selectedClass("nlConsent")}`}
             data-builder-key={preview ? "nlConsent" : undefined}
@@ -460,6 +465,7 @@ export function Newsletter({
             <input type="checkbox" name="consent" required={!preview} disabled={preview} />
             <span>{c.newsletterConsent ?? "Tôi đồng ý nhận email về sản phẩm và ưu đãi từ ORORA. Có thể hủy đăng ký bất cứ lúc nào."}</span>
           </label>
+          {feedback.note("newsletterConsent")}
         </form>
         {!preview && submission.message && (
           <p role="status" className={`newsletter-result ${submission.ok ? "success" : "error"}`}>{submission.message}</p>

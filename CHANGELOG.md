@@ -1,3 +1,9 @@
+## 29/11/2026 — Gỡ hiệu ứng ảnh sản phẩm dịch ngang và đổi thông báo biểu mẫu
+
+- Trong extras.css, bỏ chuyển động ngang theo cuộn của ảnh Product. Story vẫn dịch lên và dải sản phẩm vẫn chuyển thẻ.
+- Form nhận ưu đãi và đặt hàng hiển thị hướng dẫn tại trường đầu tiên cần sửa, liên kết thông báo với trường cho trình đọc màn hình và tự gỡ khi hợp lệ. Thông báo kiểm tra trường hỗ trợ tiếng Việt, Anh và Nhật. Có thể chỉnh màu chữ báo lỗi trong phần kiểu nút và hiệu ứng của Visual Builder.
+- Lint, build và tám lượt Playwright ở 390 và 1440 px đạt, gồm chuyển ảnh Story, ảnh Product, điều khiển dải sản phẩm, đồng ý nhận tin bằng tiếng Anh và kiểm tra thông tin người nhận. Không cần chuyển đổi database.
+
 ## 29/11/2026 — Căn hàng nút Hero, chỉnh menu và thêm chuyển động ảnh theo cuộn
 
 - Bố cục mới đặt hai nút Hero cạnh nhau trên điện thoại và sát phía dưới ảnh trên máy tính. Visual Builder có khoảng cách dưới riêng cho hai kích thước.

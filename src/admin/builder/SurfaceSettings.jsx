@@ -4,7 +4,7 @@ import {useRef,useState} from "react";
 import ChatChannelChooser from "../../components/ChatChannelChooser";
 import "../../styles/chat-button.css";
 import {animateButtonPress} from '../../lib/button-press';
-import {SettingGroup} from './ui';
+import {ColorField,SettingGroup} from './ui';
 
 const CHAT_FIELDS=[['chatPanelWidth','Chiều rộng khung chat AI (px)',340,280,440],['chatPanelHeight','Chiều cao khung chat AI (px)',520,280,680]];
 const GLASS_FIELDS=[['opacity','Độ đục (%)',78,45,100],['blur','Độ mờ nền (px)',18,0,30],['frameBlur','Độ mờ khung nội dung (px)',6,0,10],['rimOpacity','Độ đậm viền kính (0–1)',.8,0,1,.05]];
@@ -26,6 +26,7 @@ export default function SurfaceSettings({value={},onChange}){
     ['scrollPan','Chuyển động ảnh theo cuộn — bố cục mới (%, 0 để tắt)',2,0,4,.5],
     ['entryDistance','Độ trượt khi sản phẩm xuất hiện (px)',18,0,48],
    ])}
+   <ColorField label="Màu chữ báo lỗi biểu mẫu" value={value.formErrorColor || "#81294d"} onChange={formErrorColor=>onChange({formErrorColor})}/>
    <button type="button" className="admin-btn storefront-effect-preview" style={{'--shop-button-lift':`-${value.buttonLift??3}px`,'--shop-effect-duration':`${value.effectDuration??280}ms`,borderRadius:value.buttonRadius??26,boxShadow:`0 3px 10px rgb(64 32 44 / ${value.buttonShadow??10}%)`}}>Xem sản phẩm</button>
   </SettingGroup>
   <SettingGroup title="Hiệu ứng nhấn nút — website và admin">

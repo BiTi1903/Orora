@@ -1,3 +1,4 @@
+import {useFormFeedback} from "./useFormFeedback";
 import {validOrderPhone} from "../lib/order-phone";
 import {memo,useMemo,useState} from 'react';
 import ProductPurchaseSelection from './ProductPurchaseSelection';
@@ -25,7 +26,7 @@ function OrderFormFields({promo,onEdit,product,items=null,subtotal,options,varia
   try{return preview || sessionStorage.getItem('orora.checkout.marketing')!=='off';}catch{return true;}
  });
  const [editSelection,setEditSelection]=useState(false);
- const [phoneError,setPhoneError]=useState(false);
+ const feedback=useFormFeedback("orderConsent");
  const locale=useLocale();
  const tr=(val)=>preview?val:translatePhrase(val,locale);
  const [initialProfile]=useState(()=>readProfile(preview));
@@ -82,7 +83,7 @@ function OrderFormFields({promo,onEdit,product,items=null,subtotal,options,varia
    target?.focus?.();
   }
  };
- return <form onChange={onEdit} className="website-order checkout-form" aria-busy={busy} aria-label={copy.title?.trim()||CHECKOUT_COPY.title} style={formTextStyle} onKeyDown={event=>{
+ return <form onInvalid={feedback.onInvalid} onChange={event=>{feedback.onChange(event);onEdit?.(event);}} className="website-order checkout-form" aria-busy={busy} aria-label={copy.title?.trim()||CHECKOUT_COPY.title} style={formTextStyle} onKeyDown={event=>{
   if(!preview&&event.key==="Enter"&&event.target.tagName==="INPUT"&&!(event.target.getAttribute("aria-expanded")==="true"&&event.target.getAttribute("aria-activedescendant"))){
    if(!isMulti&&options.length>0&&!variantId){event.preventDefault();setVariantError(true);focusFirstMissing(event.currentTarget);return;}
    if(!provinceCode||!wardCode||shipping.blocked){event.preventDefault();setAddressError(true);focusFirstMissing(event.currentTarget);}
@@ -127,7 +128,8 @@ function OrderFormFields({promo,onEdit,product,items=null,subtotal,options,varia
        <ProductPurchaseSelection product={product} options={options} variantId={variantId} quantity={quantity} labels={{volume:label('volumeLabel'),quantity:label('quantityLabel')}} onVariantChange={next=>{onEdit?.();setVariantError(false);onVariantChange(next);}} onQuantityChange={next=>{onEdit?.();onQuantityChange?.(next);}} disabled={busy||preview} required/>
       </fieldset>
      </div>
-     {variantError&&options.length>0&&!variantId&&<p className="order-error" role="alert">Vui lòng chọn dung tích sản phẩm để tiếp tục.</p>}
+     {feedback.note("selection")}
+     {variantError&&options.length>0&&!variantId&&<p className="order-error" role="alert">{feedback.message("variant")}</p>}
     </>
    )}
   </div>
@@ -135,8 +137,8 @@ function OrderFormFields({promo,onEdit,product,items=null,subtotal,options,varia
    <section className="checkout-section checkout-card">
     <h3 {...mark('ofRecipientHeading','checkout-step-heading')} style={headingStyle}><span className="checkout-step-num" aria-hidden="true">1</span><span>{copy.recipientHeading}</span></h3>
     <div {...mark('ofRecipientFields')}>
-     <div className="order-field-row"><label>{label('nameLabel')}<input name="name" defaultValue={savedProfile.name||''} onChange={e=>storeProfile(e.currentTarget.form,remember)} required minLength={2} maxLength={100} autoComplete="name" readOnly={preview} tabIndex={preview?-1:undefined} placeholder={label('namePlaceholder')}/></label><label>{label('phoneLabel')}<input name="phone" defaultValue={savedProfile.phone||''} onChange={e=>storeProfile(e.currentTarget.form,remember)} onInput={e=>{const invalid=!validOrderPhone(e.currentTarget.value);e.currentTarget.setCustomValidity(invalid?"Nhập số điện thoại gồm 7 đến 15 chữ số.":"");if(!invalid)setPhoneError(false);}} onInvalid={()=>setPhoneError(true)} onBlur={e=>{const invalid=!validOrderPhone(e.currentTarget.value);e.currentTarget.setCustomValidity(invalid?"Nhập số điện thoại gồm 7 đến 15 chữ số.":"");setPhoneError(invalid&&Boolean(e.currentTarget.value.trim()));}} aria-invalid={phoneError||undefined} aria-describedby={phoneError?"checkout-phone-error":undefined} type="tel" pattern="[+0-9()\s.\-]{7,25}" required maxLength={25} autoComplete="tel" inputMode="tel" readOnly={preview} tabIndex={preview?-1:undefined} placeholder={label('phonePlaceholder')}/>{phoneError&&<small id="checkout-phone-error" role="alert">Nhập số điện thoại gồm 7 đến 15 chữ số.</small>}</label></div>
-     <label>{label('emailLabel')}<input name="email" type="email" defaultValue={savedProfile.email||''} onChange={e=>storeProfile(e.currentTarget.form,remember)} required maxLength={254} autoComplete="email" inputMode="email" readOnly={preview} tabIndex={preview?-1:undefined} placeholder={label('emailPlaceholder')}/></label>
+     <div className="order-field-row"><label>{label('nameLabel')}<input name="name" defaultValue={savedProfile.name||''} onChange={e=>storeProfile(e.currentTarget.form,remember)} required minLength={2} maxLength={100} autoComplete="name" readOnly={preview} tabIndex={preview?-1:undefined} placeholder={label('namePlaceholder')}/>{feedback.note("name")}</label><label>{label('phoneLabel')}<input name="phone" defaultValue={savedProfile.phone||''} onChange={e=>storeProfile(e.currentTarget.form,remember)} onInput={e=>{const invalid=!validOrderPhone(e.currentTarget.value);e.currentTarget.setCustomValidity(invalid?"Nhập số điện thoại gồm 7 đến 15 chữ số.":"");}} onBlur={e=>{const invalid=!validOrderPhone(e.currentTarget.value);e.currentTarget.setCustomValidity(invalid?"Nhập số điện thoại gồm 7 đến 15 chữ số.":"");if(invalid&&e.currentTarget.value.trim())feedback.show(e.currentTarget);}} type="tel" pattern="[+0-9\(\)\s.\-]{7,25}" required maxLength={25} autoComplete="tel" inputMode="tel" readOnly={preview} tabIndex={preview?-1:undefined} placeholder={label('phonePlaceholder')}/>{feedback.note("phone")}</label></div>
+     <label>{label('emailLabel')}<input name="email" type="email" defaultValue={savedProfile.email||''} onChange={e=>storeProfile(e.currentTarget.form,remember)} required maxLength={254} autoComplete="email" inputMode="email" readOnly={preview} tabIndex={preview?-1:undefined} placeholder={label('emailPlaceholder')}/>{feedback.note("email")}</label>
      <label className="checkout-remember"><input type="checkbox" checked={remember} onChange={e=>{setRemember(e.target.checked);storeProfile(e.target.form,e.target.checked);}}/> {tr('Ghi nhớ thông tin trên thiết bị này')}</label>
      {remember&&<small>{tr('Bỏ chọn để xóa thông tin đã ghi nhớ trên thiết bị.')}</small>}
     </div>
@@ -145,12 +147,13 @@ function OrderFormFields({promo,onEdit,product,items=null,subtotal,options,varia
     <h3 {...mark('ofAddressHeading','checkout-step-heading')} style={headingStyle}><span className="checkout-step-num" aria-hidden="true">2</span><span>{copy.addressHeading}</span></h3>
     <div {...mark('ofAddressFields')}>
      <div className="order-field-row order-address-row">
-      <AddressSelect label={label('provinceLabel')} name="provinceCode" required value={provinceCode} options={addresses.provinces} disabled={preview||!addresses.provinces.length} loading={addresses.loadingProvinces} placeholder={label('provincePlaceholder')} onChange={code=>{onEdit?.();setAddressError(false);onProvinceChange(code);}}/>
-      <AddressSelect label={label('wardLabel')} name="wardCode" required value={wardCode} options={addresses.wards} disabled={preview||!provinceCode||!addresses.wards.length} loading={addresses.loadingWards} placeholder={label('wardPlaceholder')} onChange={code=>{onEdit?.();setAddressError(false);onWardChange(code);}}/>
+      <AddressSelect label={label('provinceLabel')} name="provinceCode" required value={provinceCode} options={addresses.provinces} disabled={preview||!addresses.provinces.length} loading={addresses.loadingProvinces} placeholder={label('provincePlaceholder')} onChange={code=>{onEdit?.();if(feedback.key==="address")feedback.clear();setAddressError(false);onProvinceChange(code);}}/>
+      <AddressSelect label={label('wardLabel')} name="wardCode" required value={wardCode} options={addresses.wards} disabled={preview||!provinceCode||!addresses.wards.length} loading={addresses.loadingWards} placeholder={label('wardPlaceholder')} onChange={code=>{onEdit?.();if(feedback.key==="address")feedback.clear();setAddressError(false);onWardChange(code);}}/>
      </div>
+     {feedback.note("address")}
      {addresses.error&&<div className="order-error order-error-action" role="alert"><span>{addresses.error}</span><button type="button" className="order-retry-btn" onClick={addresses.retry}>Tải lại địa chỉ</button></div>}
-     <label>{label('addressDetailLabel')}<textarea name="addressDetail" rows={2} defaultValue={savedProfile.addressDetail||''} onChange={e=>storeProfile(e.currentTarget.form,remember)} required minLength={5} maxLength={350} autoComplete="street-address" readOnly={preview} tabIndex={preview?-1:undefined} placeholder={label('addressDetailPlaceholder')}/></label>
-     {addressError&&(!provinceCode||!wardCode||shipping.blocked)&&<p className="order-error" role="alert">{!provinceCode||!wardCode?"Vui lòng chọn tỉnh/thành và phường/xã để tiếp tục.":shipping.reason||"Chưa tính được phí giao hàng cho địa chỉ này."}</p>}
+     <label>{label('addressDetailLabel')}<textarea name="addressDetail" rows={2} defaultValue={savedProfile.addressDetail||''} onChange={e=>storeProfile(e.currentTarget.form,remember)} required minLength={5} maxLength={350} autoComplete="street-address" readOnly={preview} tabIndex={preview?-1:undefined} placeholder={label('addressDetailPlaceholder')}/>{feedback.note("addressDetail")}</label>
+     {addressError&&(!provinceCode||!wardCode||shipping.blocked)&&<p className="order-error" role="alert">{!provinceCode||!wardCode?feedback.message("address"):shipping.reason||"Chưa tính được phí giao hàng cho địa chỉ này."}</p>}
      {(shipping.fee!==null||preview)&&(shipping.reason||(preview&&!provinceCode&&label('addressHint')))&&!addressError&&<p className="order-help checkout-shipping-note" style={helpTextStyle}>{shipping.reason||label('addressHint')}</p>}
     </div>
    </section>
@@ -174,6 +177,7 @@ function OrderFormFields({promo,onEdit,product,items=null,subtotal,options,varia
        })}
       </div>
      )}
+     {feedback.note("paymentMethod")}
      <details className="checkout-note"><summary>{copy.noteLabel}</summary><label>{label('noteFieldLabel')}<textarea name="note" rows={2} maxLength={1000} readOnly={preview} tabIndex={preview?-1:undefined} placeholder={label('notePlaceholder')}/></label></details>
     </div>
    </section>
@@ -192,6 +196,7 @@ function OrderFormFields({promo,onEdit,product,items=null,subtotal,options,varia
     <div className="order-summary checkout-total"><span>{shipping.fee===null?label('subtotalPendingLabel'):label('totalLabel')}</span><strong style={summaryTotalStyle}>{displayTotal}</strong></div>
    </section>
    <label {...mark('ofConsent','order-consent')} style={consentStyle} onClick={preview&&onSelect?event=>{event.preventDefault();pick('ofConsent',event);}:undefined}><input name="consent" type="checkbox" required tabIndex={preview?-1:undefined}/><span>{label('consentText')} {<a href="/chinh-sach" target="_blank" rel="noopener noreferrer" className="order-consent-link" onClick={event=>event.stopPropagation()}>(Chính sách bảo mật & đổi trả)</a>}</span></label>
+   {feedback.note("orderConsent")}
    <label className="order-consent" style={consentStyle}><input type="checkbox" name="marketingConsent" checked={marketing} disabled={preview} onChange={e=>{setMarketing(e.target.checked);try{sessionStorage.setItem('orora.checkout.marketing',e.target.checked?'on':'off');}catch{/* Storage is optional. */}}}/><span>{label('marketingConsentText')}</span></label>
    {!methods.length&&<p role="status">Website đang tạm ngưng nhận đơn. Vui lòng liên hệ ORORA hoặc mua qua các kênh bên trên.</p>}
    {error&&<p className="order-error" role="alert">{error}</p>}

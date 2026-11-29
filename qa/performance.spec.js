@@ -113,21 +113,23 @@ test('below-fold scroll runtime is not requested before the visitor scrolls',asy
  else expect(requests).toBe(0);
 });
 
-test('pink story rises and product photos move sideways with scrolling', async ({page})=>{
+test('pink story rises and product photos stay horizontally aligned with scrolling', async ({page})=>{
  await mount(page,`import '/src/styles/extras.css';import '/src/styles/collection.css';import '/src/styles/about.css';
  document.documentElement.dataset.ororaLayout='pink';
  const host=document.getElementById('root');
  host.innerHTML='<div style="height:90vh"></div><section class="about"><div class="about-image-wrapper"><div class="product-slideshow"><img alt="Story"></div></div></section><section class="collection"><div class="gallery-image"><div class="product-slideshow"><img alt="Product"></div></div></section><div style="height:110vh"></div>';`);
- for(const [name,axis] of [['Story',1],['Product',0]]){
-   const photo=page.getByAltText(name);
-   await photo.evaluate(img=>window.scrollTo({top:img.closest('section').offsetTop-innerHeight*.75,behavior:'instant'}));
-   const position=()=>photo.evaluate((img,i)=>parseFloat(getComputedStyle(img).translate.split(' ')[i])||0,axis);
-   await expect.poll(position).not.toBe(0);
-   const start=await position();
-   await page.evaluate(()=>window.scrollBy({top:250,behavior:'instant'}));
-   if(axis===1)await expect.poll(position).toBeLessThan(start);
-   else await expect.poll(position).toBeGreaterThan(start);
- }
+ const story=page.getByAltText('Story'),product=page.getByAltText('Product');
+ const scrollToPhoto=photo=>photo.evaluate(img=>window.scrollTo({top:img.closest('section').offsetTop-innerHeight*.75,behavior:'instant'}));
+ await scrollToPhoto(story);
+ const vertical=()=>story.evaluate(img=>parseFloat(getComputedStyle(img).translate.split(' ')[1])||0);
+ await expect.poll(vertical).not.toBe(0);
+ const start=await vertical();
+ await page.evaluate(()=>window.scrollBy({top:250,behavior:'instant'}));
+ await expect.poll(vertical).toBeLessThan(start);
+ await scrollToPhoto(product);
+ await expect(product).toHaveCSS('translate','none');
+ await page.evaluate(()=>window.scrollBy({top:250,behavior:'instant'}));
+ await expect(product).toHaveCSS('translate','none');
  await page.emulateMedia({reducedMotion:'reduce'});
- await expect(page.getByAltText('Product')).toHaveCSS('translate','none');
+ await expect(story).toHaveCSS('translate','none');
 });

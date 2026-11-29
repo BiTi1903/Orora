@@ -1,0 +1,17 @@
+.orora-field-note {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 5px 0 2px;
+  padding: 7px 11px;
+  border-inline-start: 2px solid var(--rose-deep);
+  border-radius: 4px;
+  background: #fff0f5;
+  color: var(--form-error-color,#81294d);
+  font: 500 13px/1.45 var(--font-body);
+  text-align: start;
+}
+:is(.news-form,.checkout-form) :is(input,textarea)[aria-invalid="true"] {
+  border-color: #b8446d;
+  outline-color: #b8446d;
+}
