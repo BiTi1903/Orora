@@ -70,7 +70,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
   const canPlay=useVisiblePlayback(viewRef,!preview&&looping&&carouselSettings.autoPlay!==false);
   const seconds=Number(carouselSettings.intervalSeconds);
   const interval=Number.isFinite(seconds)&&seconds>=1&&seconds<=30?seconds*1000:3000;
-  const classicActions = classic && looping && carouselSettings.stationaryCart !== false && cardStyles.cartEnabled !== false;
+  const stationaryCart = !classic && looping && carouselSettings.stationaryCart !== false && cardStyles.cartEnabled !== false;
   const stationary = !classic && looping && carouselSettings.stationaryView !== false;
   const slideMs = Math.min(1400, Math.max(150, Number(carouselSettings.slideMs) || 800));
   const pad = Math.max(perView, 1);
@@ -243,8 +243,8 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
           >
             <ProductCard productId={product.id} stock={carouselStock[product.id]}
               image={product.image}
-              stationaryView={stationary || classicActions}
-              stationaryCart={classicActions}
+              stationaryView={stationary}
+              stationaryCart={stationaryCart}
               imageSizes={perView === 1 ? "100vw" : undefined}
               secondaryImage={cardSecondaryImage(product)}
               number={productNumber(product, products)}
@@ -263,7 +263,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
         ))}
       </div>
 
-      {(stationary || classicActions) && <div className="gallery-fixed-links" style={{
+      {(stationary || stationaryCart) && <div className="gallery-fixed-links" style={{
         gridTemplateColumns: `repeat(${perView}, minmax(0, 1fr))`, gap,
         "--view-width": `${cardStyles.desktopActions?.buttonWidth ?? 104}px`,
         "--view-bg": cardStyles.desktopActions?.background,
@@ -275,8 +275,8 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
           const product = products[(index + slot) % count];
           const viewLink = <ProductViewLink key={slot} slug={productSlug(product, products)} image={product.image}
             styles={cardStyles} builderKey={keyMap?.cardButton || "cardButton"} {...{preview, selectedElement, onSelect}} />;
-          if (!classicActions) return viewLink;
-          return <div className="classic-carousel-actions" key={slot}>{viewLink}<ProductCartAction id={product.id} name={product.name} stock={carouselStock[product.id]} styles={cardStyles} preview={preview}/></div>;
+          if (!stationaryCart) return viewLink;
+          return <div className="carousel-slot-actions" key={slot}>{stationary && viewLink}<ProductCartAction id={product.id} name={product.name} stock={carouselStock[product.id]} styles={cardStyles} preview={preview}/></div>;
         })}
       </div>}
       {looping && (

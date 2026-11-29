@@ -542,10 +542,7 @@
   .hero .hero-actions { gap:8px; margin-top:14px; }
 }
 
-html[data-orora-layout="classic"] .hero-media::after {
+html[data-orora-layout="pink"] .hero-media::after {
  content:""; position:absolute; inset:0; pointer-events:none;
- background:linear-gradient(170deg,transparent 28%,rgb(250 199 217 / var(--classic-tint,.15)));
-}
-html[data-orora-layout="classic"] #root .hero .hero-actions .hero-btn-primary {
- background:rgba(255,226,236,.94); border-color:#dfa5bc;
+ background:linear-gradient(170deg,transparent 28%,rgb(250 199 217 / var(--pink-tint,.15)));
 }

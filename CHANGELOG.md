@@ -1,3 +1,9 @@
+## 29/11/2026 — Chuyển các chỉnh sửa trang chủ sang bố cục mới
+
+- Theo đính chính của chủ cửa hàng, Hero và Collection chỉ áp dụng sắc hồng nhẹ, kiểu chữ chung, vị trí hai nút và giỏ hàng cố định cho bố cục mới. Khôi phục kiểu nút và dải sản phẩm trước đó cho bố cục cũ.
+- Cập nhật điều khiển tương ứng trong Visual Builder. Bố cục mới đọc được kiểu chữ chung đã lưu trước đó, không cần chuyển đổi database.
+- Lint, build và tám lượt Playwright ở 390 và 1440 px đạt, gồm kiểm tra đổi bố cục và thêm đúng sản phẩm sau khi trượt.
+
 ## 29/11/2026 — Giữ nút giỏ hàng khi trượt sản phẩm ở bố cục cũ
 
 - Dải sản phẩm trong Collection giữ các nút cố định theo cột. Nút giỏ hàng dùng mã và trạng thái tồn của sản phẩm đang hiển thị. Có thể đổi hành vi trong phần chỉnh dải sản phẩm.

@@ -27,8 +27,8 @@ function Hero({
   const [paintedImage,setPaintedImage]=useState("");
   const fontState=useHeroFonts();
   const hs=c.heroStyles||{};
-  const shared = hs.classicActions || {};
-  const classicText = classic ? {fontFamily:"var(--font-body)",fontWeight:500,fontSize:14,color:"#923655",...toCss(shared,{responsive:true})} : {};
+  const shared = hs.pinkActions ?? hs.classicActions ?? {};
+  const pinkText = !classic ? {fontFamily:"var(--font-body)",fontWeight:500,fontSize:14,color:"#923655",...toCss(shared,{responsive:true})} : {};
 
   useEffect(() => {
     if (preview || fontState === "pending" || words.length < 2) return;
@@ -102,7 +102,7 @@ function Hero({
       onClick={preview ? select("image") : undefined}
       data-builder-key={preview ? "image" : undefined}
     >
-      {imageUrl && <picture style={classic ? {"--classic-tint":(hs.tintPercent ?? 15)/100} : undefined} key={imageKey} className={`hero-media${preview || paintedImage === imageKey ? " is-ready" : ""}`} aria-hidden="true">
+      {imageUrl && <picture style={!classic ? {"--pink-tint":(hs.tintPercent ?? 15)/100} : undefined} key={imageKey} className={`hero-media${preview || paintedImage === imageKey ? " is-ready" : ""}`} aria-hidden="true">
         {imageMobileUrl && <source media="(max-width: 600px)" srcSet={sources.mobileSrcSet || imageMobileUrl} sizes="100vw"/>}
         <img src={imageUrl} srcSet={sources.desktopSrcSet || undefined} sizes="100vw" alt="" loading="eager" fetchPriority="high" decoding="async" onLoad={revealImage}/>
       </picture>}
@@ -240,12 +240,12 @@ function Hero({
         {/* =========================
             BUTTONS
         ========================= */}
-        <div className="hero-actions" style={classic ? {paddingTop:`${shared.offset ?? 12}px`} : undefined}>
+        <div className="hero-actions" style={!classic ? {paddingTop:`${shared.offset ?? 12}px`} : undefined}>
           <a
             href={preview ? undefined : classic ? c.heroButtonLink || "#about" : c.shopButtonLink || "#shop"}
             className={`hero-btn hero-btn-primary ${selectedClass("btnPrimary")}`}
             style={{
-              ...(classic ? classicText : toCss(hs.btnPrimary,{responsive:true})),
+              ...(!classic ? pinkText : toCss(hs.btnPrimary,{responsive:true})),
               background: hs.btnPrimary?.transparentFill ? "transparent" : hs.btnPrimary?.backgroundColor,
               ...(hs.btnPrimary?.borderColor ? { borderColor: hs.btnPrimary.borderColor } : {}),
               ...(hs.btnPrimary?.borderRadius != null ? { borderRadius: `${hs.btnPrimary.borderRadius}px` } : {}),
@@ -260,11 +260,11 @@ function Hero({
           <a
             href={preview ? undefined : classic ? c.shopButtonLink || "#shop" : c.heroButtonLink || "#about"}
             className={`hero-btn hero-btn-ghost ${selectedClass("btnSecondary")}`}
-            style={{...(classic ? classicText : toCss(hs.btnSecondary,{responsive:true})),background:hs.btnSecondary?.transparentFill ? "transparent" : hs.btnSecondary?.backgroundColor,borderColor:hs.btnSecondary?.borderColor,borderRadius:hs.btnSecondary?.borderRadius==null?undefined:`${hs.btnSecondary.borderRadius}px`}}
+            style={{...(!classic ? pinkText : toCss(hs.btnSecondary,{responsive:true})),background:hs.btnSecondary?.transparentFill ? "transparent" : hs.btnSecondary?.backgroundColor,borderColor:hs.btnSecondary?.borderColor,borderRadius:hs.btnSecondary?.borderRadius==null?undefined:`${hs.btnSecondary.borderRadius}px`}}
           data-builder-key={preview ? "btnSecondary" : undefined}
             onClick={select("btnSecondary")}
           >
-            {label(classic ? ((!c.shopButtonText || c.shopButtonText === "Products") ? "Xem sản phẩm" : c.shopButtonText) : c.heroButtonText || "Khám phá")}
+            {label(classic ? c.shopButtonText || "Xem sản phẩm" : c.heroButtonText || "Khám phá")}
           </a>
         </div>
       </div>
