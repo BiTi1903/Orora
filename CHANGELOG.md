@@ -1,3 +1,10 @@
+## 29/11/2026 — Căn hàng nút Hero, chỉnh menu và thêm chuyển động ảnh theo cuộn
+
+- Bố cục mới đặt hai nút Hero cạnh nhau trên điện thoại và sát phía dưới ảnh trên máy tính. Visual Builder có khoảng cách dưới riêng cho hai kích thước.
+- Navbar dùng mũi tên liền cạnh nhãn, nền menu hồng nhạt và trạng thái chọn bằng bàn phím. Phần cảm nhận dùng hồng phấn; khung ưu đãi lấy lại nền chuyển sắc cánh hồng, trắng và hồng dịu trước đây.
+- Ảnh Story dịch lên, ảnh Product dịch ngang trong khung khi cuộn. Biểu tượng tính năng và hàng tên khách hàng dịch nhẹ. Hiệu ứng dùng CSS theo tiến độ cuộn, tôn trọng chế độ giảm chuyển động. Trong admin có thể chỉnh biên độ hoặc đặt bằng 0.
+- Lint, build và 10 lượt Playwright đạt ở viewport 320, 390 và 1440 px, gồm đo chuyển động ảnh, chế độ giảm chuyển động, bố cục Hero và thao tác bàn phím trong menu. Các tùy chỉnh dùng cấu hình trang chủ hiện có, không cần chuyển đổi database.
+
 ## 29/11/2026 — Căn hai nút gần đáy ảnh trên mobile và khôi phục nền hồng phần sản phẩm
 
 - Trong bố cục mới, Hero bỏ mũi tên cạnh nút sản phẩm. Trên điện thoại hai nút cùng trục giữa và nằm ngay trên SCROLL. Visual Builder cho chỉnh khoảng cách dưới cụm nút.

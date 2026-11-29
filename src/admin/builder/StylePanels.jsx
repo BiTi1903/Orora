@@ -249,6 +249,7 @@ export function StylePanel({
     ) : section === "reviews" ? (
       <>
         <InspectorGroup title="Khung thẻ đánh giá">
+          {navbar.navStyles?.surfaces?.layout === "pink" && <ColorField label="Nền hồng phần cảm nhận" value={reviews.testimonialsStyles?.section?.background || "#fff0f5"} onChange={background=>onChange({testimonialsStyles:{...reviews.testimonialsStyles,section:{...reviews.testimonialsStyles?.section,background}}})}/>}
           <ReviewCardSettings
             title="Khung thẻ đánh giá"
             value={reviews.testimonialsStyles?.card}

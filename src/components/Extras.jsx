@@ -247,7 +247,8 @@ export function Testimonials({
 
   return (
     <section
-      className={`ex-section ${preview ? "ex-section--preview" : ""}`}
+      style={{"--reviews-blush":ts.section?.background}}
+      className={`ex-section home-testimonials ${preview ? "ex-section--preview" : ""}`}
     >
       <LabelWrap>
         <p

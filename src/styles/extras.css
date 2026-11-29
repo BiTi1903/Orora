@@ -363,3 +363,46 @@
 .newsletter-result.error { color: #8f1d32; background: #fff2f4; border: 1px solid #f4ccd4; }
 .newsletter-result.success { color: #1f5538; background: #f2faf5; border: 1px solid #cbe6d6; }
 .review { position:relative; box-sizing:border-box; }
+
+html[data-orora-layout="pink"] .home-testimonials {
+  background: linear-gradient(var(--bg), var(--reviews-blush,var(--blush)) 55%, var(--bg));
+}
+html[data-orora-layout="pink"] .newsletter {
+  background: linear-gradient(135deg, var(--petal), white 50%, var(--rose-soft));
+}
+
+@keyframes story-photo-rise {
+  from { translate: 0 var(--home-scroll-pan,2%); }
+  to { translate: 0 calc(-1 * var(--home-scroll-pan,2%)); }
+}
+@keyframes product-photo-pan {
+  from { translate: calc(-1 * var(--home-scroll-pan,2%)) 0; }
+  to { translate: var(--home-scroll-pan,2%) 0; }
+}
+@keyframes home-detail-rise {
+  from { translate: 0 var(--home-scroll-rise,16px); }
+  to { translate: 0 0; }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-orora-layout="pink"] :is(.about, .collection, .ex-section) {
+      view-timeline-name: --home-item;
+    }
+    html[data-orora-layout="pink"] .about-image-wrapper .product-slideshow img {
+      animation: story-photo-rise linear both;
+      scale: var(--home-scroll-scale,1.04);
+    }
+    html[data-orora-layout="pink"] .collection .gallery-image :is(.product-slideshow img, .gallery-image-secondary) {
+      animation: product-photo-pan linear both;
+      scale: var(--home-scroll-scale,1.04);
+    }
+    html[data-orora-layout="pink"] :is(.feature-card .feature-icon, .review .review-author) {
+      animation: home-detail-rise linear both;
+    }
+    html[data-orora-layout="pink"] :is(.about-image-wrapper, .collection .gallery-image, .feature-card, .review)
+      :is(.product-slideshow img, .gallery-image-secondary, .feature-icon, .review-author) {
+      animation-timeline: --home-item;
+      animation-range: entry 0% exit 100%;
+    }
+  }
+}

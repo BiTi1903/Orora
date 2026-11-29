@@ -544,3 +544,18 @@
 }
 
 
+
+html[data-orora-layout="pink"] .nav-dropdown-heading { gap: 0; }
+html[data-orora-layout="pink"] .nav-dropdown-toggle {
+  width: 26px; min-width: 26px; min-height: 36px; padding: 0;
+  color: inherit; background: transparent; border: 0; box-shadow: none;
+}
+html[data-orora-layout="pink"] .nav-dropdown-heading:hover,
+html[data-orora-layout="pink"] .nav-dropdown-heading:focus-within { color: var(--rose-deep); }
+html[data-orora-layout="pink"] .nav-dropdown-panel {
+  padding: 6px; border-radius: 10px; background: #fffafc;
+  box-shadow: 0 8px 22px rgb(92 36 57 / 9%);
+}
+html[data-orora-layout="pink"] .nav-dropdown-panel a:is(:hover,:focus-visible) {
+  background: var(--blush); color: var(--rose-deep);
+}

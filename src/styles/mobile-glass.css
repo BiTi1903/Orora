@@ -17,7 +17,7 @@ html:where([data-orora-layout="classic"])[data-glass-buttons] #root :is(button,.
  box-shadow:inset 0 1px 0 #ffffff52,0 2px 8px #3a15260a;
  -webkit-tap-highlight-color:transparent;
 }
-html:where(:not([data-orora-layout="classic"]))[data-glass-buttons] #root :is(button,.buy-button,.btn-primary,.btn-outline,.product-contact-primary,.purchase-facebook,.purchase-tiktok):not(:disabled):not(.orora-chat-panel *):not(.orora-chat-hint *):not(.product-detail-thumb-peek) {
+html:where(:not([data-orora-layout="classic"]))[data-glass-buttons] #root :is(button,.buy-button,.btn-primary,.btn-outline,.product-contact-primary,.purchase-facebook,.purchase-tiktok):not(.nav-dropdown-toggle):not(:disabled):not(.orora-chat-panel *):not(.orora-chat-hint *):not(.product-detail-thumb-peek) {
  background-image:linear-gradient(180deg,#ffffff1a 0%,#ffffff00 58%);
  border-color:color-mix(in srgb,currentColor 12%,#ffffff90);
  box-shadow:inset 0 1px 0 #ffffff52,0 2px 8px rgb(58 21 38 / var(--shop-button-shadow,.10));
@@ -25,7 +25,7 @@ html:where(:not([data-orora-layout="classic"]))[data-glass-buttons] #root :is(bu
 }
 @media(hover:hover) {
  html:where([data-orora-layout="classic"])[data-glass-buttons] #root :is(button,.buy-button,.btn-primary,.btn-outline,.product-contact-primary,.hero-btn):not(:disabled):not(.orora-chat-panel *):not(.orora-chat-hint *):not(.product-detail-thumb-peek):hover { box-shadow:inset 0 1px 0 #ffffff7a,0 4px 12px #3a152610; }
- html:where(:not([data-orora-layout="classic"]))[data-glass-buttons] #root :is(button,.buy-button,.btn-primary,.btn-outline,.product-contact-primary):not(:disabled):not(.orora-chat-panel *):not(.orora-chat-hint *):not(.product-detail-thumb-peek):hover { box-shadow:inset 0 1px 0 #ffffff7a,0 4px 12px rgb(58 21 38 / var(--shop-button-shadow,.10)); }
+ html:where(:not([data-orora-layout="classic"]))[data-glass-buttons] #root :is(button,.buy-button,.btn-primary,.btn-outline,.product-contact-primary):not(.nav-dropdown-toggle):not(:disabled):not(.orora-chat-panel *):not(.orora-chat-hint *):not(.product-detail-thumb-peek):hover { box-shadow:inset 0 1px 0 #ffffff7a,0 4px 12px rgb(58 21 38 / var(--shop-button-shadow,.10)); }
 }
 html:where([data-orora-layout="classic"])[data-glass-frames] #root :is(.product-detail-gallery,.product-detail-info,.product-information,.product-assurances,.product-slogan-card,.product-slogan,.product-care-guide,.product-care-item,.related-product-sidebar,.related-products-sidebar,.gallery-image,.feature-card,.testimonial-card,.product-reviews,.newsletter,.orora-modal:not(.order-tracking-modal),.orora-chat-channel-chooser) {
  background-color:#fffafc;
@@ -73,7 +73,7 @@ html[data-glass-buttons] #root .order-tracking-submit,html[data-glass-buttons] #
  html:where([data-orora-layout="classic"])[data-glass-buttons] #root .hero-btn:active { transform:scale(.98); }
 }
 /* Use the soft lift of review cards on storefront actions. Individual builder styles take precedence. */
-html:where(:not([data-orora-layout="classic"]))[data-storefront-finish] #root :is(button,.buy-button,.btn-primary,.btn-outline,.purchase-social a,.product-contact-actions a):not(:where(.gallery-dots *, .product-slideshow-dots *, .product-detail-thumb, .product-detail-thumb-peek, [role="tab"], [role="option"], .orora-chat-hint *, .orora-chat-panel *)) {
+html:where(:not([data-orora-layout="classic"]))[data-storefront-finish] #root :is(button,.buy-button,.btn-primary,.btn-outline,.purchase-social a,.product-contact-actions a):not(:where(.nav-dropdown-toggle, .gallery-dots *, .product-slideshow-dots *, .product-detail-thumb, .product-detail-thumb-peek, [role="tab"], [role="option"], .orora-chat-hint *, .orora-chat-panel *)) {
  border-radius:var(--view-radius,var(--shop-button-radius,26px));
  box-shadow:0 3px 10px rgb(64 32 44 / var(--shop-button-shadow,.1));
  transition-property:translate,box-shadow,background-color,transform;
@@ -81,7 +81,7 @@ html:where(:not([data-orora-layout="classic"]))[data-storefront-finish] #root :i
  transition-timing-function:var(--ease,ease);
 }
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
- html:where(:not([data-orora-layout="classic"]))[data-storefront-finish] #root :is(button,.buy-button,.btn-primary,.btn-outline,.purchase-social a,.product-contact-actions a):not(:disabled):not(:where(.gallery-dots *, .product-slideshow-dots *, .product-detail-thumb, .product-detail-thumb-peek, [role="tab"], [role="option"], .orora-chat-hint *, .orora-chat-panel *)):hover {
+ html:where(:not([data-orora-layout="classic"]))[data-storefront-finish] #root :is(button,.buy-button,.btn-primary,.btn-outline,.purchase-social a,.product-contact-actions a):not(:disabled):not(:where(.nav-dropdown-toggle, .gallery-dots *, .product-slideshow-dots *, .product-detail-thumb, .product-detail-thumb-peek, [role="tab"], [role="option"], .orora-chat-hint *, .orora-chat-panel *)):hover {
   translate:0 var(--shop-button-lift,-3px);
  }
 }

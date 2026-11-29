@@ -23,6 +23,7 @@ export default function SurfaceSettings({value={},onChange}){
     ['photoShadow','Độ đậm bóng ảnh (%)',8,0,40],
     ['cardLift','Độ nổi thẻ sản phẩm (px)',3,0,10],
     ['photoZoom','Phóng ảnh khi rê chuột (%)',2.5,0,12,.5],
+    ['scrollPan','Chuyển động ảnh theo cuộn — bố cục mới (%, 0 để tắt)',2,0,4,.5],
     ['entryDistance','Độ trượt khi sản phẩm xuất hiện (px)',18,0,48],
    ])}
    <button type="button" className="admin-btn storefront-effect-preview" style={{'--shop-button-lift':`-${value.buttonLift??3}px`,'--shop-effect-duration':`${value.effectDuration??280}ms`,borderRadius:value.buttonRadius??26,boxShadow:`0 3px 10px rgb(64 32 44 / ${value.buttonShadow??10}%)`}}>Xem sản phẩm</button>

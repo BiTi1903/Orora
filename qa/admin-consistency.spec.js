@@ -89,6 +89,9 @@ test('classic opens by default and pink switches hero order and phone card count
  expect(positions.bottom).toBeCloseTo(16,0);
  expect(positions.centered).toBeLessThan(1);
  const buttons=frame.locator('.hero-actions a');
+ const [primary,secondary]=await Promise.all([buttons.first().boundingBox(),buttons.last().boundingBox()]);
+ expect(primary.y).toBeCloseTo(secondary.y,0);
+ expect(primary.x+primary.width).toBeLessThanOrEqual(secondary.x);
  await expect(buttons.last()).toContainText('Discover');
  for(const property of ['color','font-family','font-size','font-weight']){
    const value=await action.evaluate((el,key)=>getComputedStyle(el).getPropertyValue(key),property);
@@ -103,4 +106,26 @@ test('classic opens by default and pink switches hero order and phone card count
  await cart.click();
  await expect.poll(()=>page.evaluate(()=>window.__added)).toBe('2');
 
+});
+
+test('desktop hero sits above scroll and navbar dropdowns retain keyboard navigation',async({page})=>{
+ test.skip(page.viewportSize().width<1024,'Desktop navigation');
+ await mount(page,`import Navbar from '/src/components/Navbar.jsx';import Hero from '/src/components/Hero.jsx';
+ import {applyGlassSurfaces} from '/src/lib/glass-surfaces.js';applyGlassSurfaces(document.documentElement,{layout:'pink'});
+ ${render("R.createElement('main',null,R.createElement(Navbar),R.createElement('div',{className:'home-first-screen'},R.createElement(Hero)))")}`,{
+  'hooks/useHomeContent.js':'export default function home(){return {loading:false,heroScrollText:"SCROLL",navLinks:[{label:"Products",href:"/#shop"},{label:"Contact",href:"/#contact"}],shopLinks:{facebookUrl:"https://www.facebook.com/orora"}}}',
+  'hooks/useCategories.js':'export default function cats(){return {categories:[]}}',
+  'hooks/useProducts.js':'export default function products(){return {products:[],loading:false}}',
+ });
+ const actions=await page.locator('.hero-actions').boundingBox(),scroll=await page.locator('.hero .scroll').boundingBox();
+ expect(scroll.y-actions.y-actions.height).toBeCloseTo(16,0);
+ expect(actions.y).toBeGreaterThan(page.viewportSize().height*.7);
+ for(const toggle of await page.locator('.nav-dropdown-toggle').all()){
+   await expect(toggle).toHaveCSS('box-shadow','none');
+   await toggle.focus();await page.keyboard.press('Enter');
+   await expect(toggle).toHaveAttribute('aria-expanded','true');
+   await page.keyboard.press('Tab');
+   await expect(page.locator('.nav-dropdown-panel a:focus')).toHaveCount(1);
+   await page.keyboard.press('Escape');await expect(toggle).toBeFocused();
+ }
 });

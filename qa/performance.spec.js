@@ -112,3 +112,22 @@ test('below-fold scroll runtime is not requested before the visitor scrolls',asy
  if(page.viewportSize().width>768)await expect.poll(()=>requests).toBe(1);
  else expect(requests).toBe(0);
 });
+
+test('pink story rises and product photos move sideways with scrolling', async ({page})=>{
+ await mount(page,`import '/src/styles/extras.css';import '/src/styles/collection.css';import '/src/styles/about.css';
+ document.documentElement.dataset.ororaLayout='pink';
+ const host=document.getElementById('root');
+ host.innerHTML='<div style="height:90vh"></div><section class="about"><div class="about-image-wrapper"><div class="product-slideshow"><img alt="Story"></div></div></section><section class="collection"><div class="gallery-image"><div class="product-slideshow"><img alt="Product"></div></div></section><div style="height:110vh"></div>';`);
+ for(const [name,axis] of [['Story',1],['Product',0]]){
+   const photo=page.getByAltText(name);
+   await photo.evaluate(img=>window.scrollTo({top:img.closest('section').offsetTop-innerHeight*.75,behavior:'instant'}));
+   const position=()=>photo.evaluate((img,i)=>parseFloat(getComputedStyle(img).translate.split(' ')[i])||0,axis);
+   await expect.poll(position).not.toBe(0);
+   const start=await position();
+   await page.evaluate(()=>window.scrollBy({top:250,behavior:'instant'}));
+   if(axis===1)await expect.poll(position).toBeLessThan(start);
+   else await expect.poll(position).toBeGreaterThan(start);
+ }
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await expect(page.getByAltText('Product')).toHaveCSS('translate','none');
+});

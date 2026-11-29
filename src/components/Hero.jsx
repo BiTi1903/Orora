@@ -96,7 +96,7 @@ function Hero({
   return (
     <section
       data-font-state={fontState}
-      style={!classic ? {"--hero-mobile-action-gap": `${shared.mobileBottomGap ?? 12}px`} : undefined}
+      style={!classic ? {"--hero-desktop-action-gap": `${shared.desktopBottomGap ?? 16}px`, "--hero-mobile-action-gap": `${shared.mobileBottomGap ?? 12}px`} : undefined}
       className={`hero ${preview ? "hero--preview" : ""}`}
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
