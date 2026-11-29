@@ -1,3 +1,14 @@
+## 29/11/2026 — Thêm khu vực Lookbook Video trên trang chủ & trình tải video trong Admin Visual Builder
+
+- **Lý do**: Cho phép chủ website tải video thực tế (Reels/TikTok dọc hoặc video ngang) trực tiếp từ Admin để trưng bày theo phong cách Luxury Editorial trên trang chủ, gắn link sản phẩm và tùy chỉnh đầy đủ chữ, màu, khung.
+- **Thay đổi chính**:
+  - `src/lib/cloudinary.js`: Bổ sung `uploadVideo` (tải trực tiếp lên Cloudinary `/video/upload` kèm tiến trình `%`, hủy tải, giới hạn 60MB, tự chuyển sang MP4 tối ưu `q_auto,f_mp4`) và `videoPosterFromUrl` tự trích ảnh bìa khung đầu (`so_0,f_jpg`).
+  - `src/lib/lookbook.js`, `src/components/Lookbook.jsx`, `src/styles/lookbook.css`: Tạo khu vực **Lookbook Video** hiển thị sau *Sản phẩm* trên trang chủ (ẩn hoàn toàn khi chưa có video để không tạo khoảng trống; hiển thị 3 thẻ mẫu trong khung xem trước Visual Builder). Hỗ trợ chọn tỷ lệ `9:16` / `4:5` / `16:9`, 2–4 cột trên máy tính, vuốt ngang kiểu Story trên điện thoại (`scroll-snap`), chế độ bấm phát có tiếng (tự dừng video khác) hoặc tự chạy êm không tiếng (`autoplayMuted`), nhãn góc và nút *Xem sản phẩm →*.
+  - `src/admin/builder/LookbookBuilderPanel.jsx`, `src/admin/builder/VisualBuilder.jsx`, `src/admin/builder/useBuilderDraft.js`, `src/admin/builder/save-sections.js`, `src/lib/page-sections.js`, `src/App.jsx`: Đăng ký mục **Lookbook Video** trong Visual Builder với 3 tab (*Nội dung & Video*, *Kiểu chữ* chỉnh font/cỡ chữ PC & Mobile/màu/độ đậm/căn chữ, *Khung & nền* chỉnh nền/viền/bo góc/đệm/bóng), xem trước trực tiếp và lưu vào `settings/home.lookbook`.
+  - `tests/lookbook.test.js`: Thêm 3 bài kiểm thử chuẩn hóa cấu hình Lookbook, kiểm tra URL video HTTPS và tích hợp lưu theo section.
+- **Kiểm tra đã chạy**: `npm run check` (unit tests, ESLint, Vite build, giới hạn bundle). Chưa thử tải video thật lên Cloudinary trên môi trường kiểm thử.
+- **Ảnh hưởng database**: Lưu thêm trường tùy chọn `lookbook` trên tài liệu `settings/home`; không ảnh hưởng dữ liệu hiện có.
+
 ## 29/11/2026 — Gỡ hiệu ứng ảnh sản phẩm dịch ngang và đổi thông báo biểu mẫu
 
 - Trong extras.css, bỏ chuyển động ngang theo cuộn của ảnh Product. Story vẫn dịch lên và dải sản phẩm vẫn chuyển thẻ.
@@ -71,7 +82,6 @@
 - Checkout tóm tắt lựa chọn, mở chỉnh khi cần, giảm nhắc phí giao hàng và nhớ lựa chọn nhận tin trong tab. Nếu gửi lại đơn đã lưu với lựa chọn khác, hiển thị mã đơn và lựa chọn ban đầu.
 - Admin thống kê ghi rõ giá trị đơn theo ngày đặt; đếm bốn bước mua theo nhóm màn hình trong dữ liệu tổng hợp từ thời điểm triển khai. Lịch sử chiến dịch hiện thời điểm worker và lý do tạm dừng cho các đợt mới. Tổng quan cho kiểm tra lịch sử xuất Firestore từ GitHub; hai lần chạy gần nhất bị bỏ qua, chưa có lần thành công trong lịch sử workflow. Chưa phục hồi thử dữ liệu thật.
 - 310 kiểm thử Node, 10 lượt Playwright checkout và 2 lượt giỏ hàng/tổng quan đạt. Build và lint đạt. Không chuyển đổi dữ liệu cũ.
-
 
 ## 28/11/2026 — Tinh gọn màn thanh toán PayOS, bỏ QR trong email và gửi thư theo trạng thái thanh toán (nhắc sau 5 phút)
 

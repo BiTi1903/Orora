@@ -29,9 +29,12 @@ import { PAGE_SECTIONS as SECTION_LIST, sectionIsEnabled } from "../../lib/page-
 import { DEFAULT_PRODUCT_NEEDS, DEFAULT_PRODUCT_FAQ } from "../../lib/product-discovery";
 import { DEFAULT_CARE_GUIDE, normalizeCareGuideGroups } from "../../lib/product-care-guide";
 import { ProductNeedsView, ProductFaq } from "../../components/ProductDiscovery";
+import { LookbookView } from "../../components/Lookbook";
+import { normalizeLookbook } from "../../lib/lookbook";
 import ProductCareGuide from "../../components/ProductCareGuide";
 import ProductSloganCard from "../../components/ProductSloganCard";
 import ProductCareBuilderPanel from "./ProductCareBuilderPanel";
+import LookbookBuilderPanel from "./LookbookBuilderPanel";
 import {
   ProductDiscoveryBuilderPanel,
   ProductSloganBuilderPanel,
@@ -198,6 +201,7 @@ export default function VisualBuilder({
         setMessage(null);
         setSectionVisibility(data?.sectionVisibility || {});
         setDiscovery({
+          lookbook: normalizeLookbook(data?.lookbook),
           productNeeds: { ...DEFAULT_PRODUCT_NEEDS, ...data?.productNeeds },
           productFaq: { ...DEFAULT_PRODUCT_FAQ, ...data?.productFaq },
           productCareGuide: data?.productCareGuide
@@ -423,7 +427,7 @@ export default function VisualBuilder({
     setEditVersion(value => value + 1);
   };
   const canResetActive =
-    !["productneeds", "productfaq", "productcare", "cartform", "orderform", "ordersuccess","productslogan","categories","shoplinks","ordertracking","policies"].includes(activeSection);
+    !["lookbook", "productneeds", "productfaq", "productcare", "cartform", "orderform", "ordersuccess","productslogan","categories","shoplinks","ordertracking","policies"].includes(activeSection);
   const resetActive = async () => {
     if (!canResetActive) return;
     if (!await confirm("Khôi phục các giá trị mặc định của mục hiện tại? Thay đổi áp dụng khi bạn lưu.", {
@@ -805,7 +809,13 @@ export default function VisualBuilder({
             selectedKey={selected}
             surfaces={navbar.navStyles?.surfaces}
           >
-            {activeSection === "productneeds" ? (
+            {activeSection === "lookbook" ? (
+              <LookbookView
+                preview
+                value={{ ...discovery.lookbook, enabled: true }}
+                products={discoveryProducts}
+              />
+            ) : activeSection === "productneeds" ? (
               <ProductNeedsView
                 preview
                 value={{ ...discovery.productNeeds, enabled: true }}
@@ -945,6 +955,16 @@ export default function VisualBuilder({
                 setEditVersion((value) => value + 1);
                 dirtySections.current.add("productcare");
                 setDiscovery((current) => ({ ...current, productCareGuide: nextCare }));
+              }}
+            />
+          ) : activeSection === "lookbook" ? (
+            <LookbookBuilderPanel
+              value={discovery.lookbook}
+              products={discoveryProducts}
+              onChange={(nextLookbook) => {
+                setEditVersion((value) => value + 1);
+                dirtySections.current.add("lookbook");
+                setDiscovery((current) => ({ ...current, lookbook: nextLookbook }));
               }}
             />
           ) : activeSection === "productneeds" ? (

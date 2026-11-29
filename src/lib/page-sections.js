@@ -35,6 +35,12 @@ export const PAGE_SECTIONS = [
     icon: "◇",
   },
   {
+    key: "lookbook",
+    label: "Lookbook Video",
+    icon: "▶",
+    settingsKey: "lookbook",
+  },
+  {
     key: "productdetail",
     label: "Chi tiết SP",
     icon: "▣",

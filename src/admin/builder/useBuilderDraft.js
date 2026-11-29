@@ -4,6 +4,7 @@ import { DEFAULT_HERO, DEFAULT_COLLECTION, DEFAULT_PRODUCT_DETAIL, DEFAULT_FEATU
 import { createNav } from './navbar-state';
 import { DEFAULT_PRODUCT_NEEDS, DEFAULT_PRODUCT_FAQ } from '../../lib/product-discovery';
 import { DEFAULT_CARE_GUIDE } from '../../lib/product-care-guide';
+import { DEFAULT_LOOKBOOK } from '../../lib/lookbook';
 
 const defaults = () => ({
   about: DEFAULT_ABOUT,
@@ -19,6 +20,7 @@ const defaults = () => ({
   philosophy: createPhilosophy(),
   sectionVisibility: {},
   discovery: {
+    lookbook: DEFAULT_LOOKBOOK,
     productNeeds: DEFAULT_PRODUCT_NEEDS,
     productFaq: DEFAULT_PRODUCT_FAQ,
     productCareGuide: DEFAULT_CARE_GUIDE,

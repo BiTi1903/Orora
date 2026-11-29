@@ -1,4 +1,5 @@
 const FIELDS = {
+  lookbook: ["lookbook"],
   productneeds: ["productNeeds"],
   productfaq: ["productFaq"],
   productcare: ["productCareGuide"],

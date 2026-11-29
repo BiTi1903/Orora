@@ -28,6 +28,7 @@ import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import About from "./components/About";
 import Collection from "./components/Collection";
+import Lookbook from "./components/Lookbook";
 import Footer from "./components/Footer";
 import ScrollToTop from "./components/ScrollToTop";
 import Petals from "./components/Petals";
@@ -138,6 +139,7 @@ function App() {
 
               {visible("productneeds") && <ProductNeeds />}
               {visible("collection") && <Collection />}
+              {visible("lookbook") && <Lookbook />}
               {visible("philosophy") && <ScrollText />}
 
               {visible("features") && <Features />}

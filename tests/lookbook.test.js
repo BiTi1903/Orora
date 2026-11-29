@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { normalizeLookbook, safeVideoUrl, DEFAULT_LOOKBOOK } from "../src/lib/lookbook.js";
+import { editedSectionPayload } from "../src/admin/builder/save-sections.js";
+import { sectionIsEnabled } from "../src/lib/page-sections.js";
+
+test("normalizeLookbook sanitizes aspect ratio, columns, items and defaults", () => {
+  const empty = normalizeLookbook(null);
+  assert.equal(empty.enabled, true);
+  assert.equal(empty.aspectRatio, DEFAULT_LOOKBOOK.aspectRatio);
+  assert.equal(empty.columnsDesktop, 3);
+  assert.deepEqual(empty.items, []);
+
+  const custom = normalizeLookbook({
+    enabled: false,
+    aspectRatio: "4/5",
+    columnsDesktop: 2,
+    autoplayMuted: true,
+    items: [{ id: "v1", title: "Clip 1", videoUrl: "https://res.cloudinary.com/demo/video/upload/v1/test.mp4" }],
+  });
+  assert.equal(custom.enabled, false);
+  assert.equal(custom.aspectRatio, "4/5");
+  assert.equal(custom.columnsDesktop, 2);
+  assert.equal(custom.autoplayMuted, true);
+  assert.equal(custom.items.length, 1);
+  assert.equal(custom.items[0].enabled, true);
+
+  const invalid = normalizeLookbook({ aspectRatio: "1/1", columnsDesktop: 9 });
+  assert.equal(invalid.aspectRatio, "9/16");
+  assert.equal(invalid.columnsDesktop, 3);
+});
+
+test("safeVideoUrl allows only HTTPS URLs", () => {
+  assert.equal(safeVideoUrl("https://res.cloudinary.com/demo/video/upload/clip.mp4"), "https://res.cloudinary.com/demo/video/upload/clip.mp4");
+  assert.equal(safeVideoUrl("http://insecure.example/clip.mp4"), "");
+  assert.equal(safeVideoUrl("javascript:alert(1)"), "");
+  assert.equal(safeVideoUrl(""), "");
+});
+
+test("lookbook section integrates with page-sections and save-sections", () => {
+  assert.equal(sectionIsEnabled({ lookbook: { enabled: true } }, "lookbook"), true);
+  assert.equal(sectionIsEnabled({ lookbook: { enabled: false } }, "lookbook"), false);
+  const saved = editedSectionPayload({ lookbook: { title: "Lookbook" }, heroTitle: "Hero" }, new Set(["lookbook"]));
+  assert.deepEqual(Object.keys(saved), ["lookbook"]);
+});

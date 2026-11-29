@@ -1,0 +1,96 @@
+export const LOOKBOOK_ASPECT_OPTIONS = [
+  ["9/16", "Dọc 9:16 (Reels / TikTok)"],
+  ["4/5", "Dọc 4:5 (Tạp chí)"],
+  ["16/9", "Ngang 16:9 (Rộng)"],
+];
+
+export const DEFAULT_LOOKBOOK = {
+  enabled: true,
+  eyebrow: "LOOKBOOK",
+  title: "Cảm nhận chân thực",
+  highlight: "từng giọt tinh chất",
+  description: "Khám phá chất sản phẩm mịn nhẹ, cách sử dụng và trải nghiệm thực tế cùng ORORA.",
+  aspectRatio: "9/16",
+  columnsDesktop: 3,
+  autoplayMuted: false,
+  items: [],
+  eyebrowStyle: {},
+  headingStyle: {},
+  bodyStyle: {},
+  cardTitleStyle: {},
+  cardCaptionStyle: {},
+  card: {},
+  itemCard: {},
+};
+
+export const SAMPLE_LOOKBOOK_ITEMS = [
+  {
+    id: "sample-1",
+    tag: "Texture",
+    title: "Sương mịn dịu nhẹ trên da",
+    caption: "Video mẫu minh họa bố cục Lookbook — tải video của bạn ở khung bên phải.",
+    videoUrl: "",
+    posterUrl: "",
+    productSlug: "",
+    enabled: true,
+  },
+  {
+    id: "sample-2",
+    tag: "Ritual",
+    title: "Chu trình chăm sóc buổi sáng",
+    caption: "Tự động xếp 3 cột trên máy tính và vuốt ngang mượt như Story trên điện thoại.",
+    videoUrl: "",
+    posterUrl: "",
+    productSlug: "",
+    enabled: true,
+  },
+  {
+    id: "sample-3",
+    tag: "Review",
+    title: "Cảm nhận thực tế từ khách hàng",
+    caption: "Có thể gắn trực tiếp link sản phẩm ngay dưới mỗi video để khách bấm xem nhanh.",
+    videoUrl: "",
+    posterUrl: "",
+    productSlug: "",
+    enabled: true,
+  },
+];
+
+export function normalizeLookbook(raw) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const aspectRatio = ["9/16", "4/5", "16/9"].includes(src.aspectRatio) ? src.aspectRatio : DEFAULT_LOOKBOOK.aspectRatio;
+  const cols = Number(src.columnsDesktop);
+  const columnsDesktop = [2, 3, 4].includes(cols) ? cols : DEFAULT_LOOKBOOK.columnsDesktop;
+  const items = Array.isArray(src.items)
+    ? src.items.map((item, idx) => ({
+        id: String(item?.id || `lb-${idx + 1}`),
+        tag: String(item?.tag || ""),
+        title: String(item?.title || ""),
+        caption: String(item?.caption || ""),
+        videoUrl: String(item?.videoUrl || ""),
+        posterUrl: String(item?.posterUrl || ""),
+        productId: String(item?.productId || ""),
+        enabled: item?.enabled !== false,
+      }))
+    : [];
+  return {
+    ...DEFAULT_LOOKBOOK,
+    ...src,
+    enabled: src.enabled !== false,
+    aspectRatio,
+    columnsDesktop,
+    autoplayMuted: src.autoplayMuted === true,
+    items,
+  };
+}
+
+export function safeVideoUrl(url) {
+  const raw = String(url || "").trim();
+  if (!raw) return "";
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "https:" ? parsed.href : "";
+  } catch {
+    return "";
+  }
+}
