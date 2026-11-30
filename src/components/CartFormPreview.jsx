@@ -50,7 +50,7 @@ export default function CartFormPreview({settings={},products=[],selectedElement
         ?<img src={cdnSrc(row.image,THUMB)} alt="" {...mark('cartImage')}/>
         :<div aria-hidden="true" {...mark('cartImage','cart-image-placeholder')}/>}
        <div className="cart-row-body">
-        <strong {...mark('cartItemName')} style={nameStyle}>{row.name}</strong>
+        <strong {...mark('cartItemName','cart-title-link')} style={nameStyle}>{row.name}</strong>
         {row.variantLabel&&<p {...mark('cartItemVariant')} style={variantStyle}>{row.variantLabel}</p>}
         <p {...mark('cartItemPrice','cart-line-price')} style={priceStyle}>{formatVnd(row.price*row.quantity)}{row.quantity>1&&<small className="cart-unit-price">{formatVnd(row.price)} × {row.quantity}</small>}</p>
         <div className="cart-row-actions">

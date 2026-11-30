@@ -515,7 +515,10 @@ function ProductDetail({
 
       <div className="product-detail-shell">
       <div className="product-main-column">
-      <section className="product-detail-content product-detail-content--with-sections">
+      <section className={`product-detail-content product-detail-content--with-sections product-overview-card ${selectedClass("pdPurchaseCard")}`}
+        data-builder-key={preview ? "pdPurchaseCard" : undefined} onClick={preview ? select("pdPurchaseCard") : undefined}
+        style={{ backgroundColor: ps.purchaseCard?.backgroundColor, borderColor: ps.purchaseCard?.borderColor,
+          borderRadius: ps.purchaseCard?.radius != null ? `${ps.purchaseCard.radius}px` : undefined }}>
         <div className="product-detail-gallery" style={galleryStyle}>
           <div
             ref={imageBoxRef}
@@ -990,8 +993,8 @@ function ProductDetail({
       <div className="product-side-column">
         {ps.showAssurances === true && sectionIsEnabled(home,"policies") && <ProductAssurances policies={home.productPolicies} shippingSettings={home.shippingSettings} textProps={textProps} />}
         {!home.loading && (() => {
-          const productLookbook = resolveProductLookbook(home.lookbook, product, { preview });
-          return productLookbook ? <LookbookView value={productLookbook} products={preview ? previewProducts : []} currentProduct={product} compact preview={preview} /> : null;
+          const productLookbook = resolveProductLookbook(home.lookbook, product, { preview, design: ps.lookbook });
+          return productLookbook ? <LookbookView sectionProps={preview ? { "data-builder-key": "pdLookbook", onClick: select("pdLookbook") } : {}} value={productLookbook} products={preview ? previewProducts : []} currentProduct={product} compact preview={preview} /> : null;
         })()}
         {visible("slogan") && <ProductSloganCard home={home} styles={ps} textProps={textProps} cardProps={{ className: selectedClass("pdSloganCard"), "data-builder-key": preview ? "pdSloganCard" : undefined, onClick: preview ? select("pdSloganCard") : undefined }} />}
         <RelatedProductsSidebar product={product} preview={preview} previewProducts={previewProducts} styles={ps} selectedElement={selectedElement} onSelect={onSelect} />

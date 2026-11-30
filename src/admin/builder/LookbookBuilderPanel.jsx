@@ -3,22 +3,22 @@ import { LOOKBOOK_ASPECT_OPTIONS, LOOKBOOK_WIDTH_OPTIONS, normalizeLookbook } fr
 import LookbookItemsEditor from "../LookbookItemsEditor";
 import { SloganAppearanceEditor, SloganTypographyEditor } from "../ProductSloganDesign";
 
-export default function LookbookBuilderPanel({ value, products = [], onUpload, onChange }) {
+export default function LookbookBuilderPanel({ value, products = [], onUpload, onChange, detail = false, onItemChange }) {
   const [tab, setTab] = useState("content");
   const form = normalizeLookbook(value);
-  const patch = (next) => onChange({ ...form, ...next });
+  const patch = (next) => onChange(detail ? next : { ...form, ...next });
 
   return (
     <div className="builder-inspector">
       <header className="inspector-heading">
         <small>LOOKBOOK VIDEO</small>
-        <h2>Dải Video Lookbook</h2>
-        <p>Tải video dọc/ngang trực tiếp lên Cloudinary, gắn sản phẩm và chỉnh kiểu chữ, khung hiển thị. Bấm Lưu tất cả để áp dụng.</p>
+        <h2>{detail ? "Lookbook trang chi tiết sản phẩm" : "Dải Video Lookbook"}</h2>
+        {detail ? <p>Tải video riêng trong Sản phẩm → Lookbook Video.</p> : <p>Tải video dọc/ngang trực tiếp lên Cloudinary, gắn sản phẩm và chỉnh kiểu chữ, khung hiển thị. Bấm Lưu tất cả để áp dụng.</p>}
       </header>
 
       <nav className="slogan-settings-tabs" aria-label="Nhóm chỉnh sửa Lookbook">
         {[
-          ["content", "Nội dung & Video"],
+          ["content", detail ? "Nội dung" : "Nội dung & Video"],
           ["text", "Kiểu chữ"],
           ["card", "Khung & nền"],
         ].map(([id, label]) => (
@@ -31,31 +31,10 @@ export default function LookbookBuilderPanel({ value, products = [], onUpload, o
       {tab === "content" && (
         <div className="admin-form" style={{ marginTop: 12 }}>
           <label className="admin-check">
-            <input
-              type="checkbox"
-              role="switch"
-              checked={form.enabled !== false}
-              onChange={(e) => patch({ enabled: e.target.checked })}
-            />
-            Hiển thị phần Lookbook trên trang chủ
-          </label>
-          <label className="admin-check">
-            <input
-              type="checkbox"
-              role="switch"
-              checked={form.showOnProductDetail !== false}
-              onChange={(e) => patch({ showOnProductDetail: e.target.checked })}
-            />
-            Hiển thị khung video này ở trang chi tiết sản phẩm (thay khung cam kết)
-          </label>
-          <label className="admin-check">
-            <input
-              type="checkbox"
-              role="switch"
-              checked={form.autoplayMuted === true}
-              onChange={(e) => patch({ autoplayMuted: e.target.checked })}
-            />
-            Tự chạy êm không tiếng khi lướt tới (Ambient loop)
+            <input type="checkbox" role="switch"
+              checked={detail ? form.showOnProductDetail : form.enabled}
+              onChange={event => patch({ [detail ? "showOnProductDetail" : "enabled"]: event.target.checked })}/>
+            {detail ? "Hiển thị Lookbook trên trang chi tiết sản phẩm" : "Hiển thị Lookbook trên trang chủ"}
           </label>
 
           <div className="admin-field">
@@ -93,6 +72,19 @@ export default function LookbookBuilderPanel({ value, products = [], onUpload, o
               </select>
             </label>
           </div>
+          {detail ? form.items.map((item, index) => <fieldset key={item.id}>
+            <legend>Video {index + 1}</legend>
+            {[["tag", "Nhãn góc", 40], ["title", "Tiêu đề video", 120], ["caption", "Mô tả video", 240]].map(([key, label, limit]) =>
+              <label key={key} className="builder-field">{label}
+                <input maxLength={limit} value={item[key]} onChange={event => onItemChange(item.id, { [key]: event.target.value })}/>
+              </label>)}
+            <label className="builder-field">Tỷ lệ video
+              <select value={item.aspectRatio} onChange={event => onItemChange(item.id, { aspectRatio: event.target.value })}>
+                <option value="">Theo khung lookbook</option>
+                {LOOKBOOK_ASPECT_OPTIONS.map(([ratio, label]) => <option key={ratio} value={ratio}>{label}</option>)}
+              </select>
+            </label>
+          </fieldset>) : <>
           <div className="admin-field">
             <label>
               Số cột trên máy tính
@@ -123,6 +115,7 @@ export default function LookbookBuilderPanel({ value, products = [], onUpload, o
             onChangeItems={(items) => patch({ items })}
             addLabel="+ Thêm video Lookbook"
           />
+          </>}
         </div>
       )}
 

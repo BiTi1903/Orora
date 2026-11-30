@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import useHomeContent from "../hooks/useHomeContent";
 import useProducts from "../hooks/useProducts";
@@ -12,10 +12,6 @@ import "../styles/lookbook.css";
 function LookbookCard({
   item,
   aspectRatio,
-  autoplayMuted,
-  isPlaying,
-  onPlay,
-  onStop,
   product,
   products,
   itemFrame,
@@ -25,102 +21,34 @@ function LookbookCard({
   tr,
 }) {
   const videoRef = useRef(null);
-  const [userMuted, setUserMuted] = useState(null);
-  const muted = userMuted ?? autoplayMuted;
   const src = safeVideoUrl(item.videoUrl);
   const poster = item.posterUrl?.trim() || videoPosterFromUrl(src);
 
   useEffect(() => {
     const el = videoRef.current;
     if (!el || !src) return;
-    if (autoplayMuted && !isPlaying) {
-      el.muted = true;
-      if (typeof IntersectionObserver !== "function") return;
-      const io = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) el.play().catch(() => {});
-            else el.pause();
-          }
-        },
-        { threshold: 0.35 },
-      );
-      io.observe(el);
-      return () => io.disconnect();
-    }
-    if (isPlaying) {
-      el.muted = muted;
+    if (typeof IntersectionObserver !== "function") {
       el.play().catch(() => {});
-    } else if (!autoplayMuted) {
-      el.pause();
+      return;
     }
-  }, [autoplayMuted, isPlaying, muted, src]);
-
-  const togglePlay = () => {
-    if (!src) return;
-    if (isPlaying) {
-      onStop();
-    } else {
-      setUserMuted(false);
-      onPlay();
-    }
-  };
-
-  const toggleMute = (event) => {
-    event.stopPropagation();
-    const next = !muted;
-    setUserMuted(next);
-    if (videoRef.current) videoRef.current.muted = next;
-  };
-
-  const showPlayOverlay = Boolean(src) && !isPlaying && !autoplayMuted;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) el.play().catch(() => {});
+      else el.pause();
+    }, { threshold: 0.05 });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [src]);
 
   return (
     <article className="lookbook-card" style={itemFrame.style}>
       <div
         className="lookbook-media"
         style={{ "--lookbook-aspect": aspectRatio }}
-        onClick={togglePlay}
       >
         {item.tag?.trim() && <span className="lookbook-tag">{tr(item.tag)}</span>}
         {src ? (
-          <>
-            <video
-              ref={videoRef}
-              className="lookbook-video"
-              src={src}
-              poster={poster || undefined}
-              playsInline
-              loop={autoplayMuted}
-              muted={muted}
-              controls={isPlaying}
-              preload="metadata"
-              onEnded={() => { if (!autoplayMuted) onStop(); }}
-              onClick={(e) => { if (isPlaying) e.stopPropagation(); }}
-            />
-            {showPlayOverlay && (
-              <button
-                type="button"
-                className="lookbook-play-btn"
-                aria-label={`Phát video ${item.title || "Lookbook"}`}
-                onClick={(e) => { e.stopPropagation(); togglePlay(); }}
-              >
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14Z" />
-                </svg>
-              </button>
-            )}
-            {autoplayMuted && !isPlaying && (
-              <button
-                type="button"
-                className="lookbook-mute-btn"
-                aria-label={muted ? "Bật tiếng" : "Tắt tiếng"}
-                onClick={toggleMute}
-              >
-                {muted ? "🔇" : "🔊"}
-              </button>
-            )}
-          </>
+          <video ref={videoRef} className="lookbook-video" src={src} poster={poster || undefined}
+            muted loop playsInline disablePictureInPicture disableRemotePlayback preload="metadata" />
         ) : poster ? (
           <img className="lookbook-poster" src={poster} alt={item.title || "ORORA Lookbook"} loading="lazy" decoding="async" />
         ) : (
@@ -160,11 +88,10 @@ function LookbookCard({
   );
 }
 
-export function LookbookView({ value, products = [], preview = false, compact = false, currentProduct = null }) {
+export function LookbookView({ value, products = [], preview = false, compact = false, currentProduct = null, sectionProps }) {
   const locale = useLocale();
   const tr = (val) => (!preview && locale !== "vi" ? translatePhrase(val, locale) : val);
   const lb = normalizeLookbook(value);
-  const [playingId, setPlayingId] = useState("");
 
   const enabledItems = compact
     ? lookbookItemsForProduct(lb, currentProduct, { preview })
@@ -185,6 +112,7 @@ export function LookbookView({ value, products = [], preview = false, compact = 
 
   return (
     <section
+      {...sectionProps}
       id={compact ? undefined : "lookbook"}
       className={compact ? "lookbook-section is-sidebar" : `lookbook-section is-width-${lb.containerWidth}`}
       aria-label={lb.title || "Lookbook ORORA"}
@@ -227,10 +155,6 @@ export function LookbookView({ value, products = [], preview = false, compact = 
               key={item.id}
               item={item}
               aspectRatio={item.aspectRatio || lb.aspectRatio}
-              autoplayMuted={lb.autoplayMuted}
-              isPlaying={playingId === item.id}
-              onPlay={() => setPlayingId(item.id)}
-              onStop={() => setPlayingId((cur) => (cur === item.id ? "" : cur))}
               product={sameAsCurrent ? null : linkedProduct}
               products={products}
               itemFrame={itemFrame}

@@ -2051,3 +2051,26 @@
   }
 }
 
+
+#root .product-detail-shell .product-overview-card {
+  box-sizing: border-box;
+  padding: clamp(10px, 1.5vw, 22px);
+  border: 1px solid #efdee5;
+  border-radius: 12px;
+  background-color: #fffcfd;
+  box-shadow: 0 5px 22px rgb(77 35 52 / .05);
+}
+#root .product-overview-card > :is(.product-detail-gallery, .product-detail-info) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#root .product-overview-card .product-detail-image {
+  border-radius: 8px;
+  box-shadow: none;
+}
+@media (min-width: 901px) {
+  #root .product-overview-card > .product-detail-info { padding: 8px 8px 8px 0; }
+}

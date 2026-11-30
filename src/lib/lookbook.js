@@ -28,7 +28,6 @@ export const DEFAULT_LOOKBOOK = {
   aspectRatio: "9/16",
   columnsDesktop: 3,
   containerWidth: "full",
-  autoplayMuted: false,
   items: [],
   eyebrowStyle: {},
   headingStyle: {},
@@ -99,7 +98,6 @@ export function normalizeLookbook(raw) {
     aspectRatio,
     columnsDesktop,
     containerWidth,
-    autoplayMuted: src.autoplayMuted === true,
     items,
   };
 }
@@ -132,7 +130,7 @@ export function lookbookItemsForProduct(lookbook, product, { preview = false } =
   return matched.length ? matched : enabledItems;
 }
 
-export function resolveProductLookbook(homeLookbook, product, { preview = false } = {}) {
+function productLookbookSource(homeLookbook, product, { preview = false } = {}) {
   const base = normalizeLookbook(homeLookbook);
   const ownRaw = product?.lookbook;
   const mode = productLookbookMode(ownRaw);
@@ -159,3 +157,14 @@ export function resolveProductLookbook(homeLookbook, product, { preview = false 
   return base;
 }
 
+
+export function resolveProductLookbook(homeLookbook, product, { preview = false, design = {} } = {}) {
+  const source = productLookbookSource(homeLookbook, product, { preview });
+  if (!source) return null;
+  const { itemOverrides = {}, ...appearance } = design || {};
+  const overrides = itemOverrides[product?.id || product?.slug] || {};
+  return {
+    ...source, ...appearance,
+    items: source.items.map(item => ({ ...item, ...itemOverrides._shared?.[item.id], ...overrides[item.id] })),
+  };
+}

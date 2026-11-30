@@ -1,3 +1,10 @@
+## 30/11/2026 — Lookbook tự phát, khung mua hàng chung và tên sản phẩm trong giỏ
+
+- Lookbook trang chủ và chi tiết sản phẩm tự phát lặp, tắt tiếng khi vào màn hình, dừng khi ra ngoài. Gỡ thao tác chạm và điều khiển phát khỏi video hiển thị cho khách.
+- Trong Visual Builder → Chi tiết SP, chọn Video lookbook để chỉnh chữ, tỷ lệ, khung và nội dung từng clip, hoặc chọn Khung ảnh và thông tin sản phẩm để chỉnh nền, viền và độ bo. Trình quản lý sản phẩm giữ phần chọn nguồn và tải video, ảnh bìa. Giỏ hàng hiển thị tên dạng liên kết chữ, cho phép xuống dòng và mở chi tiết với dung tích, số lượng đã chọn.
+- Cấu hình mới lưu trong productDetailStyles.lookbook và productDetailStyles.purchaseCard khi admin lưu. Đọc được video, nội dung và kiểu cũ. Không chuyển đổi dữ liệu hiện có.
+- 325 kiểm thử đạt, lint, build và kiểm tra bundle đạt. Bốn lượt Playwright ở 390 và 1440 px đã kiểm tra lưu và xem trước lookbook, trạng thái điều khiển video, khung chung, cùng luồng giỏ hàng và chọn lại sản phẩm.
+
 ## 30/11/2026 — Gỡ nút hiệu ứng khỏi Hero
 
 - Theo yêu cầu, gỡ nút bật/tắt hiệu ứng trên điện thoại và máy tính, cùng hai trường nhãn trong Visual Builder. Hero tự theo cài đặt giảm chuyển động của thiết bị. Build và hai lượt Playwright ở 390 và 1440 px đạt. Không thay đổi database.

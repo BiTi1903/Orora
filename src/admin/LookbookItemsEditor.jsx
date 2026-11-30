@@ -117,6 +117,7 @@ export default function LookbookItemsEditor({
   items = [],
   defaultAspectRatio = "9/16",
   products = null,
+  mediaOnly = false,
   disabled = false,
   onUpload,
   onChangeItems,
@@ -228,6 +229,7 @@ export default function LookbookItemsEditor({
                   width={720}
                 />
 
+                {!mediaOnly && <>
                 <div className="admin-field">
                   <label>
                     Tỷ lệ khung riêng cho video này
@@ -263,6 +265,7 @@ export default function LookbookItemsEditor({
                   </label>
                 </div>
 
+                </>}
                 {Array.isArray(products) && (
                   <div className="admin-field">
                     <label>

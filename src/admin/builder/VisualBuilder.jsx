@@ -30,7 +30,7 @@ import { DEFAULT_PRODUCT_NEEDS, DEFAULT_PRODUCT_FAQ } from "../../lib/product-di
 import { DEFAULT_CARE_GUIDE, normalizeCareGuideGroups } from "../../lib/product-care-guide";
 import { ProductNeedsView, ProductFaq } from "../../components/ProductDiscovery";
 import { LookbookView } from "../../components/Lookbook";
-import { normalizeLookbook } from "../../lib/lookbook";
+import { normalizeLookbook, resolveProductLookbook } from "../../lib/lookbook";
 import ProductCareGuide from "../../components/ProductCareGuide";
 import ProductSloganCard from "../../components/ProductSloganCard";
 import ProductCareBuilderPanel from "./ProductCareBuilderPanel";
@@ -961,6 +961,26 @@ export default function VisualBuilder({
                 setEditVersion((value) => value + 1);
                 dirtySections.current.add("productcare");
                 setDiscovery((current) => ({ ...current, productCareGuide: nextCare }));
+              }}
+            />
+          ) : activeSection === "productdetail" && selected === "pdLookbook" ? (
+            <LookbookBuilderPanel detail
+              value={resolveProductLookbook(discovery.lookbook, detailProduct, { preview: true, design: productDetail.lookbook }) || productDetail.lookbook}
+              onChange={patch => {
+                setEditVersion(v => v + 1);
+                dirtySections.current.add("productdetail");
+                setProductDetail(current => ({ ...current, lookbook: { ...current.lookbook, ...patch } }));
+              }}
+              onItemChange={(id, patch) => {
+                const key = previewProductId || "_shared";
+                setEditVersion(v => v + 1);
+                dirtySections.current.add("productdetail");
+                setProductDetail(current => {
+                  const overrides = current.lookbook?.itemOverrides || {};
+                  return { ...current, lookbook: { ...current.lookbook, itemOverrides: {
+                    ...overrides, [key]: { ...overrides[key], [id]: { ...overrides[key]?.[id], ...patch } }
+                  } } };
+                });
               }}
             />
           ) : activeSection === "lookbook" ? (

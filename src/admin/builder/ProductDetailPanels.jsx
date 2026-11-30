@@ -16,6 +16,16 @@ export function ProductDetailSettings({ selected, data, productDetail, onChange,
   if (!data || data.type === "pdEmpty") {
     return <div className="builder-empty">Chọn một thành phần trên preview.</div>;
   }
+  if (selected === "pdPurchaseCard") {
+    const card = productDetail.purchaseCard || {};
+    return <SettingGroup title="Khung ảnh và thông tin sản phẩm">
+      <ColorField label="Màu nền" value={card.backgroundColor} fallback="#fffcfd" onChange={backgroundColor => onStyleChange({ backgroundColor })}/>
+      <ColorField label="Màu viền" value={card.borderColor} fallback="#efdee5" onChange={borderColor => onStyleChange({ borderColor })}/>
+      <label className="builder-field">Bo góc
+        <input type="range" min="0" max="40" value={card.radius ?? 12} onChange={event => onStyleChange({ radius: Number(event.target.value) })}/>
+      </label>
+    </SettingGroup>;
+  }
   if (selected === "pdReviewSection") {
     return <>
       <SettingGroup title="Hiển thị đánh giá sản phẩm">
