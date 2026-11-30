@@ -1,3 +1,8 @@
+## 30/11/2026 — Bỏ dòng mô tả chớp trước khi trang tải xong
+
+- Chuyển tiêu đề, mô tả và ảnh dự phòng vào cùng một thẻ noscript trong HTML storefront. Metadata chia sẻ vẫn có sẵn trong phần head.
+- Năm kiểm thử định tuyến đạt. Kiểm tra Chromium khi chặn bundle xác nhận mô tả chỉ hiển thị khi tắt JavaScript. Không thay đổi database.
+
 ## 30/11/2026 — HTML và ảnh xem trước khi chia sẻ đường dẫn
 
 - Trước khi sửa, trình đọc link nhận cùng tiêu đề, ảnh và nội dung HTML ở trang chủ, sản phẩm và bản JP. Function storefront nay trả HTML có nội dung, tiêu đề, mô tả, canonical, Open Graph và Twitter Card theo đường dẫn. Trang dùng ảnh hero hoặc ảnh sản phẩm trực tiếp và giữ nguyên bundle React cho trình duyệt.

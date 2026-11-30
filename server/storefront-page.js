@@ -28,7 +28,7 @@ function renderPage(template, seo, locale, product, image) {
     .replace(/<script type="application\/ld\+json" id="orora-structured-data">[\s\S]*?<\/script>/,
       () => `<script type="application/ld+json" id="orora-structured-data">${JSON.stringify(seo.structuredData).replace(/</g, "\\u003c")}</script>`)
     .replace("</head>", () => `${tags}\n<link rel="canonical" href="${escape(seo.url)}">\n</head>`)
-    .replace('<div id="root"></div>', () => `<div id="root"><main><h1>${escape(seo.name)}</h1><p>${escape(seo.description)}</p><noscript><img src="${escape(image)}" alt="${escape(seo.name)}" width="600" style="max-width:100%;height:auto"></noscript></main></div>`);
+    .replace('<div id="root"></div>', () => `<div id="root"><noscript><main><h1>${escape(seo.name)}</h1><p>${escape(seo.description)}</p><img src="${escape(image)}" alt="${escape(seo.name)}" width="600" style="max-width:100%;height:auto"></main></noscript></div>`);
 }
 
 export function createStorefrontPageHandler({ getDb, loadTemplate = readTemplate }) {

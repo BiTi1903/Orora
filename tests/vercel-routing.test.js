@@ -51,7 +51,7 @@ test('HTML link previews include escaped localized product copy and direct image
  await handler({method:'GET',query:{resource:'page',shareLang:'en',shareSlug:'gel'}},result);
  assert.equal(result.statusCode,200);
  assert.match(result.body,/<html lang="en">/);
- assert.match(result.body,/<h1>Gel &amp; care<\/h1>/);
+ assert.match(result.body,/<div id="root"><noscript><main><h1>Gel &amp; care<\/h1>/);
  assert.match(result.body,/<meta property="og:description" content="Clean &lt;soft&gt; skin">/);
  assert.match(result.body,/<meta property="og:image" content="https:\/\/ororavn.com\/gel.jpg">/);
  assert.match(result.body,/<meta property="og:url" content="https:\/\/ororavn.com\/en\/product\/gel">/);
