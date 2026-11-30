@@ -85,6 +85,14 @@ test('bank handoff carries the order amount, recipient and reference',async({pag
  await page.getByRole('button',{name:'MoMo',exact:true}).click();
  await expect(page.getByRole('link',{name:'Mở MoMo'})).toHaveAttribute('href','momo://');
  await page.getByRole('button',{name:'Ngân hàng',exact:true}).click();
+ // The live receipt dialog is portaled outside the app root.
+ await page.locator('.order-received').evaluate(receipt=>document.body.append(receipt));
+ const clipped=await page.locator('.bank-choice').evaluateAll(cards=>cards.filter(card=>{
+   const bounds=card.getBoundingClientRect(),label=card.querySelector('span').getBoundingClientRect();
+   return label.bottom>bounds.bottom+1 || label.right>bounds.right+1 || label.top<bounds.top-1;
+ }).map(card=>card.textContent));
+ expect(clipped).toEqual([]);
+ await page.locator('.order-received').evaluate(receipt=>document.getElementById('root').append(receipt));
  const select=page.getByRole('group',{name:'Chọn ứng dụng ngân hàng của bạn'});
  expect(await select.getByRole('button').count()).toBeGreaterThan(30);
  await page.getByRole('searchbox').fill('MB Bank');

@@ -1,3 +1,7 @@
+## 30/11/2026 — Sửa tên ứng dụng bị cắt dưới logo ngân hàng
+
+- Áp dụng kiểu thẻ ngân hàng trong hộp thoại biên nhận, cho từng hàng cao theo nội dung và tên dài xuống dòng. Build và ba lượt Playwright ở 320, 390, 1440 px đạt, bao gồm kiểm tra chữ nằm trong thẻ. Không thay đổi dữ liệu.
+
 ## 30/11/2026 — Chọn ngân hàng bằng logo trên biên nhận
 
 - OrderSuccessView đọc danh sách ứng dụng từ API VietQR theo hệ điều hành, hiển thị lưới logo màu và cho tìm theo tên. 35 logo đã tối ưu được lưu cùng website để dùng với danh sách dự phòng khi API chậm hoặc lỗi.
