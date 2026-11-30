@@ -1,3 +1,4 @@
+import {localizedPath} from "../lib/locale-path";
 import {useClassicLayout} from '../lib/storefront-layout';
 import {navigationLabel,useLocale} from "../lib/i18n";
 import ButtonIcon from "./ButtonIcon";
@@ -16,6 +17,12 @@ function Hero({
 }) {
   const classic = useClassicLayout();
   const locale=useLocale();
+  const heroHref = href => {
+    if (preview) return undefined;
+    if (!/^\/(?!\/)/.test(href)) return href;
+    const url = new URL(href, window.location.origin);
+    return localizedPath(url.pathname, locale) + url.search + url.hash;
+  };
   const label=value=>preview?value:navigationLabel(value,locale);
   const live = useHomeContent();
   const c = preview && previewData ? previewData : live;
@@ -258,7 +265,7 @@ function Hero({
         ========================= */}
         <div className="hero-actions" style={!classic ? {paddingTop:`${shared.offset ?? 12}px`} : undefined}>
           <a
-            href={preview ? undefined : classic ? c.heroButtonLink || "#about" : c.shopButtonLink || "#shop"}
+            href={heroHref(classic ? c.heroButtonLink || "#about" : c.shopButtonLink || "#shop")}
             className={`hero-btn hero-btn-primary ${selectedClass("btnPrimary")}`}
             style={{
               ...(!classic ? pinkText : toCss(hs.btnPrimary,{responsive:true})),
@@ -274,7 +281,7 @@ function Hero({
           </a>
 
           <a
-            href={preview ? undefined : classic ? c.shopButtonLink || "#shop" : c.heroButtonLink || "#about"}
+            href={heroHref(classic ? c.shopButtonLink || "#shop" : c.heroButtonLink || "#about")}
             className={`hero-btn hero-btn-ghost ${selectedClass("btnSecondary")}`}
             style={{...(!classic ? pinkText : toCss(hs.btnSecondary,{responsive:true})),background:hs.btnSecondary?.transparentFill ? "transparent" : hs.btnSecondary?.backgroundColor,borderColor:hs.btnSecondary?.borderColor,borderRadius:hs.btnSecondary?.borderRadius==null?undefined:`${hs.btnSecondary.borderRadius}px`}}
           data-builder-key={preview ? "btnSecondary" : undefined}

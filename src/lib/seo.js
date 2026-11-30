@@ -1,3 +1,4 @@
+import {localizedPath} from "./locale-path.js";
 import {SHARE_IMAGE_PATH,heroShareImage} from "./share-image.js";
 import {parseVndPrice} from "./commerce.js";
 import { findProductByRoute, productPath } from "./product-identity.js";
@@ -15,7 +16,7 @@ const STOCK_AVAILABILITY = {
   out: "https://schema.org/OutOfStock",
 };
 
-export function pageSeo(pathname, home = {}, products = [], productsLoading = false, stockState) {
+export function pageSeo(pathname, home = {}, products = [], productsLoading = false, stockState, locale = "vi") {
   const normalized = pathname.replace(/\/$/, "") || "/";
   const path = ["/san-pham", "/ve-orora", "/lien-he"].includes(normalized) ? "/" : normalized;
   const pages = {
@@ -36,7 +37,7 @@ export function pageSeo(pathname, home = {}, products = [], productsLoading = fa
     } : { name: "Sản phẩm", title: "Sản phẩm | ORORA VN", description: "Thông tin sản phẩm ORORA VN.", noindex: !productsLoading };
   }
   page ||= { name: "Trang không tồn tại", title: "Trang không tồn tại | ORORA VN", description: "", noindex: true };
-  const url = `${SITE_URL}${product ? productPath(product) : path}`;
+  const url = `${SITE_URL}${localizedPath(product ? productPath(product) : path, locale)}`;
   const graph = [
     { "@type": "WebSite", "@id": `${SITE_URL}/#website`, name: SITE_NAME, alternateName: "ORORA VN", url: `${SITE_URL}/`, inLanguage: "vi-VN" },
     { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: SITE_NAME, url: `${SITE_URL}/`,
@@ -44,10 +45,10 @@ export function pageSeo(pathname, home = {}, products = [], productsLoading = fa
       ...(home.footerPhone ? { telephone: home.footerPhone } : {}),
       sameAs: [home.footerInstagram, home.footerFacebook, home.footerTikTok, home.footerYouTube].filter((value) => /^https?:\/\//.test(value || "")),
     },
-    { "@type": "WebPage", "@id": `${url}#webpage`, url, name: page.title, description: page.description, inLanguage: "vi-VN", isPartOf: { "@id": `${SITE_URL}/#website` } },
+    { "@type": "WebPage", "@id": `${url}#webpage`, url, name: page.title, description: page.description, inLanguage: locale === "vi" ? "vi-VN" : locale, isPartOf: { "@id": `${SITE_URL}/#website` } },
   ];
   if (path !== "/" && !page.noindex) {
-    const crumbs = [{ name: "Trang chủ", item: `${SITE_URL}/` }];
+    const crumbs = [{ name: "Trang chủ", item: `${SITE_URL}${localizedPath("/",locale)}` }];
     crumbs.push({ name: page.name, item: url });
     graph.push({ "@type": "BreadcrumbList", itemListElement: crumbs.map((crumb, index) => ({ "@type": "ListItem", position: index + 1, ...crumb })) });
   }

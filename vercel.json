@@ -1,6 +1,7 @@
 {
   "crons": [{ "path": "/scheduled/mail-review", "schedule": "0 1 * * *" }],
   "rewrites": [
+    { "source": "/:locale(en|jp)/:path*", "destination": "/index.html" },
     { "source": "/scheduled/mail-review", "destination": "/api/admin-orders?scheduledReview=1" },
     { "source": "/api/payos-webhook", "destination": "/api/orders?payosWebhook=1" },
     { "source": "/chinh-sach", "destination": "/index.html" },
@@ -92,6 +93,19 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/:locale(en|jp)/tra-cuu-don-hang",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
         }
       ]
     },

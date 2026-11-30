@@ -24,3 +24,28 @@ test('public navbar restores Japanese and switches languages in place',async({pa
   expect(page.url()).toBe(url);
  }
 });
+
+test('shared language paths survive switching, browser history and reload', async ({ page }) => {
+ await page.addInitScript(() => localStorage.setItem('orora_locale', 'vi'));
+ await page.route('**/src/hooks/useHomeContent.js*', route => route.fulfill({
+  contentType:'application/javascript', body:'export default function useHomeContent(){return {loading:false, navLogo:"ORORA"}}'
+ }));
+ await page.goto('/en/chinh-sach?from=share#bao-mat');
+ const mobile = page.viewportSize().width <= 768;
+ const nav = page.locator(mobile ? '.mobile-drawer' : '.navbar');
+ if (mobile) await page.locator('.navbar .menu').click();
+ await expect(nav.getByRole('button',{name:'English',exact:true})).toHaveAttribute('aria-pressed','true');
+ await nav.getByRole('button',{name:'日本語',exact:true}).click();
+ await expect(page).toHaveURL(/\/jp\/chinh-sach\?from=share#bao-mat$/);
+ await expect(nav.locator('a[href^="/jp"]').first()).toHaveCount(1);
+ await page.reload();
+ await expect(page.locator('html')).toHaveAttribute('lang','ja');
+ await page.goBack();
+ await expect(page).toHaveURL(/\/en\/chinh-sach\?from=share#bao-mat$/);
+ await expect(page.locator('html')).toHaveAttribute('lang','en');
+ await page.goForward();
+ await expect(page.locator('html')).toHaveAttribute('lang','ja');
+ if (mobile && !await page.locator('.mobile-drawer.is-open').count()) await page.locator('.navbar .menu').click();
+ await nav.getByRole('button',{name:'Tiếng Việt',exact:true}).click();
+ await expect(page).toHaveURL(/\/chinh-sach\?from=share#bao-mat$/);
+});

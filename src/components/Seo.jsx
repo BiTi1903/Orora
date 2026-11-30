@@ -16,7 +16,7 @@ export default function Seo() {
   const matchedProduct = isProductRoute ? findProductByRoute(products, decodeURIComponent(pathname.slice(9))) : null;
   const stockMap = useStorefrontStock(matchedProduct?.id ? [matchedProduct.id] : [], isProductRoute && Boolean(matchedProduct?.id));
   const stockState = matchedProduct?.id ? stockMap[matchedProduct.id] : undefined;
-  const seo = pageSeo(pathname, home, products, loading || Boolean(error), stockState);
+  const seo = pageSeo(pathname, home, products, loading || Boolean(error), stockState, locale);
   const serialized = JSON.stringify(seo);
   useEffect(() => {
     const current = JSON.parse(serialized);

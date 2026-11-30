@@ -1,6 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter } from "react-router-dom";
+import StorefrontRouter from "./components/StorefrontRouter";
 
 import App from "./App";
 
@@ -12,9 +12,9 @@ ReactDOM.createRoot(
 ).render(
   <React.StrictMode>
 
-    <BrowserRouter>
+    <StorefrontRouter>
       <App />
-    </BrowserRouter>
+    </StorefrontRouter>
 
   </React.StrictMode>
 );

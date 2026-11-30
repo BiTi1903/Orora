@@ -1,3 +1,8 @@
+## 30/11/2026 — Đường dẫn tiếng Anh và tiếng Nhật
+
+- Thanh chọn ngôn ngữ cập nhật đường dẫn của trang hiện tại. Dùng /en cho tiếng Anh, /jp cho tiếng Nhật và đường dẫn gốc cho tiếng Việt. Liên kết mở trực tiếp, điều hướng nội bộ và lịch sử trình duyệt đọc ngôn ngữ từ URL. Trang chủ có thể khôi phục ngôn ngữ đã lưu. Cập nhật định tuyến Vercel, URL chia sẻ và canonical. Không thay đổi database.
+- 325 kiểm thử đạt, lint, build và kiểm tra bundle đạt. Bốn lượt Playwright ở 390 và 1440 px kiểm tra bộ chọn ngôn ngữ và URL, bao gồm mở link có ngôn ngữ khác với lựa chọn đã lưu, tải lại, quay lại, tiến tới và giữ query/hash.
+
 ## 30/11/2026 — Làm đều nền phần Sản phẩm
 
 - Bỏ hai mảng màu loang ở các góc của mục Sản phẩm và lớp phủ sáng phía trên bên trái ảnh. Nền chuyển màu theo chiều dọc bằng bảng màu hiện có, dùng chung cho Visual Builder và trang khách.
