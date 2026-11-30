@@ -1,3 +1,14 @@
+## 30/11/2026 — Dọn code thừa và gộp hàm lặp an toàn (không thay đổi giao diện & tính năng)
+
+- **Lý do**: Tinh gọn các đoạn code chết không còn nơi nào sử dụng và gộp các đoạn tính khung ảnh / danh sách tùy chọn bị lặp lại giữa nhiều file, giữ nguyên 100% tính năng, giao diện và bài kiểm thử hiện có.
+- **Thay đổi chính**:
+  - Xóa 4 hàm/hằng số chết không còn dùng ở cả nội bộ lẫn bên ngoài: `getProductBySlug` (`src/lib/api.js`), `FONT_STYLE_OPTIONS` (`src/lib/typography.js`), `reserveOrderInventory` (`server/inventory.js`), `reserveBudgetOrAllow` (`server/request-limits.js`).
+  - Gộp 4 dòng `:root` của `src/index.css` vào `src/styles/global.css`, gỡ import lẻ ở `src/main.jsx` và xóa `src/index.css`.
+  - `src/lib/image-layout.js`, `src/components/ProductCard.jsx`, `src/components/ProductDetail.jsx`: Tách chung `imageFrameMetrics` và `imageFrameBorderStyle` thay cho 2 khối tính chiều ngang/lề/viền khung ảnh trùng lặp.
+  - `src/admin/builder/options.js`, `src/admin/builder/CollectionPanels.jsx`, `src/admin/builder/ProductImagePanels.jsx`: Dùng chung `IMAGE_ASPECT_OPTIONS` và `IMAGE_FIT_OPTIONS`.
+- **Kiểm tra đã chạy**: `npm run check` (321/321 unit tests, ESLint, Vite build, giới hạn bundle).
+- **Ảnh hưởng database**: Không ảnh hưởng.
+
 ## 30/11/2026 — Tinh chỉnh tỷ lệ giao diện theo chuẩn D2C cao cấp (Checkout thoáng & chống zoom iPhone, ảnh chi tiết SP 520px, đồng bộ nhịp khoảng cách & nền dịu)
 
 - **Lý do**: Nâng độ thoáng và tính đồng bộ thị giác của toàn trang theo chuẩn các thương hiệu mỹ phẩm D2C lớn (Shopify Plus / Tamburins / Aesop) mà vẫn giữ nguyên toàn bộ tùy biến đã lưu trong Visual Builder.

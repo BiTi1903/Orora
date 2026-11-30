@@ -64,6 +64,9 @@ const SPACE_OPTIONS = [
 ];
 
 
+const IMAGE_ASPECT_OPTIONS = ["1 / 1", "3 / 4", "4 / 5", "2 / 3", "3 / 5", "16 / 9"];
+const IMAGE_FIT_OPTIONS = ["cover", "contain", "fill"];
+
 export {
   FONT_OPTIONS,
   SIZE_OPTIONS,
@@ -71,6 +74,8 @@ export {
   LETTER_OPTIONS,
   LINE_OPTIONS,
   SPACE_OPTIONS,
+  IMAGE_ASPECT_OPTIONS,
+  IMAGE_FIT_OPTIONS,
   toFullFontFamily,
   toBareFontFamily,
 };

@@ -60,9 +60,6 @@ export async function getProduct(identifier) {
   return match ? products.find((product) => product.id === match.id) : null;
 }
 
-// tên khác của getProduct, để các file gọi bằng tên nào cũng chạy
-export const getProductBySlug = getProduct;
-
 async function checkCategoryAssignment(transaction, categoryId) {
   if (!categoryId) return;
   const ref = doc(db, "settings", "productCategories");

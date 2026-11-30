@@ -31,7 +31,7 @@ import { isProductContentGroupVisible, productImages, productInformationBlocks, 
 import ConsultationDialog from "./ConsultationDialog";
 import OrderForm from "./OrderForm";
 import { availablePaymentMethods, formatProductPrice, formatVnd, parseVndPrice, purchaseChannelLabels, socialShopUrl } from "../lib/commerce";
-import { mobileImageVars } from "../lib/image-layout";
+import { mobileImageVars, imageFrameMetrics, imageFrameBorderStyle } from "../lib/image-layout";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { getProduct } from "../lib/api";
@@ -327,23 +327,7 @@ function ProductDetail({
   };
   const px = (v) => `${n(v)}px`;
 
-  const widthPercent = Math.min(
-    100,
-    Math.max(20, n(imageLayout.widthPercent) || 100)
-  );
-  const mL = n(imageLayout.marginLeft);
-  const mR = n(imageLayout.marginRight);
-  const mT = n(imageLayout.marginTop);
-  const mB = n(imageLayout.marginBottom);
-  const fixedHeight =
-    imageLayout.height != null && n(imageLayout.height) > 0
-      ? n(imageLayout.height)
-      : null;
-
-  const galleryWidth =
-    mL || mR
-      ? `calc(${widthPercent}% - ${mL + mR}px)`
-      : `${widthPercent}%`;
+  const { mL, mR, mT, mB, fixedHeight, widthExpr: galleryWidth } = imageFrameMetrics(imageLayout, { minWidthPercent: 20 });
 
   // Cả khối gallery (ảnh chính + ảnh phụ) đi cùng nhau
   const galleryStyle = {
@@ -374,14 +358,7 @@ function ProductDetail({
       fixedHeight != null
         ? "auto"
         : imageLayout.aspectRatio || undefined,
-    borderRadius: imageLayout.radius != null ? px(imageLayout.radius) : undefined,
-    borderWidth:
-      imageLayout.borderWidth != null ? px(imageLayout.borderWidth) : undefined,
-    borderColor: imageLayout.borderColor || undefined,
-    borderStyle:
-      imageLayout.borderWidth != null && n(imageLayout.borderWidth) > 0
-        ? "solid"
-        : undefined,
+    ...imageFrameBorderStyle(imageLayout),
     paddingTop: px(imageLayout.paddingTop),
     paddingRight: px(imageLayout.paddingRight),
     paddingBottom: px(imageLayout.paddingBottom),

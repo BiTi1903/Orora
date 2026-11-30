@@ -1,6 +1,7 @@
 import MobileImageSettings from "./MobileImageSettings";
 import { SettingGroup, SelectField, StyleTypographyBlock, SpacingControls, ColorField } from "./ui";
 import { BUILDER_COLOR_DEFAULTS } from "../controls/color-defaults";
+import { IMAGE_ASPECT_OPTIONS, IMAGE_FIT_OPTIONS } from "./options";
 
 export function CollectionSettings({
   selected,
@@ -56,13 +57,13 @@ export function CollectionSettings({
           <SelectField
             label="Tỷ lệ khung ảnh"
             value={layout.aspectRatio ?? "4 / 5"}
-            options={["1 / 1", "3 / 4", "4 / 5", "2 / 3", "3 / 5", "16 / 9"]}
+            options={IMAGE_ASPECT_OPTIONS}
             onChange={(value) => onStyleChange({ aspectRatio: value })}
           />
           <SelectField
             label="Cách cắt ảnh"
             value={layout.objectFit ?? "cover"}
-            options={["cover", "contain", "fill"]}
+            options={IMAGE_FIT_OPTIONS}
             onChange={(value) => onStyleChange({ objectFit: value })}
           />
         </SettingGroup>

@@ -1,6 +1,6 @@
 import MobileImageSettings from "./MobileImageSettings";
 import { ColorField, SettingGroup, SelectField } from "./ui";
-import { SPACE_OPTIONS } from "./options";
+import { SPACE_OPTIONS, IMAGE_ASPECT_OPTIONS, IMAGE_FIT_OPTIONS } from "./options";
 import { PRODUCT_DETAIL_COLOR_DEFAULTS } from "../controls/color-defaults";
 
 /** Bộ chỉnh khối ảnh chính và hàng ảnh phụ ở trang chi tiết sản phẩm. */
@@ -57,13 +57,13 @@ export default function ProductImageSettings({ selected, data, productDetail, on
           <SelectField
             label="Tỷ lệ khung ảnh chính"
             value={layout.aspectRatio ?? "3 / 4"}
-            options={["1 / 1", "3 / 4", "4 / 5", "2 / 3", "3 / 5", "16 / 9"]}
+            options={IMAGE_ASPECT_OPTIONS}
             onChange={(value) => onStyleChange({ aspectRatio: value })}
           />
           <SelectField
             label="Cách cắt ảnh"
             value={layout.objectFit ?? "cover"}
-            options={["cover", "contain", "fill"]}
+            options={IMAGE_FIT_OPTIONS}
             onChange={(value) => onStyleChange({ objectFit: value })}
           />
           <SelectField

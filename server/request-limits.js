@@ -32,8 +32,3 @@ export async function reserveRequestBudget(db, req, options) {
     return 0;
   });
 }
-
-export async function reserveBudgetOrAllow(...args) {
-  try { return await reserveRequestBudget(...args); }
-  catch { console.error('Rate limit check failed'); return 0; }
-}

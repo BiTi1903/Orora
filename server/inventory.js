@@ -78,10 +78,6 @@ export async function prepareOrderInventoryReservation(tx, db, productId, quanti
     data: { quantity: current.quantity ?? null, ...(nextReserved !== null ? { reserved: nextReserved + quantity } : {}), version: (current.version || 0) + 1, updatedAt: new Date() },
   };
 }
-export async function reserveOrderInventory(tx, db, productId, quantity, stockSnapshot, variantId = "", variantSnapshot = null) {
-  const plan = await prepareOrderInventoryReservation(tx, db, productId, quantity, stockSnapshot, variantId, variantSnapshot);
-  tx.set(plan.ref, plan.data, { merge: true });
-}
 // Called inside the order update transaction, before any writes.
 export async function settleOrderInventory(tx, db, order, nextPaymentStatus, orderId, userId, nextStatus) {
   if (["deducted", "restocked", "legacy_paid"].includes(order.inventory?.state)) return {};

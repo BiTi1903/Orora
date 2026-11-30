@@ -47,12 +47,6 @@ export const WEIGHT_OPTIONS = [
   { label: "800 - Rất đậm", value: 800 },
 ];
 
-export const FONT_STYLE_OPTIONS = [
-  { label: "Mặc định", value: "" },
-  { label: "Bình thường", value: "normal" },
-  { label: "Nghiêng", value: "italic" },
-];
-
 export const TRANSFORM_OPTIONS = [
   { label: "Mặc định", value: "" },
   { label: "Như đã nhập", value: "none" },

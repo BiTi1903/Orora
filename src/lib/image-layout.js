@@ -12,3 +12,28 @@ export function mobileImageVars(layout = {}, classic = false) {
     "--mobile-image-fit": fit,
   };
 }
+
+function finiteNumber(value) {
+  const num = Number(value);
+  return Number.isFinite(num) ? num : 0;
+}
+
+export function imageFrameMetrics(layout = {}, { minWidthPercent = 10 } = {}) {
+  const widthPercent = Math.min(100, Math.max(minWidthPercent, finiteNumber(layout.widthPercent) || 100));
+  const mL = finiteNumber(layout.marginLeft);
+  const mR = finiteNumber(layout.marginRight);
+  const mT = finiteNumber(layout.marginTop);
+  const mB = finiteNumber(layout.marginBottom);
+  const fixedHeight = layout.height != null && finiteNumber(layout.height) > 0 ? finiteNumber(layout.height) : null;
+  const widthExpr = mL || mR ? `calc(${widthPercent}% - ${mL + mR}px)` : `${widthPercent}%`;
+  return { widthPercent, mL, mR, mT, mB, fixedHeight, widthExpr };
+}
+
+export function imageFrameBorderStyle(layout = {}) {
+  return {
+    borderRadius: layout.radius != null ? `${finiteNumber(layout.radius)}px` : undefined,
+    borderWidth: layout.borderWidth != null ? `${finiteNumber(layout.borderWidth)}px` : undefined,
+    borderColor: layout.borderColor || undefined,
+    borderStyle: layout.borderWidth != null && finiteNumber(layout.borderWidth) > 0 ? "solid" : undefined,
+  };
+}

@@ -3,7 +3,7 @@ import ProductViewLink from "./ProductViewLink";
 import ProductCartAction from "./ProductCartAction";
 import '../styles/product-card-actions.css';
 import { formatProductPrice } from "../lib/commerce";
-import { mobileImageVars } from "../lib/image-layout";
+import { mobileImageVars, imageFrameMetrics, imageFrameBorderStyle } from "../lib/image-layout";
 import { memo, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { splitColor, toCss } from "../lib/typography";
@@ -127,26 +127,13 @@ function ProductCard({
   const px = (v) => `${n(v)}px`;
 
   // Ngang: % thẻ; trừ margin trái/phải để margin phải/trái nhìn thấy được
-  const widthPercent = Math.min(100, Math.max(10, n(imageLayout.widthPercent) || 100));
-  const mL = n(imageLayout.marginLeft);
-  const mR = n(imageLayout.marginRight);
-  const mT = n(imageLayout.marginTop);
-  const mB = n(imageLayout.marginBottom);
-  const fixedHeight =
-    imageLayout.height != null && n(imageLayout.height) > 0
-      ? n(imageLayout.height)
-      : null;
+  const { mL, mR, mT, mB, fixedHeight, widthExpr } = imageFrameMetrics(imageLayout, { minWidthPercent: 10 });
 
   // Padding: absolute con → inset thủ công
   const padT = px(imageLayout.paddingTop);
   const padR = px(imageLayout.paddingRight);
   const padB = px(imageLayout.paddingBottom);
   const padL = px(imageLayout.paddingLeft);
-
-  const widthExpr =
-    mL || mR
-      ? `calc(${widthPercent}% - ${mL + mR}px)`
-      : `${widthPercent}%`;
 
   const imageFrameStyle = {
     ...mobileImageVars(imageLayout, classic),
@@ -164,14 +151,7 @@ function ProductCard({
       fixedHeight != null
         ? "unset"
         : imageLayout.aspectRatio || undefined,
-    borderRadius: imageLayout.radius != null ? px(imageLayout.radius) : undefined,
-    borderWidth:
-      imageLayout.borderWidth != null ? px(imageLayout.borderWidth) : undefined,
-    borderColor: imageLayout.borderColor || undefined,
-    borderStyle:
-      imageLayout.borderWidth != null && n(imageLayout.borderWidth) > 0
-        ? "solid"
-        : undefined,
+    ...imageFrameBorderStyle(imageLayout),
     marginTop: px(mT),
     marginRight: px(mR),
     marginBottom: px(mB),
