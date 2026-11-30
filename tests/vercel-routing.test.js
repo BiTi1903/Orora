@@ -40,3 +40,24 @@ test('public catalog omits hidden products and unpublished reviews',async()=>{
  await createStorefrontHandler({getDb:()=>db})({method:'GET',query:{resource:'catalog'}},res);
  assert.equal(res.statusCode,200);assert.deepEqual(res.body.products.map(item=>item.id),['one']);assert.deepEqual(res.body.products[0].productReviews,[]);
 });
+
+test('HTML link previews include escaped localized product copy and direct images before JavaScript runs',async()=>{
+ const db=memoryDb();
+ await db.collection("settings").doc("home").set({heroImage:"/hero.jpg"});
+ await db.collection("products").doc("gel").set({name:"Gel",image:"/gel.jpg",translations:{en:{name:'Gel & care',description:'Clean <soft> skin'}}});
+ await db.collection("products").doc("hidden").set({active:false,name:"Private clip",image:"/secret.jpg"});
+ const handler=createStorefrontHandler({getDb:()=>db,loadTemplate:async()=>readFileSync(new URL('../index.html',import.meta.url),'utf8')});
+ const result=reply();
+ await handler({method:'GET',query:{resource:'page',shareLang:'en',shareSlug:'gel'}},result);
+ assert.equal(result.statusCode,200);
+ assert.match(result.body,/<html lang="en">/);
+ assert.match(result.body,/<h1>Gel &amp; care<\/h1>/);
+ assert.match(result.body,/<meta property="og:description" content="Clean &lt;soft&gt; skin">/);
+ assert.match(result.body,/<meta property="og:image" content="https:\/\/ororavn.com\/gel.jpg">/);
+ assert.match(result.body,/<meta property="og:url" content="https:\/\/ororavn.com\/en\/product\/gel">/);
+ assert.equal((result.body.match(/property="og:image"/g)||[]).length,1);
+ const home=reply();await handler({method:'GET',query:{resource:'page',shareLang:'jp',page:'2'}},home);
+ assert.equal(home.statusCode,200);assert.match(home.body,/<meta property="og:image" content="https:\/\/ororavn.com\/hero.jpg">/);
+ const missing=reply();await handler({method:'GET',query:{resource:'page',shareSlug:'hidden'}},missing);
+ assert.equal(missing.statusCode,404);assert.doesNotMatch(missing.body,/Private clip|secret.jpg/);
+});

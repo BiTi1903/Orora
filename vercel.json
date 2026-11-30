@@ -1,10 +1,15 @@
 {
   "crons": [{ "path": "/scheduled/mail-review", "schedule": "0 1 * * *" }],
   "rewrites": [
+    { "source": "/", "destination": "/api/storefront/page" },
+    { "source": "/:lang(en|jp)", "destination": "/api/storefront/page?shareLang=:lang" },
+    { "source": "/product/:slug", "destination": "/api/storefront/page?shareSlug=:slug" },
+    { "source": "/:lang(en|jp)/product/:slug", "destination": "/api/storefront/page?shareLang=:lang&shareSlug=:slug" },
+    { "source": "/:page(chinh-sach|tra-cuu-don-hang)", "destination": "/api/storefront/page?sharePage=:page" },
+    { "source": "/:lang(en|jp)/:page(chinh-sach|tra-cuu-don-hang)", "destination": "/api/storefront/page?shareLang=:lang&sharePage=:page" },
     { "source": "/:locale(en|jp)/:path*", "destination": "/index.html" },
     { "source": "/scheduled/mail-review", "destination": "/api/admin-orders?scheduledReview=1" },
     { "source": "/api/payos-webhook", "destination": "/api/orders?payosWebhook=1" },
-    { "source": "/chinh-sach", "destination": "/index.html" },
     {
       "source": "/api/storefront-shell",
       "destination": "/api/storefront/shell"
@@ -22,10 +27,6 @@
       "destination": "/api/storefront/sitemap"
     },
     {
-      "source": "/tra-cuu-don-hang",
-      "destination": "/index.html"
-    },
-    {
       "source": "/san-pham",
       "destination": "/index.html"
     },
@@ -35,10 +36,6 @@
     },
     {
       "source": "/lien-he",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/chinh-sach",
       "destination": "/index.html"
     },
     {
@@ -124,6 +121,7 @@
     }
   ],
   "functions": {
+    "api/storefront/*.js": { "includeFiles": "dist/index.html" },
     "api/chat.js": {
       "maxDuration": 30
     },

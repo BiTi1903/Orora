@@ -24,7 +24,22 @@ export function pageSeo(pathname, home = {}, products = [], productsLoading = fa
     "/chinh-sach": { name:"Chính sách & Điều khoản", title:"Chính sách bảo mật, đổi trả & điều khoản | ORORA VN", description:"Chính sách bảo mật thông tin, điều khoản sử dụng và cam kết đổi trả khi mua sắm tại ORORA VN." },
     "/": { name: SITE_NAME, title: "ORORA", description: description(home.footerDescription) || "Khám phá sản phẩm làm đẹp và chăm sóc da của ORORA VN. Tìm hiểu sản phẩm và liên hệ ORORA." },
   };
+  const translatedPages = {
+    en: {
+      "/": ["ORORA", "Discover ORORA skincare and body care products from Japan."],
+      "/chinh-sach": ["Store policies", "Read ORORA’s shopping, returns and privacy policies."],
+      "/tra-cuu-don-hang": ["Track your order", "Check the status of your ORORA order."],
+    },
+    ja: {
+      "/": ["ORORA", "ORORAのスキンケア・ボディケア商品をご紹介します。"],
+      "/chinh-sach": ["ご利用ガイド", "ORORAのお買い物、返品、プライバシーに関するご案内です。"],
+      "/tra-cuu-don-hang": ["注文状況の確認", "ORORAでご注文いただいた商品の状況を確認できます。"],
+    },
+  };
   let page = pages[path];
+  const copy = translatedPages[locale]?.[path];
+  if (copy) page = { ...page, name: copy[0], title: path === "/" ? SITE_NAME : copy[0] + " | ORORA VN",
+    description: path === "/" ? description(home.footerDescription) || copy[1] : copy[1] };
   let product;
   if (path.startsWith("/product/")) {
     let id;

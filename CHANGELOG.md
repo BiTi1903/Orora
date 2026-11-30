@@ -1,3 +1,8 @@
+## 30/11/2026 — HTML và ảnh xem trước khi chia sẻ đường dẫn
+
+- Trước khi sửa, trình đọc link nhận cùng tiêu đề, ảnh và nội dung HTML ở trang chủ, sản phẩm và bản JP. Function storefront nay trả HTML có nội dung, tiêu đề, mô tả, canonical, Open Graph và Twitter Card theo đường dẫn. Trang dùng ảnh hero hoặc ảnh sản phẩm trực tiếp và giữ nguyên bundle React cho trình duyệt.
+- Kiểm tra với dữ liệu công khai thật cho trang chủ và sản phẩm Deodorant Mist bản EN/JP: HTML có tiêu đề, mô tả và bundle, cả ba URL ảnh trả HTTP 200 image/jpeg. 326 kiểm thử, lint, build và giới hạn bundle đạt. Có kiểm thử sản phẩm ẩn, thoát ký tự HTML và metadata theo ngôn ngữ. Không thay đổi database.
+
 ## 30/11/2026 — Đường dẫn tiếng Anh và tiếng Nhật
 
 - Thanh chọn ngôn ngữ cập nhật đường dẫn của trang hiện tại. Dùng /en cho tiếng Anh, /jp cho tiếng Nhật và đường dẫn gốc cho tiếng Việt. Liên kết mở trực tiếp, điều hướng nội bộ và lịch sử trình duyệt đọc ngôn ngữ từ URL. Trang chủ có thể khôi phục ngôn ngữ đã lưu. Cập nhật định tuyến Vercel, URL chia sẻ và canonical. Không thay đổi database.
