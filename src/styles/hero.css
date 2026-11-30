@@ -599,7 +599,6 @@ html[data-orora-layout="pink"] .hero .scroll {
   }
 }
 
-.hero-motion-toggle { position:absolute; inset:auto max(12px,2vw) 12px auto; z-index:6; padding:7px 12px; border:1px solid var(--line); border-radius:14px; background:#fffafc; color:#742947; cursor:pointer; }
 .hero[data-paused] *, .hero[data-paused] *::before, .hero[data-paused] *::after { animation:none!important; transition:none!important; }
 .hero .sparkles i { animation-iteration-count:3; }
 .hero .hero-media img[src="/hero.jpg"] { filter:grayscale(1) sepia(.45) hue-rotate(285deg) saturate(.85); }

@@ -23,12 +23,6 @@ function HeroFieldSettings({ data, hero, onChange, classic, selected }) {
           </label>
         )}
         {!classic && <label className="builder-field">Sắc hồng trên ảnh (%)<input type="number" min="0" max="100" value={hero.heroStyles?.tintPercent ?? 15} onChange={e=>onChange({heroStyles:{...hero.heroStyles,tintPercent:Math.min(100,Math.max(0,Number(e.target.value)))}})}/></label>}
-        {[["pauseLabel", "Nhãn tắt hiệu ứng", "Tắt hiệu ứng"], ["resumeLabel", "Nhãn bật hiệu ứng", "Bật hiệu ứng"]].map(([key, title, fallback]) => (
-          <label key={key} className="builder-field">{title}
-            <input maxLength={40} value={hero.heroStyles?.[key] ?? fallback}
-              onChange={event => onChange({ heroStyles: { ...hero.heroStyles, [key]: event.target.value } })}/>
-          </label>
-        ))}
         <ImageUploadControl label="Ảnh nền máy tính" value={hero.heroImage || ""} width={2000} onChange={heroImage => onChange({ heroImage })}/>
         <ImageUploadControl label="Ảnh nền điện thoại" value={hero.heroImageMobile || ""} width={1200} onChange={heroImageMobile => onChange({ heroImageMobile })}/>
         <small className="builder-help">Ảnh hero này cũng được dùng làm ảnh đại diện khi chia sẻ link trang chủ. Ứng dụng nhắn tin có thể cần cập nhật lại ảnh đã lưu đệm.</small>

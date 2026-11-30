@@ -1,3 +1,7 @@
+## 30/11/2026 — Gỡ nút hiệu ứng khỏi Hero
+
+- Theo yêu cầu, gỡ nút bật/tắt hiệu ứng trên điện thoại và máy tính, cùng hai trường nhãn trong Visual Builder. Hero tự theo cài đặt giảm chuyển động của thiết bị. Build và hai lượt Playwright ở 390 và 1440 px đạt. Không thay đổi database.
+
 ## 30/11/2026 — Đối soát PayOS, nhắc thanh toán và giới hạn khuyến mãi
 
 - API đặt hàng lưu mã PayOS cùng đơn rồi tạo liên kết ở tác vụ nền trên Vercel. Biên nhận chờ QR động và báo khi cần đối soát VietQR tĩnh. Webhook và thao tác admin dùng chung đường ghi trạng thái, kho, hoạt động và doanh thu. Admin thấy giao dịch đến sau hủy, thiếu tiền hoặc thanh toán thêm trong mục việc cần xử lý.
