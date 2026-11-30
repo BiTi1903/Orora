@@ -1,6 +1,7 @@
 ## 30/11/2026 — HTML và ảnh xem trước khi chia sẻ đường dẫn
 
 - Trước khi sửa, trình đọc link nhận cùng tiêu đề, ảnh và nội dung HTML ở trang chủ, sản phẩm và bản JP. Function storefront nay trả HTML có nội dung, tiêu đề, mô tả, canonical, Open Graph và Twitter Card theo đường dẫn. Trang dùng ảnh hero hoặc ảnh sản phẩm trực tiếp và giữ nguyên bundle React cho trình duyệt.
+- Kiểm tra sau triển khai xác nhận trang sản phẩm trả HTML riêng nhưng Vercel vẫn chọn index.html tĩnh tại /. Đổi tên entry HTML khi build trên Vercel để đường dẫn gốc đi qua cùng handler.
 - Kiểm tra với dữ liệu công khai thật cho trang chủ và sản phẩm Deodorant Mist bản EN/JP: HTML có tiêu đề, mô tả và bundle, cả ba URL ảnh trả HTTP 200 image/jpeg. 326 kiểm thử, lint, build và giới hạn bundle đạt. Có kiểm thử sản phẩm ẩn, thoát ký tự HTML và metadata theo ngôn ngữ. Không thay đổi database.
 
 ## 30/11/2026 — Đường dẫn tiếng Anh và tiếng Nhật

@@ -1,13 +1,15 @@
 {
+  "buildCommand": "npm run build && mv dist/index.html dist/storefront-app.html",
   "crons": [{ "path": "/scheduled/mail-review", "schedule": "0 1 * * *" }],
   "rewrites": [
+    { "source": "/index.html", "destination": "/api/storefront/page" },
     { "source": "/", "destination": "/api/storefront/page" },
     { "source": "/:lang(en|jp)", "destination": "/api/storefront/page?shareLang=:lang" },
     { "source": "/product/:slug", "destination": "/api/storefront/page?shareSlug=:slug" },
     { "source": "/:lang(en|jp)/product/:slug", "destination": "/api/storefront/page?shareLang=:lang&shareSlug=:slug" },
     { "source": "/:page(chinh-sach|tra-cuu-don-hang)", "destination": "/api/storefront/page?sharePage=:page" },
     { "source": "/:lang(en|jp)/:page(chinh-sach|tra-cuu-don-hang)", "destination": "/api/storefront/page?shareLang=:lang&sharePage=:page" },
-    { "source": "/:locale(en|jp)/:path*", "destination": "/index.html" },
+    { "source": "/:locale(en|jp)/:path*", "destination": "/storefront-app.html" },
     { "source": "/scheduled/mail-review", "destination": "/api/admin-orders?scheduledReview=1" },
     { "source": "/api/payos-webhook", "destination": "/api/orders?payosWebhook=1" },
     {
@@ -28,27 +30,27 @@
     },
     {
       "source": "/san-pham",
-      "destination": "/index.html"
+      "destination": "/storefront-app.html"
     },
     {
       "source": "/ve-orora",
-      "destination": "/index.html"
+      "destination": "/storefront-app.html"
     },
     {
       "source": "/lien-he",
-      "destination": "/index.html"
+      "destination": "/storefront-app.html"
     },
     {
       "source": "/product/(.*)",
-      "destination": "/index.html"
+      "destination": "/storefront-app.html"
     },
     {
       "source": "/admin",
-      "destination": "/index.html"
+      "destination": "/storefront-app.html"
     },
     {
       "source": "/admin/(.*)",
-      "destination": "/index.html"
+      "destination": "/storefront-app.html"
     }
   ],
   "headers": [
@@ -121,7 +123,7 @@
     }
   ],
   "functions": {
-    "api/storefront/*.js": { "includeFiles": "dist/index.html" },
+    "api/storefront/*.js": { "includeFiles": "dist/storefront-app.html" },
     "api/chat.js": {
       "maxDuration": 30
     },

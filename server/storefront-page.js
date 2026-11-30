@@ -9,7 +9,7 @@ const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "
 const escape = value => String(value).replace(/[&<>"']/g, ch => entities[ch]);
 let builtHtml;
 async function readTemplate() {
-  return builtHtml ??= await readFile(join(process.cwd(), "dist/index.html"), "utf8");
+  return builtHtml ??= await readFile(join(process.cwd(), "dist", process.env.VERCEL ? "storefront-app.html" : "index.html"), "utf8");
 }
 
 function renderPage(template, seo, locale, product, image) {
