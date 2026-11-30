@@ -1,3 +1,14 @@
+## 30/11/2026 — Nâng cấp toàn diện giao diện quản trị Lookbook Video (xem thử video, 3 chế độ sản phẩm, tỷ lệ riêng từng clip, thu gọn & khóa nút Lưu khi tải)
+
+- **Lý do**: Khắc phục 5 điểm bất tiện khi quản trị Lookbook Video trên cả Visual Builder và trang sửa Sản phẩm (không thấy khung xem thử video tại chỗ, ảnh bìa cũ không tự cập nhật khi đổi video, khó phân biệt 3 chế độ Lookbook của từng sản phẩm, không chỉnh được tỷ lệ riêng cho từng video và danh sách nhiều clip bị dài/dễ bấm Lưu khi đang tải).
+- **Thay đổi chính**:
+  - `src/admin/LookbookItemsEditor.jsx`: Tạo bộ quản lý danh sách video dùng chung cho cả Visual Builder và trang Sản phẩm với khung **phát thử video thu nhỏ** ngay tại chỗ kèm nút *Xóa video*, tự cập nhật ảnh bìa theo video mới (giữ nguyên nếu chủ shop tải ảnh bìa riêng), tùy chọn **Tỷ lệ khung riêng cho từng video**, thẻ **Thu gọn / Mở rộng** hiện ảnh nhỏ & trạng thái, và hộp thoại xác nhận trước khi Xóa video.
+  - `src/admin/ProductLookbookEditor.jsx`, `src/lib/lookbook.js`, `src/components/Lookbook.jsx`: Tách rõ **3 chế độ** (*Dùng chung Lookbook trang chủ* / *Dùng bộ video riêng cho sản phẩm này* / *Ẩn khung Lookbook trên sản phẩm này*) qua `productLookbookMode`; hỗ trợ trường `item.aspectRatio` riêng cho từng video.
+  - `src/admin/builder/LookbookBuilderPanel.jsx`, `src/admin/builder/VisualBuilder.jsx`: Dùng chung `LookbookItemsEditor` và tự động khóa nút **Lưu tất cả** kèm trạng thái *Đang tải video lên…* trong lúc video đang upload lên Cloudinary.
+  - `tests/lookbook.test.js`: Bổ sung kiểm thử `productLookbookMode` (3 chế độ) và `aspectRatio` riêng cho từng video.
+- **Kiểm tra đã chạy**: `npm run check` (321/321 unit tests, ESLint, Vite build, giới hạn bundle).
+- **Ảnh hưởng database**: Lưu thêm trường tùy chọn `mode` (`inherit` | `custom` | `hidden`) trên `products/{id}.lookbook` và `aspectRatio` tùy chọn trên từng phần tử `items[]`; tương thích hoàn toàn với dữ liệu đã lưu trước đó.
+
 ## 29/11/2026 — Lookbook Video riêng cho từng sản phẩm & tạm ẩn Slogan trên điện thoại ở trang chi tiết sản phẩm
 
 - **Lý do**: Mỗi sản phẩm cần quản lý bộ Lookbook Video riêng ngay trong trình sửa sản phẩm, đồng thời tạm ẩn khung Slogan trên điện thoại ở trang chi tiết sản phẩm để bố cục mobile gọn hơn.

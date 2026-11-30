@@ -86,6 +86,7 @@ export function normalizeLookbook(raw) {
         caption: String(item?.caption || ""),
         videoUrl: String(item?.videoUrl || ""),
         posterUrl: String(item?.posterUrl || ""),
+        aspectRatio: VALID_ASPECT_RATIOS.has(item?.aspectRatio) ? item.aspectRatio : "",
         productId: String(item?.productId || ""),
         enabled: item?.enabled !== false,
       }))
@@ -101,6 +102,14 @@ export function normalizeLookbook(raw) {
     autoplayMuted: src.autoplayMuted === true,
     items,
   };
+}
+
+export function productLookbookMode(raw) {
+  if (!raw || typeof raw !== "object") return "inherit";
+  if (raw.mode === "hidden" || raw.enabled === false) return "hidden";
+  if (raw.mode === "inherit") return "inherit";
+  if (raw.mode === "custom") return "custom";
+  return Array.isArray(raw.items) && raw.items.length > 0 ? "custom" : "inherit";
 }
 
 export function safeVideoUrl(url) {
@@ -126,8 +135,9 @@ export function lookbookItemsForProduct(lookbook, product, { preview = false } =
 export function resolveProductLookbook(homeLookbook, product, { preview = false } = {}) {
   const base = normalizeLookbook(homeLookbook);
   const ownRaw = product?.lookbook;
-  if (ownRaw && typeof ownRaw === "object") {
-    if (ownRaw.enabled === false) return null;
+  const mode = productLookbookMode(ownRaw);
+  if (mode === "hidden") return null;
+  if (mode === "custom" && ownRaw && typeof ownRaw === "object") {
     const own = normalizeLookbook(ownRaw);
     const ownItems = own.items.filter((item) => item.enabled !== false && (preview || safeVideoUrl(item.videoUrl)));
     if (ownItems.length) {

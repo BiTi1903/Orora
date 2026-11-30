@@ -88,6 +88,10 @@ export default function VisualBuilder({
   const [previewZoom, setPreviewZoom] = useState("fit");
   const [reloadVersion, setReloadVersion] = useState(0);
   const [savedSnapshot, setSavedSnapshot] = useState("");
+  const [mediaUploads, setMediaUploads] = useState({});
+  const mediaUploading = Object.values(mediaUploads).some(Boolean);
+  const setMediaUploadState = (key, busy) =>
+    setMediaUploads((cur) => ({ ...cur, [key]: busy }));
   const resetSections = useRef(new Set());
   const [, setEditVersion] = useState(0);
   const {
@@ -582,11 +586,13 @@ export default function VisualBuilder({
             className={`builder-save-state${isDirty ? " is-dirty" : ""}`}
             role="status"
           >
-            {saving
-              ? "Đang lưu thay đổi…"
-              : isDirty
-                ? "Có thay đổi chưa lưu"
-                : "Các thay đổi đã được lưu"}
+            {mediaUploading
+              ? "Đang tải video lên…"
+              : saving
+                ? "Đang lưu thay đổi…"
+                : isDirty
+                  ? "Có thay đổi chưa lưu"
+                  : "Các thay đổi đã được lưu"}
           </span>
           {message?.text && (
             <span
@@ -608,10 +614,10 @@ export default function VisualBuilder({
             type="button"
             className="admin-btn primary"
             onClick={save}
-            aria-busy={saving}
-            disabled={saving || loadError}
+            aria-busy={saving || mediaUploading}
+            disabled={saving || mediaUploading || loadError}
           >
-            {saving ? "Đang lưu..." : "💾 Lưu tất cả"}
+            {mediaUploading ? "Đang tải video…" : saving ? "Đang lưu..." : "💾 Lưu tất cả"}
           </button>
         </div>
       </div>
@@ -961,6 +967,7 @@ export default function VisualBuilder({
             <LookbookBuilderPanel
               value={discovery.lookbook}
               products={discoveryProducts}
+              onUpload={setMediaUploadState}
               onChange={(nextLookbook) => {
                 setEditVersion((value) => value + 1);
                 dirtySections.current.add("lookbook");

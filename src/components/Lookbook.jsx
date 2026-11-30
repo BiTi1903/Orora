@@ -226,7 +226,7 @@ export function LookbookView({ value, products = [], preview = false, compact = 
             <LookbookCard
               key={item.id}
               item={item}
-              aspectRatio={lb.aspectRatio}
+              aspectRatio={item.aspectRatio || lb.aspectRatio}
               autoplayMuted={lb.autoplayMuted}
               isPlaying={playingId === item.id}
               onPlay={() => setPlayingId(item.id)}
