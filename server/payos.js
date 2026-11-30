@@ -52,10 +52,10 @@ export function verifyPayosSignature(data, signature, checksumKey) {
   return timingSafeEqual(a, b);
 }
 
-export function allocatePayosOrderCode(nowMs = Date.now()) {
-  const sec = Math.floor(nowMs / 1000);
-  const suffix = Math.floor(100 + Math.random() * 900);
-  return Number(`${sec}${suffix}`);
+export function allocatePayosOrderCode(displayCode) {
+  const match = /^OW_(\d+)B$/.exec(displayCode);
+  if (!match) throw new Error("Invalid transfer order code");
+  return 10000000000000 + Number(match[1]);
 }
 
 export function formatPayosDescription(displayCode) {

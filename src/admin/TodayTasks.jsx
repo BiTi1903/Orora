@@ -8,7 +8,7 @@ import { orderRequest } from './order-api';
 import TranslationHelp from './TranslationHelp';
 
 const dateTime = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short' });
-const queries = { orders: { status: 'new' }, mail: { mailReview: '1' } };
+const queries = { orders: { status: 'new' }, payments:{paymentExceptions:'1'}, mail: { mailReview: '1' } };
 const issueLabels = {
   failed: 'Gửi thất bại',
   bounced: 'Bị trả lại',
@@ -19,13 +19,14 @@ const issueLabels = {
 };
 
 function taskRows(kind, page) {
-  if (kind === 'orders') {
+  if (kind !== 'mail') {
     return (page.orders || []).map((o) => ({
       key: o.id,
       orderId: o.id,
       code: o.code,
-      when: o.createdAt,
-      reason: 'Chưa xác nhận',
+      when: kind === "payments" ? o.payos.exception.at : o.createdAt,
+      reason: kind==='payments' ? ({cancelled:'Tiền về sau khi hủy', underpaid:'Chuyển thiếu tiền', already_paid:'Có thêm giao dịch sau khi đã thanh toán'})[o.payos?.exception?.type] : 'Chưa xác nhận',
+      detail:kind==='payments' ? [formatVnd(o.payos.exception.amount),o.payos.exception.reference].filter(Boolean).join(' · ') : undefined,
       customerName: o.customer?.name || '',
       phone: o.customer?.phone || '',
       totalAmount: o.totalAmount ?? null,
@@ -71,7 +72,7 @@ function TaskGroup({ kind, onOpenOrder, revision }) {
               ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
               : error.status === 403
                 ? 'Tài khoản chưa có quyền xem dữ liệu này.'
-                : kind === 'orders'
+                : kind === 'payments' ? 'Chưa tải được giao dịch cần đối soát.' : kind === 'orders'
                   ? 'Chưa tải được danh sách đơn chờ xác nhận.'
                   : 'Chưa tải được danh sách thư cần kiểm tra.',
           }));
@@ -100,15 +101,15 @@ function TaskGroup({ kind, onOpenOrder, revision }) {
     setLoad({ cursor, attempt: load.attempt + 1 });
   }
 
-  const isOrders = kind === 'orders';
+  const isOrders = kind !== 'mail';
   const count = page.rows.length;
 
   return (
     <section className={`admin-today-panel${isOrders ? ' is-orders' : ' is-mail'}`}>
       <div className="admin-today-panel-head">
         <div>
-          <h3>{isOrders ? 'Đơn chờ xác nhận' : 'Thư cần kiểm tra'}</h3>
-          <p className="admin-muted">{isOrders ? 'Nhóm theo ngày đặt hàng' : 'Nhóm theo ngày phát sinh lỗi gửi'}</p>
+          <h3>{kind==='payments'?'Chuyển khoản cần đối soát':isOrders ? 'Đơn chờ xác nhận' : 'Thư cần kiểm tra'}</h3>
+          <p className="admin-muted">{kind === 'payments' ? 'Nhóm theo ngày nhận giao dịch' : isOrders ? 'Nhóm theo ngày đặt hàng' : 'Nhóm theo ngày phát sinh lỗi gửi'}</p>
         </div>
         <span className={`admin-today-count${count > 0 ? (isOrders ? ' is-rose' : ' is-warn') : ''}`}>
           {page.loading && !count ? '…' : `${count}${page.cursor ? '+' : ''}`}
@@ -120,7 +121,7 @@ function TaskGroup({ kind, onOpenOrder, revision }) {
           <div className="admin-today-day" key={day}>
             <h4 className="admin-today-day-title">
               <span>{day === today ? 'Hôm nay · ' : day === yesterday ? 'Hôm qua · ' : ''}{day ? day.split('-').reverse().join('/') : 'Chưa rõ ngày'}</span>
-              <span className="admin-today-day-count"> · {rows.length} {isOrders ? 'đơn' : 'thư'}</span>
+              <span className="admin-today-day-count"> · {rows.length} {kind === 'payments' ? 'giao dịch' : isOrders ? 'đơn' : 'thư'}</span>
             </h4>
             <ul className="admin-task-list">
               {rows.map((r) => (
@@ -148,7 +149,7 @@ function TaskGroup({ kind, onOpenOrder, revision }) {
 
         {page.loading && <p className="admin-muted" role="status">Đang tải…</p>}
         {!page.loading && !page.error && !page.cursor && !page.rows.length && (
-          <p className="admin-today-empty">{isOrders ? 'Tuyệt vời! Hiện không có đơn nào chờ xác nhận.' : 'Không có thư lỗi nào cần kiểm tra.'}</p>
+          <p className="admin-today-empty">{kind === 'payments' ? 'Không có giao dịch cần đối soát.' : isOrders ? 'Tuyệt vời! Hiện không có đơn nào chờ xác nhận.' : 'Không có thư lỗi nào cần kiểm tra.'}</p>
         )}
         {page.error && (
           <p className="admin-error" role="alert">
@@ -163,7 +164,7 @@ function TaskGroup({ kind, onOpenOrder, revision }) {
           <p className="admin-muted">Còn dữ liệu ở trang sau.</p>
           {!page.error && (
             <button type="button" className="admin-btn" disabled={page.loading} onClick={() => loadPage(page.cursor)}>
-              Tải thêm {isOrders ? 'đơn' : 'thư'}
+              Tải thêm {kind === 'payments' ? 'giao dịch' : isOrders ? 'đơn' : 'thư'}
             </button>
           )}
         </div>

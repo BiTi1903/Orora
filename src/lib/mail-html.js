@@ -197,7 +197,7 @@ function renderEmailShell({
   const resolvedFooterNote = frame.footerNote.trim() ? escapeHtml(frame.footerNote.trim()) : footerNote;
   const resolvedCopyright = frame.footerCopyright.trim()
     ? escapeHtml(frame.footerCopyright.trim())
-    : `&copy; ${year} ${escapeHtml(frame.brand || "ORORA")} Vietnam. All rights reserved.`;
+    : `&copy; ${year} ${escapeHtml(frame.brand || "ORORA")} Việt Nam. Bảo lưu mọi quyền.`;
 
   return `<!DOCTYPE html>
 <html lang="vi" xmlns="http://www.w3.org/1999/xhtml">
@@ -516,7 +516,7 @@ function renderBankTransferBlock(order, bankInfo, frame, interactivePreview = fa
   const accountName = String(payos?.accountName || bankInfo?.bankAccountName || "").trim();
   const transferNoteTemplate = String(bankInfo?.bankTransferNote || "").trim() || "Thanh toán đơn {{code}}";
   const transferNote = String(payos?.description || transferNoteTemplate.replace(/\{\{code\}\}/g, order?.code || "")).trim();
-  const hasBankDetails = Boolean((bankCode || bankName) && accountNumber && accountName);
+  const hasBankDetails = Boolean((bankCode || bankName) && accountNumber);
 
   if (!hasBankDetails) {
     return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"${sectionAttr("Các khối", interactivePreview)} style="margin:20px 0 0 0;background-color:${frame.cardBg};border:1px solid ${frame.cardBorder};border-radius:14px;">
@@ -536,7 +536,7 @@ function renderBankTransferBlock(order, bankInfo, frame, interactivePreview = fa
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
           <tr><td style="padding:4px 0;font-size:13px;color:${frame.footerText};width:130px;">Ngân hàng</td><td style="padding:4px 0;font-size:13.5px;font-weight:600;color:${frame.headingColor};">${escapeHtml(bankName)}</td></tr>
           <tr><td style="padding:4px 0;font-size:13px;color:${frame.footerText};">Số tài khoản</td><td style="padding:4px 0;font-size:14px;font-weight:700;font-family:${FONT_MONO};color:${frame.accent};">${escapeHtml(accountNumber)}</td></tr>
-          <tr><td style="padding:4px 0;font-size:13px;color:${frame.footerText};">Chủ tài khoản</td><td style="padding:4px 0;font-size:13.5px;font-weight:600;color:${frame.headingColor};">${escapeHtml(accountName)}</td></tr>
+          ${accountName ? `<tr><td style="padding:4px 0;font-size:13px;color:${frame.footerText};">Chủ tài khoản</td><td style="padding:4px 0;font-size:13.5px;font-weight:600;color:${frame.headingColor};">${escapeHtml(accountName)}</td></tr>` : ""}
           <tr><td style="padding:4px 0;font-size:13px;color:${frame.footerText};">Số tiền</td><td style="padding:4px 0;font-size:14px;font-weight:700;color:${frame.headingColor};">${escapeHtml(formatVnd(amount))}</td></tr>
           <tr><td style="padding:4px 0;font-size:13px;color:${frame.footerText};">Nội dung CK</td><td style="padding:4px 0;font-size:13.5px;font-weight:700;font-family:${FONT_MONO};color:${frame.headingColor};">${escapeHtml(transferNote)}</td></tr>
         </table>

@@ -1,3 +1,10 @@
+## 30/11/2026 — Đối soát PayOS, nhắc thanh toán và giới hạn khuyến mãi
+
+- API đặt hàng lưu mã PayOS cùng đơn rồi tạo liên kết ở tác vụ nền trên Vercel. Biên nhận chờ QR động và báo khi cần đối soát VietQR tĩnh. Webhook và thao tác admin dùng chung đường ghi trạng thái, kho, hoạt động và doanh thu. Admin thấy giao dịch đến sau hủy, thiếu tiền hoặc thanh toán thêm trong mục việc cần xử lý.
+- Lịch nhắc lọc đơn chuyển khoản trước khi giới hạn số bản ghi. Mã ưu đãi tính các biến thể Gmail theo cùng hộp thư. Firestore ghi bộ đếm và đơn trong một transaction. Dữ liệu mới gồm trạng thái tạo QR, mã PayOS, ngoại lệ trên đơn và lịch sử trong paymentExceptions. Không chạy chuyển đổi hàng loạt trên dữ liệu cũ.
+- Cập nhật thư viện, thêm Dependabot, CSP Report-Only và Permissions-Policy. Việt hóa mặc định đầu và chân thư. Hero chỉnh sắc ảnh mặc định, màu chữ, số lần nhấp nháy và bổ sung nút bật/tắt lưu theo trình duyệt.
+- 325 kiểm thử đạt, gồm 120 đơn COD trước đơn chuyển khoản, ba ngoại lệ, API PayOS chậm và bí danh Gmail. Kiểm tra được số tài khoản trong HTML thư nhắc bằng dịch vụ gửi mô phỏng. Lint, build, giới hạn bundle và hai lượt Playwright Hero ở 390 và 1440 px đạt. Kiểm tra HTTP production trước khi đẩy đạt ở tám đường dẫn. Audit thư viện production không còn mục cảnh báo. Hai lần chạy sao lưu GitHub gần nhất bị bỏ qua. Chưa xác minh sao lưu thực tế hoặc thư đến hộp thư khách.
+
 ## 30/11/2026 — Sửa tên ứng dụng bị cắt dưới logo ngân hàng
 
 - Áp dụng kiểu thẻ ngân hàng trong hộp thoại biên nhận, cho từng hàng cao theo nội dung và tên dài xuống dòng. Build và ba lượt Playwright ở 320, 390, 1440 px đạt, bao gồm kiểm tra chữ nằm trong thẻ. Không thay đổi dữ liệu.

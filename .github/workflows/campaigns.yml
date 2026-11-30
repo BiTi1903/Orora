@@ -22,5 +22,5 @@ jobs:
             if jq -e '.idle == true' <<< "$result" >/dev/null; then break; fi
             sleep 5
           done
-          curl --fail --silent --show-error --max-time 60 -H "Authorization: Bearer $WORKER_KEY" 'https://ororavn.com/api/orders?dispatchPaymentReminders=1' || true
+          curl --fail --silent --show-error --max-time 60 -H "Authorization: Bearer $WORKER_KEY" 'https://ororavn.com/api/orders?dispatchPaymentReminders=1'
 

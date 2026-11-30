@@ -88,21 +88,23 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
  const trackingStyle=toCss(appearance.receiptTrackingStyle,{responsive:true});
  const closeStyle=toCss(appearance.receiptCloseStyle,{responsive:true});
  const displayMessage=tr(appearance.receiptMessage?.trim()||order.message||SAMPLE_ORDER.message);
- const payos=!preview&&order.payos?.qrCode?order.payos:null;
+ const [link,setLink]=useState(null);
+ const linkState=link?.paymentLinkState || order.paymentLinkState;
+ const payos=preview?null:(link?.payos || (order.payos?.qrCode?order.payos:null));
  const transferNote=payos?.description||(appearance.bankTransferNote||copy.bankTransferNote).replace(/\{\{code\}\}/g,order.code);
  const bank=resolveBank(payos?.bin||appearance.bankCode||appearance.bankName);
  const bankDisplayName=payos?(bank?.name||appearance.bankName||''):(appearance.bankName||'');
  const bankAccountNumber=payos?.accountNumber||appearance.bankAccountNumber||'';
  const bankAccountName=payos?.accountName||appearance.bankAccountName||'';
  const transferAmount=payos?.amount||order.totalAmount||0;
- const payload=payos?.qrCode||((preview||order.paymentMethod==="bank_transfer")?transferPayload(bank,appearance.bankAccountNumber,order.totalAmount,transferNote):"");
+ const payload=payos?.qrCode||((linkState!=="pending"&&(preview||order.paymentMethod==="bank_transfer"))?transferPayload(bank,appearance.bankAccountNumber,order.totalAmount,transferNote):"");
  useEffect(()=>{
   let active=true;
   if(payload)import("qrcode").then(({default:encoder})=>encoder.toDataURL(payload,{width:280,margin:2})).then(url=>{if(active)setQr({payload,url});}).catch(()=>{if(active)setQr(null);});
   return ()=>{active=false;};
  },[payload]);
  useEffect(()=>{
-  if(preview||order.paymentMethod!=='bank_transfer'||!order.requestId||!payos?.orderCode||livePaymentStatus==='paid')return;
+  if(preview||order.paymentMethod!=='bank_transfer'||!order.requestId||(!payos?.orderCode&&linkState!=='pending')||livePaymentStatus==='paid')return;
   let active=true;
   let attempts=0;
   let inFlight=false;
@@ -114,6 +116,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
     const res=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'checkPaymentStatus',requestId:order.requestId})});
     if(!res.ok)return;
     const data=await res.json();
+    if(active&&linkState==='pending'&&data.paymentLinkState!=='pending')setLink(data);
     if(active&&data?.paymentStatus==='paid'){setLivePaymentStatus('paid');}
    } catch { /* ignore transient poll failure */ }
    finally { inFlight=false; }
@@ -123,7 +126,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
   document.addEventListener('visibilitychange',onReturn);
   window.addEventListener('focus',poll);
   return ()=>{active=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',onReturn);window.removeEventListener('focus',poll);};
- },[preview,order.paymentMethod,order.requestId,payos?.orderCode,livePaymentStatus]);
+ },[preview,order.paymentMethod,order.requestId,payos?.orderCode,livePaymentStatus,linkState]);
  const recipientBank=payos?resolveBank(payos.bin):bank;
  const recipientAccount=payos?payos.accountNumber:bankAccountNumber;
  const amount=payos?payos.amount:transferAmount;
@@ -181,14 +184,14 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
        <strong>✓ Đã nhận thanh toán thành công!</strong>
        <span>Hệ thống đã xác nhận tự động khoản chuyển khoản {transferAmount>0?formatVnd(transferAmount):''} cho đơn {order.code}. ORORA sẽ tiến hành đóng gói và giao hàng cho bạn ngay.</span>
       </div>
-     ):hasBankInfo?(
+     ):linkState==='pending'?<p role="status">Đang chuẩn bị mã QR cho đơn hàng…</p>:hasBankInfo?(
       <>
        {preview && !payload && <p>Chọn ngân hàng và nhập số tài khoản hợp lệ để xem mã QR mẫu.</p>}
        {copyError&&<p role="status">{copyError}</p>}
        {qrUrl&&(
         <div className="order-vietqr">
          <img src={qrUrl} alt="Mã QR chuyển khoản VietQR" loading="lazy" decoding="async"/>
-         <span>{payos?'Chỉ chuyển khoản 1 lần — hệ thống tự xác nhận ngay khi tiền về.':'Quét mã VietQR bằng app ngân hàng — tự điền số tiền & nội dung'}</span>
+         <span>{payos?'Chỉ chuyển khoản 1 lần — hệ thống tự xác nhận ngay khi tiền về.':'Quét mã để chuyển khoản. ORORA sẽ kiểm tra và xác nhận thủ công.'}</span>
          {payos&&(
           <div className="order-payos-status" role="status">
            <span className="order-payos-dot" aria-hidden="true"/>

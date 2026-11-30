@@ -20,6 +20,9 @@ test('first-screen copy is visible from the early shell and mobile uses the smal
  await mount(page,`import Hero from '/src/components/Hero.jsx';${render('R.createElement(Hero)')}`,{'hooks/useHomeContent.js':`export default function home(){return {loading:true,shellReady:true,heroTitle:'ORORA',heroDescription:'Chăm sóc cơ thể mỗi ngày',heroImage:'https://res.cloudinary.com/demo/image/upload/v1/hero.jpg',heroButtonText:'Khám phá',shopButtonText:'Sản phẩm'}}`});
  await expect(page.getByRole('heading',{name:'ORORA',exact:true})).toBeVisible();
  expect(await page.locator('.hero-letter').first().evaluate(node=>getComputedStyle(node).opacity)).toBe('1');
+ await page.getByRole('button',{name:'Tắt hiệu ứng'}).click();
+ await expect(page.getByRole('button',{name:'Bật hiệu ứng'})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('.sparkles')).toHaveCount(0);
  expect(await page.locator('.description').evaluate(node=>getComputedStyle(node).animationName)).toBe('none');
  expect(await page.locator('.hero-media img').evaluate(node=>node.currentSrc)).toContain(page.viewportSize().width<=600?'w_480':page.viewportSize().width<=960?'w_960':'w_1440');await fit(page);
 });

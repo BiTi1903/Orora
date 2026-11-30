@@ -390,6 +390,8 @@ export default function OrdersAdmin({ onOpenEmailTemplates, initialMailDraft, re
             <p>Phí giao hàng: {selected.shippingFee == null ? "Xác nhận sau" : formatVnd(selected.shippingFee)}</p>
             <p><strong>Tổng tiền: {selected.totalAmount == null ? "Chưa chốt tổng tiền" : formatVnd(selected.totalAmount)}</strong></p>
             <p>Phương thức: {PAYMENT_LABELS[selected.paymentMethod] || selected.paymentMethod} · {orderPaymentLabel(selected)}</p>
+            {selected.paymentMethod==="bank_transfer" && selected.paymentStatus!=="paid" && !selected.payos?.qrCode && selected.paymentLinkState!=="pending" && <p>Đơn dùng VietQR tĩnh. Kiểm tra sao kê trước khi xác nhận thanh toán.</p>}
+            {selected.payos?.exception && <p role="status">Cần đối soát PayOS · {selected.payos.exception.amount?.toLocaleString("vi-VN")} ₫ · {selected.payos.exception.reference}</p>}
             <label className="admin-check"><input type="checkbox" checked={selected.paymentStatus === "paid"} disabled={busy || detail.loading || selected.status === "completed" || selected.status === "cancelled" || (selected.paymentStatus === "paid" && selected.inventory?.state === "deducted")} onChange={(event) => update(selected, { paymentStatus: event.target.checked ? "paid" : "unpaid" })} />Đã thanh toán</label>
           </div>
           <div className="admin-detail-box">

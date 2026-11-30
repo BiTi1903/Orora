@@ -156,7 +156,7 @@ export const MAIL_COPY = {
   shippingLabel: ["Nhãn phí giao hàng", "Phí giao hàng", 80],
   totalLabel: ["Nhãn tổng thanh toán", "Tổng thanh toán", 80],
   brand: ["Tên thương hiệu", "ORORA", 60],
-  tagline: ["Dòng dưới tên thương hiệu", "Luxury Skincare · Vietnam", 100],
+  tagline: ["Dòng dưới tên thương hiệu", "Chăm sóc da · Việt Nam", 100],
   logoUrl: ["Link ảnh logo (HTTPS)", "", 1000],
   eyebrow: ["Nhãn huy hiệu đầu thư", "", 80],
   preheader: ["Dòng xem trước trong hộp thư", "", 140],

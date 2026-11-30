@@ -23,6 +23,12 @@ function Hero({
   const words = Array.isArray(c.heroRotator) ? c.heroRotator : [];
   const cards = Array.isArray(c.heroGlassCards) ? c.heroGlassCards.filter((card) => card && typeof card.text === "string" && card.text.trim()) : [];
 
+  const [paused,setPaused]=useState(()=>{
+    try {
+      const preference = localStorage.getItem("orora.hero.paused");
+      return preference === null ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : preference === "true";
+    } catch { return false; }
+  });
   const [i, setI] = useState(0);
   const [paintedImage,setPaintedImage]=useState("");
   const fontState=useHeroFonts();
@@ -31,7 +37,7 @@ function Hero({
   const pinkText = !classic ? {fontFamily:"var(--font-body)",fontWeight:500,fontSize:14,color:"#923655",...toCss(shared,{responsive:true})} : {};
 
   useEffect(() => {
-    if (preview || fontState === "pending" || words.length < 2) return;
+    if (preview || paused || fontState === "pending" || words.length < 2) return;
 
     const t = setInterval(
       () => setI((v) => (v + 1) % words.length),
@@ -39,10 +45,10 @@ function Hero({
     );
 
     return () => clearInterval(t);
-  }, [words.length, preview,fontState]);
+  }, [words.length, preview,fontState,paused]);
 
   const handleMove = (e) => {
-    if (preview) return;
+    if (preview || paused) return;
     if (!window.matchMedia("(hover: hover)").matches) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
@@ -95,6 +101,7 @@ function Hero({
 
   return (
     <section
+      data-paused={paused || undefined}
       data-font-state={fontState}
       style={!classic ? {"--desktop-copy-position": `${hs.desktopCopyPosition ?? 56}%`, "--mobile-copy-position": `${hs.mobileCopyPosition ?? 60}%`, "--hero-desktop-action-gap": `${shared.desktopBottomGap ?? 16}px`, "--hero-mobile-action-gap": `${shared.mobileBottomGap ?? 12}px`} : undefined}
       className={`hero ${preview ? "hero--preview" : ""}`}
@@ -107,7 +114,11 @@ function Hero({
         {imageMobileUrl && <source media="(max-width: 600px)" srcSet={sources.mobileSrcSet || imageMobileUrl} sizes="100vw"/>}
         <img src={imageUrl} srcSet={sources.desktopSrcSet || undefined} sizes="100vw" alt="" loading="eager" fetchPriority="high" decoding="async" onLoad={revealImage}/>
       </picture>}
-      {!preview && <Sparkles />}
+      {!preview && !paused && <Sparkles />}
+      <button type="button" className="hero-motion-toggle" aria-pressed={paused} onClick={()=>{
+        setPaused(!paused);
+        try {if (!preview) localStorage.setItem("orora.hero.paused",String(!paused));} catch { /* optional preference */ }
+      }}>{paused ? hs.resumeLabel || "Bật hiệu ứng" : hs.pauseLabel || "Tắt hiệu ứng"}</button>
 
       {ready && <>
       {/* =========================

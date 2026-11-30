@@ -580,3 +580,16 @@ test('retry reports original consent if the order was already accepted',async()=
   assert.equal(retry.statusCode,409);assert.ok(retry.body.message.includes(first.body.code));
   assert.equal((await db.collection('orders').get()).docs.length,1);
 });
+
+test("Gmail aliases share a promotion redemption and a rejected order consumes no use", async () => {
+  const { db, call } = await setup();
+  const staff = admin(db);
+  const rule = { action:"savePromotion", code:"alias", active:true, minimum:0, perEmail:1, limit:10, type:"percent", value:10, expires:"" };
+  assert.equal((await staff(rule)).statusCode, 200);
+  const first = { ...body(), email:"first.last+one@gmail.com", promotionCode:"alias", expectedDiscount:50000 };
+  assert.equal((await call(first)).statusCode, 201);
+  const second = { ...first, requestId:randomUUID(), email:"firstlast+two@googlemail.com" };
+  assert.equal((await call(second)).statusCode, 400);
+  assert.equal((await db.collection("orders").doc(second.requestId).get()).exists, false);
+  assert.equal((await db.collection("promotions").doc("ALIAS").get()).data().used, 1);
+});

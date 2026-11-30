@@ -202,7 +202,7 @@ test("bank_transfer order creates PayOS dynamic VietQR, handles webhook verifica
   assert.ok(afterPoll.body.paidAt > 0);
 });
 
-test("bank_transfer order gracefully falls back to static VietQR if PayOS API fails", async () => {
+test("scheduled slow PayOS failure returns the order immediately, retains orderCode and reports manual VietQR", async () => {
   const db = memoryDb();
   await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
   await db.collection("inventory").doc("serum").set({ quantity: 10, version: 1 });
@@ -211,18 +211,28 @@ test("bank_transfer order gracefully falls back to static VietQR if PayOS API fa
     shippingSettings: { enabled: true, freeAbove: null, provinces: { "79": { fee: 0 } } },
   });
 
-  let called = 0;
+  let failLink;
+  const waiting = new Promise((_, reject) => { failLink = reject; });
+  const tasks = [];
   const handler = createOrderHandler({
-    getDb: () => db,
-    env: PAYOS_ENV,
-    fetchImpl: async () => { called += 1; throw new Error("network_timeout"); },
+    getDb: () => db, env: PAYOS_ENV,
+    schedule: task => tasks.push(task),
+    fetchImpl: () => waiting,
   });
-
+  const body = sampleOrderBody();
   const res = response();
-  await handler({ method: "POST", headers: HEADERS, body: sampleOrderBody() }, res);
-  assert.equal(called, 1);
+  await handler({ method: "POST", headers: HEADERS, body }, res);
   assert.equal(res.statusCode, 201);
-  assert.equal(res.body.payos, undefined);
+  assert.equal(res.body.paymentLinkState, "pending");
+  const order = db.collection("orders").doc(body.requestId);
+  const reserved = (await order.get()).data().payos.orderCode;
+  assert.ok(Number.isSafeInteger(reserved));
+  failLink(new Error("network_timeout"));
+  await Promise.all(tasks);
+  assert.equal((await order.get()).data().payos.orderCode, reserved);
+  const poll = response();
+  await handler({ method: "POST", headers: HEADERS, body: { action: "checkPaymentStatus", requestId: body.requestId } }, poll);
+  assert.equal(poll.body.paymentLinkState, "manual");
 });
 
 test("confirmPayosWebhook registers /api/payos-webhook via PayOS confirm-webhook API", async () => {
@@ -242,7 +252,7 @@ test("confirmPayosWebhook registers /api/payos-webhook via PayOS confirm-webhook
   assert.equal(res.webhookUrl, "https://ororavn.com/api/payos-webhook");
 });
 
-test("bank_transfer defers confirmation email until paid and sends 5-minute unpaid reminder only if still unpaid", async () => {
+test("120 unpaid COD orders do not block the due transfer reminder with bank details and confirmation is deferred until paid", async () => {
   const db = memoryDb();
   await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
   await db.collection("inventory").doc("serum").set({ quantity: 10, version: 1 });
@@ -287,6 +297,9 @@ test("bank_transfer defers confirmation email until paid and sends 5-minute unpa
   });
 
   // 1. Place order -> saved immediately, NO confirmation email sent yet (awaiting_payment)
+  for (let i = 0; i < 120; i++) {
+    await db.collection("orders").doc("cod-" + i).set({ paymentMethod: "cod", paymentStatus: "unpaid" });
+  }
   const order1 = sampleOrderBody();
   const res1 = response();
   await handler({ method: "POST", headers: HEADERS, body: order1 }, res1);
@@ -309,6 +322,7 @@ test("bank_transfer defers confirmation email until paid and sends 5-minute unpa
   assert.equal(dueCron.statusCode, 200);
   assert.equal(dueCron.body.sent, 1);
   assert.equal(sentMails.length, 1);
+  assert.match(sentMails[0].message.html, /VQRQTEST002/);
   assert.match(sentMails[0].message.subject, /Hoàn tất thanh toán/);
   assert.ok(!sentMails[0].message.html.includes("img.vietqr.io"));
 
@@ -342,3 +356,29 @@ test("bank_transfer defers confirmation email until paid and sends 5-minute unpa
 });
 
 
+
+for (const [expected, status, paymentStatus, amount] of [
+  ["cancelled", "cancelled", "unpaid", 500],
+  ["underpaid", "new", "unpaid", 200],
+  ["already_paid", "new", "paid", 500],
+]) {
+  test(`PayOS records ${expected} once for a distinct transfer and preserves order totals`, async () => {
+    const db = memoryDb();
+    const ref = db.collection("orders").doc(randomUUID());
+    await ref.set({ status, paymentStatus, totalAmount: 500, payos: { orderCode: 999, reference: "original" } });
+    const handler = createOrderHandler({ getDb: () => db, env: PAYOS_ENV });
+    const data = { code: "00", orderCode: 999, amount, reference: "another-transfer" };
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = response();
+      await handler({ method: "POST", query: { payosWebhook: "1" }, headers: HEADERS,
+        body: { code: "00", data, signature: payosSignData(data, PAYOS_ENV.PAYOS_CHECKSUM_KEY) } }, res);
+      assert.equal(res.body.status, expected);
+    }
+    const saved = (await ref.get()).data();
+    assert.equal(saved.paymentStatus, paymentStatus);
+    assert.equal(saved.payos.exception.type, expected);
+    assert.equal(saved.payos.exception.amount, amount);
+    assert.equal(saved.payos.exception.reference, data.reference);
+    assert.equal((await ref.collection("paymentExceptions").get()).docs.length, 1);
+  });
+}
