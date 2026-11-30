@@ -622,3 +622,10 @@
 .payment-app-primary,.payment-app-download { display:grid; min-height:44px; place-items:center; text-align:center; }
 .payment-app-primary { background:var(--receipt-accent,var(--rose-deep)); border-radius:9px; color:white; font-weight:600; }
 .payment-app-download { color:#823753; text-decoration:underline; text-underline-offset:3px; }
+.payment-app-panel { width:min(100%,480px); }
+.payment-app-panel .bank-search { width:100%; min-height:44px; padding:10px 14px; border:1px solid #e2ccd6; border-radius:10px; background:white; color:#452737; font:inherit; }
+.bank-choice-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(104px,100%),1fr)); align-content:start; gap:7px; max-height:264px; overflow-y:auto; padding:3px; scrollbar-color:#d9b8c7 transparent; }
+#root .payment-app-panel .bank-choice { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-width:0; padding:10px 5px; border:1px solid #ebdfe5; border-radius:10px; color:#493640; background:white; box-shadow:none; font:500 13px/1.2 var(--font-body); cursor:pointer; }
+.payment-app-panel .bank-choice img { width:32px; height:32px; border-radius:7px; object-fit:contain; }
+#root .payment-app-panel .bank-choice[aria-pressed=true] { border-color:#a03767; background:#fff0f6; box-shadow:inset 0 0 0 1px #a03767; }
+.bank-choice:focus-visible,.bank-search:focus-visible { outline:2px solid var(--rose-deep); outline-offset:1px; }

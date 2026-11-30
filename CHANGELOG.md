@@ -1,3 +1,8 @@
+## 30/11/2026 — Chọn ngân hàng bằng logo trên biên nhận
+
+- OrderSuccessView đọc danh sách ứng dụng từ API VietQR theo hệ điều hành, hiển thị lưới logo màu và cho tìm theo tên. 35 logo đã tối ưu được lưu cùng website để dùng với danh sách dự phòng khi API chậm hoặc lỗi.
+- Build và hai lượt Playwright chọn MB, BIDV ở 390 và 1440 px đạt. Không thay đổi database.
+
 ## 30/11/2026 — Cân lại Hero và đưa dải chữ về đáy màn hình đầu
 
 - Hero và dải chữ chạy cùng chiếm màn hình đầu. Điều chỉnh vị trí cụm tiêu đề trong khoảng giữa navbar và hai nút, với vị trí riêng cho điện thoại và máy tính trong Visual Builder.

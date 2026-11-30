@@ -41,7 +41,23 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
  const [payerApp,setPayerApp]=useState('');
  const [wallet,setWallet]=useState(false);
  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- const apps=paymentApps.filter(app=>!ios||app.ios);
+ const [directory,setDirectory]=useState(null);
+ useEffect(()=>{
+  if(preview || order.paymentMethod!=='bank_transfer')return;
+  const controller=new AbortController();
+  fetch(`https://api.vietqr.io/v2/${ios?'ios':'android'}-app-deeplinks`,{signal:controller.signal,referrerPolicy:'no-referrer'})
+   .then(response=>response.ok?response.json():null)
+   .then(data=>{
+    const list=data?.apps?.filter(app=>/^[a-z0-9-]+$/i.test(app.appId)&&typeof app.appName==='string')
+     .map(app=>({id:app.appId,name:app.appName,autofill:Number(app.autofill)===1,bankName:app.bankName,logo:app.appLogo}));
+    if(list?.length&&!controller.signal.aborted)setDirectory(list);
+   }).catch(()=>{});
+  return ()=>controller.abort();
+ },[ios,preview,order.paymentMethod]);
+ const apps=directory || paymentApps.filter(app=>!ios||app.ios);
+ const [bankSearch,setBankSearch]=useState('');
+ const normalize=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replaceAll('đ','d');
+ const matches=apps.filter(app=>normalize([app.name,app.bankName,app.id].join(' ')).includes(normalize(bankSearch.trim())));
  const selectedApp=apps.find(app=>app.id===payerApp);
  const [qr,setQr]=useState(null);
  const [copyError,setCopyError]=useState("");
@@ -189,16 +205,16 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
             <p>Tải ảnh mã QR, mở MoMo rồi chọn ảnh trong mục Quét mã.</p>
             <a className="payment-app-primary" href="momo://">{tr(appearance.openMomoLabel || "Mở MoMo")}</a>
            </> : canOpenBank ? <>
-            <label>Ứng dụng của bạn
-             <select aria-label="Chọn ứng dụng ngân hàng của bạn" value={payerApp} onChange={event=>setPayerApp(event.target.value)}>
-              <option value="">Chọn ngân hàng</option>
-              {[true,false].map(autofill=><optgroup key={String(autofill)} label={autofill?'Hỗ trợ điền thông tin đơn':'Quét ảnh QR trong ứng dụng'}>
-               {apps.filter(app=>app.autofill===autofill).map(app=><option key={app.id} value={app.id}>{app.name}</option>)}
-              </optgroup>)}
-             </select>
-            </label>
+            <input type="search" className="bank-search" aria-label="Tìm ngân hàng" placeholder="Tìm tên ngân hàng hoặc ứng dụng" value={bankSearch} onChange={e=>setBankSearch(e.target.value)}/>
+            <div className="bank-choice-grid" role="group" aria-label="Chọn ứng dụng ngân hàng của bạn">
+             {matches.map(app=><button type="button" className="bank-choice" key={app.id} aria-pressed={app.id===payerApp} onClick={()=>setPayerApp(app.id)}>
+              <img alt="" loading="lazy" src={paymentApps.some(saved=>saved.id===app.id)?`/bank-apps/${app.id}.webp`:app.logo}/>
+              <span>{app.name}</span>
+             </button>)}
+             {!matches.length && <p role="status">Không tìm thấy ngân hàng phù hợp.</p>}
+            </div>
             {selectedApp && <p>{selectedApp.autofill?'Kiểm tra người nhận và số tiền trước khi xác nhận.':'Tải mã QR rồi chọn ảnh trong ứng dụng để điền thông tin đơn.'}</p>}
-            {bankParams && <a className="payment-app-primary" href={payerApp==='mb'?`mbbank://applink?targetPage=QRPay&qrContent=${encodeURIComponent(payload)}`:`https://dl.vietqr.io/pay?${bankParams}`}>{tr(appearance.openBankLabel || "Mở ngân hàng")}</a>}
+            {selectedApp && bankParams && <a className="payment-app-primary" href={payerApp==='mb'?`mbbank://applink?targetPage=QRPay&qrContent=${encodeURIComponent(payload)}`:`https://dl.vietqr.io/pay?${bankParams}`}>{appearance.openBankLabel || `Mở ${selectedApp.name}`}</a>}
            </> : <p>Quét mã trên màn hình hoặc tải ảnh để mở trong ứng dụng.</p>}
            <a className="payment-app-download" href={qrUrl} download={`ORORA-QR-${order.code}.png`}>Tải ảnh mã QR</a>
           </div>
