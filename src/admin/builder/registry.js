@@ -104,7 +104,6 @@ const COLLECTION_FIELD_MAP = {
 const PRODUCT_DETAIL_FIELD_MAP = {
   /* ---- 1. Khung ảnh chính & ảnh phụ ---- */
   pdLookbook: { styleKey: "lookbook", label: "Video lookbook" },
-  pdPurchaseCard: { styleKey: "purchaseCard", label: "Khung ảnh và thông tin sản phẩm" },
   pdImage: { type: "pdImage", styleKey: "imageLayout", label: "Ảnh chính" },
   pdThumbs: { type: "pdThumbs", styleKey: "thumbsLayout", label: "Ảnh phụ" },
 

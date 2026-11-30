@@ -515,10 +515,7 @@ function ProductDetail({
 
       <div className="product-detail-shell">
       <div className="product-main-column">
-      <section className={`product-detail-content product-detail-content--with-sections product-overview-card ${selectedClass("pdPurchaseCard")}`}
-        data-builder-key={preview ? "pdPurchaseCard" : undefined} onClick={preview ? select("pdPurchaseCard") : undefined}
-        style={{ backgroundColor: ps.purchaseCard?.backgroundColor, borderColor: ps.purchaseCard?.borderColor,
-          borderRadius: ps.purchaseCard?.radius != null ? `${ps.purchaseCard.radius}px` : undefined }}>
+      <section className="product-detail-content product-detail-content--with-sections">
         <div className="product-detail-gallery" style={galleryStyle}>
           <div
             ref={imageBoxRef}

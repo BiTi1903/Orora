@@ -19,7 +19,7 @@ test('section visibility has a readable state and saves just the selected sectio
  await builder(page);const toggle=page.getByRole('switch',{name:'Hiển thị Hero trên website',exact:true});await expect(toggle).toHaveText('Đang hiện');await toggle.click();await expect(toggle).toHaveAttribute('aria-checked','false');await expect(toggle).toHaveText('Đang ẩn');await page.getByRole('button',{name:'💾 Lưu tất cả',exact:true}).click();await expect.poll(()=>page.evaluate(()=>window.__saved)).toEqual({sectionVisibility:{hero:false}});await fit(page);
 });
 
-test('product detail shares a purchase card and saves its lookbook design in the detail page', async ({page}) => {
+test('product detail separates the gallery from the purchase card and saves its lookbook design in the detail page', async ({page}) => {
  await page.route('https://video.example/clip.mp4', route => route.fulfill({ status: 204 }));
  await builder(page, {lookbook:{items:[{id:'clip', videoUrl:'https://video.example/clip.mp4'}]}});
  await page.locator('.builder-sections').getByRole('button',{name:/chi tiết SP/i}).click();
@@ -35,8 +35,8 @@ test('product detail shares a purchase card and saves its lookbook design in the
  await expect(video).toHaveCSS('pointer-events','none');
  await expect(preview.locator('.lookbook-media button')).toHaveCount(0);
  await expect(preview.locator('.lookbook-title')).toContainText('Lookbook sản phẩm');
- await expect(preview.locator('.product-overview-card > .product-detail-gallery')).toHaveCSS('border-top-width','0px');
- await expect(preview.locator('.product-overview-card > .product-detail-info')).toHaveCSS('box-shadow','none');
+ await expect(preview.locator('.product-detail-content')).toHaveCSS('border-top-width','0px');
+ await expect(preview.locator('.product-detail-gallery + .product-detail-info')).toHaveCSS('border-top-width','1px');
  await page.getByRole('button',{name:'💾 Lưu tất cả',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>window.__saved)).toEqual({productDetailStyles:{lookbook:{title:'Lookbook sản phẩm',itemOverrides:{_shared:{clip:{title:'Chất sản phẩm'}}}}}});
 });

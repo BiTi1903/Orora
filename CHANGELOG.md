@@ -1,3 +1,8 @@
+## 30/11/2026 — Tách ảnh khỏi thẻ thông tin sản phẩm
+
+- Khôi phục bố cục trang chi tiết trước khi ghép thẻ ảnh và thông tin mua hàng. Gỡ mục chỉnh khung chung trong Visual Builder. Không thay đổi dữ liệu sản phẩm.
+- Build thành công. Hai lượt Playwright ở 390 và 1440 px đạt, gồm kiểm tra viền riêng của thẻ thông tin và lưu thiết kế lookbook.
+
 ## 30/11/2026 — Lookbook tự phát, khung mua hàng chung và tên sản phẩm trong giỏ
 
 - Lookbook trang chủ và chi tiết sản phẩm tự phát lặp, tắt tiếng khi vào màn hình, dừng khi ra ngoài. Gỡ thao tác chạm và điều khiển phát khỏi video hiển thị cho khách.
