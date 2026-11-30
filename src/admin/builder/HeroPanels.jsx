@@ -16,6 +16,12 @@ function HeroFieldSettings({ data, hero, onChange, classic, selected }) {
   if (data.type === "heroImage") {
     return (
       <SettingGroup title="Ảnh nền">
+        {!classic && [["desktopHeight", "máy tính", 88], ["mobileHeight", "điện thoại", 72]].map(([key, device, fallback]) =>
+          <label key={key} className="builder-field">Chiều cao Hero trên {device} ({hero.heroStyles?.[key] ?? fallback}% màn hình)
+            <input type="range" min="50" max="100" value={hero.heroStyles?.[key] ?? fallback}
+              onChange={event=>onChange({heroStyles:{...hero.heroStyles,[key]:Number(event.target.value)}})}/>
+          </label>
+        )}
         {!classic && <label className="builder-field">Sắc hồng trên ảnh (%)<input type="number" min="0" max="100" value={hero.heroStyles?.tintPercent ?? 15} onChange={e=>onChange({heroStyles:{...hero.heroStyles,tintPercent:Math.min(100,Math.max(0,Number(e.target.value)))}})}/></label>}
         <ImageUploadControl label="Ảnh nền máy tính" value={hero.heroImage || ""} width={2000} onChange={heroImage => onChange({ heroImage })}/>
         <ImageUploadControl label="Ảnh nền điện thoại" value={hero.heroImageMobile || ""} width={1200} onChange={heroImageMobile => onChange({ heroImageMobile })}/>

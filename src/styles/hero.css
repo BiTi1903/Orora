@@ -547,7 +547,11 @@ html[data-orora-layout="pink"] .hero-media::after {
  background:linear-gradient(170deg,transparent 28%,rgb(250 199 217 / var(--pink-tint,.15)));
 }
 
+html[data-orora-layout="pink"] .home-first-screen {
+  min-height: auto;
+}
 html[data-orora-layout="pink"] .hero {
+  min-height: var(--hero-desktop-height, 88svh);
   flex-direction: column;
   padding-bottom: max(16px, env(safe-area-inset-bottom));
 }
@@ -570,6 +574,11 @@ html[data-orora-layout="pink"] .hero .scroll {
   flex: none;
 }
 @media (max-width: 768px) {
+  html[data-orora-layout="pink"] .hero {
+    min-height: var(--hero-mobile-height, 72svh);
+    padding-top: 76px;
+  }
+  html[data-orora-layout="pink"] .hero .scroll div { height: 24px; }
   html[data-orora-layout="pink"] .hero-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

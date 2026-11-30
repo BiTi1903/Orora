@@ -1,3 +1,8 @@
+## 30/11/2026 — Thu gọn Hero của bố cục mới
+
+- Hero dùng chiều cao tối thiểu 72% màn hình điện thoại và 88% trên máy tính để giảm khoảng trống và cho thấy nội dung tiếp theo sớm hơn. Rút ngắn vạch cuộn trên điện thoại. Visual Builder có thanh chỉnh riêng cho từng kích thước trong phần ảnh nền Hero.
+- Build và ba lượt kiểm thử bố cục Hero trên trình duyệt đạt. Không cần chuyển đổi dữ liệu.
+
 ## 30/11/2026 — Dọn code thừa và gộp hàm lặp an toàn (không thay đổi giao diện & tính năng)
 
 - **Lý do**: Tinh gọn các đoạn code chết không còn nơi nào sử dụng và gộp các đoạn tính khung ảnh / danh sách tùy chọn bị lặp lại giữa nhiều file, giữ nguyên 100% tính năng, giao diện và bài kiểm thử hiện có.
