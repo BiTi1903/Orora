@@ -1,3 +1,13 @@
+## 30/11/2026 — Tinh chỉnh tỷ lệ giao diện theo chuẩn D2C cao cấp (Checkout thoáng & chống zoom iPhone, ảnh chi tiết SP 520px, đồng bộ nhịp khoảng cách & nền dịu)
+
+- **Lý do**: Nâng độ thoáng và tính đồng bộ thị giác của toàn trang theo chuẩn các thương hiệu mỹ phẩm D2C lớn (Shopify Plus / Tamburins / Aesop) mà vẫn giữ nguyên toàn bộ tùy biến đã lưu trong Visual Builder.
+- **Thay đổi chính**:
+  - `src/styles/checkout.css`: Làm phẳng các bước trong Form đặt hàng thành phân đoạn kẻ mảnh (bỏ tình trạng hộp lồng hộp), giữ hộp sản phẩm và hộp tổng tiền làm điểm neo; trên điện thoại (`≤ 768px`) nâng toàn bộ ô nhập liệu lên `font-size: 16px`, `min-height: 48px` để chống tự động zoom giật trên iPhone/Safari và nút Đặt hàng cao `52px`.
+  - `src/styles/product-detail.css`: Mở rộng chiều rộng khung ảnh chính sản phẩm trên máy tính từ `420px` → `520px`, tinh gọn viền ảnh từ `6px` xuống `1px` thanh thoát (`border-radius: var(--radius-panel)`) và làm dịu nền cùng 2 đốm sáng hồng phía sau để tôn ảnh sản phẩm & Lookbook Video.
+  - `src/styles/global.css`, `src/styles/extras.css`, `src/styles/about.css`, `src/styles/product.css`: Bổ sung bộ token đồng bộ (`--space-section: clamp(64px, 7vw, 96px)`, `--radius-panel: 20px`, `--radius-card: 16px`, `--radius-control: 10px`), cân lại nhịp đệm dọc giữa các phần (`130px` → `--space-section`), dịu nhẹ ánh hồng ở phần Giới thiệu và tăng độ rõ chữ nút mua sản phẩm (`13px`).
+- **Kiểm tra đã chạy**: `npm run check` (321/321 unit tests, ESLint, Vite build, giới hạn bundle) và Playwright (`qa/checkout-policy.spec.js`, `qa/mobile-polish.spec.js` tại `390px` & `1440px`).
+- **Ảnh hưởng database**: Không ảnh hưởng; toàn bộ cài đặt Visual Builder hiện có vẫn ghi đè bình thường qua CSS custom properties.
+
 ## 30/11/2026 — Nâng cấp toàn diện giao diện quản trị Lookbook Video (xem thử video, 3 chế độ sản phẩm, tỷ lệ riêng từng clip, thu gọn & khóa nút Lưu khi tải)
 
 - **Lý do**: Khắc phục 5 điểm bất tiện khi quản trị Lookbook Video trên cả Visual Builder và trang sửa Sản phẩm (không thấy khung xem thử video tại chỗ, ảnh bìa cũ không tự cập nhật khi đổi video, khó phân biệt 3 chế độ Lookbook của từng sản phẩm, không chỉnh được tỷ lệ riêng cho từng video và danh sách nhiều clip bị dài/dễ bấm Lưu khi đang tải).

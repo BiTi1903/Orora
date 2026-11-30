@@ -23,6 +23,10 @@
   --font-body: "Jost", "Segoe UI", Arial, sans-serif;
 
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --space-section: clamp(64px, 7vw, 96px);
+  --radius-panel: 20px;
+  --radius-card: 16px;
+  --radius-control: 10px;
   --shadow-soft: 0 10px 30px rgba(58, 21, 38, 0.06);
   --shadow-lift: 0 18px 42px rgba(58, 21, 38, 0.11);
 }

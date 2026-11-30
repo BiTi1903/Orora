@@ -163,13 +163,24 @@
 .checkout-items-list li > strong { flex-shrink: 0; color: #181316; font-variant-numeric: tabular-nums; }
 
 /* Numbered Step Sections */
-.checkout-fields-stack { display: grid; gap: 14px; }
+.checkout-fields-stack { display: grid; gap: 4px; }
 .checkout-card {
   padding: 16px;
   margin: 0;
   border: 1px solid var(--checkout-card-border, #ece4e8);
   border-radius: var(--checkout-cardRadius, 14px);
   background: var(--checkout-card-bg, #ffffff);
+}
+.checkout-form .checkout-card {
+  padding: 16px 0;
+  border: 0;
+  border-bottom: 1px solid var(--checkout-card-border, #f0e8ec);
+  border-radius: 0;
+  background: var(--checkout-card-bg, transparent);
+}
+.checkout-form .checkout-card:last-of-type {
+  border-bottom: 0;
+  padding-bottom: 8px;
 }
 .checkout-form h3 {
   margin: 0 0 12px;
@@ -320,7 +331,11 @@
   .website-order input:not([type="checkbox"]):not([type="radio"]),
   .website-order textarea,
   .website-order select,
-  .order-field input, .order-field textarea, .order-field select, .address-picker input { font-size: 16px; }
+  .order-field input, .order-field textarea, .order-field select, .address-picker input {
+    font-size: 16px;
+    min-height: 48px;
+  }
+  .checkout-form .website-order-submit { min-height: 52px; }
   .order-form-modal [style*="--mobile-font-size"],
   .order-success-modal [style*="--mobile-font-size"] { font-size: var(--mobile-font-size) !important; }
   .order-form-modal:has(.checkout-form :is(input:not([type="checkbox"]):not([type="radio"]),textarea):focus) .checkout-sticky,
