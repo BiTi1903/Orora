@@ -76,3 +76,21 @@ test('returning from a product preserves catalog query and scroll position', asy
  await expect(cards).toHaveCount(1);
  await expect.poll(() => page.evaluate(target => Math.abs(window.scrollY - target), y)).toBeLessThan(3);
 });
+
+test('catalog and builder preview use an even background across each row', async ({page}) => {
+ await mount(page, `import Collection from '/src/components/Collection.jsx';
+ const product = {id:'1',name:'Bodyplex',price:'600000',image:'/hero.jpg'};
+ ${render("R.createElement(R.Fragment,null,R.createElement(Collection),R.createElement(Collection,{preview:true,sampleProducts:[product],previewData:{collectionTitle:'Sản phẩm'}}))")}`, {
+  'hooks/useHomeContent.js':'export default function home(){return {loading:false,collectionTitle:"Sản phẩm"}}',
+  'hooks/useCategories.js':categoryMock,
+  'hooks/useProducts.js':'export default function products(){return {products:[{id:"1",name:"Bodyplex",price:"600000",image:"/hero.jpg"}],loading:false}}',
+ });
+ await expect(page.locator('.collection')).toHaveCount(2);
+ for (const section of await page.locator('.collection').all()) {
+  await expect(section).toHaveCSS('background-image', /^linear-gradient\((180deg, |to bottom, )?rgba?\(/);
+  for (const pseudo of ['::before','::after']) {
+   expect(await section.evaluate((el,p)=>getComputedStyle(el,p).content,pseudo)).toBe('none');
+  }
+  expect(await section.locator('.gallery-image').first().evaluate(el=>getComputedStyle(el,'::after').content)).toBe('none');
+ }
+});

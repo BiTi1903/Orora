@@ -1,3 +1,8 @@
+## 30/11/2026 — Làm đều nền phần Sản phẩm
+
+- Bỏ hai mảng màu loang ở các góc của mục Sản phẩm và lớp phủ sáng phía trên bên trái ảnh. Nền chuyển màu theo chiều dọc bằng bảng màu hiện có, dùng chung cho Visual Builder và trang khách.
+- Build thành công. Bốn lượt Playwright ở 390 và 1440 px đạt, gồm so sánh lớp nền và lớp phủ của bản xem trước với trang khách, cùng luồng lọc và đổi kiểu hiển thị. Không thay đổi ảnh hoặc dữ liệu sản phẩm.
+
 ## 30/11/2026 — Khôi phục khung trắng riêng cho cụm ảnh trên trang chi tiết
 
 - Ảnh chính và hàng ảnh phụ cùng nằm trong thẻ nền trắng, có viền, góc bo và bóng nhẹ ở cả hai bố cục. Thông tin mua hàng nằm trong thẻ riêng. Trong Visual Builder → Chi tiết SP → Ảnh chính có thể chỉnh màu nền và độ bo cụm ảnh.
