@@ -868,27 +868,18 @@
 .order-form-modal .orora-modal-heading > button:disabled { opacity: .5; cursor: default; }
 
 /* Main and secondary images belong to one card, aligned with the purchase card. */
-:where(html[data-orora-layout="classic"]) .product-detail-shell .product-detail-gallery {
+.product-detail-shell .product-detail-gallery {
   position: relative; top: auto;
   padding: 12px;
   border: 1px solid var(--detail-card-border); border-radius: 16px;
   background: var(--detail-card-surface); box-shadow: var(--detail-card-shadow);
 }
-:where(html:not([data-orora-layout="classic"])) .product-detail-shell .product-detail-gallery {
-  position: relative; top: auto;
-  padding: 0;
-  border: 0; border-radius: 0;
-  background: transparent; box-shadow: none;
-}
-:where(html[data-orora-layout="classic"]) .product-detail-shell .product-detail-gallery .product-detail-image {
-  flex-shrink: 0; border-width: 0; border-radius: 12px; box-shadow: none;
-}
-:where(html:not([data-orora-layout="classic"])) .product-detail-shell .product-detail-gallery .product-detail-image {
-  flex-shrink: 0; border-width: 0; border-radius: 8px; box-shadow: 0 3px 10px rgb(64 32 44 / var(--shop-photo-shadow,.08));
+.product-detail-shell .product-detail-gallery .product-detail-image {
+  flex-shrink: 0; border-width: 0; border-radius: 10px; box-shadow: none;
 }
 .product-detail-shell .product-detail-gallery .product-detail-thumbs-wrap { flex-shrink: 0; }
 @media (max-width: 600px) {
-  :where(html[data-orora-layout="classic"]) .product-detail-shell .product-detail-gallery { padding: 8px; }
+  .product-detail-shell .product-detail-gallery { padding: 8px; }
   :where(html:not([data-orora-layout="classic"])) .product-detail-shell { width: calc(100% - 16px); }
   :where(html:not([data-orora-layout="classic"])) .product-detail-shell .product-detail-info { border-radius: 4px; box-shadow: none; }
 }

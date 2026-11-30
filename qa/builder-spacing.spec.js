@@ -36,6 +36,9 @@ test('product detail separates the gallery from the purchase card and saves its 
  await expect(preview.locator('.lookbook-media button')).toHaveCount(0);
  await expect(preview.locator('.lookbook-title')).toContainText('Lookbook sản phẩm');
  await expect(preview.locator('.product-detail-content')).toHaveCSS('border-top-width','0px');
+ const gallery = preview.locator('.product-detail-gallery');
+ await expect(gallery).toHaveCSS('border-top-width','1px');
+ await expect(gallery).not.toHaveCSS('background-color','rgba(0, 0, 0, 0)');
  await expect(preview.locator('.product-detail-gallery + .product-detail-info')).toHaveCSS('border-top-width','1px');
  await page.getByRole('button',{name:'💾 Lưu tất cả',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>window.__saved)).toEqual({productDetailStyles:{lookbook:{title:'Lookbook sản phẩm',itemOverrides:{_shared:{clip:{title:'Chất sản phẩm'}}}}}});

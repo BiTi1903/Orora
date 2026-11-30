@@ -1,3 +1,8 @@
+## 30/11/2026 — Khôi phục khung trắng riêng cho cụm ảnh trên trang chi tiết
+
+- Ảnh chính và hàng ảnh phụ cùng nằm trong thẻ nền trắng, có viền, góc bo và bóng nhẹ ở cả hai bố cục. Thông tin mua hàng nằm trong thẻ riêng. Trong Visual Builder → Chi tiết SP → Ảnh chính có thể chỉnh màu nền và độ bo cụm ảnh.
+- Build và hai lượt Playwright ở 390 và 1440 px đạt. Kiểm tra nền và viền của cụm ảnh cùng viền riêng của thẻ thông tin. Chỉ lưu thêm tùy chọn trong imageLayout khi admin chỉnh, không cần chuyển đổi dữ liệu.
+
 ## 30/11/2026 — Tách ảnh khỏi thẻ thông tin sản phẩm
 
 - Khôi phục bố cục trang chi tiết trước khi ghép thẻ ảnh và thông tin mua hàng. Gỡ mục chỉnh khung chung trong Visual Builder. Không thay đổi dữ liệu sản phẩm.

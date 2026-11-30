@@ -331,6 +331,8 @@ function ProductDetail({
 
   // Cả khối gallery (ảnh chính + ảnh phụ) đi cùng nhau
   const galleryStyle = {
+    backgroundColor: imageLayout.galleryBackground,
+    borderRadius: imageLayout.galleryRadius != null ? px(imageLayout.galleryRadius) : undefined,
     width: galleryWidth,
     maxWidth: imageLayout.maxWidth != null && n(imageLayout.maxWidth) > 0
       ? px(imageLayout.maxWidth)

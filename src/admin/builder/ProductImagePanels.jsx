@@ -19,6 +19,11 @@ export default function ProductImageSettings({ selected, data, productDetail, on
     return (
       <>
         <SettingGroup title="Khối ảnh (chính + phụ)">
+          <ColorField label="Màu nền cụm ảnh" value={layout.galleryBackground} fallback="#ffffff"
+            onChange={galleryBackground => onStyleChange({ galleryBackground })}/>
+          <SelectField label="Bo góc cụm ảnh" value={layout.galleryRadius ?? 16}
+            options={[0, 4, 8, 12, 16, 20, 24, 32]} suffix="px"
+            onChange={value => onStyleChange({ galleryRadius: Number(value) })}/>
           <small className="builder-help">
             Ngang / margin áp dụng cả khối (ảnh chính + ảnh phụ đi cùng). Chiều dọc / padding / viền chỉ khung
             ảnh chính. Click hàng ảnh phụ để chỉnh riêng.
