@@ -96,7 +96,7 @@ function Hero({
   return (
     <section
       data-font-state={fontState}
-      style={!classic ? {"--hero-desktop-height": `${hs.desktopHeight ?? 88}svh`, "--hero-mobile-height": `${hs.mobileHeight ?? 72}svh`, "--hero-desktop-action-gap": `${shared.desktopBottomGap ?? 16}px`, "--hero-mobile-action-gap": `${shared.mobileBottomGap ?? 12}px`} : undefined}
+      style={!classic ? {"--desktop-copy-position": `${hs.desktopCopyPosition ?? 56}%`, "--mobile-copy-position": `${hs.mobileCopyPosition ?? 60}%`, "--hero-desktop-action-gap": `${shared.desktopBottomGap ?? 16}px`, "--hero-mobile-action-gap": `${shared.mobileBottomGap ?? 12}px`} : undefined}
       className={`hero ${preview ? "hero--preview" : ""}`}
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}

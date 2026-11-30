@@ -129,3 +129,14 @@ test('desktop hero sits above scroll and navbar dropdowns retain keyboard naviga
    await page.keyboard.press('Escape');await expect(toggle).toBeFocused();
  }
 });
+
+test('pink hero anchors the ticker at the first viewport edge',async({page})=>{
+ await mount(page,`import Hero from '/src/components/Hero.jsx';document.documentElement.dataset.ororaLayout='pink';
+ ${render("R.createElement('main',{className:'home-first-screen'},R.createElement(Hero),R.createElement('div',{className:'marquee'},'ORORA'))")}`,{
+ 'hooks/useHomeContent.js':'export default function home(){return {loading:false,heroTitle:"ORORA",heroScrollText:"Scroll"}}',
+ });
+ const ticker=await page.locator('.marquee').boundingBox();
+ expect(ticker.y+ticker.height).toBeCloseTo(page.viewportSize().height,0);
+ const copy=await page.locator('.hero-copy').boundingBox(), actions=await page.locator('.hero-actions').boundingBox();
+ expect(copy.y+copy.height).toBeLessThanOrEqual(actions.y+1);
+});

@@ -1,3 +1,8 @@
+## 30/11/2026 — Cân lại Hero và đưa dải chữ về đáy màn hình đầu
+
+- Hero và dải chữ chạy cùng chiếm màn hình đầu. Điều chỉnh vị trí cụm tiêu đề trong khoảng giữa navbar và hai nút, với vị trí riêng cho điện thoại và máy tính trong Visual Builder.
+- Build và bảy lượt kiểm thử trình duyệt đạt, gồm kiểm tra mép dưới của dải chữ tại 320, 390 và 1440 px. Không cần chuyển đổi dữ liệu.
+
 ## 30/11/2026 — Thu gọn Hero của bố cục mới
 
 - Hero dùng chiều cao tối thiểu 72% màn hình điện thoại và 88% trên máy tính để giảm khoảng trống và cho thấy nội dung tiếp theo sớm hơn. Rút ngắn vạch cuộn trên điện thoại. Visual Builder có thanh chỉnh riêng cho từng kích thước trong phần ảnh nền Hero.
