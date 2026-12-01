@@ -17,7 +17,10 @@ function renderPage(template, seo, locale, product, image) {
     description: seo.description, robots: seo.noindex ? "noindex, follow" : "index, follow",
     "og:locale": { vi: "vi_VN", en: "en_US", ja: "ja_JP" }[locale],
     "og:type": product ? "product" : "website", "og:title": seo.title, "og:description": seo.description,
-    "og:url": seo.url, "og:image": image, "og:image:alt": seo.name,
+    "og:url": seo.url, "og:image": image,
+    ...(image.startsWith("https://ororavn.com/share-images/") ? {
+      "og:image:secure_url": image, "og:image:type": "image/jpeg", "og:image:width": "1200", "og:image:height": "630"
+    } : {}), "og:image:alt": seo.name,
     "twitter:title": seo.title, "twitter:description": seo.description, "twitter:image": image,
   };
   const tags = Object.entries(meta).map(([key, value]) =>
@@ -27,7 +30,7 @@ function renderPage(template, seo, locale, product, image) {
     .replace(/<meta\s+(?:name|property)="([^"]+)"[^>]*>/g, (tag, key) => Object.hasOwn(meta, key) ? "" : tag)
     .replace(/<script type="application\/ld\+json" id="orora-structured-data">[\s\S]*?<\/script>/,
       () => `<script type="application/ld+json" id="orora-structured-data">${JSON.stringify(seo.structuredData).replace(/</g, "\\u003c")}</script>`)
-    .replace("</head>", () => `${tags}\n<link rel="canonical" href="${escape(seo.url)}">\n</head>`)
+    .replace(/<meta charset="UTF-8"\s*\/?>/i, match => `${match}\n${tags}\n<link rel="canonical" href="${escape(seo.url)}">`)
     .replace('<div id="root"></div>', () => `<div id="root"><noscript><main><h1>${escape(seo.name)}</h1><p>${escape(seo.description)}</p><img src="${escape(image)}" alt="${escape(seo.name)}" width="600" style="max-width:100%;height:auto"></main></noscript></div>`);
 }
 

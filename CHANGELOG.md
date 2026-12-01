@@ -1,3 +1,8 @@
+## 01/12/2026 — Ảnh xem trước Messenger và Facebook
+
+- Ở trang chủ và Deodorant Mist, ảnh JPEG cũ có URL kết thúc bằng .png. Đưa metadata chia sẻ lên ngay sau charset. Ảnh ORORA trên Cloudinary dùng URL .jpg theo phiên bản trên tên miền cửa hàng, kích thước 1200 × 630 và có khai báo định dạng, chiều rộng, chiều cao trong HTML.
+- Kiểm tra hai ảnh nguồn trả JPEG 1200 × 630; 327 kiểm thử, lint, build và kiểm tra bundle đạt. Không sửa dữ liệu hoặc tệp ảnh gốc.
+
 ## 30/11/2026 — Bỏ dòng mô tả chớp trước khi trang tải xong
 
 - Chuyển tiêu đề, mô tả và ảnh dự phòng vào cùng một thẻ noscript trong HTML storefront. Metadata chia sẻ vẫn có sẵn trong phần head.

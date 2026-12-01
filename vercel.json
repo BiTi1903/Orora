@@ -2,6 +2,7 @@
   "buildCommand": "npm run build && mv dist/index.html dist/storefront-app.html",
   "crons": [{ "path": "/scheduled/mail-review", "schedule": "0 1 * * *" }],
   "rewrites": [
+    { "source": "/share-images/:version(v[0-9]+)/:asset*", "destination": "https://res.cloudinary.com/scnlgcq3/image/upload/c_pad,w_1200,h_630,b_rgb%3Afff4f8,f_jpg,q_85/:version/:asset*" },
     { "source": "/index.html", "destination": "/api/storefront/page" },
     { "source": "/", "destination": "/api/storefront/page" },
     { "source": "/:lang(en|jp)", "destination": "/api/storefront/page?shareLang=:lang" },

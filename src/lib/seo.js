@@ -77,5 +77,5 @@ export function pageSeo(pathname, home = {}, products = [], productsLoading = fa
       ...(price !== null ? { offers: { "@type": "Offer", priceCurrency: "VND", price:String(price), url, ...(availability ? { availability } : {}) } } : {}),
     });
   }
-  return { ...page, url, image: (product?.image && imageUrl(product.image)) || ((home.heroImage || home.heroImageMobile || home.heroMobileImage) ? heroShareImage(home,SITE_URL) : `${SITE_URL}${SHARE_IMAGE_PATH}`), structuredData: { "@context": "https://schema.org", "@graph": graph } };
+  return { ...page, url, image: (product?.image && heroShareImage({heroImage:product.image},SITE_URL)) || ((home.heroImage || home.heroImageMobile || home.heroMobileImage) ? heroShareImage(home,SITE_URL) : `${SITE_URL}${SHARE_IMAGE_PATH}`), structuredData: { "@context": "https://schema.org", "@graph": graph } };
 }

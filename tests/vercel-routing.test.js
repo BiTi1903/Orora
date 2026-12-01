@@ -61,3 +61,19 @@ test('HTML link previews include escaped localized product copy and direct image
  const missing=reply();await handler({method:'GET',query:{resource:'page',shareSlug:'hidden'}},missing);
  assert.equal(missing.statusCode,404);assert.doesNotMatch(missing.body,/Private clip|secret.jpg/);
 });
+
+test('chat previews find the direct JPEG and its dimensions at the start of a partial HTML fetch', async () => {
+ const db=memoryDb();
+ const image='https://res.cloudinary.com/scnlgcq3/image/upload/v123/demo/gel.png';
+ await db.collection('settings').doc('home').set({heroImage:image});
+ await db.collection('products').doc('gel').set({name:'Gel',image});
+ const handler=createStorefrontHandler({getDb:()=>db,loadTemplate:async()=>readFileSync(new URL('../index.html',import.meta.url),'utf8')});
+ for(const shareSlug of [undefined,'gel']){
+  const res=reply();await handler({method:'GET',query:{resource:'page',shareSlug}},res);
+  const head=res.body.slice(0,2000);
+  assert.match(head,/<meta property="og:image" content="https:\/\/ororavn.com\/share-images\/v123\/demo\/gel.jpg">/);
+  assert.match(head,/<meta property="og:image:type" content="image\/jpeg">/);
+  assert.match(head,/<meta property="og:image:width" content="1200">/);
+  assert.match(head,/<meta property="og:image:height" content="630">/);
+ }
+});
