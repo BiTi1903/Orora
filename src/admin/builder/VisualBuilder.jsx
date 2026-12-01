@@ -233,6 +233,7 @@ export default function VisualBuilder({
           shopLinks: {
             tiktokUrl: data?.shopLinks?.tiktokUrl || "",
             facebookUrl: data?.shopLinks?.facebookUrl || "",
+            facebookAppId: data?.shopLinks?.facebookAppId || "",
             paymentMethods: availablePaymentMethods(data || {}),
           },
           orderTrackingText: data?.orderTrackingText ? structuredClone(data.orderTrackingText) : {},
@@ -469,6 +470,11 @@ export default function VisualBuilder({
     if (loading || loadError || saving) return;
     if (!dirtySections.current.size && !resetSections.current.size) return setMessage({ type: "success", text: "Chưa có thay đổi để lưu." });
     if (dirtySections.current.has("shoplinks")) {
+      if (discovery.shopLinks.facebookAppId && !/^\d+$/.test(discovery.shopLinks.facebookAppId)) {
+        switchSection("shoplinks");
+        setMessage({type:"error",text:"Facebook App ID chỉ gồm chữ số."});
+        return;
+      }
       if (!discovery.shopLinks.paymentMethods.length) {
         switchSection("shoplinks");
         setMessage({type:"error",text:"Chọn ít nhất một phương thức thanh toán."});

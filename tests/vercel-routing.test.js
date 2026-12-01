@@ -51,6 +51,7 @@ test('HTML link previews include escaped localized product copy and direct image
  await handler({method:'GET',query:{resource:'page',shareLang:'en',shareSlug:'gel'}},result);
  assert.equal(result.statusCode,200);
  assert.match(result.body,/<html lang="en">/);
+ assert.doesNotMatch(result.body,/property="fb:app_id"/);
  assert.match(result.body,/<div id="root"><noscript><main><h1>Gel &amp; care<\/h1>/);
  assert.match(result.body,/<meta property="og:description" content="Clean &lt;soft&gt; skin">/);
  assert.match(result.body,/<meta property="og:image" content="https:\/\/ororavn.com\/gel.jpg">/);
@@ -65,13 +66,14 @@ test('HTML link previews include escaped localized product copy and direct image
 test('chat previews find the direct JPEG and its dimensions at the start of a partial HTML fetch', async () => {
  const db=memoryDb();
  const image='https://res.cloudinary.com/scnlgcq3/image/upload/f_auto,q_auto,w_1200/v123/demo/gel.png';
- await db.collection('settings').doc('home').set({heroImage:image});
+ await db.collection('settings').doc('home').set({heroImage:image,shopLinks:{facebookAppId:'123456789012345'}});
  await db.collection('products').doc('gel').set({name:'Gel',image});
  const handler=createStorefrontHandler({getDb:()=>db,loadTemplate:async()=>readFileSync(new URL('../index.html',import.meta.url),'utf8')});
  for(const shareSlug of [undefined,'gel']){
   const res=reply();await handler({method:'GET',query:{resource:'page',shareSlug}},res);
   const head=res.body.slice(0,2000);
   assert.match(head,/<meta property="og:image" content="https:\/\/ororavn.com\/share-images\/v123\/demo\/gel.jpg">/);
+  assert.match(head,/<meta property="fb:app_id" content="123456789012345">/);
   assert.match(head,/<meta property="og:image:type" content="image\/jpeg">/);
   assert.match(head,/<meta property="og:image:width" content="1200">/);
   assert.match(head,/<meta property="og:image:height" content="630">/);

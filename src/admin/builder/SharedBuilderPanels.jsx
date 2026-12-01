@@ -669,6 +669,7 @@ export function ShopLinksBuilderPanel({ value, onChange }) {
   const form = {
     tiktokUrl: value?.tiktokUrl || "",
     facebookUrl: value?.facebookUrl || "",
+    facebookAppId: value?.facebookAppId || "",
     paymentMethods: availablePaymentMethods({ shopLinks: value }),
   };
   const [warn, setWarn] = useState("");
@@ -726,6 +727,13 @@ export function ShopLinksBuilderPanel({ value, onChange }) {
               onChange={(e) => updateUrl("facebookUrl", "facebook", e.target.value)}
             />
           </label>
+        </div>
+        <div className="admin-field">
+          <label>Facebook App ID
+            <input type="text" inputMode="numeric" value={form.facebookAppId}
+              onChange={event => onChange({ ...form, facebookAppId: event.target.value.trim() })}/>
+          </label>
+          <small>ID ứng dụng công khai trong Meta for Developers.</small>
         </div>
         <div className="admin-field">
           <span>Phương thức thanh toán cho đơn web</span>

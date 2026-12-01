@@ -12,9 +12,10 @@ async function readTemplate() {
   return builtHtml ??= await readFile(join(process.cwd(), "dist", process.env.VERCEL ? "storefront-app.html" : "index.html"), "utf8");
 }
 
-function renderPage(template, seo, locale, product, image) {
+function renderPage(template, seo, locale, product, image, facebookAppId) {
   const meta = {
     description: seo.description, robots: seo.noindex ? "noindex, follow" : "index, follow",
+    ...(/^\d+$/.test(facebookAppId || "") ? { "fb:app_id": facebookAppId } : {}),
     "og:locale": { vi: "vi_VN", en: "en_US", ja: "ja_JP" }[locale],
     "og:type": product ? "product" : "website", "og:title": seo.title, "og:description": seo.description,
     "og:url": seo.url, "og:image": image,
@@ -24,7 +25,7 @@ function renderPage(template, seo, locale, product, image) {
     "twitter:title": seo.title, "twitter:description": seo.description, "twitter:image": image,
   };
   const tags = Object.entries(meta).map(([key, value]) =>
-    `<meta ${key.startsWith("og:") ? "property" : "name"}="${key}" content="${escape(value)}">`).join("\n");
+    `<meta ${key.startsWith("og:") || key.startsWith("fb:") ? "property" : "name"}="${key}" content="${escape(value)}">`).join("\n");
   return template.replace('<html lang="vi">', () => `<html lang="${locale}">`)
     .replace(/<title>[^<]*<\/title>/, () => `<title>${escape(seo.title)}</title>`)
     .replace(/<meta\s+(?:name|property)="([^"]+)"[^>]*>/g, (tag, key) => Object.hasOwn(meta, key) ? "" : tag)
@@ -65,6 +66,6 @@ export function createStorefrontPageHandler({ getDb, loadTemplate = readTemplate
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", unavailable || page === "tra-cuu-don-hang" ? "no-store" : "public, max-age=0, s-maxage=60, stale-while-revalidate=120");
     const status = unavailable ? 503 : slug && !product ? 404 : 200;
-    return res.status(status).end(req.method === "HEAD" ? "" : renderPage(template, seo, locale, product, image));
+    return res.status(status).end(req.method === "HEAD" ? "" : renderPage(template, seo, locale, product, image, home.shopLinks?.facebookAppId));
   };
 }

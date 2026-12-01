@@ -1,3 +1,8 @@
+## 01/12/2026 — Facebook App ID cho link chia sẻ
+
+- Thêm ô Facebook App ID trong Visual Builder → Kênh mua & thanh toán. Khi quản trị viên lưu ID dạng số, storefront xuất fb:app_id trong HTML đầu tiên của trang chủ và sản phẩm. Giá trị được lưu tại settings/home.shopLinks.facebookAppId. Không tự điền ID cho dữ liệu hiện có.
+- 327 kiểm thử, lint, build và giới hạn bundle đạt. Kiểm thử HTML có cả trường hợp đã cấu hình và chưa có ID.
+
 ## 01/12/2026 — Ảnh xem trước Messenger và Facebook
 
 - Ở trang chủ và Deodorant Mist, ảnh JPEG cũ có URL kết thúc bằng .png. Đưa metadata chia sẻ lên ngay sau charset. Ảnh ORORA trên Cloudinary dùng URL .jpg theo phiên bản trên tên miền cửa hàng, kích thước 1200 × 630 và có khai báo định dạng, chiều rộng, chiều cao trong HTML.

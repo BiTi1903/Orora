@@ -27,7 +27,7 @@ const defaults = () => ({
     productSlogan: { enabled: true, title: "", text: "" },
     productPolicies: [],
     policyPageContent: { returnsText: "", paymentText: "", privacyText: "" },
-    shopLinks: { tiktokUrl: "", facebookUrl: "", paymentMethods: ["cod", "bank_transfer"] },
+    shopLinks: { tiktokUrl: "", facebookUrl: "", facebookAppId: "", paymentMethods: ["cod", "bank_transfer"] },
     orderTrackingText: {},
   },
 });
