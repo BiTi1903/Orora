@@ -91,7 +91,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
  const [link,setLink]=useState(null);
  const linkState=link?.paymentLinkState || order.paymentLinkState;
  const payos=preview?null:(link?.payos || (order.payos?.qrCode?order.payos:null));
- const transferNote=payos?.description||(appearance.bankTransferNote||copy.bankTransferNote).replace(/\{\{code\}\}/g,order.code);
+ const transferNote=payos?.description||order.transferNote||(appearance.bankTransferNote||copy.bankTransferNote).replace(/\{\{code\}\}/g,order.code);
  const bank=resolveBank(payos?.bin||appearance.bankCode||appearance.bankName);
  const bankDisplayName=payos?(bank?.name||appearance.bankName||''):(appearance.bankName||'');
  const bankAccountNumber=payos?.accountNumber||appearance.bankAccountNumber||'';

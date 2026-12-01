@@ -382,3 +382,40 @@ for (const [expected, status, paymentStatus, amount] of [
     assert.equal((await ref.collection("paymentExceptions").get()).docs.length, 1);
   });
 }
+
+test("Checkout sends transfer template 675665 once with checkout phone, net amount and QR memo", async () => {
+  const db = memoryDb();
+  await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
+  await db.collection("settings").doc("home").set({
+    shopLinks: { paymentMethods: ["bank_transfer", "cod"] },
+    shippingSettings: { enabled: true, provinces: { "79": { fee: 0 } } },
+    productDetailStyles: { purchaseOptions: { bankCode:"970422", bankAccountNumber:"0000123456" } },
+  });
+  const messages = [];
+  const handler = createOrderHandler({
+    getDb: () => db, env: { NEWSLETTER_SITE_ORIGIN: PAYOS_ENV.NEWSLETTER_SITE_ORIGIN,
+      ZALO_OA_ACCESS_TOKEN:"test", ZALO_TRANSFER_BANK_BIN:"970422", ZALO_TRANSFER_ACCOUNT:"0000123456" },
+    fetchImpl: async (_, init) => {
+      messages.push(JSON.parse(init.body));
+      return { ok:true, json:async () => ({error:0}) };
+    },
+  });
+  const body = sampleOrderBody();
+  const checkout = async data => {
+    const res = response();
+    await handler({method:"POST",headers:HEADERS,body:data},res);
+    assert.equal(res.statusCode, 201, JSON.stringify(res.body));
+    return res.body;
+  };
+  const receipt = await checkout(body);
+  await checkout(body);
+  await checkout(sampleOrderBody({paymentMethod:"cod"}));
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].template_id, "675665");
+  assert.equal(messages[0].phone, "84901234567");
+  assert.deepEqual(messages[0].template_data, {
+    customer_name:body.name, contract_number:body.phone, price:"500.000 đ",
+    bank_transfer_note:receipt.transferNote, transfer_amount:500000,
+  });
+  assert.ok(receipt.transferNote.includes(receipt.code.replaceAll("_","")));
+});

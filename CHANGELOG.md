@@ -1,3 +1,9 @@
+## 01/12/2026 — Yêu cầu chuyển khoản qua ZBS lúc đặt hàng
+
+- Checkout ghi sự kiện transfer vào zaloOrderNotifications cùng transaction tạo đơn chuyển khoản đủ điều kiện. Sau khi chuẩn bị QR, server kiểm tra trạng thái đơn, đối chiếu tài khoản và BIN với mẫu 675665, gửi năm tham số đến Zalo qua SĐT. Có thể xử lý lại sự kiện chưa gửi bằng lịch hiện có. Đơn mới áp dụng tính năng lưu thêm transferNote. Không chuyển đổi đơn cũ.
+- Chuẩn hóa nội dung chuyển khoản cho mẫu Zalo, biên nhận, email và QR. Thiết lập tài khoản thụ hưởng của mẫu và token trong môi trường production để bật.
+- 330 kiểm thử đạt, gồm kiểm thử checkout gửi thử với API giả lập, đặt lặp và COD. Lint, build và giới hạn bundle đạt. Chưa xác minh bằng giao dịch hoặc OA thật.
+
 ## 01/12/2026 — Thông báo đơn hàng qua Zalo OA
 
 - Khi đã cấu hình mẫu, PayOS và admin ghi sự kiện xác nhận thanh toán, đang giao hoặc hoàn tất trong transaction của đơn. Workflow định kỳ gọi API gửi mẫu ZBS tới số đặt hàng. Xem tên biến cấu hình máy chủ trong .env.example.

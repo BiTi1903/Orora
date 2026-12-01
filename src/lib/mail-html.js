@@ -515,7 +515,7 @@ function renderBankTransferBlock(order, bankInfo, frame, interactivePreview = fa
   const accountNumber = String(payos?.accountNumber || bankInfo?.bankAccountNumber || "").trim();
   const accountName = String(payos?.accountName || bankInfo?.bankAccountName || "").trim();
   const transferNoteTemplate = String(bankInfo?.bankTransferNote || "").trim() || "Thanh toán đơn {{code}}";
-  const transferNote = String(payos?.description || transferNoteTemplate.replace(/\{\{code\}\}/g, order?.code || "")).trim();
+  const transferNote = String(payos?.description || order?.transferNote || transferNoteTemplate.replace(/\{\{code\}\}/g, order?.code || "")).trim();
   const hasBankDetails = Boolean((bankCode || bankName) && accountNumber);
 
   if (!hasBankDetails) {

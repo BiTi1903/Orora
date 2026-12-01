@@ -1,4 +1,4 @@
-import { queueZaloEvents, dispatchZalo } from "./zalo-orders.js";
+import { queueZaloEvents, dispatchZalo, setupTransferRequest } from "./zalo-orders.js";
 import {promotionCode,promotionRule,promotionDiscount} from "./promotions.js";
 import { checkReview, reviewPage, reviewCollection } from "./mail-review.js";
 import {validOrderPhone} from "../src/lib/order-phone.js";
@@ -217,6 +217,7 @@ async function handlePaymentReminderDispatch({ req, res, getDb, sendMail, env, n
 }
 import { NEXT_ORDER_STATUSES, ORDER_STATUSES } from "../src/lib/order-flow.js";
 const orderCreatedPayload = (result, mailStatus) => ({
+  ...(result.transferNote ? { transferNote: result.transferNote } : {}),
   code: result.code,
   productName: result.product.name,
   quantity: result.quantity,
@@ -445,6 +446,7 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
           tx.set(customerUseRef,{used:customerUses});
           if (legacyUseRef) tx.set(legacyUseRef, { used: 0 });
         }
+        setupTransferRequest(tx, db, order, record, settings.data()?.productDetailStyles?.purchaseOptions, env);
         tx.set(order, record); tx.set(codePool, { ...allocated.pool, updatedAt: createdAt });
         return { record, created: true, rateLimited: 0 };
       });
@@ -464,6 +466,7 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
             const payosData = await createPayosPaymentLink({
               orderCode: result.payos.orderCode,
               displayCode: result.code,
+              templateCompatibleNote: Boolean(result.transferNote),
               amount: result.totalAmount,
               buyerName: result.customer?.name || "",
               buyerEmail: result.customer?.email || "",
@@ -489,7 +492,14 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
           }
         }
       };
-      if(schedule) schedule(prepareLink()); else await prepareLink();
+      const preparePayment = async () => {
+        await prepareLink();
+        if (result.transferNote) {
+          try { await dispatchZalo({ db, env, fetchImpl, transferOrderId: body.requestId }); }
+          catch { console.error("Zalo transfer request processing did not finish"); }
+        }
+      };
+      if(schedule) schedule(preparePayment()); else await preparePayment();
       let mailStatus = result.confirmationMail?.state || "pending";
       const awaitingPayment = mailStatus === "awaiting_payment";
       const completeMail = async () => {

@@ -73,6 +73,7 @@ export function formatPayosDescription(displayCode) {
 export async function createPayosPaymentLink({
   orderCode,
   displayCode,
+  templateCompatibleNote = false,
   amount,
   buyerName = "",
   buyerEmail = "",
@@ -89,7 +90,7 @@ export async function createPayosPaymentLink({
 
   const returnUrl = `${siteOrigin}/tra-cuu-don-hang?code=${encodeURIComponent(displayCode || "")}`;
   const cancelUrl = returnUrl;
-  const description = formatPayosDescription(displayCode);
+  const description = formatPayosDescription(templateCompatibleNote ? displayCode.replaceAll("_", "") : displayCode);
 
   const signature = payosSignData(
     { amount: numericAmount, cancelUrl, description, orderCode, returnUrl },
