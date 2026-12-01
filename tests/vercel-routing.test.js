@@ -64,7 +64,7 @@ test('HTML link previews include escaped localized product copy and direct image
 
 test('chat previews find the direct JPEG and its dimensions at the start of a partial HTML fetch', async () => {
  const db=memoryDb();
- const image='https://res.cloudinary.com/scnlgcq3/image/upload/v123/demo/gel.png';
+ const image='https://res.cloudinary.com/scnlgcq3/image/upload/f_auto,q_auto,w_1200/v123/demo/gel.png';
  await db.collection('settings').doc('home').set({heroImage:image});
  await db.collection('products').doc('gel').set({name:'Gel',image});
  const handler=createStorefrontHandler({getDb:()=>db,loadTemplate:async()=>readFileSync(new URL('../index.html',import.meta.url),'utf8')});
