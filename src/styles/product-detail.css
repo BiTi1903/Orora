@@ -581,12 +581,18 @@
   .product-main-column > .product-detail-lower { order: 3; }
   .product-side-column { display: contents; }
   .product-side-column > .product-assurances { order: 1; width: 100%; box-sizing: border-box; }
+  .product-side-column > .lookbook-section { order: 1; width: 100%; box-sizing: border-box; }
+  .product-side-column > .lookbook-section[data-mobile-placement="afterInformation"] { order: 3; }
+  .product-side-column > .lookbook-section[data-mobile-placement="bottom"] { order: 4; }
   .product-side-column > .product-slogan-card { order: 2; width: 100%; box-sizing: border-box; }
   .product-side-column > .related-product-sidebar { order: 4; width: 100%; box-sizing: border-box; }
   .product-side-column > .product-reviews { order: 5; box-sizing: border-box; }
   .product-side-column .product-reviews-grid { max-height: none; overflow: visible; }
 }
-@media (max-width: 768px) { .product-detail-shell { width: calc(100% - 32px); } }
+@media (max-width: 768px) {
+  .product-detail-shell { width: calc(100% - 32px); }
+  .product-side-column > .lookbook-section[data-mobile-placement="hidden"] { display: none; }
+}
 
 /* Compact gallery controls keep the information close to the purchase row. */
 .product-detail-shell .product-main-column { gap: 24px; }

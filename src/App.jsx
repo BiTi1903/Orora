@@ -138,11 +138,13 @@ function App() {
               {visible("about") && <About />}
 
               {visible("productneeds") && <ProductNeeds />}
+              {visible("lookbook") && home.lookbook?.homePlacement === "beforeCollection" && <Lookbook />}
               {visible("collection") && <Collection />}
-              {visible("lookbook") && <Lookbook />}
+              {visible("lookbook") && (!home.lookbook?.homePlacement || !["beforeCollection", "beforeReviews"].includes(home.lookbook.homePlacement)) && <Lookbook />}
               {visible("philosophy") && <ScrollText />}
 
               {visible("features") && <Features />}
+              {visible("lookbook") && home.lookbook?.homePlacement === "beforeReviews" && <Lookbook />}
                  {visible("reviews") && <Testimonials />}
    {visible("newsletter") && <Newsletter />}
               {visible("footer") && <Footer />}

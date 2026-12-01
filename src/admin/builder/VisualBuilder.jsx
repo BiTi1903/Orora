@@ -971,6 +971,7 @@ export default function VisualBuilder({
             />
           ) : activeSection === "productdetail" && selected === "pdLookbook" ? (
             <LookbookBuilderPanel detail
+              currentProduct={detailProduct}
               value={resolveProductLookbook(discovery.lookbook, detailProduct, { preview: true, design: productDetail.lookbook }) || productDetail.lookbook}
               onChange={patch => {
                 setEditVersion(v => v + 1);

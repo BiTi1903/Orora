@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import useHomeContent from "../hooks/useHomeContent";
 import useProducts from "../hooks/useProducts";
@@ -92,6 +92,9 @@ export function LookbookView({ value, products = [], preview = false, compact = 
   const locale = useLocale();
   const tr = (val) => (!preview && locale !== "vi" ? translatePhrase(val, locale) : val);
   const lb = normalizeLookbook(value);
+  const [detailSlide, setDetailSlide] = useState(0);
+  const [mobileDot, setMobileDot] = useState(0);
+  const gridRef = useRef(null);
 
   const enabledItems = compact
     ? lookbookItemsForProduct(lb, currentProduct, { preview })
@@ -108,40 +111,66 @@ export function LookbookView({ value, products = [], preview = false, compact = 
   const cardTitleStyle = sloganTextStyle(lb.cardTitleStyle);
   const cardCaptionStyle = sloganTextStyle(lb.cardCaptionStyle);
 
-  const cols = compact ? 1 : Math.min(lb.columnsDesktop, Math.max(1, items.length));
+  const isDetailCarousel = compact && items.length > 1 && lb.detailLayout !== "stack";
+  const safeSlide = Math.min(detailSlide, Math.max(0, items.length - 1));
+  const visibleItems = isDetailCarousel ? [items[safeSlide]] : items;
+
+  const cols = compact ? 1 : Math.min(lb.columnsDesktop, Math.max(1, visibleItems.length));
+  const hasCustomBox = Boolean(lb.card?.backgroundColor || lb.card?.borderColor || lb.card?.borderWidth);
+  const sectionVariant = compact ? "is-sidebar" : `is-width-${lb.containerWidth} is-style-${hasCustomBox ? "boxed" : lb.sectionStyle}`;
+
+  const showHeader = (!compact || lb.showHeaderOnDetail !== false) && (
+    Boolean(lb.eyebrow?.trim()) ||
+    (frame.showTitle && (Boolean(lb.title?.trim()) || Boolean(lb.highlight?.trim()))) ||
+    Boolean(lb.description?.trim())
+  );
+
+  const handleMobileScroll = () => {
+    const el = gridRef.current;
+    if (!el || items.length < 2) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    if (maxScroll <= 4) return;
+    const idx = Math.round((el.scrollLeft / maxScroll) * (items.length - 1));
+    if (idx !== mobileDot) setMobileDot(Math.max(0, Math.min(items.length - 1, idx)));
+  };
 
   return (
     <section
       {...sectionProps}
       id={compact ? undefined : "lookbook"}
-      className={compact ? "lookbook-section is-sidebar" : `lookbook-section is-width-${lb.containerWidth}`}
+      data-mobile-placement={compact ? lb.mobilePlacement || "afterPurchase" : undefined}
+      className={`lookbook-section ${sectionVariant}`}
       aria-label={lb.title || "Lookbook ORORA"}
       style={frame.style}
     >
-      <header className="lookbook-header">
-        {lb.eyebrow?.trim() && (
-          <p className="lookbook-eyebrow" style={eyebrowStyle}>
-            {tr(lb.eyebrow)}
-          </p>
-        )}
-        {frame.showTitle && (lb.title?.trim() || lb.highlight?.trim()) && (
-          <h2 className="lookbook-title" style={headingStyle}>
-            {tr(lb.title)}{" "}
-            {lb.highlight?.trim() && <em>{tr(lb.highlight)}</em>}
-          </h2>
-        )}
-        {lb.description?.trim() && (
-          <p className="lookbook-desc" style={bodyStyle}>
-            {tr(lb.description)}
-          </p>
-        )}
-      </header>
+      {showHeader && (
+        <header className="lookbook-header">
+          {lb.eyebrow?.trim() && (
+            <p className="lookbook-eyebrow" style={eyebrowStyle}>
+              {tr(lb.eyebrow)}
+            </p>
+          )}
+          {frame.showTitle && (lb.title?.trim() || lb.highlight?.trim()) && (
+            <h2 className="lookbook-title" style={headingStyle}>
+              {tr(lb.title)}{" "}
+              {lb.highlight?.trim() && <em>{tr(lb.highlight)}</em>}
+            </h2>
+          )}
+          {lb.description?.trim() && (
+            <p className="lookbook-desc" style={bodyStyle}>
+              {tr(lb.description)}
+            </p>
+          )}
+        </header>
+      )}
 
       <div
+        ref={gridRef}
+        onScroll={!compact && items.length > 1 ? handleMobileScroll : undefined}
         className={`lookbook-grid${cols === 1 ? " is-single" : cols === 2 && !["4/3", "3/2", "16/9", "21/9"].includes(lb.aspectRatio) ? " is-compact" : ""}`}
         style={{ "--lookbook-cols": cols }}
       >
-        {items.map((item) => {
+        {visibleItems.map((item) => {
           const linkedProduct = item.productId
             ? products.find((p) => p.id === item.productId || p.slug === item.productId)
             : null;
@@ -166,6 +195,42 @@ export function LookbookView({ value, products = [], preview = false, compact = 
           );
         })}
       </div>
+
+      {isDetailCarousel && (
+        <div className="lookbook-detail-nav">
+          <button
+            type="button"
+            className="lookbook-detail-arrow"
+            aria-label="Video trước"
+            onClick={(e) => {
+              e.stopPropagation();
+              setDetailSlide((safeSlide - 1 + items.length) % items.length);
+            }}
+          >
+            ‹
+          </button>
+          <span className="lookbook-detail-count">{safeSlide + 1} / {items.length}</span>
+          <button
+            type="button"
+            className="lookbook-detail-arrow"
+            aria-label="Video tiếp theo"
+            onClick={(e) => {
+              e.stopPropagation();
+              setDetailSlide((safeSlide + 1) % items.length);
+            }}
+          >
+            ›
+          </button>
+        </div>
+      )}
+
+      {!compact && items.length > 1 && (
+        <div className="lookbook-dots" aria-hidden="true">
+          {items.map((item, idx) => (
+            <span key={item.id} className={`lookbook-dot${idx === mobileDot ? " is-active" : ""}`} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

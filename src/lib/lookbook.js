@@ -16,18 +16,52 @@ export const LOOKBOOK_WIDTH_OPTIONS = [
   ["full", "Tràn gần hết màn hình (96%)"],
   ["wide", "Rộng (1360px)"],
   ["standard", "Tiêu chuẩn (1180px)"],
+  ["compact", "Gọn sắc nét (920px — hợp 1 video ngang)"],
 ];
+
+export const LOOKBOOK_HOME_PLACEMENT_OPTIONS = [
+  ["afterCollection", "Ngay sau danh sách Sản phẩm (Khuyên dùng)"],
+  ["beforeCollection", "Trước danh sách Sản phẩm (Sau Câu chuyện)"],
+  ["beforeReviews", "Ngay trước mục Đánh giá khách hàng"],
+];
+
+export const LOOKBOOK_SECTION_STYLE_OPTIONS = [
+  ["seamless", "Trải thoáng đồng bộ nền trang"],
+  ["boxed", "Đóng khung thẻ nổi"],
+];
+
+export const LOOKBOOK_MOBILE_PLACEMENT_OPTIONS = [
+  ["afterPurchase", "Ngay dưới khung Mua hàng (Khuyên dùng)"],
+  ["afterInformation", "Sau phần Thông tin chi tiết sản phẩm"],
+  ["bottom", "Cuối trang (cùng Khám phá thêm)"],
+  ["hidden", "Tạm ẩn Lookbook trên điện thoại"],
+];
+
+export const LOOKBOOK_DETAIL_LAYOUT_OPTIONS = [
+  ["carousel", "Chuyển từng video gọn gàng (1/N)"],
+  ["stack", "Xếp dọc tất cả video"],
+];
+
+const VALID_HOME_PLACEMENTS = new Set(LOOKBOOK_HOME_PLACEMENT_OPTIONS.map(([v]) => v));
+const VALID_SECTION_STYLES = new Set(LOOKBOOK_SECTION_STYLE_OPTIONS.map(([v]) => v));
+const VALID_MOBILE_PLACEMENTS = new Set(LOOKBOOK_MOBILE_PLACEMENT_OPTIONS.map(([v]) => v));
+const VALID_DETAIL_LAYOUTS = new Set(LOOKBOOK_DETAIL_LAYOUT_OPTIONS.map(([v]) => v));
 
 export const DEFAULT_LOOKBOOK = {
   enabled: true,
   showOnProductDetail: true,
+  showHeaderOnDetail: true,
+  homePlacement: "afterCollection",
+  sectionStyle: "seamless",
+  mobilePlacement: "afterPurchase",
+  detailLayout: "carousel",
   eyebrow: "LOOKBOOK",
   title: "Cảm nhận chân thực",
   highlight: "từng giọt tinh chất",
   description: "Khám phá chất sản phẩm mịn nhẹ, cách sử dụng và trải nghiệm thực tế cùng ORORA.",
   aspectRatio: "9/16",
   columnsDesktop: 3,
-  containerWidth: "full",
+  containerWidth: "standard",
   items: [],
   eyebrowStyle: {},
   headingStyle: {},
@@ -53,7 +87,7 @@ export const SAMPLE_LOOKBOOK_ITEMS = [
     id: "sample-2",
     tag: "Ritual",
     title: "Chu trình chăm sóc buổi sáng",
-    caption: "Tự động xếp 3 cột trên máy tính và vuốt ngang mượt như Story trên điện thoại.",
+    caption: "Tự động xếp cột trên máy tính và vuốt ngang mượt như Story trên điện thoại.",
     videoUrl: "",
     posterUrl: "",
     productSlug: "",
@@ -76,7 +110,13 @@ export function normalizeLookbook(raw) {
   const aspectRatio = VALID_ASPECT_RATIOS.has(src.aspectRatio) ? src.aspectRatio : DEFAULT_LOOKBOOK.aspectRatio;
   const cols = Number(src.columnsDesktop);
   const columnsDesktop = [1, 2, 3, 4].includes(cols) ? cols : DEFAULT_LOOKBOOK.columnsDesktop;
-  const containerWidth = ["full", "wide", "standard"].includes(src.containerWidth) ? src.containerWidth : DEFAULT_LOOKBOOK.containerWidth;
+  const containerWidth = ["full", "wide", "standard", "compact"].includes(src.containerWidth)
+    ? src.containerWidth
+    : DEFAULT_LOOKBOOK.containerWidth;
+  const homePlacement = VALID_HOME_PLACEMENTS.has(src.homePlacement) ? src.homePlacement : DEFAULT_LOOKBOOK.homePlacement;
+  const sectionStyle = VALID_SECTION_STYLES.has(src.sectionStyle) ? src.sectionStyle : DEFAULT_LOOKBOOK.sectionStyle;
+  const mobilePlacement = VALID_MOBILE_PLACEMENTS.has(src.mobilePlacement) ? src.mobilePlacement : DEFAULT_LOOKBOOK.mobilePlacement;
+  const detailLayout = VALID_DETAIL_LAYOUTS.has(src.detailLayout) ? src.detailLayout : DEFAULT_LOOKBOOK.detailLayout;
   const items = Array.isArray(src.items)
     ? src.items.map((item, idx) => ({
         id: String(item?.id || `lb-${idx + 1}`),
@@ -95,9 +135,14 @@ export function normalizeLookbook(raw) {
     ...src,
     enabled: src.enabled !== false,
     showOnProductDetail: src.showOnProductDetail !== false,
+    showHeaderOnDetail: src.showHeaderOnDetail !== false,
     aspectRatio,
     columnsDesktop,
     containerWidth,
+    homePlacement,
+    sectionStyle,
+    mobilePlacement,
+    detailLayout,
     items,
   };
 }
@@ -142,6 +187,8 @@ function productLookbookSource(homeLookbook, product, { preview = false } = {}) 
       return {
         ...base,
         ...own,
+        _isCustomSource: true,
+        _hasOwnAspect: VALID_ASPECT_RATIOS.has(ownRaw.aspectRatio),
         eyebrowStyle: Object.keys(own.eyebrowStyle || {}).length ? own.eyebrowStyle : base.eyebrowStyle,
         headingStyle: Object.keys(own.headingStyle || {}).length ? own.headingStyle : base.headingStyle,
         bodyStyle: Object.keys(own.bodyStyle || {}).length ? own.bodyStyle : base.bodyStyle,
@@ -154,17 +201,25 @@ function productLookbookSource(homeLookbook, product, { preview = false } = {}) 
       };
     }
   }
-  return base;
+  return { ...base, _isCustomSource: false, _hasOwnAspect: false };
 }
-
 
 export function resolveProductLookbook(homeLookbook, product, { preview = false, design = {} } = {}) {
   const source = productLookbookSource(homeLookbook, product, { preview });
   if (!source) return null;
+  const { _isCustomSource, _hasOwnAspect, ...cleanSource } = source;
   const { itemOverrides = {}, ...appearance } = design || {};
   const overrides = itemOverrides[product?.id || product?.slug] || {};
-  return {
-    ...source, ...appearance,
-    items: source.items.map(item => ({ ...item, ...itemOverrides._shared?.[item.id], ...overrides[item.id] })),
+  const merged = {
+    ...cleanSource,
+    ...appearance,
+    // Keep a product's own explicit aspectRatio unless overridden per-item
+    ...(_isCustomSource && _hasOwnAspect ? { aspectRatio: cleanSource.aspectRatio } : {}),
+    items: cleanSource.items.map((item) => ({
+      ...item,
+      ...itemOverrides._shared?.[item.id],
+      ...overrides[item.id],
+    })),
   };
+  return merged;
 }

@@ -89,6 +89,45 @@ test("resolveProductLookbook uses product own lookbook, respects disabled flag, 
   assert.equal(resolveProductLookbook(home, { id: "p2", lookbook: { mode: "hidden" } }), null);
   assert.equal(resolveProductLookbook(home, { id: "p2b", lookbook: { enabled: false } }), null);
   assert.deepEqual(resolveProductLookbook(home, { id: "p3", lookbook: { mode: "inherit", items: [{ id: "ignored", videoUrl: "https://res.cloudinary.com/demo/video/upload/x.mp4" }] } }).items.map((i) => i.id), ["home-v1"]);
+
+  // Global detail design aspectRatio does not clobber an explicit custom product lookbook aspectRatio
+  const withDesign = resolveProductLookbook(home, withOwn, { design: { aspectRatio: "1/1", mobilePlacement: "afterInformation", detailLayout: "stack", showHeaderOnDetail: false } });
+  assert.equal(withDesign.aspectRatio, "16/9");
+  assert.equal(withDesign.mobilePlacement, "afterInformation");
+  assert.equal(withDesign.detailLayout, "stack");
+  assert.equal(withDesign.showHeaderOnDetail, false);
 });
+
+test("normalizeLookbook validates placement, section style, detail layout, and compact width", () => {
+  const configured = normalizeLookbook({
+    containerWidth: "compact",
+    homePlacement: "beforeCollection",
+    sectionStyle: "boxed",
+    mobilePlacement: "bottom",
+    detailLayout: "stack",
+    showHeaderOnDetail: false,
+  });
+  assert.equal(configured.containerWidth, "compact");
+  assert.equal(configured.homePlacement, "beforeCollection");
+  assert.equal(configured.sectionStyle, "boxed");
+  assert.equal(configured.mobilePlacement, "bottom");
+  assert.equal(configured.detailLayout, "stack");
+  assert.equal(configured.showHeaderOnDetail, false);
+
+  const fallback = normalizeLookbook({
+    containerWidth: "unknown",
+    homePlacement: "invalid",
+    sectionStyle: "invalid",
+    mobilePlacement: "invalid",
+    detailLayout: "invalid",
+  });
+  assert.equal(fallback.containerWidth, DEFAULT_LOOKBOOK.containerWidth);
+  assert.equal(fallback.homePlacement, "afterCollection");
+  assert.equal(fallback.sectionStyle, "seamless");
+  assert.equal(fallback.mobilePlacement, "afterPurchase");
+  assert.equal(fallback.detailLayout, "carousel");
+  assert.equal(fallback.showHeaderOnDetail, true);
+});
+
 
 
