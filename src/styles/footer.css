@@ -126,8 +126,11 @@
 }
 
 /* MOBILE */
+@media (max-width: 768px) {
+  .footer { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+}
 @media (max-width: 600px) {
-  .footer { padding: 65px 20px 22px; }
+  .footer { padding: 65px 20px calc(92px + env(safe-area-inset-bottom, 0px)); }
   .footer-main { grid-template-columns: 1fr; gap: 36px; padding-bottom: 42px; }
   .footer-logo { font-size: 28px; margin-bottom: 16px; }
   .footer-brand p { font-size: 13px; }

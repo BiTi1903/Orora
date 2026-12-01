@@ -11,27 +11,39 @@
   <!-- Fetch first-screen CMS content before the React/Firebase bundle finishes. -->
   <script>
     window.__ororaEnteredAt = Date.now();
-    if (/^\/(?:en\/?|jp\/?)?$/.test(location.pathname)) {
+    var __isHomeRoute = /^\/(?:en\/?|jp\/?)?$/.test(location.pathname);
+    var __isProductRoute = /^\/(?:(?:en|jp)\/)?product\/[^/]+/.test(location.pathname);
+    if (__isHomeRoute || __isProductRoute) {
       window.__ororaShellPromise = fetch('/api/storefront-shell').then(function (response) {
         if (!response.ok) return null;
         return response.json();
       }).then(function (value) {
         if (!value || !value.content) return null;
-        var image = value.images && (matchMedia('(max-width: 600px)').matches ? value.images.mobile : value.images.desktop);
-        if (!window.__ororaLiveHomeReady && typeof image === 'string' && /^(https?:\/\/|\/(?!\/))/.test(image)) {
-          var link = document.createElement('link');
-          link.rel = 'preload'; link.as = 'image'; link.href = image; link.fetchPriority = 'high';
-          var candidates = matchMedia('(max-width: 600px)').matches ? value.images.mobileSrcSet : value.images.desktopSrcSet;
-          if (typeof candidates === 'string') { link.imageSrcset = candidates; link.imageSizes = '100vw'; }
-          document.head.appendChild(link);
+        if (__isHomeRoute) {
+          var image = value.images && (matchMedia('(max-width: 600px)').matches ? value.images.mobile : value.images.desktop);
+          if (!window.__ororaLiveHomeReady && typeof image === 'string' && /^(https?:\/\/|\/(?!\/))/.test(image)) {
+            var link = document.createElement('link');
+            link.rel = 'preload'; link.as = 'image'; link.href = image; link.fetchPriority = 'high';
+            var candidates = matchMedia('(max-width: 600px)').matches ? value.images.mobileSrcSet : value.images.desktopSrcSet;
+            if (typeof candidates === 'string') { link.imageSrcset = candidates; link.imageSizes = '100vw'; }
+            document.head.appendChild(link);
+          }
         }
         return value.content;
+      }).catch(function () { return null; });
+    }
+    if (__isProductRoute) {
+      window.__ororaCatalogPromise = fetch('/api/storefront/catalog').then(function (response) {
+        if (!response.ok) return null;
+        return response.json();
+      }).then(function (data) {
+        return data && Array.isArray(data.products) ? data.products : null;
       }).catch(function () { return null; });
     }
   </script>
 
   <!-- SEO cơ bản -->
-  <title>ORORA</title>
+  <title>ORORA | Chăm sóc cơ thể chuẩn Y khoa Nhật Bản</title>
 
   <meta
     name="description"

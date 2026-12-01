@@ -1,3 +1,14 @@
+## 01/12/2026 — Hoàn thiện Hero điện thoại (dải thẻ kính & chống rớt chữ), chống nút Chat đè Footer, tăng tốc trang Chi tiết sản phẩm và tối ưu tiêu đề SEO
+
+- **Lý do**: Khắc phục 4 điểm cấn ghi nhận khi rà soát thực tế trên `ororavn.com`: dòng chữ Hero trên điện thoại bị rớt lẻ chữ `"ngày"` và ẩn 3 thẻ thành phần (`BODYPLEX`, `SAKURA`, `NMN`); nút Chat & hộp nhắc đè lên chân trang trên điện thoại; trang chi tiết sản phẩm mở trực tiếp bị chờ khung xám khi tải SDK Firebase; và thẻ `<title>` trang chủ còn quá ngắn.
+- **Thay đổi chính**:
+  - `src/components/Hero.jsx`, `src/styles/hero.css`, `src/admin/builder/HeroGlassSettings.jsx`, `src/admin/builder/HeroPanels.jsx`, `src/admin/builder/VisualBuilder.css`: Chống tách lẻ chữ cuối ở `.hero-rotator` trên màn hình nhỏ (`≤ 600px`) bằng `white-space: nowrap` cho cụm tiền tố/hậu tố và `clamp(17px, 4.7vw, 20px)`; hiển thị bộ thẻ kính (`heroChip1..3` và tùy chọn thẻ thêm) thành **dải thẻ kính gọn sang** (`.hero-mobile-chips`) ở màn hình điện thoại (`≤ 900px`) kèm đầy đủ tùy chỉnh trong Visual Builder (bật/tắt, căn lề, khoảng cách, đệm, bo góc, màu nền/độ đậm, màu viền, màu biểu tượng, kiểu chữ và chọn trực tiếp trên bản xem trước).
+  - `src/styles/footer.css`, `src/styles/storefront-polish.css`, `src/components/ChatHint.jsx`: Tăng khoảng đệm đáy Footer trên điện thoại (`calc(92px + env(safe-area-inset-bottom))`) để tránh nút Chat nổi che chữ bản quyền/link, và bổ sung `.footer` vào danh sách tránh va chạm của hộp nhắc Chat trên mobile.
+  - `index.html`, `src/lib/api.js`, `src/App.jsx`: Tải trước song song `/api/storefront-shell` và `/api/storefront/catalog` ngay từ `<head>` khi mở trực tiếp đường dẫn `/product/:slug`, tái sử dụng promise đã tải trong `getPublicProducts()` và cho phép trang Chi tiết sản phẩm hiển thị ngay khi `home.shellReady` sẵn sàng thay vì chờ kết nối Firestore.
+  - `src/lib/seo.js`, `index.html`: Mở rộng `<title>` trang chủ chuẩn SEO cho 3 ngôn ngữ (`ORORA | Chăm sóc cơ thể chuẩn Y khoa Nhật Bản`, bản EN & JP). *(Kiểm tra `vercel.json` trên nhánh chính đã gộp gọn rule `/chinh-sach`, không còn trùng lặp).*
+- **Kiểm tra đã chạy**: `npm run check` (unit tests, ESLint, Vite build, kiểm tra giới hạn bundle) và kiểm tra ảnh dựng thực tế Hero Mobile `390×844`.
+- **Ảnh hưởng database**: Chỉ lưu thêm `settings/home.heroStyles.mobileChips` khi quản trị viên chỉnh dải thẻ kính điện thoại và bấm Lưu; tương thích hoàn toàn dữ liệu cũ.
+
 ## 01/12/2026 — Yêu cầu chuyển khoản qua ZBS lúc đặt hàng
 
 - Checkout ghi sự kiện transfer vào zaloOrderNotifications cùng transaction tạo đơn chuyển khoản đủ điều kiện. Sau khi chuẩn bị QR, server kiểm tra trạng thái đơn, đối chiếu tài khoản và BIN với mẫu 675665, gửi năm tham số đến Zalo qua SĐT. Có thể xử lý lại sự kiện chưa gửi bằng lịch hiện có. Đơn mới áp dụng tính năng lưu thêm transferNote. Không chuyển đổi đơn cũ.

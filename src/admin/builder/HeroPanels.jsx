@@ -222,5 +222,17 @@ export function HeroSettings(props) {
       <StyleTypographyBlock title="Chữ trước / sau" style={hero.heroStyles?.rotator || {}} onStyleChange={patch => style('rotator', patch)}/>
       <StyleTypographyBlock title="Từ thay đổi — kiểu chữ và độ đậm" style={hero.heroStyles?.rotatorAccent || {}} onStyleChange={patch => style('rotatorAccent', patch)}/>
     </>}
+    {["chip1", "chip2", "chip3"].includes(selected) && (
+      <SettingGroup title="Hiển thị thẻ kính trên điện thoại">
+        <label className="admin-check">
+          <input
+            type="checkbox"
+            checked={hero.heroStyles?.mobileChips?.enabled !== false}
+            onChange={(e) => style("mobileChips", { enabled: e.target.checked })}
+          />
+          Hiện dải thẻ kính trên điện thoại (chỉnh chi tiết khung & nền ở tab Thiết lập mục)
+        </label>
+      </SettingGroup>
+    )}
   </>;
 }

@@ -171,7 +171,7 @@ function App() {
 
               {visible("navbar") && <Navbar />}
 
-              {home.loading ? (
+              {home.loading && !home.shellReady ? (
                 <ProductRouteLoading />
               ) : visible("productdetail") ? (
                 <Suspense fallback={<ProductRouteLoading />}>

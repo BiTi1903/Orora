@@ -288,9 +288,11 @@
 }
 
 .builder-preview .hero.hero--preview .hero-chip,
+.builder-preview .hero.hero--preview .hero-mobile-chip,
 .builder-preview .hero.hero--preview .hero-ring,
 .builder-preview .hero.hero--preview .scroll {
   pointer-events: auto;
+  cursor: pointer;
 }
 
 /* ========== COLLECTION (Sản phẩm) ========== */

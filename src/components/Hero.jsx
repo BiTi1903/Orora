@@ -46,6 +46,39 @@ function Hero({
   const hs=c.heroStyles||{};
   const shared = hs.pinkActions ?? hs.classicActions ?? {};
   const pinkText = !classic ? {fontFamily:"var(--font-body)",fontWeight:500,fontSize:14,color:"#923655",...toCss(shared,{responsive:true})} : {};
+  const mcCfg = hs.mobileChips || {};
+  const mobileChipItems = [
+    typeof c.heroChip1 === "string" && c.heroChip1.trim() ? { key: "chip1", id: "chip1", icon: "✦", text: c.heroChip1.trim(), style: hs.chip1 } : null,
+    typeof c.heroChip2 === "string" && c.heroChip2.trim() ? { key: "chip2", id: "chip2", icon: "♡", text: c.heroChip2.trim(), style: hs.chip2 } : null,
+    typeof c.heroChip3 === "string" && c.heroChip3.trim() ? { key: "chip3", id: "chip3", icon: "✧", text: c.heroChip3.trim(), style: hs.chip3 } : null,
+    ...(mcCfg.showCustom === true
+      ? cards.map((card, index) => ({
+          key: "image",
+          id: card.id || `custom-${index}`,
+          icon: "✦",
+          text: card.text.trim(),
+          style: null,
+        }))
+      : []),
+  ].filter(Boolean);
+  const showMobileChips = mcCfg.enabled !== false && mobileChipItems.length > 0;
+  const mcAlpha = Math.min(100, Math.max(0, Number(mcCfg.bgOpacity ?? 86))) / 100;
+  const mcHex = typeof mcCfg.backgroundColor === "string" && /^#[0-9a-fA-F]{6}$/.test(mcCfg.backgroundColor) ? mcCfg.backgroundColor : "#fffcfe";
+  const mcR = parseInt(mcHex.slice(1, 3), 16);
+  const mcG = parseInt(mcHex.slice(3, 5), 16);
+  const mcB = parseInt(mcHex.slice(5, 7), 16);
+  const mobileChipsWrapStyle = {
+    "--hmc-mt": `${Math.max(0, Math.min(80, Number(mcCfg.marginTop ?? 16) || 0))}px`,
+    "--hmc-gap": `${Math.max(4, Math.min(28, Number(mcCfg.gap ?? 8) || 0))}px`,
+    "--hmc-py": `${Math.max(3, Math.min(20, Number(mcCfg.padY ?? 7) || 0))}px`,
+    "--hmc-px": `${Math.max(8, Math.min(32, Number(mcCfg.padX ?? 14) || 0))}px`,
+    "--hmc-radius": `${Math.max(0, Math.min(60, Number(mcCfg.borderRadius ?? 40) || 0))}px`,
+    "--hmc-justify": mcCfg.align === "left" ? "flex-start" : mcCfg.align === "right" ? "flex-end" : "center",
+    "--hmc-bg": `rgba(${mcR}, ${mcG}, ${mcB}, ${mcAlpha})`,
+    ...(mcCfg.borderColor ? { "--hmc-border": mcCfg.borderColor } : {}),
+    ...(mcCfg.iconColor ? { "--hmc-icon": mcCfg.iconColor } : {}),
+  };
+  const mobileChipsTextCss = toCss(mcCfg.text, { responsive: true });
 
   useEffect(() => {
     if (preview || reducedMotion || fontState === "pending" || words.length < 2) return;
@@ -248,15 +281,30 @@ function Hero({
           onClick={select("rotator")}
           style={toCss(hs.rotator,{responsive:true})}
         >
-          {c.heroRotatorPrefix ?? "Làn da"}{" "}
+          <span className="rotator-prefix">{c.heroRotatorPrefix ?? "Làn da"}</span>{" "}
           <span className="rotator-box">
             {words.map((word,index)=><span className="rotator-measure" aria-hidden="true" key={index} style={toCss(hs.rotatorAccent,{responsive:true})}>{word}</span>)}
             <em key={preview ? previewWord : i} className={i===0 ? "is-initial" : undefined} style={toCss(hs.rotatorAccent,{responsive:true})}>
               {preview ? previewWord : words[i % words.length]}
             </em>
           </span>{" "}
-          {label(c.heroRotatorSuffix ?? "mỗi ngày")}
+          <span className="rotator-suffix">{label(c.heroRotatorSuffix ?? "mỗi ngày")}</span>
         </p>}
+
+        {showMobileChips && (
+          <div className="hero-mobile-chips" style={mobileChipsWrapStyle}>
+            {mobileChipItems.map((item) => (
+              <span
+                key={item.id}
+                className={`hero-mobile-chip ${selectedClass(item.key)}`}
+                style={{ ...mobileChipsTextCss, ...toCss(item.style, { responsive: true }) }}
+                onClick={preview ? select(item.key) : undefined}
+              >
+                <b aria-hidden="true">{item.icon}</b> {item.text}
+              </span>
+            ))}
+          </div>
+        )}
 
         </div>
 

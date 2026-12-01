@@ -47,7 +47,7 @@
   :where(html:not([data-orora-layout="classic"])) #root > main .feature-card, :where(html:not([data-orora-layout="classic"])) #root > main .review { padding: 18px; border-radius: 4px; }
   :where(html[data-orora-layout="classic"]) #root > main .newsletter { width: calc(100% - 32px); margin: 0 auto 56px; padding: 36px 20px; border-radius: 24px; }
   :where(html:not([data-orora-layout="classic"])) #root > main .newsletter { width: calc(100% - 32px); margin: 0 auto 36px; padding: 28px 16px; border-radius: 4px; }
-  #root > main .footer { padding: 48px 20px 24px; }
+  #root > main .footer { padding: 48px 20px calc(92px + env(safe-area-inset-bottom, 0px)); }
   #root > main .footer-main { gap: 28px; padding-bottom: 28px; }
   #root > main .product-detail-content { width: calc(100% - 32px); gap: 24px; padding-bottom: 48px; }
   #root > main .product-detail-gallery { width: 100% !important; max-width: 420px; }
