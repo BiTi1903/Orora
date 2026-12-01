@@ -1,3 +1,4 @@
+import { queueZaloEvents, dispatchZalo } from "./zalo-orders.js";
 import {promotionCode,promotionRule,promotionDiscount} from "./promotions.js";
 import { checkReview, reviewPage, reviewCollection } from "./mail-review.js";
 import {validOrderPhone} from "../src/lib/order-phone.js";
@@ -103,7 +104,7 @@ async function prepareRevenueChange(tx, db, orderId, cur, status, paymentStatus)
     }
   };
 }
-async function applyOrderTransition(tx, db, ref, current, changes, actor) {
+async function applyOrderTransition(tx, db, ref, current, changes, actor, env) {
   const status = changes.status ?? current.status;
   const paymentStatus = changes.paymentStatus ?? current.paymentStatus;
   const writeRevenue = await prepareRevenueChange(tx, db, ref.id, current, status, paymentStatus);
@@ -114,6 +115,7 @@ async function applyOrderTransition(tx, db, ref, current, changes, actor) {
     quantity: stockPatch.inventory?.state === "deducted" ? stockPatch.inventory.quantity : undefined,
   });
   tx.set(ref, patch, { merge: true });
+  queueZaloEvents(tx, db, ref, current, patch, env);
   writeRevenue();
   return { activity, inventory: stockPatch.inventory || current.inventory || null };
 }
@@ -176,7 +178,7 @@ async function handlePayosWebhook({ req, res, getDb, sendMail, env, now }) {
     };
     await applyOrderTransition(tx, db, ref, cur, {
       paymentStatus: "paid", paymentLinkState: "paid", paidAt, payos: nextPayos, updatedAt: paidAt,
-    }, { uid: "payos", email: "payos@webhook" });
+    }, { uid: "payos", email: "payos@webhook" }, env);
     return { status: "paid" };
   });
   if (outcome.status === "paid" && sendMail) {
@@ -235,6 +237,11 @@ const orderCreatedPayload = (result, mailStatus) => ({
 export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env = process.env, now = () => Date.now(), chooseCodeIndex, fetchImpl }) {
   return async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
+    if (req.method === "GET" && req.query?.dispatchZalo === "1") {
+      if (!env.CRON_SECRET || req.headers.authorization !== "Bearer " + env.CRON_SECRET) return res.status(403).json({ message: "Không có quyền chạy lịch." });
+      try { return res.status(200).json(await dispatchZalo({ db: await getDb(), env, fetchImpl })); }
+      catch { return res.status(503).json({ message: "Chưa xử lý được thông báo Zalo." }); }
+    }
     if (req.method === "GET" && req.query?.dispatchPaymentReminders === "1") {
       try { return await handlePaymentReminderDispatch({ req, res, getDb, sendMail, env, now }); }
       catch { return res.status(503).json({ message: "Chưa xử lý được nhắc thanh toán." }); }
@@ -836,7 +843,7 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
         const nextStatus = body.status ?? cur.status;
         const nextPaymentStatus = body.status === "completed" ? "paid" : body.status !== undefined ? cur.paymentStatus : body.paymentStatus;
         const patch = { status: nextStatus, paymentStatus: nextPaymentStatus, updatedAt: new Date(clock()) };
-        const transition = await applyOrderTransition(tx, db, ref, cur, patch, user);
+        const transition = await applyOrderTransition(tx, db, ref, cur, patch, user, env);
         const notifyStatus = ["shipping", "completed"].includes(body.status);
         const missingEmail = notifyStatus && !validOrderEmail(cur.customer?.email);
         if (notifyStatus && cur.status !== body.status && !missingEmail) {

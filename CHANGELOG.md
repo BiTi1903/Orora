@@ -1,3 +1,9 @@
+## 01/12/2026 — Thông báo đơn hàng qua Zalo OA
+
+- Khi đã cấu hình mẫu, PayOS và admin ghi sự kiện xác nhận thanh toán, đang giao hoặc hoàn tất trong transaction của đơn. Workflow định kỳ gọi API gửi mẫu ZBS tới số đặt hàng. Xem tên biến cấu hình máy chủ trong .env.example.
+- Firestore thêm cờ zaloQueued trên đơn và collection zaloOrderNotifications chỉ đọc/ghi từ máy chủ. Kết quả accepted là Zalo đã tiếp nhận. Với unknown hoặc sending tồn lâu, cần đối soát trackingId trước khi gửi lại. Với failed, kiểm tra reason/providerCode rồi sửa cấu hình trước khi đưa sự kiện về queued. Không cập nhật hàng loạt đơn cũ.
+- 329 kiểm thử đạt, bao gồm gửi đồng thời, trùng mốc và mất phản hồi. Lint, build và kiểm tra bundle đạt. Chưa gửi thử bằng OA thật.
+
 ## 01/12/2026 — Facebook App ID cho link chia sẻ
 
 - Thêm ô Facebook App ID trong Visual Builder → Kênh mua & thanh toán. Khi quản trị viên lưu ID dạng số, storefront xuất fb:app_id trong HTML đầu tiên của trang chủ và sản phẩm. Giá trị được lưu tại settings/home.shopLinks.facebookAppId. Không tự điền ID cho dữ liệu hiện có.
