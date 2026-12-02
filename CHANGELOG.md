@@ -1,4 +1,4 @@
-## 02/12/2026 — Sửa CI kiểm tra trình duyệt (đang làm)
+## 02/12/2026 — Sửa CI kiểm tra trình duyệt
 
 - **Lý do**: CI job `browser` đỏ vì 4 bài test cũ chưa cập nhật theo các thay đổi giao diện có chủ đích.
 - **Thay đổi chính** (chỉ trong test, không đổi code website):
@@ -8,7 +8,7 @@
   - `qa/shopping.spec.js`: cập nhật câu báo lỗi địa chỉ đã rút gọn; mở "Thay đổi" trước khi chọn dung tích (bộ chọn nay gọn mặc định); không tính yêu cầu lưu giỏ nháp khi đếm số lần gửi đơn.
   - `qa/cart-settings.spec.js`, `qa/form-builder.spec.js`: bấm vào nhãn/nút thật thay vì ô radio ẩn 1px hoặc khung bọc, tránh lỗi "không ổn định" ở khổ 390/768.
   - **Sửa lỗi thật** `src/components/OrderFormFields.jsx`, `src/styles/checkout.css`: dòng "ORORA có thể gửi 1 email nhắc giỏ hàng" nằm trong nhãn ô Email làm tên ô bị kéo dài (trình đọc màn hình đọc cả câu). Đưa ra ngoài nhãn, nối bằng `aria-describedby`.
-- **Kiểm tra đã chạy**: Các spec đã sửa chạy lại đều đạt; đang chạy toàn bộ `npm run test:ui`.
+- **Kiểm tra đã chạy**: `npm run check` đạt; toàn bộ `npm run test:ui` (Chromium, 4 khổ màn hình): 697 đạt, 0 lỗi, 35 bỏ qua theo thiết kế. Bước WebKit iOS chỉ kiểm được trên CI (máy làm việc không có WebKit).
 - **Ảnh hưởng database**: Không.
 
 ## 02/12/2026 — Báo cáo doanh thu theo sản phẩm, mã ưu đãi, nguồn khách và tỷ lệ chuyển đổi
