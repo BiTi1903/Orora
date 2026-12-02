@@ -473,6 +473,11 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
         return res.status(200).json({ paymentLinkState: d.paymentLinkState || null, ...(d.payos?.qrCode ? {payos:{orderCode:d.payos.orderCode, qrCode:d.payos.qrCode, checkoutUrl:d.payos.checkoutUrl, bin:d.payos.bin, accountNumber:d.payos.accountNumber,accountName:d.payos.accountName,amount:d.payos.amount,description:d.payos.description}} : {}), paymentStatus: d.paymentStatus || "unpaid", status: d.status || "new", paidAt: millis(d.paidAt) || null });
       }
       const promo = body.promotionCode ? promotionCode(body.promotionCode) : "";
+      // Nguồn khách (UTM/trang giới thiệu) chỉ dùng cho báo cáo; làm sạch, không ảnh hưởng tính tiền.
+      const sourceText = (value, limit) => String(value || "").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, limit);
+      const orderSource = body.source && typeof body.source === "object" && sourceText(body.source.name, 40)
+        ? { name: sourceText(body.source.name, 40), medium: sourceText(body.source.medium, 40), campaign: sourceText(body.source.campaign, 80) }
+        : null;
       const customer = Object.fromEntries(["name", "phone", "email", "address", "note"].map((key) => [key, typeof body[key] === "string" ? body[key].trim() : ""]));
       const delivery = await resolveDeliveryAddress(body);
       if (delivery) Object.assign(customer, delivery);
@@ -630,6 +635,7 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
           confirmationMail: { state: deferBankMail ? "awaiting_payment" : "pending", updatedAt: createdAt },
           ...(deferBankMail ? { paymentReminderDueAt: new Date(clockMs + 5 * 60 * 1000) } : {}),
           paymentStatus: "unpaid", shippingFee: shipping.fee, status: "new", channel: "website", createdAt, requestHash: digest,
+          ...(orderSource ? { source: orderSource } : {}),
         };
         const reservationPlans = [];
         for (const entry of qtyByStockTarget.values()) {

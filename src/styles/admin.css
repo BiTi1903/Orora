@@ -1235,3 +1235,12 @@
 .cart-reminder-settings .admin-field { display: grid; gap: 4px; }
 .cart-reminder-settings input[type=number] { max-width: 140px; }
 .cart-reminder-stats { margin: 0; padding: 10px 12px; border-radius: var(--ad-r-md, 10px); background: #f6f8fc; }
+
+/* Báo cáo bán hàng */
+.sales-report { display: grid; gap: 12px; }
+.sales-report h3 { margin: 10px 0 0; font-size: 15px; }
+.sales-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.sales-kpis > div { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--ad-line-rose, #f0d6e1); border-radius: var(--ad-r-lg, 14px); background: var(--ad-surface, #fff); }
+.sales-kpis span { color: var(--a-muted, #6f5a63); font-size: 12.5px; }
+.sales-kpis strong { font-size: 20px; }
+.sales-kpis small { color: var(--a-muted, #6f5a63); font-size: 12px; }

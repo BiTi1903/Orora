@@ -53,7 +53,67 @@ async function collect(db,req,body,time,env){
     }
   });
 }
-async function report(db,time,days){
+const SOURCE_LABELS={direct:'Truy cập trực tiếp',facebook:'Facebook',instagram:'Instagram',tiktok:'TikTok',zalo:'Zalo',youtube:'YouTube',google:'Google',bing:'Bing',coccoc:'Cốc Cốc',shopee:'Shopee',email:'Email ORORA'};
+// Doanh thu thực nhận của một đơn: đã thanh toán, chưa hủy, trừ phần đã hoàn tiền.
+function paidRevenue(order){
+  if(order.paymentStatus!=='paid'||order.status==='cancelled'||!Number.isSafeInteger(order.totalAmount))return 0;
+  const refunded=Number.isSafeInteger(order.refundedAmount)?order.refundedAmount:0;
+  return Math.max(0,order.totalAmount-refunded);
+}
+function orderLines(order){
+  if(Array.isArray(order.items)&&order.items.length)return order.items.map(item=>({id:item.id,name:item.name,unitPrice:item.unitPrice,quantity:item.quantity}));
+  return order.product?[{id:order.product.id,name:order.product.name,unitPrice:order.product.unitPrice,quantity:order.quantity}]:[];
+}
+// Báo cáo bán hàng theo sản phẩm, mã ưu đãi, nguồn khách + tỷ lệ chuyển đổi.
+export function salesReport(orders,{visitors=null,productViews=new Map()}={}){
+  const live=orders.filter(order=>order.status!=='cancelled');
+  const products=new Map(),promos=new Map(),sources=new Map();
+  let revenue=0,paidOrders=0;
+  for(const order of live){
+    const amount=paidRevenue(order);
+    const paid=amount>0||(order.paymentStatus==='paid'&&order.status!=='cancelled');
+    if(paid){revenue+=amount;paidOrders+=1;}
+    const lines=orderLines(order);
+    const gross=lines.reduce((sum,line)=>sum+(Number.isSafeInteger(line.unitPrice)?line.unitPrice*line.quantity:0),0);
+    for(const line of lines){
+      if(!line.id)continue;
+      if(!products.has(line.id))products.set(line.id,{id:line.id,name:String(line.name||line.id).replace(/\s*\(\+\d+ sản phẩm khác\)$/,''),orders:0,paidOrders:0,units:0,revenue:0,views:productViews.get(line.id)||0});
+      const entry=products.get(line.id);
+      entry.orders+=1;entry.units+=Number(line.quantity)||0;
+      // Doanh thu theo dòng: chia doanh thu thực nhận của đơn theo tỷ lệ giá trị dòng (đã gồm giảm giá, phí giao, hoàn tiền).
+      if(paid){entry.paidOrders+=1;const lineValue=Number.isSafeInteger(line.unitPrice)?line.unitPrice*line.quantity:0;entry.revenue+=gross>0?Math.round(amount*lineValue/gross):Math.round(amount/lines.length);}
+    }
+    if(order.promotionCode){
+      const code=String(order.promotionCode);
+      if(!promos.has(code))promos.set(code,{code,orders:0,paidOrders:0,discount:0,revenue:0});
+      const entry=promos.get(code);entry.orders+=1;entry.discount+=Number(order.discount)||0;if(paid){entry.paidOrders+=1;entry.revenue+=amount;}
+    }
+    const sourceKey=order.source?.name||'unknown';
+    if(!sources.has(sourceKey))sources.set(sourceKey,{source:sourceKey,label:sourceKey==='unknown'?'Chưa ghi nhận (đơn trước khi có tính năng)':SOURCE_LABELS[sourceKey]||sourceKey,orders:0,paidOrders:0,revenue:0,campaigns:new Set()});
+    const src=sources.get(sourceKey);src.orders+=1;if(paid){src.paidOrders+=1;src.revenue+=amount;}if(order.source?.campaign)src.campaigns.add(order.source.campaign);
+  }
+  for(const [id,views] of productViews)if(!products.has(id)&&views>0)products.set(id,{id,name:id,orders:0,paidOrders:0,units:0,revenue:0,views});
+  const rate=(part,whole)=>whole>0?Math.round(part/whole*10000)/100:null;
+  return {
+    totals:{orders:live.length,cancelled:orders.length-live.length,paidOrders,revenue,averageOrder:paidOrders?Math.round(revenue/paidOrders):0,visitors,conversion:rate(live.length,visitors)},
+    products:[...products.values()].map(entry=>({...entry,conversion:rate(entry.orders,entry.views)})).sort((a,b)=>b.revenue-a.revenue||b.orders-a.orders||b.views-a.views).slice(0,50),
+    promotions:[...promos.values()].sort((a,b)=>b.revenue-a.revenue||b.orders-a.orders),
+    sources:[...sources.values()].map(({campaigns,...entry})=>({...entry,campaigns:[...campaigns].slice(0,10),share:rate(entry.revenue,revenue)})).sort((a,b)=>b.revenue-a.revenue||b.orders-a.orders),
+  };
+}
+async function scanOrders(db,start,end,fields){
+  const orders=[];let cursor=null,read=0;
+  do{
+    let query=db.collection('orders').select(...fields).where('createdAt','>=',new Date(start)).where('createdAt','<',new Date(end)).orderBy('createdAt','asc').limit(500);
+    if(cursor)query=query.startAfter(cursor);
+    const batch=await query.get();read+=batch.docs.length;
+    orders.push(...batch.docs.map(doc=>doc.data()));
+    if(orders.length>10000)throw fail(422,'Có nhiều đơn hàng, vui lòng chọn khoảng thời gian ngắn hơn.');
+    cursor=batch.docs.length===500?batch.docs.at(-1):null;
+  }while(cursor);
+  return {orders,read};
+}
+async function report(db,time,days,{sales=false}={}){
   const window=analyticsWindow(time,days);
   const [daily,metrics,catalog,first]=await Promise.all([
     db.collection('siteAnalyticsDaily').where('day','>=',window.days[0]).where('day','<=',window.days.at(-1)).limit(91).get(),
@@ -122,7 +182,15 @@ async function report(db,time,days){
       funnel[device][stage]=[...visits.values()].reduce((sum,day)=>sum+(day[key]||0),0);
     }
   }
-  return {series,funnel,documentsRead,products:[...ranking.values()].sort((a,b)=>b.clicks-a.clicks||b.views-a.views).slice(0,20),recordedSince,updatedAt:time};
+  let salesData;
+  if(sales){
+    const start=new Date(`${window.days[0]}T00:00:00+07:00`).getTime(),end=new Date(`${window.days.at(-1)}T00:00:00+07:00`).getTime()+86400000;
+    const {orders,read}=await scanOrders(db,start,end,['createdAt','status','paymentStatus','totalAmount','refundedAmount','items','product','quantity','promotionCode','discount','source','paymentMethod']);
+    documentsRead+=read;
+    const visitorsTotal=recordedSince?series.reduce((sum,day)=>sum+(day.visitors||0),0):null;
+    salesData=salesReport(orders,{visitors:visitorsTotal,productViews:new Map([...ranking.values()].filter(item=>item.id).map(item=>[item.id,item.views]))});
+  }
+  return {series,funnel,documentsRead,products:[...ranking.values()].sort((a,b)=>b.clicks-a.clicks||b.views-a.views).slice(0,20),recordedSince,updatedAt:time,...(salesData?{sales:salesData}:{})};
 }
 export function createAnalyticsHandler({getDb,verifyToken,env=process.env,now=()=>Date.now()}){
   return async(req,res)=>{
@@ -141,7 +209,7 @@ export function createAnalyticsHandler({getDb,verifyToken,env=process.env,now=()
       if(req.method!=='GET'){res.setHeader('Allow','GET, POST');throw fail(405,'Phương thức không được hỗ trợ.');}
       await requireAdmin(req,{verifyToken,getDb,env,primaryEnvKey:'ORDER_ADMIN_UIDS',deniedMessage:'Tài khoản chưa được cấp quyền xem thống kê.'});
       const days=Number(req.query?.days||7);if(!Number.isInteger(days)||days<1||days>90)throw fail(400,'Chọn khoảng từ 1 đến 90 ngày.');
-      return res.status(200).json(await report(getDb(),now(),days));
+      return res.status(200).json(await report(getDb(),now(),days,{sales:req.query?.sales==='1'}));
     }catch(error){return res.status(error.publicError?error.status:503).json({message:error.publicError?error.message:'Chưa tải được thống kê. Vui lòng thử lại sau.'});}
   };
 }

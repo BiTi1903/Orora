@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import {send} from '../lib/shop-analytics';
+import {rememberTrafficSource} from '../lib/traffic-source';
 let previousPage;
 export default function SiteAnalytics(){
   const location=useLocation();
   const currentPath=useRef(location.pathname);
+  useEffect(()=>{rememberTrafficSource();},[]);
   useEffect(()=>{
     currentPath.current=location.pathname;
     if(location.pathname.startsWith('/admin')){previousPage=undefined;return;}

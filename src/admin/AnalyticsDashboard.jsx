@@ -1,3 +1,4 @@
+import SalesReport from "./SalesReport";
 import { validAnalyticsReport } from "../lib/analytics";
 import { useEffect, useId, useState } from "react";
 import { auth } from "../lib/firebaseAuth";
@@ -784,6 +785,8 @@ export default function AnalyticsDashboard() {
               </div>
             )}
           </div>
+
+          <SalesReport days={days} />
 
           <details className="admin-filter-panel">
             <summary>Xem bảng số liệu chi tiết từng ngày ({series.length} ngày)</summary>

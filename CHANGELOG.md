@@ -1,3 +1,24 @@
+## 02/12/2026 — Báo cáo doanh thu theo sản phẩm, mã ưu đãi, nguồn khách và tỷ lệ chuyển đổi
+
+- **Lý do**: Admin › Thống kê mới có doanh thu, lượt xem theo ngày và phễu theo thiết bị. Chưa biết sản phẩm, mã ưu đãi hay kênh nào mang doanh thu, cũng chưa có tỷ lệ chuyển đổi từ lượt xem sang đơn.
+- **Thay đổi chính**:
+  - `src/lib/traffic-source.js` (mới), `src/components/SiteAnalytics.jsx`, `src/components/OrderForm.jsx`, `server/orders.js`:
+    - Ghi nguồn khách của phiên theo thứ tự: tham số UTM, rồi mã click quảng cáo `fbclid`/`gclid`/`ttclid`, rồi trang giới thiệu (Facebook, Instagram, TikTok, Zalo, YouTube, Google, Bing, Cốc Cốc, Shopee, trang khác), không có thì `direct`.
+    - Gửi kèm khi đặt đơn. Máy chủ làm sạch và lưu `order.source {name, medium, campaign}`; không ảnh hưởng tính tiền hay chống gửi trùng.
+  - `server/analytics.js`:
+    - `GET /api/analytics?days=N&sales=1` (admin) quét đơn trong khoảng ngày và trả `sales`:
+      - **Tổng**: số đơn (không tính hủy), đơn đã thanh toán, doanh thu thực nhận (đã thanh toán, chưa hủy, trừ hoàn tiền), giá trị TB/đơn, tỷ lệ chuyển đổi = đơn / khách truy cập.
+      - **Theo sản phẩm**: lượt xem, số đơn, số lượng, tỷ lệ chuyển đổi = đơn / lượt xem, doanh thu thực nhận chia theo tỷ lệ giá trị dòng.
+      - **Theo nguồn khách**: số đơn, đơn đã thanh toán, doanh thu, tỷ trọng, chiến dịch.
+      - **Theo mã ưu đãi**: số đơn, đơn đã thanh toán, tổng giảm, doanh thu.
+    - Hàm `salesReport` dùng được độc lập để test.
+  - `src/admin/SalesReport.jsx` (mới), `src/admin/AnalyticsDashboard.jsx`, `src/styles/admin.css`: Khối **Báo cáo bán hàng** trong Thống kê theo khoảng ngày đang chọn: 5 chỉ số, 3 bảng, nút **Xuất CSV báo cáo** (chống chèn công thức). Đơn trước khi có tính năng hiện "Chưa ghi nhận".
+  - Test:
+    - `tests/sales-report.test.js` (mới): doanh thu thực nhận khi có hoàn tiền và đơn hủy, chia theo sản phẩm, mã ưu đãi, nguồn, chuyển đổi, nhận diện nguồn.
+    - `qa/admin-appearance.spec.js`: dữ liệu mẫu báo cáo.
+- **Kiểm tra đã chạy**: `npm run check` đạt; Playwright `admin-appearance` 4/4; chụp khối báo cáo ở 1440px và 390px.
+- **Ảnh hưởng database**: Đơn mới có thêm trường `source`. Báo cáo đọc thêm các đơn trong khoảng ngày khi mở Thống kê (tối đa 10.000 đơn; quá thì báo chọn khoảng ngắn hơn). Không cần index mới (dùng `createdAt` như báo cáo cũ).
+
 ## 02/12/2026 — Email nhắc giỏ hàng bỏ dở
 
 - **Lý do**: Chủ website yêu cầu nhắc khách đã bắt đầu đặt hàng nhưng chưa hoàn tất.

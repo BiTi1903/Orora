@@ -1,3 +1,4 @@
+import { currentTrafficSource } from "../lib/traffic-source";
 import {send as trackShopEvent} from '../lib/shop-analytics';
 import { OrderSuccessContent } from './OrderSuccessView';
 import { toCss } from "../lib/typography";
@@ -162,6 +163,8 @@ export default function OrderForm({ product, cartItems, home, onClose, selection
       };
     if (code.trim() && !applied) {setPromoMessage('Hãy áp dụng mã hoặc xóa mã trước khi đặt hàng.');return;}
     if(data.get("marketingConsent")==="on") payload.marketingConsent=true;
+    const source = currentTrafficSource();
+    if (source) payload.source = source;
     if (applied) Object.assign(payload,{promotionCode:applied.code,expectedDiscount:applied.discount});
     submitting.current = true; setBusy(true); setResult(null);
     const controller = new AbortController(), timeout = window.setTimeout(() => controller.abort(), 20_000);
