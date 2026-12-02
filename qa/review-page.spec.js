@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {mount,render,fit} from './fixtures';
+import {mount,fit} from './fixtures';
 
 test('customer rates each product, gets validation and a thank-you after sending',async({page},testInfo)=>{
  const posted=[];
