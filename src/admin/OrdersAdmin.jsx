@@ -14,6 +14,7 @@ import { EMPTY_ORDER_FILTERS, filterOrderDetails, invalidMoneyRange } from "../l
 import OrderCustomers from "./OrderCustomers";
 import { orderPaymentLabel } from "../lib/order-summary";
 import { useEffect, useRef, useState } from "react";
+import RefundPanel from "./RefundPanel";
 import { PAYMENT_LABELS, formatProductPrice, formatVnd } from "../lib/commerce";
 import { effectiveMailState } from "../lib/mail-state";
 import { orderRequest, MAIL_STATES } from "./order-api";
@@ -413,6 +414,15 @@ export default function OrdersAdmin({ onOpenEmailTemplates, initialMailDraft, re
             {selected.paymentMethod==="bank_transfer" && selected.paymentStatus!=="paid" && !selected.payos?.qrCode && selected.paymentLinkState!=="pending" && <p>Đơn dùng VietQR tĩnh. Kiểm tra sao kê trước khi xác nhận thanh toán.</p>}
             {selected.payos?.exception && <p role="status">Cần đối soát PayOS · {selected.payos.exception.amount?.toLocaleString("vi-VN")} ₫ · {selected.payos.exception.reference}{selected.payos.exception.type === "inventory_shortage" ? " · Đã nhận tiền nhưng chưa trừ được kho: cập nhật Kiểm Hàng rồi chuyển đơn sang Đang giao." : ""}</p>}
             <label className="admin-check"><input type="checkbox" checked={selected.paymentStatus === "paid"} disabled={busy || detail.loading || selected.status === "completed" || selected.status === "cancelled" || (selected.paymentStatus === "paid" && selected.inventory?.state === "deducted")} onChange={(event) => update(selected, { paymentStatus: event.target.checked ? "paid" : "unpaid" })} />Đã thanh toán</label>
+            <RefundPanel order={selected} busy={busy || detail.loading} onRefund={async (form) => {
+              let ok = false;
+              await perform(async () => {
+                const result = await orderRequest({ action: "refundOrder", id: selected.id, ...form });
+                setNotice({ text: result.message });
+                await showDetail(selected); onOrderChanged?.(); ok = true;
+              });
+              return ok;
+            }} />
           </div>
           <div className="admin-detail-box">
             <h3>Xử lý đơn hàng <TranslationHelp label="xử lý đơn hàng">Đơn mới giữ hàng ở Chờ xác nhận. Khi đánh dấu Đã thanh toán, Đang giao hoặc Hoàn tất, hệ thống tự trừ tồn kho đúng một lần.</TranslationHelp></h3>

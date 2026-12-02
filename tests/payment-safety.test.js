@@ -164,3 +164,60 @@ test("a link created after the static VietQR fallback does not overwrite it", as
   await Promise.allSettled(pending.splice(0));
   assert.equal((await db.collection("orders").doc(body.requestId).get()).data().paymentLinkState, "manual");
 });
+
+test("admin refunds part then the rest: revenue, status, activity, idempotent retries and customer email", async () => {
+  const db = memoryDb(); await seed(db);
+  await db.collection("inventory").doc("serum").set({ quantity: 10, version: 1 });
+  const mails = [];
+  const sendMail = async (to, message) => { mails.push({ to, message }); return { trackingId: randomUUID() }; };
+  const handler = createOrderHandler({ getDb: async () => db, env: ENV, fetchImpl: payosFetch, sendMail });
+  const body = orderBody();
+  await handler({ method: "POST", query: {}, headers: HEADERS, body }, response());
+  const order = (await db.collection("orders").doc(body.requestId).get()).data();
+  assert.equal((await webhook(handler, order)).body.status, "paid");
+  const day = (await db.collection("siteAnalyticsDaily").get()).docs[0];
+  assert.equal(day.data().paidAmount, 500000);
+  const admin = createAdminOrdersHandler({ getDb: () => db, verifyToken: async () => ({ uid: "owner", email: "owner@example.com" }), env: ENV, sendMail });
+  const refund = async (data) => { const res = response(); await admin({ method: "POST", headers: { ...HEADERS, authorization: "Bearer t" }, body: { action: "refundOrder", id: body.requestId, ...data } }, res); return res; };
+
+  const first = { requestId: randomUUID(), amount: 200000, method: "bank_transfer", reference: "FT-REF-1", note: "Khách đổi ý 1 sản phẩm", notifyCustomer: true };
+  const partial = await refund(first);
+  assert.equal(partial.statusCode, 200, JSON.stringify(partial.body));
+  assert.equal(partial.body.paymentStatus, "paid");
+  assert.equal(partial.body.refundedAmount, 200000);
+  assert.equal(partial.body.mailState, "accepted");
+  assert.match(mails.at(-1).message.subject, /ORORA đã hoàn 200\.000 đ cho đơn hàng/);
+  assert.equal((await db.collection("siteAnalyticsDaily").doc(day.id).get()).data().paidAmount, 300000);
+  // Same request again (slow network): no second refund.
+  const again = await refund(first);
+  assert.equal(again.statusCode, 200);
+  assert.equal((await db.collection("orders").doc(body.requestId).get()).data().refundedAmount, 200000);
+  // Too much is rejected.
+  assert.equal((await refund({ requestId: randomUUID(), amount: 400000, method: "cash" })).statusCode, 409);
+  // Refund the rest.
+  const rest = await refund({ requestId: randomUUID(), amount: 300000, method: "payos" });
+  assert.equal(rest.body.paymentStatus, "refunded");
+  const saved = (await db.collection("orders").doc(body.requestId).get()).data();
+  assert.equal(saved.refunds.length, 2);
+  assert.equal(saved.refunds[0].reference, "FT-REF-1");
+  assert.equal((await db.collection("siteAnalyticsDaily").doc(day.id).get()).data().paidAmount, 0);
+  assert.equal((await refund({ requestId: randomUUID(), amount: 1, method: "cash" })).statusCode, 409);
+  const events = (await db.collection("orders").doc(body.requestId).collection("activityEvents").get()).docs.map((doc) => doc.data()).filter((event) => event.action === "refunded").sort((a, b) => a.details.refundedAmount - b.details.refundedAmount);
+  assert.equal(events.length, 2);
+  assert.equal(events[1].changes.paymentStatus.after, "refunded");
+  assert.equal(events[0].details.note, "Khách đổi ý 1 sản phẩm");
+  // Invalid input.
+  assert.equal((await refund({ requestId: randomUUID(), amount: -5, method: "cash" })).statusCode, 400);
+});
+
+test("refunds are refused for unpaid orders", async () => {
+  const db = memoryDb(); await seed(db);
+  const handler = createOrderHandler({ getDb: async () => db, env: ENV, fetchImpl: payosFetch });
+  const body = orderBody();
+  await handler({ method: "POST", query: {}, headers: HEADERS, body }, response());
+  const admin = createAdminOrdersHandler({ getDb: () => db, verifyToken: async () => ({ uid: "owner" }), env: ENV });
+  const res = response();
+  await admin({ method: "POST", headers: { ...HEADERS, authorization: "Bearer t" }, body: { action: "refundOrder", id: body.requestId, requestId: randomUUID(), amount: 1000, method: "cash" } }, res);
+  assert.equal(res.statusCode, 409);
+  assert.match(res.body.message, /đã thanh toán/);
+});

@@ -1208,3 +1208,11 @@
   .admin-shell[data-side-collapsed="true"] :is(.admin-brand, .admin-nav, .admin-side-bottom) { display: none; }
   .admin-shell[data-side-collapsed="true"] .admin-side-collapse { width: 44px; min-height: 44px; padding: 0; font-size: 18px; }
 }
+
+/* Hoàn tiền trong chi tiết đơn */
+.refund-panel { display: grid; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--ad-line-rose, #f0d6e1); }
+.refund-panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.refund-history { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.refund-history li { display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--ad-r-md, 10px); background: #f6f8fc; }
+.refund-form { display: grid; gap: 10px; }
+.refund-form .admin-field { display: grid; gap: 4px; }

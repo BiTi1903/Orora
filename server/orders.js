@@ -16,6 +16,7 @@ import { deliverStatusMail, sendOrderConfirmation, sendPaymentConfirmedMail, sen
 import { createHash } from "node:crypto";
 import { parseVndPrice, sameVndPrice, availablePaymentMethods, PAYMENT_LABELS } from "../src/lib/commerce.js";
 import { requireAdmin, resolveAdminPermissions } from "./admin-auth.js";
+import { REFUND_METHODS } from "../src/lib/order-summary.js";
 import { evaluateRateLimit, rateLimitDocRef, rateLimitSalt, reserveRequestBudget } from "./request-limits.js";
 import { normalizeTrackingPhone } from "../src/lib/order-tracking.js";
 import { allocatePayosOrderCode, confirmPayosWebhook, createPayosPaymentLink, payosConfigured, verifyPayosSignature } from "./payos.js";
@@ -29,8 +30,10 @@ function paidContribution(order) {
     return { paidAmount: 0, paidOrders: 0, unpricedPaid: 0 };
   }
   const validAmount = Number.isSafeInteger(order.totalAmount) && order.totalAmount >= 0;
+  // Hoàn một phần: doanh thu chỉ tính phần khách thực trả còn lại.
+  const refunded = Number.isSafeInteger(order.refundedAmount) && order.refundedAmount > 0 ? order.refundedAmount : 0;
   return {
-    paidAmount: validAmount ? order.totalAmount : 0,
+    paidAmount: validAmount ? Math.max(0, order.totalAmount - refunded) : 0,
     paidOrders: 1,
     unpricedPaid: validAmount ? 0 : 1,
   };
@@ -53,8 +56,8 @@ function readWebhookBody(req, maxBytes = 16000) {
   return body;
 }
 // Complete all Firestore reads before inventory or order writes begin.
-async function prepareRevenueChange(tx, db, orderId, cur, status, paymentStatus) {
-  const next = { ...cur, status, paymentStatus };
+async function prepareRevenueChange(tx, db, orderId, cur, status, paymentStatus, extra = {}) {
+  const next = { ...cur, ...extra, status, paymentStatus };
   const beforePaid = paidContribution(cur);
   const afterPaid = paidContribution(next);
   const deltaAmount = afterPaid.paidAmount - beforePaid.paidAmount;
@@ -139,10 +142,10 @@ async function preparePromotionRelease(tx, db, current, status, updatedAt) {
     },
   };
 }
-async function applyOrderTransition(tx, db, ref, current, changes, actor, env, { deferStockShortage = false } = {}) {
+async function applyOrderTransition(tx, db, ref, current, changes, actor, env, { deferStockShortage = false, activity: activityOptions = {} } = {}) {
   const status = changes.status ?? current.status;
   const paymentStatus = changes.paymentStatus ?? current.paymentStatus;
-  const writeRevenue = await prepareRevenueChange(tx, db, ref.id, current, status, paymentStatus);
+  const writeRevenue = await prepareRevenueChange(tx, db, ref.id, current, status, paymentStatus, changes.refundedAmount !== undefined ? { refundedAmount: changes.refundedAmount } : {});
   const { promoPatch, writePromotionRelease } = await preparePromotionRelease(tx, db, current, status, changes.updatedAt);
   let stockPatch;
   let stockShortage = "";
@@ -159,6 +162,7 @@ async function applyOrderTransition(tx, db, ref, current, changes, actor, env, {
   const activity = recordOrderActivity(tx, ref, {
     before: current, after: { ...current, ...patch }, user: actor, createdAt: changes.updatedAt,
     quantity: stockPatch.inventory?.state === "deducted" ? stockPatch.inventory.quantity : undefined,
+    ...activityOptions,
   });
   tx.set(ref, patch, { merge: true });
   queueZaloEvents(tx, db, ref, current, patch, env);
@@ -717,7 +721,7 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
         const activity = { activities: activityPage.docs.map((doc) => ({ id: doc.id, ...doc.data(), createdAt: millis(doc.data().createdAt) })), nextActivityCursor: activityPage.docs.length === 30 ? activityPage.docs.at(-1).id : null };
         if (req.query.activityCursor) return res.status(200).json(activity);
         const data = { ...order.data() }; delete data.requestHash;
-        return res.status(200).json({ order: { id: order.id, ...data, ...(data.payos?.exception ? { payos: { ...data.payos, exception: { ...data.payos.exception, at: millis(data.payos.exception.at) } } } : {}), createdAt: millis(data.createdAt), updatedAt: millis(data.updatedAt) }, mails: await resolveMailActors(history.docs.map((doc) => ({ id: doc.id, ...doc.data(), createdAt: millis(doc.data().createdAt), updatedAt: millis(doc.data().updatedAt) })), lookupUser), ...activity });
+        return res.status(200).json({ order: { id: order.id, ...data, ...(Array.isArray(data.refunds) ? { refunds: data.refunds.map((item) => ({ ...item, at: millis(item.at) })) } : {}), ...(data.payos?.exception ? { payos: { ...data.payos, exception: { ...data.payos.exception, at: millis(data.payos.exception.at) } } } : {}), createdAt: millis(data.createdAt), updatedAt: millis(data.updatedAt) }, mails: await resolveMailActors(history.docs.map((doc) => ({ id: doc.id, ...doc.data(), createdAt: millis(doc.data().createdAt), updatedAt: millis(doc.data().updatedAt) })), lookupUser), ...activity });
       }
       if (req.method === "GET") {
         const historyOnly = req.query?.mailHistory === "1";
@@ -727,7 +731,7 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
         const formatOrderDoc = (doc) => {
           const { requestHash: _private, ...data } = doc.data();
           void _private;
-          return { id: doc.id, ...data, ...(data.payos?.exception ? { payos: { ...data.payos, exception: { ...data.payos.exception, at: millis(data.payos.exception.at) } } } : {}), createdAt: millis(data.createdAt), updatedAt: millis(data.updatedAt) };
+          return { id: doc.id, ...data, ...(Array.isArray(data.refunds) ? { refunds: data.refunds.map((item) => ({ ...item, at: millis(item.at) })) } : {}), ...(data.payos?.exception ? { payos: { ...data.payos, exception: { ...data.payos.exception, at: millis(data.payos.exception.at) } } } : {}), createdAt: millis(data.createdAt), updatedAt: millis(data.updatedAt) };
         };
         if (!historyOnly && !bounceOnly && rawQuery) {
           const fold = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
@@ -850,7 +854,7 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
       }
       if (body.action === "checkReview") return res.status(200).json(await checkReview(db, "orders", body.ids, checkOutlook));
       if (body.action === "checkOrderOutlook") {
-        if (!uuid(body.id) || !/^(confirmation-auto|payment-reminder|status-shipping|status-completed|status-cancelled|manual-[a-f0-9-]{36})$/i.test(body.eventId || "")) return res.status(400).json({ message: "Bản ghi gửi thư không hợp lệ." });
+        if (!uuid(body.id) || !/^(confirmation-auto|payment-reminder|status-shipping|status-completed|status-cancelled|manual-[a-f0-9-]{36}|refund-[a-f0-9-]{36})$/i.test(body.eventId || "")) return res.status(400).json({ message: "Bản ghi gửi thư không hợp lệ." });
         const outlook = await syncOutlookStatus(orders.doc(body.id).collection("mailEvents").doc(body.eventId), checkOutlook);
         return res.status(200).json({ outlook });
       }
@@ -940,6 +944,57 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
           return recordOrderActivity(tx, ref, { before: order, after: { ...order, inventory: nextInventory }, user, createdAt: now, action: "stock_returned", quantity: totalReturned });
         });
         return res.status(200).json({ activity: activity || null, message: "Đã ghi nhận nhận lại hàng và hoàn kho." });
+      }
+      if (body.action === "refundOrder") {
+        const amount = body.amount;
+        const method = typeof body.method === "string" && Object.hasOwn(REFUND_METHODS, body.method) ? body.method : "";
+        const note = typeof body.note === "string" ? body.note.trim().slice(0, 500) : "";
+        const reference = typeof body.reference === "string" ? body.reference.trim().slice(0, 120) : "";
+        if (!uuid(body.id) || !uuid(body.requestId) || !Number.isSafeInteger(amount) || amount <= 0 || !method) {
+          return res.status(400).json({ message: "Nhập số tiền hoàn (số nguyên dương) và chọn cách hoàn tiền." });
+        }
+        const ref = orders.doc(body.id);
+        const outcome = await db.runTransaction(async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists) throw Object.assign(new Error("Không tìm thấy đơn hàng."), { status: 404 });
+          const cur = snap.data();
+          const refunds = Array.isArray(cur.refunds) ? cur.refunds : [];
+          // Bấm lặp do mạng chậm: cùng requestId thì trả lại kết quả cũ, không hoàn hai lần.
+          const repeated = refunds.find((item) => item.id === body.requestId);
+          if (repeated) return { repeated: true, refund: repeated, order: cur };
+          if (cur.paymentStatus !== "paid") throw Object.assign(new Error(cur.paymentStatus === "refunded" ? "Đơn đã được hoàn đủ tiền." : "Chỉ hoàn tiền cho đơn đã thanh toán."), { status: 409 });
+          if (!Number.isSafeInteger(cur.totalAmount) || cur.totalAmount <= 0) throw Object.assign(new Error("Đơn chưa chốt tổng tiền nên chưa thể hoàn tiền."), { status: 409 });
+          const already = Number.isSafeInteger(cur.refundedAmount) ? cur.refundedAmount : 0;
+          const remaining = cur.totalAmount - already;
+          if (amount > remaining) throw Object.assign(new Error(`Số tiền hoàn vượt số còn lại có thể hoàn (${remaining.toLocaleString("vi-VN")} đ).`), { status: 409 });
+          const at = new Date(clock());
+          const refund = { id: body.requestId, amount, method, reference, note, at, by: user.uid, ...mailActor(user) };
+          const refundedAmount = already + amount;
+          const full = refundedAmount >= cur.totalAmount;
+          const patch = { refunds: [...refunds, refund], refundedAmount, ...(full ? { paymentStatus: "refunded" } : {}), updatedAt: at };
+          const transition = await applyOrderTransition(tx, db, ref, cur, patch, user, env, {
+            activity: { action: "refunded", details: { refundAmount: amount, refundedAmount, method, reference, note, full } },
+          });
+          const notify = body.notifyCustomer === true && validOrderEmail(cur.customer?.email);
+          if (notify) {
+            tx.set(ref.collection("mailEvents").doc("refund-" + body.requestId), {
+              type: "orderRefund", recipient: cur.customer.email, manual: false, state: "queued", createdAt: at, updatedAt: at,
+            });
+          }
+          return { refund, order: { ...cur, ...patch }, activity: transition.activity, notify };
+        });
+        let mailState = null;
+        if (outcome.notify) {
+          try { mailState = await deliverStatusMail({ db, orderRef: ref, status: "refunded", eventId: "refund-" + body.requestId, sendMail, env }); }
+          catch { mailState = "unknown"; }
+        }
+        const done = outcome.order.paymentStatus === "refunded" ? "Đã hoàn đủ tiền cho đơn." : `Đã ghi nhận hoàn ${outcome.refund.amount.toLocaleString("vi-VN")} đ.`;
+        return res.status(200).json({
+          refund: { ...outcome.refund, at: millis(outcome.refund.at) },
+          refundedAmount: outcome.order.refundedAmount, paymentStatus: outcome.order.paymentStatus,
+          activity: outcome.activity || null, mailState,
+          message: done + (mailState === "accepted" ? " Đã gửi email thông báo cho khách." : mailState === "failed" ? " Gửi email cho khách thất bại, kiểm tra lịch sử thư." : mailState === "unknown" ? " Chưa xác nhận được kết quả gửi email." : ""),
+        });
       }
       if (body.action === "updateOrderMeta") {
         if (!uuid(body.id)) return res.status(400).json({ message: "Đơn hàng không hợp lệ." });

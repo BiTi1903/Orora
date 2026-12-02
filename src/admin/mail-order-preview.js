@@ -1,3 +1,4 @@
+import { REFUND_METHODS } from "../lib/order-summary";
 import { PAYMENT_LABELS, formatProductPrice, formatVnd } from "../lib/commerce";
 import { orderProductName } from "../lib/product-options";
 
@@ -56,6 +57,9 @@ export function previewOrderVariables(text, order, tracking) {
     "{{trackingUrl}}": tracking.url,
     "{{trackingInstructions}}": tracking.instructions,
     "{{trackingCode}}": order?.trackingCode || "",
+    "{{refundAmount}}": order?.refunds?.length ? formatVnd(order.refunds.at(-1).amount) : "150.000 đ",
+    "{{refundMethod}}": order?.refunds?.length ? REFUND_METHODS[order.refunds.at(-1).method] || "" : REFUND_METHODS.bank_transfer,
+    "{{refundedTotal}}": Number.isSafeInteger(order?.refundedAmount) ? formatVnd(order.refundedAmount) : "150.000 đ",
   };
   return Object.entries(map).reduce((acc, [token, val]) => acc.replaceAll(token, val), text);
 }

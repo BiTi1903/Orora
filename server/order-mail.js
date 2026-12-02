@@ -11,6 +11,7 @@ import { validateMessage } from "./newsletter-content.js";
 import { PAYMENT_LABELS, formatProductPrice, formatVnd } from "../src/lib/commerce.js";
 import { ORDER_TOKENS } from "../src/lib/template-kinds.js";
 import { renderOrderEmailHtml } from "../src/lib/mail-html.js";
+import { REFUND_METHODS } from "../src/lib/order-summary.js";
 export { ORDER_TOKENS };
 export const DEFAULT_ORDER_MESSAGE = {
   subject: "ORORA xác nhận đã tiếp nhận đơn hàng {{orderCode}}",
@@ -34,7 +35,9 @@ export function renderOrderMessage(template, order, env = process.env, { bankInf
   const tracking = orderTrackingMail(origin, order.code, trackingEnabled);
   const trackingUrl = tracking.url;
   const trackingCode = String(order.trackingCode || "").trim();
-  const values = { customerName: order.customer.name, orderCode: order.code, productName: multiProductSummary, variantLabel: order.product.variantLabel || "", quantity: order.quantity, subtotal: order.subtotal == null ? "ORORA sẽ báo giá" : formatVnd(order.subtotal), unitPrice: order.product.unitPrice == null ? formatProductPrice(order.product.priceText) || "ORORA sẽ báo giá" : formatVnd(order.product.unitPrice), shippingFee: order.shippingFee == null ? "ORORA sẽ xác nhận" : formatVnd(order.shippingFee), totalAmount: totalFormatted, total: totalFormatted, paymentMethod: PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod, paymentStatus: order.paymentStatus === "paid" ? "Đã thanh toán" : "Chưa thanh toán", address: order.customer.address, phone: order.customer.phone, email: order.customer.email, note: order.customer.note || "Không có", createdAt: orderedDate && Number.isFinite(orderedDate.getTime()) ? orderedDate.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "Chưa lưu ngày đặt", trackingInstructions: tracking.instructions, trackingUrl, trackingCode };
+  const lastRefund = Array.isArray(order.refunds) && order.refunds.length ? order.refunds.at(-1) : null;
+  const refundValues = { refundAmount: lastRefund ? formatVnd(lastRefund.amount) : "", refundMethod: lastRefund ? REFUND_METHODS[lastRefund.method] || "" : "", refundedTotal: Number.isSafeInteger(order.refundedAmount) ? formatVnd(order.refundedAmount) : "" };
+  const values = { ...refundValues, customerName: order.customer.name, orderCode: order.code, productName: multiProductSummary, variantLabel: order.product.variantLabel || "", quantity: order.quantity, subtotal: order.subtotal == null ? "ORORA sẽ báo giá" : formatVnd(order.subtotal), unitPrice: order.product.unitPrice == null ? formatProductPrice(order.product.priceText) || "ORORA sẽ báo giá" : formatVnd(order.product.unitPrice), shippingFee: order.shippingFee == null ? "ORORA sẽ xác nhận" : formatVnd(order.shippingFee), totalAmount: totalFormatted, total: totalFormatted, paymentMethod: PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod, paymentStatus: order.paymentStatus === "paid" ? "Đã thanh toán" : "Chưa thanh toán", address: order.customer.address, phone: order.customer.phone, email: order.customer.email, note: order.customer.note || "Không có", createdAt: orderedDate && Number.isFinite(orderedDate.getTime()) ? orderedDate.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "Chưa lưu ngày đặt", trackingInstructions: tracking.instructions, trackingUrl, trackingCode };
   const fill = (text, subject = false) => text.replace(/\{\{(\w+)\}\}/g, (_, key) => subject ? String(values[key] ?? "").replace(/[\r\n]/g, " ") : String(values[key] ?? ""));
   let rawText = trackingTemplate(template.text, trackingEnabled);
   if (!trackingCode) {
@@ -154,9 +157,9 @@ export async function sendOrderConfirmation({ db, orderId, sendMail, manual = fa
   return { state, ...(errorCode ? { errorCode, errorMessage } : {}) };
 }
 
-export async function deliverStatusMail({ db, orderRef, status, sendMail, env }) {
-  const eventRef = orderRef.collection("mailEvents").doc("status-" + status);
-  const stage = status === "shipping" ? "shipping" : status === "cancelled" ? "cancelled" : "delivered";
+export async function deliverStatusMail({ db, orderRef, status, sendMail, env, eventId }) {
+  const eventRef = orderRef.collection("mailEvents").doc(eventId || "status-" + status);
+  const stage = status === "shipping" ? "shipping" : status === "cancelled" ? "cancelled" : status === "refunded" ? "refunded" : "delivered";
   const preset = findMailPreset(stage);
   const templateRef = db.collection("newsletterTemplates").doc(preset.id);
   const claim = await db.runTransaction(async tx => {

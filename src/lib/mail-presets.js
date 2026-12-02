@@ -185,6 +185,30 @@ export const BUILTIN_MAIL_PRESETS = [
     },
   },
   {
+    id: "builtin-order-refunded",
+    stage: "refunded",
+    badge: "Đã hoàn tiền",
+    name: "Thông báo hoàn tiền",
+    description: "Gửi khi quản trị viên ghi nhận hoàn tiền và chọn gửi email cho khách — nêu số tiền, cách hoàn và thời gian nhận.",
+    kind: "private",
+    subject: "ORORA đã hoàn {{refundAmount}} cho đơn hàng {{orderCode}}",
+    text: "Chào **{{customerName}}**,\n\nORORA đã thực hiện hoàn **{{refundAmount}}** cho đơn hàng **{{orderCode}}** qua hình thức **{{refundMethod}}**.\n\n- Tổng số tiền đã hoàn cho đơn này: **{{refundedTotal}}**.\n- Thời gian tiền về tài khoản tùy ngân hàng, thường trong 1–3 ngày làm việc.\n- Nếu sau thời gian trên bạn chưa nhận được, vui lòng trả lời trực tiếp email này kèm mã đơn **{{orderCode}}** để ORORA kiểm tra ngay.\n\nCảm ơn bạn đã thông cảm và tin tưởng ORORA.\n\nTrân trọng,\nORORA Vietnam\nsales@ororavn.com",
+    design: {
+      eyebrow: "Thông báo hoàn tiền",
+      heading: "ORORA đã hoàn tiền cho đơn {{orderCode}}",
+      showHeading: true,
+      showDivider: true,
+      orderLayout: "message-first",
+      orderActiveStep: "1",
+      showOrderHero: true,
+      showOrderSteps: false,
+      showOrderItems: true,
+      showOrderDelivery: false,
+      showOrderBank: false,
+      showCoupon: false,
+    },
+  },
+  {
     id: "builtin-campaign-catalog",
     stage: "campaign",
     badge: "Chiến dịch",
@@ -204,6 +228,7 @@ export const ORDER_AUTOMATION_STAGES = [
   { stage: "shipping", presetId: "builtin-order-shipping", label: "Đang giao hàng", hint: "Gửi tự động khi Admin chuyển trạng thái đơn sang Đang giao (kèm mã vận đơn)." },
   { stage: "delivered", presetId: "builtin-order-thankyou", label: "Cảm ơn sau nhận hàng", hint: "Gửi tự động khi Admin đánh dấu Hoàn tất đơn hàng." },
   { stage: "cancelled", presetId: "builtin-order-cancelled", label: "Thông báo hủy đơn", hint: "Gửi khi Admin hủy đơn và chọn gửi email thông báo cho khách." },
+  { stage: "refunded", presetId: "builtin-order-refunded", label: "Thông báo hoàn tiền", hint: "Gửi khi Admin ghi nhận hoàn tiền và chọn gửi email cho khách." },
 ];
 
 export function findMailPreset(stageOrId) {

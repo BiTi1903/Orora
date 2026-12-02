@@ -568,10 +568,12 @@ export function renderOrderEmailHtml({
   const isPaid = order?.paymentStatus === "paid";
   const isCancelled = order?.status === "cancelled";
   const isCod = order?.paymentMethod === "cod";
+  const isRefunded = order?.paymentStatus === "refunded";
+  const refundedAmount = Number.isSafeInteger(order?.refundedAmount) && order.refundedAmount > 0 ? order.refundedAmount : 0;
   // Nhãn trạng thái: đơn hủy ghi "Đã hủy"; đơn COD chưa thu tiền ghi "Thanh toán khi nhận hàng" thay vì "Chưa thanh toán".
-  const badgeTone = isCancelled ? ["#f4f1f2", "#6f5a63", "#e2d8dc"] : isPaid ? ["#eef8f2", "#1f6e43", "#b7e2c7"] : isCod ? ["#f6f1fb", "#5d3f7a", "#e2d4ef"] : ["#fff6ea", "#9a5a12", "#f3d9b1"];
+  const badgeTone = isRefunded ? ["#eef3fb", "#2f4f7a", "#cfdcef"] : isCancelled ? ["#f4f1f2", "#6f5a63", "#e2d8dc"] : isPaid ? ["#eef8f2", "#1f6e43", "#b7e2c7"] : isCod ? ["#f6f1fb", "#5d3f7a", "#e2d4ef"] : ["#fff6ea", "#9a5a12", "#f3d9b1"];
   const [paymentBadgeBg, paymentBadgeColor, paymentBadgeBorder] = badgeTone;
-  const paymentBadgeLabel = isCancelled ? frame.cancelledLabel : isPaid ? frame.paidLabel : isCod ? frame.codLabel : frame.unpaidLabel;
+  const paymentBadgeLabel = isRefunded ? frame.refundedLabel : isCancelled ? frame.cancelledLabel : isPaid ? frame.paidLabel : isCod ? frame.codLabel : frame.unpaidLabel;
   const subtotalText = order?.subtotal == null ? "ORORA sẽ báo giá" : formatVnd(order.subtotal);
   const shippingText = order?.shippingFee == null ? "ORORA sẽ xác nhận" : order.shippingFee === 0 ? frame.freeShippingLabel : formatVnd(order.shippingFee);
   const totalText = order?.totalAmount == null ? "ORORA sẽ xác nhận" : formatVnd(order.totalAmount);
@@ -679,6 +681,10 @@ export function renderOrderEmailHtml({
           <td class="mail-detail-size-15-0" style="padding:12px 0 4px 0;border-top:1px solid ${frame.border};font-family:${detailFont};font-size:${frame.detailSize + 1}px;font-weight:700;color:${frame.headingColor};">${escapeHtml(isCancelled ? frame.cancelledTotalLabel : frame.totalLabel)}</td>
           <td align="right" class="mail-detail-size-17-0" style="padding:12px 0 4px 0;border-top:1px solid ${frame.border};font-family:${detailFont};font-size:${frame.detailSize + 3}px;font-weight:700;color:${frame.accent};">${escapeHtml(totalText)}</td>
         </tr>
+        ${refundedAmount ? `<tr>
+          <td class="mail-detail-size-13-5" style="padding:4px 0;font-family:${detailFont};font-size:${frame.detailSize - 0.5}px;color:${frame.footerText};">${escapeHtml(frame.refundedRowLabel)}</td>
+          <td align="right" class="mail-detail-size-13-5" style="padding:4px 0;font-family:${detailFont};font-size:${frame.detailSize - 0.5}px;font-weight:600;color:#2f4f7a;">&minus;${escapeHtml(formatVnd(refundedAmount))}</td>
+        </tr>` : ""}
       </table>
     </div>` : "";
 

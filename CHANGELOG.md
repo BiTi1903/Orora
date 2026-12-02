@@ -1,3 +1,30 @@
+## 02/12/2026 — Quy trình hoàn tiền trong Admin
+
+- **Lý do**: Hệ thống đã có trạng thái "Đã hoàn tiền" nhưng chưa có thao tác hoàn tiền, ghi chú, lịch sử và email cho khách. Chủ website yêu cầu bổ sung.
+- **Thay đổi chính**:
+  - `server/orders.js`: Thêm thao tác admin `refundOrder`:
+    - Áp dụng cho đơn đã thanh toán, kể cả đã hủy hoặc đã hoàn tất. Hoàn **một phần hoặc toàn bộ**; không vượt số còn lại; đơn chưa chốt tổng tiền thì từ chối.
+    - Lưu `refunds[]` (số tiền, cách hoàn, mã giao dịch, ghi chú, thời điểm, người thao tác) và `refundedAmount`. Hoàn đủ thì `paymentStatus` chuyển `refunded`.
+    - Bấm lặp với cùng `requestId` không hoàn hai lần.
+    - Doanh thu thống kê theo ngày tự trừ số đã hoàn (`paidContribution` tính tổng trừ `refundedAmount`).
+    - Mỗi lần hoàn ghi một dòng nhật ký đơn `refunded`.
+    - Tùy chọn gửi email cho khách. Thêm mã thư `refund-<id>` vào danh sách được kiểm tra trạng thái Outlook.
+  - `server/order-activity.js`: Nhật ký hỗ trợ thêm chi tiết (`details`).
+  - `server/order-mail.js`, `src/lib/mail-presets.js`, `src/lib/template-kinds.js`, `src/admin/mail-order-preview.js`:
+    - Mẫu thư mới **Thông báo hoàn tiền** (`builtin-order-refunded`), có trong tab Thư tự động.
+    - Token mới `{{refundAmount}}`, `{{refundMethod}}`, `{{refundedTotal}}`; `deliverStatusMail` nhận mã thư riêng.
+  - `src/lib/mail-html.js`, `src/lib/mail-design.js`, `src/admin/MailDesignFields.jsx`: Thư đơn hàng hiện nhãn "Đã hoàn tiền" và dòng "−số tiền đã hoàn"; 2 nhãn chỉnh được trong trình soạn mẫu.
+  - `src/admin/RefundPanel.jsx` (mới), `src/admin/OrdersAdmin.jsx`, `src/admin/OrderActivity.jsx`, `src/lib/order-summary.js`, `src/lib/mail-templates.js`, `src/styles/admin.css`:
+    - Trong chi tiết đơn có nút **Hoàn tiền…**. Form gồm số tiền (mặc định số còn lại, hiện "= x đ · hoàn đủ/một phần"), cách hoàn, mã giao dịch, ghi chú, gửi email; có hộp xác nhận.
+    - Có lịch sử các lần hoàn; nhật ký hiện "Hoàn tiền x đ".
+    - Nhãn thanh toán thêm "Đã hoàn tiền" và "Đã thanh toán · hoàn một phần".
+  - Test:
+    - `tests/payment-safety.test.js`: hoàn một phần rồi phần còn lại, doanh thu, bấm lặp, vượt số tiền, email, đơn chưa thanh toán.
+    - `qa/refund-panel.spec.js`: thao tác form ở 4 khổ màn hình.
+    - `tests/mail-html.test.js`, `tests/newsletter.test.js`: số mẫu mặc định 8 thành 9.
+- **Kiểm tra đã chạy**: `npm run check`; `node --test tests/payment-safety.test.js` 9/9; Playwright `qa/refund-panel.spec.js` 4/4.
+- **Ảnh hưởng database**: Đơn có thêm `refunds[]`, `refundedAmount` khi hoàn tiền. Mẫu thư mới được tạo khi bấm *Tạo mẫu mặc định* trong Email. Không cần migration. Thao tác chỉ ghi nhận việc hoàn, không tự chuyển tiền.
+
 ## 02/12/2026 — Sửa 3 lỗi từ đợt nhận xét: link PayOS bị che bởi chuyển khoản thủ công, trang sản phẩm báo "tạm ẩn" khi đang tải, mã ưu đãi không kiểm tra lại khi đổi email
 
 - **Lý do**: Xác minh trong code thấy cả 3 nhận xét đều đúng:

@@ -150,6 +150,8 @@ export const MAIL_COPY = {
   unpaidLabel: ["Nhãn chưa thanh toán", "Chưa thanh toán", 80],
   codLabel: ["Nhãn đơn COD chưa thu tiền", "Thanh toán khi nhận hàng", 80],
   cancelledLabel: ["Nhãn đơn đã hủy", "Đã hủy", 80],
+  refundedLabel: ["Nhãn đơn đã hoàn tiền", "Đã hoàn tiền", 80],
+  refundedRowLabel: ["Nhãn dòng số tiền đã hoàn", "Đã hoàn tiền", 80],
   productLabel: ["Tên cột sản phẩm", "Sản phẩm", 80],
   qtyLabel: ["Tên cột số lượng", "SL", 80],
   amountLabel: ["Tên cột thành tiền", "Thành tiền", 80],
