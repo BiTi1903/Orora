@@ -13,6 +13,8 @@ export function parseInventoryId(docId) {
 }
 
 export function waitingQuantity(order) {
+  // Paid orders whose stock could not be deducted keep their reservation until fulfilled or cancelled.
+  if (order.inventory?.state === "pending_stock") return order.status !== "cancelled" && Number.isInteger(order.quantity) && order.quantity > 0 ? order.quantity : 0;
   return order.paymentStatus !== "paid" && !["cancelled", "shipping", "completed"].includes(order.status) && !["deducted", "restocked", "legacy_paid"].includes(order.inventory?.state) && Number.isInteger(order.quantity) && order.quantity > 0 ? order.quantity : 0;
 }
 function orderStockEntries(order) {
@@ -80,8 +82,9 @@ export async function prepareOrderInventoryReservation(tx, db, productId, quanti
 }
 // Called inside the order update transaction, before any writes.
 export async function settleOrderInventory(tx, db, order, nextPaymentStatus, orderId, userId, nextStatus) {
-  if (["deducted", "restocked", "legacy_paid"].includes(order.inventory?.state)) return {};
-  if (order.paymentStatus === "paid" || order.status === "shipping" || order.status === "completed") return { inventory: { state: "legacy_paid" } };
+  if (["deducted", "restocked", "legacy_paid", "released"].includes(order.inventory?.state)) return {};
+  const pendingStock = order.inventory?.state === "pending_stock";
+  if (!pendingStock && (order.paymentStatus === "paid" || order.status === "shipping" || order.status === "completed")) return { inventory: { state: "legacy_paid" } };
   const wasWaiting = waitingQuantity(order) > 0;
   const rawEntries = [...orderStockEntries(order).values()];
   if (!rawEntries.length) {
@@ -124,7 +127,7 @@ export async function settleOrderInventory(tx, db, order, nextPaymentStatus, ord
         }
       });
     }
-    return {};
+    return pendingStock ? { inventory: { state: "released", releasedAt: new Date() } } : {};
   }
   if (nextPaymentStatus !== "paid" && nextStatus !== "shipping") return {};
   entries.forEach(([docId, qty]) => {

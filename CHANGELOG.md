@@ -1,3 +1,16 @@
+## 02/12/2026 — Rà soát code: không mất ghi nhận thanh toán PayOS khi thiếu kho, giới hạn thử mã ưu đãi, xử lý link thanh toán bị treo
+
+- **Lý do**: Rà soát toàn bộ phía server phát hiện webhook PayOS trả lỗi 409 và đơn vẫn `unpaid` nếu sản phẩm chưa nhập tồn kho hoặc tồn kho không đủ (đã tái hiện bằng test). Khách đã chuyển tiền nhưng không có mail xác nhận, không có cảnh báo đối soát, PayOS gửi lại cũng lỗi y như vậy. Rà soát còn ghi nhận: thao tác báo giá mã ưu đãi chưa giới hạn số lần thử; đơn kẹt `paymentLinkState: "pending"` khi tác vụ nền tạo link bị dừng; xóa mã ưu đãi xóa tuần tự từng lượt dùng; IP khách có thể bị giả qua `X-Forwarded-For`; giới hạn tra cứu bằng mã đơn + 4 số cuối còn rộng.
+- **Thay đổi chính**:
+  - `server/orders.js`, `server/inventory.js`: Webhook PayOS luôn ghi nhận `paid` khi tiền đã về. Nếu chưa trừ được kho, đơn chuyển sang trạng thái kho mới `pending_stock` (vẫn giữ chỗ hàng), đồng thời ghi ngoại lệ `inventory_shortage` vào `paymentExceptions` và `payos.exception`, vẫn gửi mail xác nhận thanh toán và thông báo chủ shop. Admin chuyển đơn sang *Đang giao*/*Hoàn tất* sau khi nhập kho thì hệ thống trừ kho và nhả phần giữ chỗ. Hủy đơn thì nhả giữ chỗ (trạng thái kho `released`). Thao tác admin tự đánh dấu đã thanh toán vẫn bị chặn khi thiếu kho như trước.
+  - `server/orders.js`: `quotePromotion` giới hạn 10 lần / 10 phút cho mỗi client (trả 429 kèm `Retry-After`). `checkPaymentStatus` lưu hẳn `paymentLinkState: "manual"` khi link PayOS treo quá 30 giây và gửi mail xác nhận kèm thông tin chuyển khoản một lần (không gửi trùng). `deletePromotion` xóa lượt dùng song song theo lô 400.
+  - `server/request-limits.js`: Trên Vercel chỉ tin `x-vercel-forwarded-for`/`x-real-ip` khi xác định IP để giới hạn số lần gọi.
+  - `server/order-tracking.js`: Giảm số lần tra cứu mỗi ngày bằng mã đơn + 4 số cuối từ 100 xuống 30 cho mỗi mã.
+  - `src/admin/OrderActivity.jsx`, `src/admin/TodayTasks.jsx`, `src/admin/OrdersAdmin.jsx`: Thêm nhãn cho trạng thái kho `pending_stock`/`released` và ngoại lệ "Đã nhận tiền nhưng thiếu tồn kho" kèm hướng dẫn xử lý (nhãn nội bộ của admin, không phải nội dung storefront).
+  - `tests/payment-safety.test.js`: Thêm 5 test cho các tình huống trên.
+- **Kiểm tra đã chạy**: `npm run check`: 339/339 unit test, ESLint, Vite build, kiểm tra giới hạn bundle đều đạt. Chưa thử với PayOS/Vercel thật.
+- **Ảnh hưởng database**: Không cần migration. Đơn có thể có thêm `inventory.state` = `pending_stock` hoặc `released`, `payos.exception.type` = `inventory_shortage`, và tài liệu `chatRateLimits/promo-quote-*` cho giới hạn báo giá mã.
+
 ## 02/12/2026 — Hoàn thiện toàn diện luồng Đặt hàng, Thanh toán PayOS/VietQR, Tra cứu đơn và Gửi Email tự động
 
 - **Lý do**: Khắc phục 14 điểm bất cập phát hiện khi rà soát thực tế luồng đặt hàng và email (thiếu email khi PayOS fallback sang VietQR tĩnh, truy vấn nhắc thanh toán có nguy cơ bỏ sót đơn mới khi >200 đơn cũ, mã vận đơn có thể trống trong mail Đang giao, `checkOrderOutlook` từ chối `payment-reminder`, gửi lại mail đơn đã thanh toán dùng nhầm mẫu chưa thanh toán, hủy đơn chưa hoàn lượt mã ưu đãi, trang Tra cứu đơn thiếu mã vận đơn/giảm giá/khung chuyển khoản lại, Admin mới cho sửa 1/6 mẫu thư đơn hàng tự động).

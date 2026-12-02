@@ -16,7 +16,7 @@ import { deliverStatusMail, sendOrderConfirmation, sendPaymentConfirmedMail, sen
 import { createHash } from "node:crypto";
 import { parseVndPrice, sameVndPrice, availablePaymentMethods, PAYMENT_LABELS } from "../src/lib/commerce.js";
 import { requireAdmin, resolveAdminPermissions } from "./admin-auth.js";
-import { evaluateRateLimit, rateLimitDocRef, rateLimitSalt } from "./request-limits.js";
+import { evaluateRateLimit, rateLimitDocRef, rateLimitSalt, reserveRequestBudget } from "./request-limits.js";
 import { normalizeTrackingPhone } from "../src/lib/order-tracking.js";
 import { allocatePayosOrderCode, confirmPayosWebhook, createPayosPaymentLink, payosConfigured, verifyPayosSignature } from "./payos.js";
 import { analyticsDay } from "../src/lib/analytics.js";
@@ -139,12 +139,22 @@ async function preparePromotionRelease(tx, db, current, status, updatedAt) {
     },
   };
 }
-async function applyOrderTransition(tx, db, ref, current, changes, actor, env) {
+async function applyOrderTransition(tx, db, ref, current, changes, actor, env, { deferStockShortage = false } = {}) {
   const status = changes.status ?? current.status;
   const paymentStatus = changes.paymentStatus ?? current.paymentStatus;
   const writeRevenue = await prepareRevenueChange(tx, db, ref.id, current, status, paymentStatus);
   const { promoPatch, writePromotionRelease } = await preparePromotionRelease(tx, db, current, status, changes.updatedAt);
-  const stockPatch = await settleOrderInventory(tx, db, current, paymentStatus, ref.id, actor.uid, status);
+  let stockPatch;
+  let stockShortage = "";
+  try {
+    stockPatch = await settleOrderInventory(tx, db, current, paymentStatus, ref.id, actor.uid, status);
+  } catch (error) {
+    // A confirmed payment must never be lost because stock is missing: keep the
+    // reservation, mark the order paid and let the admin settle stock later.
+    if (!deferStockShortage || error.status !== 409) throw error;
+    stockShortage = String(error.message || "").slice(0, 300);
+    stockPatch = { inventory: { state: "pending_stock", reason: stockShortage, at: changes.updatedAt } };
+  }
   const patch = { ...stockPatch, ...promoPatch, ...changes, updatedBy: actor.uid };
   const activity = recordOrderActivity(tx, ref, {
     before: current, after: { ...current, ...patch }, user: actor, createdAt: changes.updatedAt,
@@ -154,7 +164,7 @@ async function applyOrderTransition(tx, db, ref, current, changes, actor, env) {
   queueZaloEvents(tx, db, ref, current, patch, env);
   writePromotionRelease();
   writeRevenue();
-  return { activity, inventory: stockPatch.inventory || current.inventory || null };
+  return { activity, inventory: stockPatch.inventory || current.inventory || null, stockShortage };
 }
 async function handlePayosWebhook({ req, res, getDb, sendMail, notifyStore, env, now }) {
   if (!payosConfigured(env)) {
@@ -214,8 +224,13 @@ async function handlePayosWebhook({ req, res, getDb, sendMail, notifyStore, env,
       counterAccountName: String(body.data.counterAccountName || ""),
     };
     const paidPatch = { paymentStatus: "paid", paymentLinkState: "paid", paidAt, payos: nextPayos, updatedAt: paidAt };
-    await applyOrderTransition(tx, db, ref, cur, paidPatch, { uid: "payos", email: "payos@webhook" }, env);
-    return { status: "paid", code: cur.code, order: { ...cur, ...paidPatch } };
+    const { stockShortage } = await applyOrderTransition(tx, db, ref, cur, paidPatch, { uid: "payos", email: "payos@webhook" }, env, { deferStockShortage: true });
+    if (stockShortage) {
+      const event = { type: "inventory_shortage", amount: paidAmount, reference, at: paidAt, message: stockShortage };
+      tx.set(ref.collection("paymentExceptions").doc(hash(JSON.stringify(["inventory_shortage", orderCode, reference]))), event);
+      tx.set(ref, { payos: { ...nextPayos, exception: event } }, { merge: true });
+    }
+    return { status: "paid", code: cur.code, order: { ...cur, ...paidPatch }, stockShortage };
   });
   if (outcome.status === "paid") {
     if (sendMail) {
@@ -227,6 +242,7 @@ async function handlePayosWebhook({ req, res, getDb, sendMail, notifyStore, env,
       catch { console.error("PayOS payment confirmed; store notification did not finish"); }
     }
   }
+  if (outcome.stockShortage) console.error("PayOS payment confirmed; stock deduction deferred for order", orderDoc.id);
   return res.status(200).json({ error: 0, message: "Ok", status: outcome.status });
 }
 async function handlePaymentReminderDispatch({ req, res, getDb, sendMail, env, now }) {
@@ -302,6 +318,14 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
       if (body.action === "quotePromotion") {
         const code = promotionCode(body.code);
         const db = await getDb();
+        const quoteSalt = rateLimitSalt(env);
+        if (quoteSalt) {
+          const wait = await reserveRequestBudget(db, req, { scope: "promo-quote", cost: 1, budget: 10, windowMs: 10 * 60000, now: now(), salt: quoteSalt });
+          if (wait) {
+            res.setHeader("Retry-After", String(wait));
+            return res.status(429).json({ message: "Bạn đã thử mã ưu đãi quá nhiều lần. Vui lòng thử lại sau ít phút." });
+          }
+        }
         const promoRef = db.collection("promotions").doc(code);
         const snap = await promoRef.get();
         const rule = snap.data();
@@ -323,10 +347,26 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
       if (body.action === "checkPaymentStatus") {
         if (!uuid(body.requestId)) return res.status(400).json({ message: "Mã phiên đơn hàng không hợp lệ." });
         const db = await getDb();
-        const snap = await db.collection("orders").doc(body.requestId).get();
+        const orderRef = db.collection("orders").doc(body.requestId);
+        const snap = await orderRef.get();
         if (!snap.exists) return res.status(404).json({ message: "Không tìm thấy đơn hàng." });
         const d = snap.data();
-        return res.status(200).json({ paymentLinkState:d.paymentLinkState==="pending" && now()-millis(d.createdAt)>30000 ? "manual" : d.paymentLinkState || null, ...(d.payos?.qrCode ? {payos:{orderCode:d.payos.orderCode, qrCode:d.payos.qrCode, checkoutUrl:d.payos.checkoutUrl, bin:d.payos.bin, accountNumber:d.payos.accountNumber,accountName:d.payos.accountName,amount:d.payos.amount,description:d.payos.description}} : {}), paymentStatus: d.paymentStatus || "unpaid", status: d.status || "new", paidAt: millis(d.paidAt) || null });
+        if (d.paymentLinkState === "pending" && now() - millis(d.createdAt) > 30000) {
+          // The background link task did not finish: persist the static VietQR fallback
+          // and send the confirmation mail it would have sent.
+          const switched = await db.runTransaction(async (tx) => {
+            const latest = (await tx.get(orderRef)).data();
+            if (latest?.paymentLinkState !== "pending") return false;
+            tx.set(orderRef, { paymentLinkState: "manual" }, { merge: true });
+            return true;
+          });
+          d.paymentLinkState = "manual";
+          if (switched && sendMail && d.confirmationMail?.state === "awaiting_payment") {
+            const mail = sendOrderConfirmation({ db, orderId: body.requestId, sendMail, env }).catch(() => console.error("Stale PayOS link fallback mail did not finish"));
+            if (schedule) schedule(mail); else await mail;
+          }
+        }
+        return res.status(200).json({ paymentLinkState: d.paymentLinkState || null, ...(d.payos?.qrCode ? {payos:{orderCode:d.payos.orderCode, qrCode:d.payos.qrCode, checkoutUrl:d.payos.checkoutUrl, bin:d.payos.bin, accountNumber:d.payos.accountNumber,accountName:d.payos.accountName,amount:d.payos.amount,description:d.payos.description}} : {}), paymentStatus: d.paymentStatus || "unpaid", status: d.status || "new", paidAt: millis(d.paidAt) || null });
       }
       const promo = body.promotionCode ? promotionCode(body.promotionCode) : "";
       const customer = Object.fromEntries(["name", "phone", "email", "address", "note"].map((key) => [key, typeof body[key] === "string" ? body[key].trim() : ""]));
@@ -792,7 +832,9 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
         const existing = await ref.get();
         if (!existing.exists) return res.status(404).json({ message: "Không tìm thấy mã quà này." });
         const redemptions = await ref.collection("redemptions").get();
-        for (const doc of redemptions.docs) await doc.ref.delete();
+        for (let i = 0; i < redemptions.docs.length; i += 400) {
+          await Promise.all(redemptions.docs.slice(i, i + 400).map((doc) => doc.ref.delete()));
+        }
         await ref.delete();
         return res.status(200).json({ ok: true, message: `Đã xóa mã quà ${code}.` });
       }

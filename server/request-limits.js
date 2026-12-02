@@ -1,7 +1,12 @@
 import { createHmac } from 'node:crypto';
 
-export function requestClientIp(req) {
-  return String(req.headers?.['x-vercel-forwarded-for'] || req.headers?.['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown')
+export function requestClientIp(req, env = process.env) {
+  const headers = req.headers || {};
+  // On Vercel only the platform-set headers are trustworthy; a client can send its own X-Forwarded-For.
+  const forwarded = env?.VERCEL
+    ? headers['x-vercel-forwarded-for'] || headers['x-real-ip']
+    : headers['x-vercel-forwarded-for'] || headers['x-forwarded-for'];
+  return String(forwarded || req.socket?.remoteAddress || 'unknown')
     .split(',')[0].trim().slice(0, 160);
 }
 

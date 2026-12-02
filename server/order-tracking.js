@@ -12,13 +12,15 @@ async function reserveLookup(db, req, phone, time, env) {
   const ip = requestClientIp(req);
   const salt = env.ORDER_TRACKING_RATE_SALT?.trim() || rateLimitSalt(env) || 'orora-tracking';
   const hash = value => createHmac('sha256', salt).update(`${day}:${value}`).digest('hex');
+  // A code can be paired with only 10,000 four-digit endings, so cap guesses per code tighter.
+  const codeKey = String(phone).startsWith('code:');
   const refs = [db.collection('orderLookupLimits').doc(`ip-${day}-${hash(ip)}`),db.collection('orderLookupLimits').doc(`phone-${day}-${hash(phone)}`)];
   await db.runTransaction(async tx => {
     const docs = await tx.getAll(...refs);
     const updates = docs.map((doc,index) => {
       const prior = doc.data() || {};
       const sameWindow = time >= prior.windowStart && time - prior.windowStart < 10 * 60000;
-      if (prior.count >= (index === 0 ? 60 : 100)) throw Object.assign(failure(429,'Bạn đã đạt giới hạn tra cứu hôm nay. Vui lòng thử lại ngày mai hoặc liên hệ ORORA.'), { retryAfter:Math.ceil(((day + 1) * 86400000 - time) / 1000) });
+      if (prior.count >= (index === 0 ? 60 : codeKey ? 30 : 100)) throw Object.assign(failure(429,'Bạn đã đạt giới hạn tra cứu hôm nay. Vui lòng thử lại ngày mai hoặc liên hệ ORORA.'), { retryAfter:Math.ceil(((day + 1) * 86400000 - time) / 1000) });
       if (sameWindow && prior.windowCount >= (index === 0 ? 10 : 20)) throw failure(429,'Bạn đã tra cứu nhiều lần. Vui lòng thử lại sau khoảng 10 phút hoặc liên hệ ORORA.');
       return { count:(prior.count || 0) + 1,windowStart:sameWindow ? prior.windowStart : time,windowCount:sameWindow ? (prior.windowCount || 0) + 1 : 1,expiresAt:new Date(time + 2 * 86400000) };
     });

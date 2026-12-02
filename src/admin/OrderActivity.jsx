@@ -1,5 +1,5 @@
 import { mailActorLabel } from "../lib/mail-templates";
-const inventory = { deducted: "Đã xuất kho", restocked: "Đã hoàn kho", legacy_paid: "Đơn cũ đã xử lý kho" };
+const inventory = { deducted: "Đã xuất kho", restocked: "Đã hoàn kho", legacy_paid: "Đơn cũ đã xử lý kho", pending_stock: "Đã thanh toán, chờ đủ kho để xuất", released: "Đã trả lại hàng giữ chỗ" };
 const payment = { paid: "Đã thanh toán", unpaid: "Chưa thanh toán" };
 const fields = { status: "Trạng thái đơn", paymentStatus: "Thanh toán", inventory: "Tồn kho" };
 export default function OrderActivity({ activities = [], loading, nextCursor, onMore, onReload, statuses }) {
