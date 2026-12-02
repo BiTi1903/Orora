@@ -12,6 +12,8 @@ async function admin(page){
   if(url.pathname==='/api/admin-orders')data=url.searchParams.has('whoami')?{ok:true,uid:'appearance-admin',permissions:{orders:true,newsletter:true,full:true}}:url.searchParams.has('mailHistory')?{mails:[],scannedOrders:1,nextCursor:null}:url.searchParams.has('id')?{order,mails:[],activities:[]}:{orders:[order],nextCursor:null};
   if(url.searchParams.has('mailReviewCount'))data={count:0};
   if(url.searchParams.has('mailReview'))data={rows:[],cursor:null};
+  if(url.searchParams.has('reviews'))data={reviews:[{id:'o__serum',productId:'serum',productName:'Sản phẩm minh họa',rating:5,text:'Rất hợp da, sẽ mua lại.',displayName:'Anh N.',orderCode:'OW_DEMO',status:url.searchParams.get('reviews'),createdAt:1794800000000}],pendingCount:1};
+  if(url.searchParams.has('reviewPendingCount'))data={count:1};
   if(url.pathname==='/api/chat')data={configured:true};
   return route.fulfill({json:data});
  });
@@ -48,7 +50,7 @@ test('all admin pages use styled controls and fit the viewport',async({page},tes
  const menuToggle=page.getByRole('button',{name:'Mở menu',exact:true});if(await menuToggle.isVisible())await menuToggle.click();
  await expect(page.getByRole('button',{name:'Đăng xuất'})).toHaveCSS('min-height','44px');
 
- for(const name of ['Tổng quan','Đơn hàng','Kiểm kho','Phí vận chuyển','Trang chủ','Sản phẩm','Thống kê','Email','Thư cần xử lý','Chat AI','Xuất danh sách email']){
+ for(const name of ['Tổng quan','Đơn hàng','Kiểm kho','Phí vận chuyển','Trang chủ','Sản phẩm','Thống kê','Đánh giá','Email','Thư cần xử lý','Chat AI','Xuất danh sách email']){
   await adminNav(page,name);
   await expect(page.locator('#admin-menu').getByRole('button',{name,exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
   await audit(page);await shot(page,testInfo,name);

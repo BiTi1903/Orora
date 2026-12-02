@@ -4,6 +4,7 @@ import {createStorefrontStockHandler} from "./storefront-stock.js";
 import {createStorefrontShellHandler} from './storefront-shell.js';
 import {createShareImageHandler} from './share-image.js';
 import {createSitemapHandler} from './sitemap.js';
+import {createReviewHandler} from './reviews.js';
 
 // Public read-only routes share one deployed function; each keeps its own headers.
 export function createStorefrontHandler(dependencies) {
@@ -14,6 +15,7 @@ export function createStorefrontHandler(dependencies) {
   stock:createStorefrontStockHandler(dependencies),
   'share-image':createShareImageHandler(dependencies),
   sitemap:createSitemapHandler(dependencies),
+  reviews:createReviewHandler(dependencies),
  };
  return (req,res)=>{
   const resource=req.query?.resource;

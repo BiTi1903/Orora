@@ -295,7 +295,7 @@ test("Email Studio supports inline formatting, per-section typography/colors, co
 
 test("built-in templates include a campaign and omit unconfigured discounts", async () => {
   const { BUILTIN_MAIL_PRESETS, findMailPreset } = await import("../src/lib/mail-presets.js");
-  assert.equal(BUILTIN_MAIL_PRESETS.length, 9);
+  assert.equal(BUILTIN_MAIL_PRESETS.length, 10);
 
   const sampleOrder = {
     code: "OW_STAGE9",

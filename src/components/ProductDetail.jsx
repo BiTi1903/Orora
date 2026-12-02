@@ -27,7 +27,7 @@ import ProductReviews from "./ProductReviews";
 import ProductImageLightbox from "./ProductImageLightbox";
 import RecentlyViewedProducts from "./RecentlyViewedProducts";
 import useProducts from "../hooks/useProducts";
-import { isProductContentGroupVisible, productImages, productInformationBlocks, publishedProductReviews, secondaryProductImages, PRODUCT_CONTENT_GROUPS } from "../lib/product-content";
+import { isProductContentGroupVisible, productImages, productInformationBlocks, secondaryProductImages, PRODUCT_CONTENT_GROUPS } from "../lib/product-content";
 import ConsultationDialog from "./ConsultationDialog";
 import OrderForm from "./OrderForm";
 import { availablePaymentMethods, formatProductPrice, formatVnd, parseVndPrice, purchaseChannelLabels, socialShopUrl } from "../lib/commerce";
@@ -832,10 +832,12 @@ function ProductDetail({
             {formatProductPrice(displayedPrice)}
           </p>
 
-          {visible("reviews") && (() => {
-            const reviews = publishedProductReviews(product);
-            if (!reviews.length) return null;
-            const avg = (reviews.reduce((sum, item) => sum + (Number(item.rating) || 5), 0) / reviews.length).toFixed(1);
+          {(() => {
+            // Chỉ điểm từ đánh giá thật đã duyệt; đánh giá minh họa không tạo điểm sao.
+            const summary = product.reviewSummary?.count > 0 ? product.reviewSummary : null;
+            if (!summary) return null;
+            const reviews = { length: summary.count };
+            const avg = summary.average.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
             return (
               <a
                 href="#product-reviews"
@@ -854,7 +856,7 @@ function ProductDetail({
               >
                 <span className="product-rating-summary-stars" aria-hidden="true">★</span>
                 <strong>{avg}</strong>
-                <span className="product-rating-summary-count">({reviews.length} đánh giá)</span>
+                <span className="product-rating-summary-count">({reviews.length} đánh giá đã mua)</span>
               </a>
             );
           })()}
@@ -986,7 +988,8 @@ function ProductDetail({
       {visible("information") && (preview || Object.keys(PRODUCT_CONTENT_GROUPS).some((group) => isProductContentGroupVisible(product.detailVisibility, group))) && <div className="product-detail-lower">
         <ProductInformation key={`${product.id||product.slug}:${ps.informationTabs?.defaultTab||"description"}`} settings={ps.informationTabs} sections={sections} visibility={product.detailVisibility} preview={preview} select={select} selectedClass={selectedClass} textProps={textProps} />
       </div>}
-      {(preview || visible("reviews")) && <ProductReviews product={product} preview={preview} styles={ps} textProps={textProps} sectionProps={preview ? {className: selectedClass("pdReviewSection"), "data-builder-key": "pdReviewSection", onClick: select("pdReviewSection")} : {}} />}
+      {/* Đánh giá thật đã duyệt luôn hiện; đánh giá minh họa theo công tắc "reviews" trong Admin. */}
+      {(preview || visible("reviews") || product.reviewSummary?.count > 0) && <ProductReviews product={product} preview={preview} verifiedOnly={!preview && !visible("reviews")} styles={ps} textProps={textProps} sectionProps={preview ? {className: selectedClass("pdReviewSection"), "data-builder-key": "pdReviewSection", onClick: select("pdReviewSection")} : {}} />}
       {!home.loading && <><ProductCareGuide value={careGuideForProduct(home.productCareGuide, product)} /><ProductFaq value={home.productFaq} product={product} /></>}
       </div>
       <div className="product-side-column">

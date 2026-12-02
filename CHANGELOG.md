@@ -1,3 +1,47 @@
+## 02/12/2026 — Đánh giá từ khách đã mua: email mời, trang gửi đánh giá, duyệt trong Admin, hiển thị có điểm trung bình
+
+- **Lý do**: Trang sản phẩm chỉ có đánh giá minh họa và đang tắt. Dòng sao dưới giá còn tính điểm từ đánh giá minh họa. Chủ website yêu cầu luồng đánh giá thật: mời sau khi đơn hoàn tất, admin duyệt rồi mới hiện.
+- **Thay đổi chính**:
+  - `server/reviews.js` (mới):
+    - Link đánh giá ký HMAC theo đơn (`/danh-gia?o=&t=`; khóa `REVIEW_LINK_SECRET`, mặc định dùng muối giới hạn tần suất sẵn có).
+    - API công khai `/api/storefront/reviews`: GET trả các sản phẩm trong đơn; POST nhận sao 1–5 và nhận xét ≥10 ký tự cho từng sản phẩm.
+    - Chỉ nhận đơn đã hoàn tất; có giới hạn tần suất; đánh giá đã duyệt hoặc từ chối không sửa được.
+    - Tên hiển thị rút gọn (vd "Anh N.").
+    - Lưu `productReviews/{orderId}__{productId}` trạng thái `pending`.
+  - `server/storefront-catalog.js`: Danh mục công khai kèm `verifiedReviews` (20 bài mới nhất đã duyệt, kèm phản hồi của shop) và `reviewSummary` (số lượng, điểm trung bình).
+  - `server/orders.js`:
+    - Ghi `completedAt` khi đơn chuyển Hoàn tất.
+    - Lịch `?dispatchReviewInvites=1` (CRON_SECRET) gửi 1 email mời cho mỗi đơn hoàn tất đủ N ngày (mặc định 5). Chỉ đơn có `completedAt` trong 45 ngày gần đây, nên đơn cũ không bị gửi hàng loạt.
+    - API Admin: `?reviews=pending|approved|rejected`, `?reviewPendingCount=1`, `moderateReview` (duyệt, từ chối, ẩn, đưa về chờ, phản hồi).
+  - `server/order-mail.js`, `src/lib/mail-presets.js`, `src/lib/template-kinds.js`, `src/lib/mail-html.js`, `src/admin/mail-order-preview.js`:
+    - Mẫu thư **Mời đánh giá sản phẩm** (`builtin-review-invite`), có trong tab Thư tự động; token `{{reviewUrl}}`.
+    - Nút "Viết đánh giá" dẫn tới link riêng của đơn; bản HTML bỏ dòng link dài, bản chữ thường giữ link.
+  - `.github/workflows/campaigns.yml`: Bước gửi thư mời đánh giá chạy mỗi giờ một lần (lịch chung chạy 5 phút/lần) để tiết kiệm lượt đọc Firestore.
+  - `src/components/ReviewPage.jsx`, `src/styles/review-page.css`, `src/lib/review-copy.js` (mới), `src/App.jsx`, `src/lib/seo.js`, `vercel.json`: Trang `/danh-gia` (noindex):
+    - Chọn sao (có nhãn "Rất hài lòng"…), ô nhận xét, tên hiển thị, kiểm tra lỗi, lời cảm ơn.
+    - Chữ chỉnh được trong Admin (`settings/home.reviewPageText`).
+  - `src/components/ProductReviews.jsx`, `src/components/ProductDetail.jsx`, `src/styles/product-detail.css`:
+    - Đánh giá thật hiện trước, có nhãn "✓ Đã mua hàng", điểm trung bình, số đánh giá, phân loại, "Phản hồi từ ORORA".
+    - Dòng sao dưới giá **chỉ dùng đánh giá thật**; trước đây tính cả đánh giá minh họa.
+    - Khối đánh giá tự hiện khi có đánh giá thật, kể cả khi đang tắt đánh giá minh họa (lúc đó chỉ hiện đánh giá thật).
+  - `src/admin/ReviewsAdmin.jsx` (mới), `src/admin/AdminApp.jsx`, `src/styles/admin.css`:
+    - Mục **Khách hàng › Đánh giá**: tab Chờ duyệt / Đang hiển thị / Đã từ chối; Duyệt & hiển thị, Từ chối, Ẩn, Viết phản hồi; badge số chờ duyệt trên menu.
+    - Cài đặt bật/tắt email mời và số ngày chờ (`settings/home.reviewInvites`), chữ trên trang đánh giá.
+  - Test:
+    - `tests/reviews.test.js` (mới): chữ ký link; mời đúng hạn và chỉ 1 lần; bỏ qua đơn cũ; gửi, kiểm tra, duyệt, từ chối; danh mục có điểm; công tắc tắt mời.
+    - `qa/review-page.spec.js` (mới).
+    - `qa/admin-appearance.spec.js` thêm trang Đánh giá; `qa/admin-navigation.spec.js` 14 mục menu.
+    - Số mẫu mặc định 9 thành 10.
+- **Kiểm tra đã chạy**:
+  - `npm run check` đạt.
+  - Playwright `admin-appearance`, `admin-navigation`, `review-page`, `refund-panel`, `checkout-policy` ở 4 khổ màn hình: 72/72 đạt.
+  - Dựng trang sản phẩm bằng dữ liệu thật kèm 2 đánh giá mẫu đã duyệt để xem bố cục.
+- **Ảnh hưởng database**:
+  - Collection mới `productReviews` (chỉ máy chủ đọc/ghi; rules mặc định đã chặn client).
+  - Đơn có thêm `completedAt` và `reviewInvite`.
+  - `settings/home` có thêm `reviewInvites`, `reviewPageText` khi admin lưu.
+  - Các truy vấn dùng index đơn trường, không cần composite index.
+
 ## 02/12/2026 — Quy trình hoàn tiền trong Admin
 
 - **Lý do**: Hệ thống đã có trạng thái "Đã hoàn tiền" nhưng chưa có thao tác hoàn tiền, ghi chú, lịch sử và email cho khách. Chủ website yêu cầu bổ sung.

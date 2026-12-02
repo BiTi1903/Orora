@@ -12,6 +12,7 @@ import { PAYMENT_LABELS, formatProductPrice, formatVnd } from "../src/lib/commer
 import { ORDER_TOKENS } from "../src/lib/template-kinds.js";
 import { renderOrderEmailHtml } from "../src/lib/mail-html.js";
 import { REFUND_METHODS } from "../src/lib/order-summary.js";
+import { reviewUrl } from "./reviews.js";
 export { ORDER_TOKENS };
 export const DEFAULT_ORDER_MESSAGE = {
   subject: "ORORA xác nhận đã tiếp nhận đơn hàng {{orderCode}}",
@@ -23,7 +24,7 @@ export function validateOrderTemplate(value) {
   if ([...`${message.subject}\n${message.text}`.matchAll(/\{\{(\w+)\}\}/g)].some((match) => !ORDER_TOKENS.includes(match[1]))) throw new Error("invalid_order_token");
   return message;
 }
-export function renderOrderMessage(template, order, env = process.env, { bankInfo = null, trackingEnabled = true } = {}) {
+export function renderOrderMessage(template, order, env = process.env, { bankInfo = null, trackingEnabled = true, reviewUrl: reviewLink = "" } = {}) {
   const orderedAt = order.createdAt?.toDate?.() ?? order.createdAt;
   const orderedDate = orderedAt ? new Date(orderedAt) : null;
   const multiProductSummary = Array.isArray(order.items) && order.items.length > 1
@@ -37,7 +38,7 @@ export function renderOrderMessage(template, order, env = process.env, { bankInf
   const trackingCode = String(order.trackingCode || "").trim();
   const lastRefund = Array.isArray(order.refunds) && order.refunds.length ? order.refunds.at(-1) : null;
   const refundValues = { refundAmount: lastRefund ? formatVnd(lastRefund.amount) : "", refundMethod: lastRefund ? REFUND_METHODS[lastRefund.method] || "" : "", refundedTotal: Number.isSafeInteger(order.refundedAmount) ? formatVnd(order.refundedAmount) : "" };
-  const values = { ...refundValues, customerName: order.customer.name, orderCode: order.code, productName: multiProductSummary, variantLabel: order.product.variantLabel || "", quantity: order.quantity, subtotal: order.subtotal == null ? "ORORA sẽ báo giá" : formatVnd(order.subtotal), unitPrice: order.product.unitPrice == null ? formatProductPrice(order.product.priceText) || "ORORA sẽ báo giá" : formatVnd(order.product.unitPrice), shippingFee: order.shippingFee == null ? "ORORA sẽ xác nhận" : formatVnd(order.shippingFee), totalAmount: totalFormatted, total: totalFormatted, paymentMethod: PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod, paymentStatus: order.paymentStatus === "paid" ? "Đã thanh toán" : "Chưa thanh toán", address: order.customer.address, phone: order.customer.phone, email: order.customer.email, note: order.customer.note || "Không có", createdAt: orderedDate && Number.isFinite(orderedDate.getTime()) ? orderedDate.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "Chưa lưu ngày đặt", trackingInstructions: tracking.instructions, trackingUrl, trackingCode };
+  const values = { ...refundValues, reviewUrl: reviewLink, customerName: order.customer.name, orderCode: order.code, productName: multiProductSummary, variantLabel: order.product.variantLabel || "", quantity: order.quantity, subtotal: order.subtotal == null ? "ORORA sẽ báo giá" : formatVnd(order.subtotal), unitPrice: order.product.unitPrice == null ? formatProductPrice(order.product.priceText) || "ORORA sẽ báo giá" : formatVnd(order.product.unitPrice), shippingFee: order.shippingFee == null ? "ORORA sẽ xác nhận" : formatVnd(order.shippingFee), totalAmount: totalFormatted, total: totalFormatted, paymentMethod: PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod, paymentStatus: order.paymentStatus === "paid" ? "Đã thanh toán" : "Chưa thanh toán", address: order.customer.address, phone: order.customer.phone, email: order.customer.email, note: order.customer.note || "Không có", createdAt: orderedDate && Number.isFinite(orderedDate.getTime()) ? orderedDate.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "Chưa lưu ngày đặt", trackingInstructions: tracking.instructions, trackingUrl, trackingCode };
   const fill = (text, subject = false) => text.replace(/\{\{(\w+)\}\}/g, (_, key) => subject ? String(values[key] ?? "").replace(/[\r\n]/g, " ") : String(values[key] ?? ""));
   let rawText = trackingTemplate(template.text, trackingEnabled);
   if (!trackingCode) {
@@ -60,6 +61,7 @@ export function renderOrderMessage(template, order, env = process.env, { bankInf
     contactEmail: env?.MS_SENDER_EMAIL || "sales@ororavn.com",
     trackingUrl,
     trackingEnabled,
+    actionUrl: reviewLink,
   });
   return { ...validated, html };
 }
@@ -315,3 +317,48 @@ export async function sendPaymentReminderMail({ db, orderId, sendMail, env = pro
   return { state };
 }
 
+
+// Mời khách đánh giá sau khi đơn hoàn tất. Gửi tối đa một lần mỗi đơn.
+export async function sendReviewInviteMail({ db, orderId, sendMail, env = process.env }) {
+  const orderRef = db.collection("orders").doc(orderId);
+  const eventRef = orderRef.collection("mailEvents").doc("review-invite");
+  const preset = findMailPreset("review_invite");
+  const templateRef = db.collection("newsletterTemplates").doc(preset.id);
+  let origin = "https://ororavn.com";
+  try { if (env?.NEWSLETTER_SITE_ORIGIN) origin = new URL(env.NEWSLETTER_SITE_ORIGIN).origin; } catch { /* default */ }
+  const claimed = await db.runTransaction(async (tx) => {
+    const [order, event, saved, home] = await tx.getAll(orderRef, eventRef, templateRef, db.collection("settings").doc("home"));
+    if (!order.exists || event.exists) return null;
+    const data = order.data();
+    if (data.status !== "completed" || data.reviewInvite?.sentAt || !validOrderEmail(data.customer?.email)) return null;
+    const template = saved.exists ? saved.data() : preset;
+    const metadata = { templateName: template.name || preset.name, templateSubject: template.subject, templateText: template.text, ...(saved.exists ? { templateId: saved.id, templateRevision: template.revision || 1 } : {}) };
+    const message = renderOrderMessage(validateOrderTemplate(template), data, env, {
+      trackingEnabled: sectionIsEnabled(home.data(), "ordertracking"),
+      reviewUrl: reviewUrl(origin, orderId, env),
+    });
+    const createdAt = new Date();
+    tx.set(eventRef, { type: "reviewInvite", recipient: data.customer.email, subject: message.subject, text: message.text, ...metadata, state: "sending", createdAt, updatedAt: createdAt, actor: "automatic", manual: false });
+    tx.set(orderRef, { reviewInvite: { ...(data.reviewInvite || {}), sentAt: createdAt } }, { merge: true });
+    return { recipient: data.customer.email, code: data.code, message, metadata };
+  });
+  if (!claimed) return { skipped: true };
+  let state = "accepted";
+  let tracking = {};
+  let failure = {};
+  try {
+    if (typeof sendMail !== "function") throw new Error("mail_configuration_missing");
+    tracking = safeMailTracking(await sendMail(claimed.recipient, claimed.message));
+  } catch (error) {
+    failure = describeMailError(error);
+    tracking = safeMailTracking(error.mailTracking);
+    state = ["mail_configuration_missing", "mail_transport_invalid", "mail_auth_failed", "mail_send_failed", "mail_smtp_auth_failed", "mail_smtp_connection_failed"].includes(error.message) ? "failed" : "unknown";
+  }
+  const updatedAt = new Date();
+  await db.runTransaction(async (tx) => {
+    if (state === "accepted") await recordTemplateUse(tx, db, claimed.metadata);
+    tx.set(eventRef, { state, ...failure, ...tracking, updatedAt }, { merge: true });
+    tx.set(db.collection("orderMailReview").doc(orderId + "-" + eventRef.id), reviewRecord("order", claimed.recipient, state, tracking, eventRef.path, claimed.code));
+  });
+  return { state };
+}

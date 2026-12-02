@@ -556,6 +556,7 @@ export function renderOrderEmailHtml({
   contactEmail = DEFAULT_CONTACT_EMAIL,
   trackingUrl = "",
   trackingEnabled = true,
+  actionUrl = "",
   interactivePreview = false,
   selectedSection = "",
 } = {}) {
@@ -580,11 +581,14 @@ export function renderOrderEmailHtml({
   const paymentMethodLabel = PAYMENT_LABELS[order?.paymentMethod] || order?.paymentMethod || "Thanh toán khi nhận hàng (COD)";
   const customer = order?.customer || {};
   // Nút thư đơn hàng luôn dẫn tới trang tra cứu đơn; riêng đơn đã hủy không còn gì để tra cứu nên về trang chủ.
-  const buttonHref = isCancelled ? `${origin}/` : resolvedTrackingUrl;
+  // Thư mời đánh giá: nút dẫn tới trang gửi đánh giá (link có chữ ký do máy chủ tạo).
+  const buttonHref = safeHttpsUrl(actionUrl) || (isCancelled ? `${origin}/` : resolvedTrackingUrl);
   const buttonIsTracking = buttonHref === resolvedTrackingUrl;
   // Bản HTML đã có nút tra cứu: bỏ dòng link + hướng dẫn lặp lại trong thân thư (bản chữ thường vẫn giữ).
   let htmlText = String(text || "");
   if (frame.showButton && buttonIsTracking && tracking.instructions) htmlText = htmlText.split(tracking.instructions).join("").replace(/\n{3,}/g, "\n\n");
+  // Có nút hành động riêng (vd. Viết đánh giá): bỏ dòng chứa link dài trong bản HTML, bản chữ thường vẫn giữ.
+  if (frame.showButton && safeHttpsUrl(actionUrl)) htmlText = htmlText.split(/\r?\n/).filter((line) => !line.includes(actionUrl)).join("\n").replace(/\n{3,}/g, "\n\n");
   // Lời chào kết ("Trân trọng, …") đặt sau chi tiết đơn và nút, như email của các cửa hàng lớn.
   const closingMatch = /\n\s*\n((?:Trân trọng|Thân mến|Thân ái|Kính thư|Kính chúc)[^\n]*,?\s*\n[\s\S]*)$/i.exec(htmlText);
   const mainText = closingMatch ? htmlText.slice(0, closingMatch.index) : htmlText;
@@ -716,7 +720,7 @@ export function renderOrderEmailHtml({
     ${deliveryBlockHtml}
     ${renderBankTransferBlock(order, bankInfo, frame, interactivePreview)}
     ${renderCouponBox(frame, interactivePreview)}
-    ${renderButton(isCancelled ? "Quay lại cửa hàng ORORA" : trackingEnabled ? "Tra cứu trạng thái đơn hàng" : "Liên hệ ORORA", buttonHref, design, interactivePreview)}
+    ${renderButton(safeHttpsUrl(actionUrl) ? "Đánh giá sản phẩm" : isCancelled ? "Quay lại cửa hàng ORORA" : trackingEnabled ? "Tra cứu trạng thái đơn hàng" : "Liên hệ ORORA", buttonHref, design, interactivePreview)}
     ${frame.showButton && buttonIsTracking && tracking.hint ? `<p style="margin:6px 0 0 0;text-align:center;font-family:${bodyFont};font-size:12px;color:${frame.footerText};">${tracking.hint}</p>` : ""}
     ${closingCopy ? `<div${sectionAttr("Nội dung", interactivePreview)} style="margin:26px 0 0 0;">${closingCopy}</div>` : ""}
   `;

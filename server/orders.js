@@ -12,7 +12,8 @@ import { syncOutlookStatus, syncOutlookBatch, OUTLOOK_ERROR_MESSAGES } from "./o
 import { effectiveMailState } from "../src/lib/mail-state.js";
 import { templateIdentity } from "./template-snapshot.js";
 import { mailActor, resolveMailActors } from "./mail-actor.js";
-import { deliverStatusMail, sendOrderConfirmation, sendPaymentConfirmedMail, sendPaymentReminderMail, validOrderEmail } from "./order-mail.js";
+import { deliverStatusMail, sendOrderConfirmation, sendPaymentConfirmedMail, sendPaymentReminderMail, sendReviewInviteMail, validOrderEmail } from "./order-mail.js";
+import { REVIEW_STATUSES, reviewInviteSettings } from "./reviews.js";
 import { createHash } from "node:crypto";
 import { parseVndPrice, sameVndPrice, availablePaymentMethods, PAYMENT_LABELS } from "../src/lib/commerce.js";
 import { requireAdmin, resolveAdminPermissions } from "./admin-auth.js";
@@ -281,6 +282,36 @@ async function handlePaymentReminderDispatch({ req, res, getDb, sendMail, env, n
   }
   return res.status(200).json({ ok: true, checked: due.length, sent });
 }
+async function handleReviewInviteDispatch({ req, res, getDb, sendMail, env, now }) {
+  if (!env.CRON_SECRET || req.headers.authorization !== "Bearer " + env.CRON_SECRET) {
+    return res.status(403).json({ message: "Không có quyền chạy lịch." });
+  }
+  const db = await getDb();
+  const settings = reviewInviteSettings((await db.collection("settings").doc("home").get()).data());
+  if (!settings.enabled) return res.status(200).json({ ok: true, disabled: true, checked: 0, sent: 0 });
+  const clockMs = now();
+  const dueBefore = clockMs - settings.delayDays * 86400000;
+  // Chỉ đơn hoàn tất trong 45 ngày gần đây (và có completedAt — tức hoàn tất sau khi có tính năng này).
+  const snap = await db.collection("orders")
+    .where("completedAt", ">=", new Date(dueBefore - 45 * 86400000))
+    .orderBy("completedAt", "asc")
+    .limit(200)
+    .get();
+  const due = snap.docs.filter((doc) => {
+    const d = doc.data();
+    return d.status === "completed" && !d.reviewInvite?.sentAt && millis(d.completedAt) <= dueBefore && validOrderEmail(d.customer?.email);
+  }).slice(0, 20);
+  let sent = 0;
+  for (const doc of due) {
+    try {
+      const outcome = await sendReviewInviteMail({ db, orderId: doc.id, sendMail, env });
+      if (outcome?.state === "accepted") sent += 1;
+    } catch {
+      console.error("Review invite failed for order", doc.id);
+    }
+  }
+  return res.status(200).json({ ok: true, checked: due.length, sent });
+}
 import { NEXT_ORDER_STATUSES, ORDER_STATUSES } from "../src/lib/order-flow.js";
 const orderCreatedPayload = (result, mailStatus) => ({
   ...(result.transferNote ? { transferNote: result.transferNote } : {}),
@@ -308,6 +339,10 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
       if (!env.CRON_SECRET || req.headers.authorization !== "Bearer " + env.CRON_SECRET) return res.status(403).json({ message: "Không có quyền chạy lịch." });
       try { return res.status(200).json(await dispatchZalo({ db: await getDb(), env, fetchImpl })); }
       catch { return res.status(503).json({ message: "Chưa xử lý được thông báo Zalo." }); }
+    }
+    if (req.method === "GET" && req.query?.dispatchReviewInvites === "1") {
+      try { return await handleReviewInviteDispatch({ req, res, getDb, sendMail, env, now }); }
+      catch { return res.status(503).json({ message: "Chưa xử lý được thư mời đánh giá." }); }
     }
     if (req.method === "GET" && req.query?.dispatchPaymentReminders === "1") {
       try { return await handlePaymentReminderDispatch({ req, res, getDb, sendMail, env, now }); }
@@ -689,6 +724,18 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
         const totalDiscount = usedOrders.reduce((sum, item) => sum + item.discount, 0);
         return res.status(200).json({ code, orders: usedOrders, totalDiscount });
       }
+      if (req.method === "GET" && req.query?.reviewPendingCount === "1") {
+        const snapshot = await db.collection("productReviews").where("status", "==", "pending").count().get();
+        return res.status(200).json({ count: snapshot.data().count });
+      }
+      if (req.method === "GET" && typeof req.query?.reviews === "string") {
+        const status = REVIEW_STATUSES.includes(req.query.reviews) ? req.query.reviews : "pending";
+        const snap = await db.collection("productReviews").where("status", "==", status).limit(200).get();
+        const reviews = snap.docs.map((doc) => { const d = doc.data(); return { id: doc.id, ...d, createdAt: millis(d.createdAt), updatedAt: millis(d.updatedAt), approvedAt: millis(d.approvedAt), moderatedAt: millis(d.moderatedAt) }; })
+          .sort((a, b) => b.createdAt - a.createdAt);
+        const pendingCount = status === "pending" ? reviews.length : (await db.collection("productReviews").where("status", "==", "pending").count().get()).data().count;
+        return res.status(200).json({ reviews, pendingCount });
+      }
       if (req.method === "GET" && req.query?.mailReviewCount === "1") {
         const snapshot = await db.collection(reviewCollection("orders")).where("issueAt", ">", 0).count().get();
         return res.status(200).json({count:snapshot.data().count});
@@ -945,6 +992,23 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
         });
         return res.status(200).json({ activity: activity || null, message: "Đã ghi nhận nhận lại hàng và hoàn kho." });
       }
+      if (body.action === "moderateReview") {
+        if (typeof body.id !== "string" || !/^[a-f0-9-]{36}__[a-zA-Z0-9_-]{1,150}$/.test(body.id) || !REVIEW_STATUSES.includes(body.status)) {
+          return res.status(400).json({ message: "Đánh giá hoặc trạng thái không hợp lệ." });
+        }
+        const ref = db.collection("productReviews").doc(body.id);
+        const reply = typeof body.reply === "string" ? body.reply.trim().slice(0, 600) : undefined;
+        const result = await db.runTransaction(async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists) throw Object.assign(new Error("Không tìm thấy đánh giá."), { status: 404 });
+          const at = new Date(clock());
+          const patch = { status: body.status, moderatedAt: at, moderatedBy: user.uid, ...mailActor(user), updatedAt: at, ...(body.status === "approved" && !snap.data().approvedAt ? { approvedAt: at } : {}), ...(reply !== undefined ? { reply } : {}) };
+          tx.set(ref, patch, { merge: true });
+          return { ...snap.data(), ...patch };
+        });
+        const label = { approved: "Đã duyệt — đánh giá hiện trên trang sản phẩm sau ít phút.", rejected: "Đã từ chối — đánh giá không hiển thị.", pending: "Đã chuyển về chờ duyệt." }[body.status];
+        return res.status(200).json({ review: { id: body.id, ...result, createdAt: millis(result.createdAt), moderatedAt: millis(result.moderatedAt), approvedAt: millis(result.approvedAt), updatedAt: millis(result.updatedAt) }, message: label });
+      }
       if (body.action === "refundOrder") {
         const amount = body.amount;
         const method = typeof body.method === "string" && Object.hasOwn(REFUND_METHODS, body.method) ? body.method : "";
@@ -1031,7 +1095,7 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
         const metaPatch = {};
         if (typeof body.trackingCode === "string") metaPatch.trackingCode = body.trackingCode.trim().slice(0, 120);
         if (typeof body.internalNote === "string") metaPatch.internalNote = body.internalNote.trim().slice(0, 1000);
-        const patch = { status: nextStatus, paymentStatus: nextPaymentStatus, ...metaPatch, updatedAt: new Date(clock()) };
+        const patch = { status: nextStatus, paymentStatus: nextPaymentStatus, ...metaPatch, updatedAt: new Date(clock()), ...(nextStatus === "completed" && cur.status !== "completed" ? { completedAt: new Date(clock()) } : {}) };
         const transition = await applyOrderTransition(tx, db, ref, cur, patch, user, env);
         const notifyStatus = ["shipping", "completed"].includes(body.status) || (body.status === "cancelled" && body.notifyCustomer === true);
         const missingEmail = notifyStatus && !validOrderEmail(cur.customer?.email);

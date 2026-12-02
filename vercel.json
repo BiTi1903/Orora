@@ -34,6 +34,10 @@
       "destination": "/storefront-app.html"
     },
     {
+      "source": "/danh-gia",
+      "destination": "/storefront-app.html"
+    },
+    {
       "source": "/ve-orora",
       "destination": "/storefront-app.html"
     },

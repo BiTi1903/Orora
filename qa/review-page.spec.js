@@ -1,0 +1,27 @@
+import {test,expect} from '@playwright/test';
+import {mount,render,fit} from './fixtures';
+
+test('customer rates each product, gets validation and a thank-you after sending',async({page},testInfo)=>{
+ const posted=[];
+ await page.route('**/api/storefront/reviews*',async route=>{
+  if(route.request().method()==='POST'){posted.push(JSON.parse(route.request().postData()));return route.fulfill({json:{ok:true,count:2}});}
+  return route.fulfill({json:{orderCode:'OW_1234C',displayName:'Anh N.',items:[{productId:'serum',name:'White Gel - Bodyplex',image:'/gallery1.jpg',variantLabel:'100 ml'},{productId:'gel',name:'Whip Care - Bodyplex',image:'/gallery2.jpg',variantLabel:''}]}});
+ });
+ await mount(page,`import Page from '/src/components/ReviewPage.jsx';import {MemoryRouter as Router} from '/qa/runtime.js';D.createRoot(document.getElementById('root')).render(R.createElement(Router,{initialEntries:['/danh-gia?o=abc&t=tok']},R.createElement(Page)));`,{'hooks/useHomeContent.js':'export default function home(){return {loading:false}}'});
+ await expect(page.getByRole('heading',{name:/Đánh giá sản phẩm · OW_1234C/})).toBeVisible();
+ await expect(page.getByLabel('Tên hiển thị')).toHaveValue('Anh N.');
+ await page.getByRole('button',{name:'Gửi đánh giá'}).click();
+ await expect(page.getByRole('alert')).toContainText('ít nhất một sản phẩm');
+ const first=page.locator('.review-page-item').first();
+ await first.getByText('5 sao · Rất hài lòng').click({force:true});
+ await expect(first.getByText('Rất hài lòng',{exact:true})).toBeVisible();
+ await first.locator('textarea').fill('Ngắn');
+ await page.getByRole('button',{name:'Gửi đánh giá'}).click();
+ await expect(page.getByRole('alert')).toContainText('ít nhất 10 ký tự');
+ await first.locator('textarea').fill('Thấm nhanh, dịu nhẹ, rất hợp da mình.');
+ await fit(page);
+ if([390,1440].includes(page.viewportSize().width))await page.screenshot({path:testInfo.outputPath('review-page.png'),fullPage:true});
+ await page.getByRole('button',{name:'Gửi đánh giá'}).click();
+ await expect(page.getByRole('status')).toContainText('Cảm ơn bạn');
+ expect(posted[0]).toMatchObject({o:'abc',t:'tok',displayName:'Anh N.',reviews:[{productId:'serum',rating:5,text:'Thấm nhanh, dịu nhẹ, rất hợp da mình.'}]});
+});
