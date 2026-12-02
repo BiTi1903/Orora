@@ -108,6 +108,9 @@ function AdminWorkspace({ user }) {
   // Trên điện thoại (≤ 800px) menu thu gọn mặc định để nội dung hiện ngay; máy tính luôn hiện menu.
   const compactMenu = () => typeof window !== "undefined" && window.matchMedia?.("(max-width: 800px)").matches;
   const [menuOpen, setMenuOpen] = useState(() => !compactMenu());
+  // Trình chỉnh giao diện cần nhiều chỗ: trên máy tính có thể thu menu quản trị thành dải hẹp (nhớ trên thiết bị).
+  const [sideCollapsed, setSideCollapsed] = useState(() => { try { return localStorage.getItem("orora.admin.sideCollapsed") === "1"; } catch { return false; } });
+  const toggleSide = () => setSideCollapsed((value) => { const next = !value; try { localStorage.setItem("orora.admin.sideCollapsed", next ? "1" : "0"); } catch { /* Storage is optional. */ } return next; });
   const [orderMailDraft, setOrderMailDraft] = useState(null);
   const [orderMailVersion, setOrderMailVersion] = useState(0);
   const [emailSection, setEmailSection] = useState({ view: "contacts" });
@@ -237,9 +240,10 @@ function AdminWorkspace({ user }) {
   };
 
   return (
-    <div className="admin-shell">
+    <div className="admin-shell" data-side-collapsed={sideCollapsed && (tab === "home" || tab === "store") ? "true" : undefined}>
       <aside className="admin-side" data-menu-open={menuOpen}>
         <div className="admin-brand">ORORA</div>
+        {(tab === "home" || tab === "store") && <button type="button" className="admin-btn admin-side-collapse" aria-expanded={!sideCollapsed} aria-controls="admin-menu admin-account" onClick={toggleSide} title={sideCollapsed ? "Hiện menu quản trị" : "Thu gọn menu quản trị để có thêm chỗ chỉnh giao diện"}>{sideCollapsed ? "☰" : "« Thu gọn"}</button>}
         <button type="button" className="admin-btn admin-menu-toggle" aria-expanded={menuOpen} aria-controls="admin-menu admin-account" onClick={() => setMenuOpen(open => !open)}>{menuOpen ? "Thu gọn menu" : "Mở menu"}</button>
         <nav id="admin-menu" className="admin-nav" aria-label="Menu quản trị">
           {GROUPS.map(({ title, items }) => (

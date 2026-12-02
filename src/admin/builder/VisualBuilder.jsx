@@ -48,7 +48,8 @@ import {
 } from "./SharedBuilderPanels";
 import { availablePaymentMethods, socialShopUrl } from "../../lib/commerce";
 import { DEFAULT_RETURN_POLICY } from "../../lib/return-policy";
-import { editedSectionPayload, changedValues, mergeSavedValues } from "./save-sections";
+import { editedSectionPayload, changedValues, mergeSavedValues, SAVE_SECTION_KEYS } from "./save-sections";
+import { polishStorefront, polishSummary } from "../../lib/storefront-polish";
 import PreviewFrame from "./PreviewFrame";
 import { PREVIEW_PRODUCTS } from "./preview-products";
 import { DEFAULT_TICKER } from "./defaults";
@@ -194,6 +195,58 @@ export default function VisualBuilder({
     return () => observer.disconnect();
   }, [loading]);
 
+  // Nạp cấu hình vào từng mục của trình chỉnh (dùng khi tải trang và khi áp dụng chuẩn hóa giao diện).
+  const hydrate = (data) => {
+    setSectionVisibility(data?.sectionVisibility || {});
+    setDiscovery({
+      lookbook: normalizeLookbook(data?.lookbook),
+      productNeeds: { ...DEFAULT_PRODUCT_NEEDS, ...data?.productNeeds },
+      productFaq: { ...DEFAULT_PRODUCT_FAQ, ...data?.productFaq },
+      productCareGuide: data?.productCareGuide
+        ? structuredClone(data.productCareGuide)
+        : structuredClone(DEFAULT_CARE_GUIDE),
+      productSlogan: {
+        enabled: true,
+        ...(data?.productSlogan || {}),
+        title: typeof data?.productSlogan?.title === "string" ? data.productSlogan.title : "",
+        text: typeof data?.productSlogan?.text === "string" ? data.productSlogan.text : "",
+      },
+      productPolicies: Array.isArray(data?.productPolicies)
+        ? structuredClone(data.productPolicies)
+        : [
+            { id: "shipping", kind: "shipping", title: "Giao hàng", content: "", enabled: true },
+            { id: "authenticity", kind: "authenticity", title: "Cam kết sản phẩm", content: "", enabled: true },
+            { id: "returns", kind: "returns", title: "Đổi trả", content: DEFAULT_RETURN_POLICY, enabled: true },
+          ],
+      policyPageContent: {
+        returnsText: "",
+        paymentText: "",
+        privacyText: "",
+        ...(data?.policyPageContent || {}),
+      },
+      shopLinks: {
+        tiktokUrl: data?.shopLinks?.tiktokUrl || "",
+        facebookUrl: data?.shopLinks?.facebookUrl || "",
+        facebookAppId: data?.shopLinks?.facebookAppId || "",
+        paymentMethods: availablePaymentMethods(data || {}),
+      },
+      orderTrackingText: data?.orderTrackingText ? structuredClone(data.orderTrackingText) : {},
+    });
+    setAbout(createAbout(data || {}));
+    setHero(createHero(data || {}));
+    setCollection(createCollection(data || {}));
+    setProductDetail(createProductDetail(data || {}));
+    setFeatures(createFeatures(data || {}));
+    setReviews(createReviews(data || {}));
+    setNewsletter(createNewsletter(data || {}));
+    setFooter(createFooter(data || {}));
+    setTicker(createTicker(data || {}));
+    setNavbar(createNav(data || {}));
+    setPhilosophy(createPhilosophy(data || {}));
+  };
+  const hydrateRef = useRef(hydrate);
+  useEffect(() => { hydrateRef.current = hydrate; });
+
   useEffect(() => {
     let alive = true;
     baseline.current = null;
@@ -203,52 +256,7 @@ export default function VisualBuilder({
       .then((data) => {
         if (!alive) return;
         setMessage(null);
-        setSectionVisibility(data?.sectionVisibility || {});
-        setDiscovery({
-          lookbook: normalizeLookbook(data?.lookbook),
-          productNeeds: { ...DEFAULT_PRODUCT_NEEDS, ...data?.productNeeds },
-          productFaq: { ...DEFAULT_PRODUCT_FAQ, ...data?.productFaq },
-          productCareGuide: data?.productCareGuide
-            ? structuredClone(data.productCareGuide)
-            : structuredClone(DEFAULT_CARE_GUIDE),
-          productSlogan: {
-            enabled: true,
-            ...(data?.productSlogan || {}),
-            title: typeof data?.productSlogan?.title === "string" ? data.productSlogan.title : "",
-            text: typeof data?.productSlogan?.text === "string" ? data.productSlogan.text : "",
-          },
-          productPolicies: Array.isArray(data?.productPolicies)
-            ? structuredClone(data.productPolicies)
-            : [
-                { id: "shipping", kind: "shipping", title: "Giao hàng", content: "", enabled: true },
-                { id: "authenticity", kind: "authenticity", title: "Cam kết sản phẩm", content: "", enabled: true },
-                { id: "returns", kind: "returns", title: "Đổi trả", content: DEFAULT_RETURN_POLICY, enabled: true },
-              ],
-          policyPageContent: {
-            returnsText: "",
-            paymentText: "",
-            privacyText: "",
-            ...(data?.policyPageContent || {}),
-          },
-          shopLinks: {
-            tiktokUrl: data?.shopLinks?.tiktokUrl || "",
-            facebookUrl: data?.shopLinks?.facebookUrl || "",
-            facebookAppId: data?.shopLinks?.facebookAppId || "",
-            paymentMethods: availablePaymentMethods(data || {}),
-          },
-          orderTrackingText: data?.orderTrackingText ? structuredClone(data.orderTrackingText) : {},
-        });
-        setAbout(createAbout(data || {}));
-        setHero(createHero(data || {}));
-        setCollection(createCollection(data || {}));
-        setProductDetail(createProductDetail(data || {}));
-        setFeatures(createFeatures(data || {}));
-        setReviews(createReviews(data || {}));
-        setNewsletter(createNewsletter(data || {}));
-        setFooter(createFooter(data || {}));
-        setTicker(createTicker(data || {}));
-        setNavbar(createNav(data || {}));
-        setPhilosophy(createPhilosophy(data || {}));
+        hydrateRef.current(data);
       })
       .catch((err) => {
         console.error(err);
@@ -466,6 +474,19 @@ export default function VisualBuilder({
     setEditVersion(value => value + 1);
   };
 
+  const applyPolish = async () => {
+    if (loading || loadError || saving) return;
+    const result = polishStorefront({ ...(baseline.current || {}), ...payload });
+    const lines = polishSummary(result);
+    if (!lines.length) return setMessage({ type: "success", text: "Giao diện đã dùng font và nhãn chuẩn, không có gì cần chuẩn hóa." });
+    if (!await confirm(`Áp dụng các thay đổi sau vào bản xem trước? Trang thật chỉ đổi khi bạn bấm “Lưu tất cả”; có thể bấm Hoàn tác.\n\n• ${lines.join("\n• ")}`, {
+      title: "Chuẩn hóa giao diện", confirmLabel: "Áp dụng vào xem trước",
+    })) return;
+    replayEdit(() => hydrate(result.next));
+    SAVE_SECTION_KEYS.filter((key) => !["shoplinks", "policies", "ordertracking"].includes(key)).forEach((key) => dirtySections.current.add(key));
+    setMessage({ type: "success", text: `Đã áp dụng vào xem trước: ${result.fontChanges.length} vị trí font, ${result.labelChanges.length} nhãn. Kiểm tra rồi bấm “Lưu tất cả”.` });
+  };
+
   const save = async () => {
     if (loading || loadError || saving) return;
     if (!dirtySections.current.size && !resetSections.current.size) return setMessage({ type: "success", text: "Chưa có thay đổi để lưu." });
@@ -585,6 +606,7 @@ export default function VisualBuilder({
           <button type="button" className="admin-btn" disabled={!canUndo || saving || loadError} onClick={() => replayEdit(undo)}>Hoàn tác</button>
           <button type="button" className="admin-btn" disabled={!canRedo || saving || loadError} onClick={() => replayEdit(redo)}>Làm lại</button>
           {canResetActive && <button type="button" className="admin-btn" disabled={saving || loadError} onClick={resetActive}>Khôi phục mặc định mục này</button>}
+          <button type="button" className="admin-btn" disabled={loading || saving || loadError} onClick={applyPolish} title="Đưa font về 2 họ chữ thương hiệu và đổi nhãn tiếng Anh sang tiếng Việt">✨ Chuẩn hóa giao diện</button>
         </div>
 
         <div ref={saveBar} className="builder-toolbar-actions" aria-label="Lưu thay đổi giao diện">

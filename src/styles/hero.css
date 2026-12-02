@@ -311,6 +311,10 @@
 }
 
 :where(html:not([data-orora-layout="classic"])) .hero-btn-primary { font-weight: 600; color: #ac3565; }
+/* Nút Hero dạng nút thật (không chỉ là chữ): nút chính tô màu, nút phụ nền kính có viền. Màu/viền/bo góc admin chọn vẫn ghi đè qua style. */
+:where(html:not([data-orora-layout="classic"])) .hero-btn { border-radius: 999px; }
+:where(html:not([data-orora-layout="classic"])) .hero-btn-primary.is-filled { background: linear-gradient(135deg, var(--store-button-pink, #c24d7f), var(--store-button-pink-dark, #a13269)); box-shadow: 0 10px 24px rgba(138, 42, 78, 0.22); }
+:where(html:not([data-orora-layout="classic"])) .hero-btn-ghost { background: rgba(255, 255, 255, 0.72); border-color: #e6bfd0; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 
 :where(html[data-orora-layout="classic"]) .hero-btn-primary:hover {
   transform: translateY(-2px);

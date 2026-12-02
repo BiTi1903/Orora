@@ -26,7 +26,7 @@ test('detail selects the catalog price by default, keeps totals compact and isol
  await purchase.click();const dialog=page.getByRole('dialog',{name:'Đặt hàng trên website',exact:true});await expect(dialog).toBeVisible();
  await dialog.evaluate((el)=>Promise.all(el.getAnimations().map((a)=>a.finished.catch(()=>{}))));
  if(page.viewportSize().width<=600){const labels=dialog.locator('.order-field-row').first().locator('label');const first=await labels.nth(0).boundingBox(),second=await labels.nth(1).boundingBox();expect(second.y).toBeGreaterThan(first.y+20);expect(first.width).toBeGreaterThan(230);}
- await expect(dialog.getByRole('radio',{name:/^220ml(?: ·|$)/})).toBeChecked();await expect(page.locator('.product-detail dialog')).toHaveCount(0);
+ await dialog.getByRole('button',{name:'Thay đổi',exact:true}).click();await expect(dialog.getByRole('radio',{name:/^220ml(?: ·|$)/})).toBeChecked();await expect(page.locator('.product-detail dialog')).toHaveCount(0);
  await page.evaluate(()=>{window.__detailMutations=0;new MutationObserver(()=>window.__detailMutations++).observe(document.querySelector('.product-detail'),{childList:true,subtree:true});});
  await dialog.getByLabel('Họ và tên',{exact:true}).fill('Nguyễn Khách Thử');
  await dialog.getByLabel('Số điện thoại',{exact:true}).fill('0901234567');
@@ -44,7 +44,7 @@ test('detail selects the catalog price by default, keeps totals compact and isol
 });
 test('explicit cart volume and quantity take priority over the default catalog choice',async({page})=>{
  await detail(page,{cartSelection:{productId:'gel',variantId:'large',quantity:3}});await expect(page.getByRole('radio',{name:/^220ml(?: ·|$)/})).toBeChecked();await expect(page.getByRole('spinbutton')).toHaveValue('3');await expect(page.locator('.product-mobile-buy-total strong')).toContainText('1.800.000');
- await page.getByRole('button',{name:'Mua ngay',exact:true}).click();const dialog=page.getByRole('dialog');await expect(dialog.getByRole('spinbutton')).toHaveValue('3');await expect(dialog.getByRole('radio',{name:/^220ml(?: ·|$)/})).toBeChecked();
+ await page.getByRole('button',{name:'Mua ngay',exact:true}).click();const dialog=page.getByRole('dialog');await dialog.getByRole('button',{name:'Thay đổi',exact:true}).click();await expect(dialog.getByRole('spinbutton')).toHaveValue('3');await expect(dialog.getByRole('radio',{name:/^220ml(?: ·|$)/})).toBeChecked();
 });
 test('inspector separates selected fields and section settings and keeps drafts while switching tabs',async({page},testInfo)=>{
  await mount(page,`import Builder from '/src/admin/builder/VisualBuilder.jsx';${render("R.createElement('main',{className:'admin-main'},R.createElement(Builder))")}`,{...base,'lib/api.js':`export const getProduct=async()=>null;export const getHomeContent=async()=>({navLogo:'ORORA',navStyles:{surfaces:{chatPanelWidth:310}}});export const saveHomeContent=async value=>window.__saved=value;`});
@@ -173,6 +173,7 @@ test('mobile buy bar shares purchase settings and leaves room for chat and navig
   return node.contains(document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2));
  })).toBe(true);
  await sticky.click();
+ await page.getByRole('dialog').getByRole('button',{name:'Thay đổi',exact:true}).click();
  await expect(page.getByRole('dialog').getByRole('spinbutton')).toHaveValue('3');
 });
 

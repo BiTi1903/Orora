@@ -718,7 +718,7 @@
 }
 
 .admin-confirm-dialog { width: min(520px, calc(100% - 24px)); }
-.admin-confirm-message { margin: 0 0 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-confirm-message { margin: 0 0 18px; max-height: 55vh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .admin-confirm-dialog .admin-actions { justify-content: flex-end; }
 
 .admin-confirm-dialog .admin-btn.danger { background: var(--ad-danger-action); color: var(--ad-on-danger); border-color: var(--ad-danger-action); }
@@ -1188,4 +1188,23 @@
   .mail-preset-grid { grid-template-columns: minmax(0, 1fr); }
   .mail-saved-filters .admin-field { max-width: none; }
   .mail-studio-topbar { position: static; padding: 12px; }
+}
+
+/* Thao tác cài đặt một lần (Webhook PayOS) gom vào menu nhỏ, không chiếm thanh công cụ hằng ngày. */
+.admin-setup-menu { position: relative; }
+.admin-setup-menu > summary { list-style: none; cursor: pointer; }
+.admin-setup-menu > summary::-webkit-details-marker { display: none; }
+.admin-setup-menu > summary::after { content: "▾"; margin-left: 6px; font-size: 11px; }
+.admin-setup-menu-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; display: grid; gap: 10px; width: min(300px, 86vw); padding: 14px; border: 1px solid var(--ad-line-rose, #f0d6e1); border-radius: var(--ad-r-md, 10px); background: var(--ad-surface, #fff); box-shadow: 0 12px 30px rgba(58, 21, 38, .12); }
+.admin-setup-menu-panel p { margin: 0; font-size: 13px; }
+@media (max-width: 600px) { .admin-setup-menu-panel { position: static; width: auto; margin-top: 8px; } }
+
+/* Thu gọn menu quản trị khi đang ở trình chỉnh giao diện (chỉ máy tính). */
+.admin-side-collapse { display: none; }
+@media (min-width: 801px) {
+  .admin-side-collapse { display: inline-flex; justify-content: center; min-height: 36px; font-size: 13px; }
+  .admin-shell[data-side-collapsed="true"] { grid-template-columns: 64px minmax(0, 1fr); }
+  .admin-shell[data-side-collapsed="true"] .admin-side { padding: 18px 8px; align-items: center; }
+  .admin-shell[data-side-collapsed="true"] :is(.admin-brand, .admin-nav, .admin-side-bottom) { display: none; }
+  .admin-shell[data-side-collapsed="true"] .admin-side-collapse { width: 44px; min-height: 44px; padding: 0; font-size: 18px; }
 }

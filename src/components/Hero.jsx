@@ -46,6 +46,9 @@ function Hero({
   const hs=c.heroStyles||{};
   const shared = hs.pinkActions ?? hs.classicActions ?? {};
   const pinkText = !classic ? {fontFamily:"var(--font-body)",fontWeight:500,fontSize:14,color:"#923655",...toCss(shared,{responsive:true})} : {};
+  // Bố cục không-classic: nút chính mặc định là nút tô màu thương hiệu (chữ trắng) để khách nhận ra là nút bấm;
+  // admin vẫn chọn "Nền trong suốt" hoặc màu nền riêng trong mục Nút chính.
+  const primaryFilled = !classic && hs.btnPrimary?.transparentFill !== true && !hs.btnPrimary?.backgroundColor;
   const mcCfg = hs.mobileChips || {};
   const mobileChipItems = [
     typeof c.heroChip1 === "string" && c.heroChip1.trim() ? { key: "chip1", id: "chip1", icon: "✦", text: c.heroChip1.trim(), style: hs.chip1 } : null,
@@ -315,9 +318,9 @@ function Hero({
         <div className="hero-actions" style={!classic ? {paddingTop:`${shared.offset ?? 12}px`} : undefined}>
           <a
             href={heroHref(classic ? c.heroButtonLink || "#about" : c.shopButtonLink || "#shop")}
-            className={`hero-btn hero-btn-primary ${selectedClass("btnPrimary")}`}
+            className={`hero-btn hero-btn-primary ${primaryFilled ? "is-filled" : ""} ${selectedClass("btnPrimary")}`}
             style={{
-              ...(!classic ? pinkText : toCss(hs.btnPrimary,{responsive:true})),
+              ...(!classic ? {...pinkText, ...(primaryFilled ? {color: hs.btnPrimary?.color || "#ffffff"} : {})} : toCss(hs.btnPrimary,{responsive:true})),
               background: hs.btnPrimary?.transparentFill ? "transparent" : hs.btnPrimary?.backgroundColor,
               ...(hs.btnPrimary?.borderColor ? { borderColor: hs.btnPrimary.borderColor } : {}),
               ...(hs.btnPrimary?.borderRadius != null ? { borderRadius: `${hs.btnPrimary.borderRadius}px` } : {}),

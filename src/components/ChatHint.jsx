@@ -17,7 +17,8 @@ export default function ChatHint({ open, dismissed, settings, anchor, position, 
    node.style.top=below?'calc(100% + 18px)':'auto';
    node.style.bottom=below?'auto':'calc(100% + 18px)';
    const placed=node.getBoundingClientRect();
-   const collision=innerWidth<=768&&[...document.querySelectorAll('.product-price,.product-card-actions,.hero-actions,.catalog-toolbar,.footer')].some(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&r.left<placed.right&&r.right>placed.left&&r.top<placed.bottom&&r.bottom>placed.top;});
+   // Ẩn tạm hộp nhắc khi nó đè lên giá/nút mua/chân trang (điện thoại) hoặc ảnh thu nhỏ ở trang sản phẩm (mọi màn hình).
+   const collision=[...document.querySelectorAll(innerWidth<=768?'.product-price,.product-card-actions,.hero-actions,.catalog-toolbar,.footer,.product-detail-thumbs-wrap':'.product-detail-thumbs-wrap')].some(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&r.left<placed.right&&r.right>placed.left&&r.top<placed.bottom&&r.bottom>placed.top;});
    node.style.visibility=collision?'hidden':'visible';node.inert=collision;
   };
   place();

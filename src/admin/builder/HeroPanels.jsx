@@ -193,16 +193,16 @@ export function HeroSettings(props) {
   return <>
     <HeroFieldSettings {...props} />
     {selected === 'btnPrimary' && <SettingGroup title="Nền và khung nút chính">
-      <label className="admin-check"><input type="checkbox" checked={primary.transparentFill ?? !primary.backgroundColor}
-        onChange={e=>style('btnPrimary',{transparentFill:e.target.checked,backgroundColor:primary.backgroundColor || '#ffffff'})}/>Nền trong suốt</label>
-      <ColorField label="Màu nền nút chính" value={primary.backgroundColor || '#ffffff'} onChange={backgroundColor => style('btnPrimary', {backgroundColor, transparentFill:false})}/>
+      <label className="admin-check"><input type="checkbox" checked={primary.transparentFill === true}
+        onChange={e=>style('btnPrimary',{transparentFill:e.target.checked})}/>Nền trong suốt (bỏ chọn để dùng nút tô màu thương hiệu)</label>
+      <ColorField label="Màu nền nút chính" value={primary.backgroundColor || '#a13269'} onChange={backgroundColor => style('btnPrimary', {backgroundColor, transparentFill:false})}/>
       <label className="admin-check"><input type="checkbox" checked={!!primary.borderColor && primary.borderColor !== 'transparent'}
         onChange={e=>style('btnPrimary',{borderColor:e.target.checked ? '#cf89a6' : 'transparent'})}/>Hiện viền nút chính</label>
       <ColorField label="Viền nút chính" value={primary.borderColor || '#bf8ca1'} onChange={borderColor => style('btnPrimary', {borderColor})}/>
       <label className="builder-field">Bo góc nút chính (px)<input type="number" min="0" max="80" placeholder="5" value={primary.borderRadius ?? ""} onChange={event => style('btnPrimary', {borderRadius: Number(event.target.value)})}/></label>
     </SettingGroup>}
     {selected === 'btnSecondary' && <SettingGroup title="Nền và độ tương phản nút phụ">
-      <label className="admin-check"><input type="checkbox" checked={secondary.transparentFill ?? !secondary.backgroundColor}
+      <label className="admin-check"><input type="checkbox" checked={secondary.transparentFill === true}
         onChange={e=>style('btnSecondary',{transparentFill:e.target.checked,backgroundColor:secondary.backgroundColor || '#ffffff'})}/>Nền trong suốt</label>
       <ColorField label="Nền nút phụ" value={secondary.backgroundColor || '#ffffff'} onChange={backgroundColor => style('btnSecondary', {backgroundColor, transparentFill:false})}/>
       <label className="admin-check"><input type="checkbox" checked={!!secondary.borderColor && secondary.borderColor !== 'transparent'}

@@ -1,3 +1,43 @@
+## 02/12/2026 — Chuẩn hóa giao diện một chạm, nút Hero thành nút thật, tổng tiền cạnh nút đặt hàng, gọn Admin
+
+- **Lý do**: Làm tiếp các đề xuất sau đợt rà soát UI/UX trên trang thật `ororavn.com`:
+  - Trang chủ dùng 6 họ chữ (Cormorant, Jost, Mulish, Noto Sans, Noto Serif, Georgia).
+  - Nhãn tiếng Anh trên trang tiếng Việt: Discover, Product, SCROLL, Cart, Home, Story, Track Order.
+  - Đoạn văn giãn dòng 1.0, giãn chữ, căn đều hai bên.
+  - Nút Hero ở bố cục pink chỉ là chữ trong suốt.
+  - Form đặt hàng trên máy tính không hiện tổng tiền cạnh nút.
+  - Hộp nhắc chat che ảnh thu nhỏ trang sản phẩm.
+  - Nút cài đặt Webhook PayOS nằm trên thanh công cụ Đơn hàng hằng ngày.
+  - Trình chỉnh giao diện chật vì cạnh menu Admin.
+  - Nội dung mặc định Hero bằng tiếng Anh.
+- **Thay đổi chính**:
+  - `src/lib/storefront-polish.js` (mới), `src/admin/builder/VisualBuilder.jsx`, `src/admin/builder/save-sections.js`, `src/styles/admin.css`: Nút **✨ Chuẩn hóa giao diện** trong trình chỉnh trang chủ. Admin xem danh sách thay đổi trong hộp xác nhận, áp vào bản xem trước (có Hoàn tác), bấm *Lưu tất cả* mới ghi; chỉ gửi phần thay đổi. Công cụ làm 3 việc:
+    1. Đưa mọi font về Cormorant Garamond (tiêu đề) và Jost (nội dung, form, giỏ hàng).
+    2. Làm thoáng đoạn văn: giãn dòng < 1,4 thành 1,6, bỏ giãn chữ, căn đều thành căn trái. Tiêu đề và nhãn giữ nguyên.
+    3. Đổi nhãn tiếng Anh ở các vị trí nhãn giao diện đã biết sang tiếng Việt; "Xem" thành "Xem chi tiết"; bỏ mô tả mẫu "Create something beautiful.".
+    - Không đụng tên sản phẩm, nội dung tự viết, bảng dịch, Chat AI.
+    - Hộp xác nhận cuộn được khi danh sách dài. Trình chỉnh tách hàm `hydrate()` để tải cấu hình.
+  - `src/components/Hero.jsx`, `src/styles/hero.css`, `src/admin/builder/HeroPanels.jsx`: Ở bố cục không-classic:
+    - Nút Hero chính mặc định tô màu thương hiệu, chữ trắng, bo tròn.
+    - Nút phụ nền kính có viền.
+    - Admin vẫn chọn *Nền trong suốt* hoặc màu riêng; ô màu hiển thị mặc định `#a13269`.
+  - `src/styles/checkout.css`: Tổng tạm tính/tổng tiền nằm cạnh nút *Đặt hàng ngay* ở mọi kích thước (trước chỉ điện thoại), kể cả bản xem trước trong Admin.
+  - `src/components/ChatHint.jsx`: Hộp nhắc chat tự ẩn khi đè ảnh thu nhỏ trang sản phẩm (mọi màn hình); trên điện thoại vẫn né giá, nút mua, chân trang như trước.
+  - `src/admin/OrdersAdmin.jsx`, `src/styles/admin.css`:
+    - Gom *Kết nối Webhook PayOS* vào menu **Cài đặt thanh toán**, kèm ghi chú chỉ cần làm một lần.
+    - Đổi nhãn thành *Kiểm tra mail 20 đơn gần nhất*.
+  - `src/admin/AdminApp.jsx`, `src/styles/admin.css`: Ở trang chỉnh giao diện trên máy tính có nút **« Thu gọn** menu quản trị thành dải 64px (nhớ trên thiết bị), mở lại bằng ☰.
+  - `src/admin/builder/home-model.js`, `src/lib/i18n.js`: Nội dung mặc định Hero tiếng Việt ("CHÀO MỪNG ĐẾN VỚI", "Chăm sóc làn da dịu nhẹ mỗi ngày."), thêm bản dịch EN/JP cho các nhãn mới.
+  - `tests/storefront-polish.test.js`, `qa/storefront-polish.spec.js` (mới), `qa/editor-checkout.spec.js`: Test cho công cụ chuẩn hóa. Sửa 11 test `editor-checkout` vốn đã lỗi từ trước do form đặt hàng nay thu gọn phần chọn sau nút *Thay đổi*.
+- **Kiểm tra đã chạy**:
+  - `npm run check` đạt: 342 unit test, ESLint, build, giới hạn bundle.
+  - Playwright 4 khổ 320/390/768/1440 đều đạt:
+    - `admin-appearance`, `admin-navigation`, `checkout-policy`, `storefront-polish`
+    - `hero-stability`, `editor-checkout` (46/46), `card-actions`, `chat-popup-side`, `presentation-polish`, `mobile-polish`
+  - Dựng bản local bằng dữ liệu công khai thật của `settings/home` và catalog: trước chuẩn hóa ra đúng 6 họ chữ như trang thật; sau chuẩn hóa còn Cormorant Garamond + Jost (riêng hộp nhắc chat theo cài đặt Chat AI).
+  - Chưa chạy toàn bộ thư mục `qa/`.
+- **Ảnh hưởng database**: Không tự ghi dữ liệu. Khi quản trị viên bấm *Chuẩn hóa giao diện* rồi *Lưu tất cả*, `settings/home` được cập nhật các trường `fontFamily`, `lineHeight`, `letterSpacing`, `textAlign` và các nhãn liệt kê trong hộp xác nhận. Nút Hero chính trên trang thật đổi sang nút tô màu ngay khi deploy, vì cấu hình hiện tại chưa chọn nền riêng.
+
 ## 02/12/2026 — Rà soát giao diện/UX storefront & Admin: sửa lệch hiển thị, form đặt hàng, menu Admin điện thoại, H1 trang chủ
 
 - **Lý do**: Rà soát UI/UX bằng ảnh chụp thực tế ở 1440px và 390px (bản local với cấu hình mặc định của Admin và trang thật `ororavn.com`). Phát hiện các lỗi hiển thị và trải nghiệm sau:
