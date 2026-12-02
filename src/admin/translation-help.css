@@ -1,6 +1,6 @@
 .translation-help { position: relative; display: inline-flex; vertical-align: middle; margin-inline: .2rem; }
 .translation-help > button {
-  display: grid; place-items: center; width: 26px; height: 26px; padding: 0;
+  display: grid; place-items: center; flex: none; width: 26px; height: 26px; min-width: 26px; min-height: 26px; padding: 0;
   border: 1px solid currentColor; border-radius: 50%; background: transparent;
   color: inherit; cursor: pointer; font-size: .8rem; font-weight: 700;
 }

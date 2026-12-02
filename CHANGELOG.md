@@ -1,3 +1,40 @@
+## 02/12/2026 — Rà soát giao diện/UX storefront & Admin: sửa lệch hiển thị, form đặt hàng, menu Admin điện thoại, H1 trang chủ
+
+- **Lý do**: Rà soát UI/UX bằng ảnh chụp thực tế ở 1440px và 390px (bản local với cấu hình mặc định của Admin và trang thật `ororavn.com`). Phát hiện các lỗi hiển thị và trải nghiệm sau:
+  - Dòng nhấn tiêu đề *Câu chuyện* ("giản dị") chỉ 16px trong khi tiêu đề 64px.
+  - Khoảng cách 0 mặc định ghi đè thiết kế, làm nhãn viên thuốc bị viền cắt chữ và các dòng dính sát nhau.
+  - Khoảng cách ảnh–chữ (%) thành 0 khi xếp dọc trên điện thoại.
+  - Ô SĐT bị kéo giãn khi ô Họ tên báo lỗi.
+  - Ô *Nhận tin & mã quà* được tích sẵn (Nghị định 13/2023: im lặng/không phản hồi không được coi là đồng ý).
+  - Nút *Xem sản phẩm* trên thẻ sản phẩm rớt 2 dòng.
+  - Nút "i" trong Admin bị kéo thành hình bầu dục.
+  - Menu Admin trên điện thoại luôn mở (~700px) và không tự đóng.
+  - Bảng *Chuyển khoản cần đối soát* lỗi cả bảng nếu một bản ghi thiếu dữ liệu.
+  - Thẻ H1 trang chủ thật đang rỗng vì logo nằm trong ảnh.
+- **Thay đổi chính**:
+  - `src/components/About.jsx`, `src/styles/about.css`, `src/admin/builder/AboutPanels.jsx`:
+    - Dòng nhấn mặc định cùng cỡ/font với tiêu đề; cỡ chữ admin nhập vẫn ghi đè.
+    - Margin/padding = 0 nghĩa là "dùng khoảng cách chuẩn"; số khác 0 vẫn ghi đè. Admin có thêm dòng hướng dẫn.
+    - Khoảng cách % chỉ áp dụng theo chiều ngang.
+  - `src/components/OrderFormFields.jsx`, `src/styles/checkout.css`: Ô nhận tin mặc định không tích (chỉ nhớ lựa chọn khách đã bấm trong phiên). Hàng ô nhập căn đầu dòng nên báo lỗi một ô không làm giãn ô bên cạnh.
+  - `src/styles/product-card-actions.css`: Nút thẻ sản phẩm không xuống dòng; cụm nút co theo nội dung, tối thiểu 180px.
+  - `src/admin/translation-help.css`: Nút "i" cố định 26×26px.
+  - `src/admin/AdminApp.jsx`: Màn hình ≤ 800px thu gọn menu mặc định và tự đóng sau khi chọn mục.
+  - `src/admin/TodayTasks.jsx`: Bỏ qua bản ghi đối soát thiếu `payos.exception` thay vì lỗi cả bảng.
+  - `src/components/Hero.jsx`, `src/admin/builder/HeroGlassSettings.jsx`, `home-model.js`, `save-sections.js`, `src/lib/home-shell.js`, `src/lib/translation-rows.js`: Thêm trường Admin **Tiêu đề H1 ẩn (SEO)** `heroSeoHeading`. Khi *Tiêu đề lớn* để trống, H1 trang chủ có chữ ẩn cho Google và trình đọc màn hình (mặc định "ORORA – Chăm sóc cơ thể chuẩn Y khoa Nhật Bản"); có trong bảng dịch.
+  - `qa/fixtures.js`, `qa/admin-appearance.spec.js`, `qa/admin-navigation.spec.js`, `qa/checkout-policy.spec.js`:
+    - Thêm `adminNav()` mở menu khi thu gọn.
+    - Cập nhật kỳ vọng nhận tin opt-in.
+    - Sửa 12 test vốn đã lỗi trước đó (rewrite `/chinh-sach` mới, số mục menu 13, selector trùng).
+    - Test "all admin pages" trước đây chụp màn hình lúc còn "Đang tải" nên chưa kiểm tra nội dung thật; nay đã kiểm tra.
+- **Kiểm tra đã chạy**:
+  - `npm run check`: unit test, ESLint, build, bundle đều đạt.
+  - Playwright `qa/admin-appearance.spec.js`, `qa/admin-navigation.spec.js`, `qa/checkout-policy.spec.js` ở 320/390/768/1440px: 60/60 đạt (trước khi sửa: 12 lỗi có sẵn).
+  - Ảnh chụp trước/sau ở 1440px và 390px.
+  - Đo trang thật: LCP khoảng 0,6–1,3 giây (không giới hạn mạng).
+  - Chưa chạy toàn bộ thư mục `qa/`.
+- **Ảnh hưởng database**: Chỉ lưu thêm trường tùy chọn `settings/home.heroSeoHeading` khi quản trị viên nhập và bấm Lưu. Dữ liệu đã lưu margin/padding = 0 của khối *Câu chuyện* giờ hiển thị theo khoảng cách chuẩn.
+
 ## 02/12/2026 — Rà soát code: không mất ghi nhận thanh toán PayOS khi thiếu kho, giới hạn thử mã ưu đãi, xử lý link thanh toán bị treo
 
 - **Lý do**: Rà soát toàn bộ phía server phát hiện webhook PayOS trả lỗi 409 và đơn vẫn `unpaid` nếu sản phẩm chưa nhập tồn kho hoặc tồn kho không đủ (đã tái hiện bằng test). Khách đã chuyển tiền nhưng không có mail xác nhận, không có cảnh báo đối soát, PayOS gửi lại cũng lỗi y như vậy. Rà soát còn ghi nhận: thao tác báo giá mã ưu đãi chưa giới hạn số lần thử; đơn kẹt `paymentLinkState: "pending"` khi tác vụ nền tạo link bị dừng; xóa mã ưu đãi xóa tuần tự từng lượt dùng; IP khách có thể bị giả qua `X-Forwarded-For`; giới hạn tra cứu bằng mã đơn + 4 số cuối còn rộng.

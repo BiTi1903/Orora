@@ -126,6 +126,19 @@
 
 .about-content h2 span { color: var(--rose); font-style: italic; font-weight: 400; }
 
+/* Dòng nhấn của tiêu đề (vd. "giản dị") nằm ngay dưới h2: mặc định cùng cỡ với tiêu đề; cỡ chữ chỉnh trong admin vẫn ghi đè qua style. */
+.about-content .about-highlight {
+  margin: -0.45em 0 34px;
+  font-family: var(--font-display);
+  font-size: var(--text-section-title);
+  line-height: var(--text-section-leading);
+  letter-spacing: -0.02em;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--rose);
+}
+.about-content .about-highlight:empty { display: none !important; }
+
 .about-text {
   max-width: 440px;
   margin-bottom: 40px;

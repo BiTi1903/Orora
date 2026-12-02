@@ -5,6 +5,7 @@ import {DEFAULT_ABOUT,DEFAULT_TICKER} from "./defaults";
 const DEFAULT_HERO = {
   heroEyebrow: "WELCOME TO",
   heroTitle: "ORORA",
+  heroSeoHeading: "",
   heroDescription: "Create something beautiful.",
   heroGlassCards: [],
   heroRotatorPrefix: "Làn da",
@@ -566,6 +567,7 @@ function createHero(data = {}) {
     ...DEFAULT_HERO,
     heroEyebrow: data.heroEyebrow ?? DEFAULT_HERO.heroEyebrow,
     heroTitle: data.heroTitle ?? DEFAULT_HERO.heroTitle,
+    heroSeoHeading: data.heroSeoHeading ?? DEFAULT_HERO.heroSeoHeading,
     heroDescription: data.heroDescription ?? DEFAULT_HERO.heroDescription,
     heroGlassCards: Array.isArray(data.heroGlassCards) ? data.heroGlassCards : [],
     heroRotatorPrefix: data.heroRotatorPrefix ?? DEFAULT_HERO.heroRotatorPrefix,
@@ -762,6 +764,7 @@ function buildHomePayload({ about, hero, collection, productDetail, features, re
 
     heroEyebrow: hero.heroEyebrow,
     heroTitle: hero.heroTitle,
+    heroSeoHeading: hero.heroSeoHeading,
     heroDescription: hero.heroDescription,
     heroRotator: hero.heroRotator,
     heroRotatorPrefix: hero.heroRotatorPrefix,

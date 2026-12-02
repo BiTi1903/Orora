@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {mount,render,fit} from './fixtures';
+import {mount,render,fit,adminNav} from './fixtures';
 import {order,products} from './admin-appearance-data';
 
 async function admin(page){
@@ -45,18 +45,19 @@ async function shot(page,testInfo,name){if([390,1440].includes(page.viewportSize
 
 test('all admin pages use styled controls and fit the viewport',async({page},testInfo)=>{
  test.setTimeout(90000);const errors=await admin(page);
+ const menuToggle=page.getByRole('button',{name:'Mở menu',exact:true});if(await menuToggle.isVisible())await menuToggle.click();
  await expect(page.getByRole('button',{name:'Đăng xuất'})).toHaveCSS('min-height','44px');
- const nav=page.getByRole('navigation',{name:'Menu quản trị'});
+
  for(const name of ['Tổng quan','Đơn hàng','Kiểm kho','Phí vận chuyển','Trang chủ','Sản phẩm','Thống kê','Email','Thư cần xử lý','Chat AI','Xuất danh sách email']){
-  await nav.getByRole('button',{name,exact:true}).click();
-  await expect(nav.getByRole('button',{name,exact:true})).toHaveAttribute('aria-current','page');
+  await adminNav(page,name);
+  await expect(page.locator('#admin-menu').getByRole('button',{name,exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
   await audit(page);await shot(page,testInfo,name);
  }
  expect(errors).toEqual([]);
 });
 test('builder cart/checkout controls and store payment/lookup tabs are usable',async({page},testInfo)=>{
  test.setTimeout(90000);const errors=await admin(page);const nav=page.getByRole('navigation',{name:'Menu quản trị'});
- await nav.getByRole('button',{name:'Trang chủ',exact:true}).click();
+ await adminNav(page,'Trang chủ');
  await page.locator('.builder-sections').getByRole('button',{name:/Navbar/}).click();
  await page.getByLabel('Chọn thành phần cần sửa',{exact:true}).selectOption('navCart');
  const choice=page.getByLabel('Hiện giỏ hàng',{exact:true});await expect(choice).toHaveCSS('appearance','none');await expect(choice).toHaveCSS('background-image',/radial-gradient/);await expect(choice).toBeChecked();await choice.uncheck();await expect(choice).not.toBeChecked();await choice.check();await choice.focus();await page.keyboard.press('Space');await expect(choice).not.toBeChecked();await page.keyboard.press('Space');await expect(choice).toBeChecked();
@@ -71,24 +72,24 @@ test('builder cart/checkout controls and store payment/lookup tabs are usable',a
  expect(errors).toEqual([]);
 });
 test('product editor and chat details keep coherent fields and compact choice controls',async({page},testInfo)=>{
- test.setTimeout(90000);const errors=await admin(page);const nav=page.getByRole('navigation',{name:'Menu quản trị'});
- await nav.getByRole('button',{name:'Sản phẩm',exact:true}).click();await page.getByRole('button',{name:'Sửa',exact:true}).click();
+ test.setTimeout(90000);const errors=await admin(page);
+ await adminNav(page,'Sản phẩm');await page.getByRole('button',{name:'Sửa',exact:true}).click();
  await expect(page.getByLabel('Tên sản phẩm',{exact:true})).toHaveValue('Sản phẩm minh họa');
  const productTabs=page.getByRole('navigation',{name:'Các phần chỉnh sửa sản phẩm'});
  for(const name of ['Thông tin','Giá & dung tích','Hình ảnh','Nội dung','Đánh giá']){await productTabs.getByRole('button',{name,exact:true}).click();await audit(page);await shot(page,testInfo,`product-${name}`);}
  await productTabs.getByRole('button',{name:'Thông tin',exact:true}).click();await shot(page,testInfo,'product-editor');
- await nav.getByRole('button',{name:'Chat AI',exact:true}).click();
+ await adminNav(page,'Chat AI');
  const chatTabs=page.getByRole('navigation',{name:'Các phần thiết lập Chat AI'});
  await expect(chatTabs).toBeVisible();for(const button of await chatTabs.getByRole('button').all()){await button.click();await audit(page);}
  await shot(page,testInfo,'chat');expect(errors).toEqual([]);
 });
 
 test('email workflows, order details and radio choices share the theme without writes',async({page},testInfo)=>{
- test.setTimeout(90000);const errors=await admin(page),nav=page.getByRole('navigation',{name:'Menu quản trị'});
- await nav.getByRole('button',{name:'Email',exact:true}).click();const emailTabs=page.getByRole('navigation',{name:'Các mục email marketing'});await expect(emailTabs).toBeVisible();await expect(emailTabs.getByRole('button')).toHaveCount(5);
+ test.setTimeout(90000);const errors=await admin(page);
+ await adminNav(page,'Email');const emailTabs=page.getByRole('navigation',{name:'Các mục email marketing'});await expect(emailTabs).toBeVisible();await expect(emailTabs.getByRole('button')).toHaveCount(5);
  for(const button of await emailTabs.getByRole('button').all()){await button.click();await audit(page);}
  await shot(page,testInfo,'email-templates');
- await nav.getByRole('button',{name:'Đơn hàng',exact:true}).click();await page.getByRole('button',{name:'Xem đơn OW_DEMO',exact:true}).click();
+ await adminNav(page,'Đơn hàng');await page.getByRole('button',{name:'Xem đơn OW_DEMO',exact:true}).click();
  const radio=page.locator('.order-status-options input[type=radio]:checked');await expect(radio).toHaveCSS('appearance','none');await expect(radio).toHaveCSS('border-radius','50%');await audit(page);await shot(page,testInfo,'order-details');await page.getByRole('dialog',{name:'Đơn OW_DEMO',exact:true}).getByRole('button',{name:'Đóng cửa sổ',exact:true}).click();
  const orderTabs=page.getByRole('navigation',{name:'Các mục đơn hàng'});
  for(const button of await orderTabs.getByRole('button').all()){await button.click();await audit(page);}
@@ -96,8 +97,8 @@ test('email workflows, order details and radio choices share the theme without w
 });
 test('shared product settings and image forms fit without unstyled fields',async({page},testInfo)=>{
  test.setTimeout(90000);const errors=await admin(page);
- await page.getByRole('navigation',{name:'Menu quản trị'}).getByRole('button',{name:'Sản phẩm',exact:true}).click();await expect(page.getByRole('button',{name:'Thiết lập dùng chung',exact:true})).toHaveCount(0);
- await page.getByRole('navigation',{name:'Menu quản trị'}).getByRole('button',{name:'Trang chủ',exact:true}).click();
+ await adminNav(page,'Sản phẩm');await expect(page.getByRole('button',{name:'Thiết lập dùng chung',exact:true})).toHaveCount(0);
+ await adminNav(page,'Trang chủ');
  for(const name of ['Cam kết & chính sách','Danh mục sản phẩm','Slogan sản phẩm','Chọn theo nhu cầu','FAQ sản phẩm']){await page.locator('.builder-section-item').filter({hasText:name}).click();await audit(page);}
  await shot(page,testInfo,'shared-products');expect(errors).toEqual([]);
 });
@@ -113,7 +114,7 @@ test('customer checkout and FAQ previews keep website controls instead of admin 
  await page.getByText('Xem trước form đặt hàng',{exact:true}).click();
  const baseline=page.locator('[data-baseline] .website-order input[name=name]'),embedded=page.locator('.admin-main [data-admin-preview] .website-order input[name=name]');
  for(const property of ['padding','border-radius','font-size','line-height','opacity','background-color'])await expect(embedded).toHaveCSS(property,await baseline.evaluate((el,key)=>getComputedStyle(el).getPropertyValue(key),property));
- const baselineChoice=page.locator('[data-baseline] .order-consent input'),previewChoice=page.locator('.admin-main [data-admin-preview] .order-consent input');
+ const baselineChoice=page.locator('[data-baseline] .order-consent input[name=consent]'),previewChoice=page.locator('.admin-main [data-admin-preview] .order-consent input[name=consent]');
  await expect(previewChoice).toHaveCSS('appearance',await baselineChoice.evaluate(el=>getComputedStyle(el).appearance));
  const summary=page.locator('[data-admin-preview] .product-faq summary').first();await expect(summary).toBeVisible();await expect(summary).toHaveCSS('display','list-item');await expect(summary).toHaveCSS('padding','0px');await expect(summary).toHaveCSS('border-top-style','none');await summary.click();await expect(summary.locator('..')).toHaveAttribute('open','');
 });

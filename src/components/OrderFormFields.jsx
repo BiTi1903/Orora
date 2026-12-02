@@ -23,7 +23,9 @@ function readProfile(preview){
 
 function OrderFormFields({promo,onEdit,product,items=null,subtotal,options,variantId,quantity,onVariantChange,onQuantityChange,addresses,provinceCode,wardCode,onProvinceChange,onWardChange,methods,unitPrice,shipping,total,appearance={},busy=false,error,onSubmit,preview=false,selectedElement,onSelect}){
  const [marketing,setMarketing]=useState(()=>{
-  try{return preview || sessionStorage.getItem('orora.checkout.marketing')!=='off';}catch{return true;}
+  // Đồng ý nhận tin phải do khách tự chọn (không tích sẵn); chỉ nhớ lựa chọn khách đã bấm trong phiên.
+  if(preview)return false;
+  try{return sessionStorage.getItem('orora.checkout.marketing')==='on';}catch{return false;}
  });
  const [editSelection,setEditSelection]=useState(false);
  const feedback=useFormFeedback("orderConsent");

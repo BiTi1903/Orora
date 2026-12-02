@@ -105,7 +105,9 @@ function AdminWorkspace({ user }) {
   const [signOutError, setSignOutError] = useState("");
   const position = useRef(window.history.state?.adminPosition ?? 0);
   const [tab, setTab] = useState(initialAdminTab);
-  const [menuOpen, setMenuOpen] = useState(true);
+  // Trên điện thoại (≤ 800px) menu thu gọn mặc định để nội dung hiện ngay; máy tính luôn hiện menu.
+  const compactMenu = () => typeof window !== "undefined" && window.matchMedia?.("(max-width: 800px)").matches;
+  const [menuOpen, setMenuOpen] = useState(() => !compactMenu());
   const [orderMailDraft, setOrderMailDraft] = useState(null);
   const [orderMailVersion, setOrderMailVersion] = useState(0);
   const [emailSection, setEmailSection] = useState({ view: "contacts" });
@@ -244,7 +246,7 @@ function AdminWorkspace({ user }) {
             <div className="admin-nav-group" key={title || "main"} role="group" aria-label={title || undefined}>
               {title && <span className="admin-nav-title" aria-hidden="true">{title}</span>}
               {items.map(([key, label]) => (
-                <button key={key} aria-label={label} aria-describedby={key === "orders" && orderBadgeShown ? "admin-pending-order-count" : undefined} aria-current={(tab === key || (tab === "store" && key === "home")) ? "page" : undefined} className={(tab === key || (tab === "store" && key === "home")) ? "active" : ""} onPointerEnter={() => prefetchAdminTab(key)} onFocus={() => prefetchAdminTab(key)} onClick={() => navigate(key)}>
+                <button key={key} aria-label={label} aria-describedby={key === "orders" && orderBadgeShown ? "admin-pending-order-count" : undefined} aria-current={(tab === key || (tab === "store" && key === "home")) ? "page" : undefined} className={(tab === key || (tab === "store" && key === "home")) ? "active" : ""} onPointerEnter={() => prefetchAdminTab(key)} onFocus={() => prefetchAdminTab(key)} onClick={() => { if (compactMenu()) setMenuOpen(false); navigate(key); }}>
                   {label}{key === "mail-review" && reviewCount > 0 && <span className="admin-order-count" aria-label={reviewCount+" thư cần xử lý"}>{reviewCount}</span>}{key === "orders" && <OrderBadge notifications={notifications} />}
                 </button>
               ))}

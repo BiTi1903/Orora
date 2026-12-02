@@ -163,6 +163,7 @@ export function StatTextSettings({ data, onChange, onStyleChange }) {
       </SettingGroup>
 
       <SettingGroup title="Padding / margin">
+        <small className="builder-help" style={{ display: "block", marginBottom: 8 }}>Để 0 để dùng khoảng cách chuẩn của giao diện; nhập số khác 0 để tự chỉnh.</small>
         <div className="builder-field-row">
           {space("Margin trên", "marginTop")}
           {space("Margin phải", "marginRight")}

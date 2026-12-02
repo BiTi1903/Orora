@@ -20,7 +20,8 @@ const issueLabels = {
 
 function taskRows(kind, page) {
   if (kind !== 'mail') {
-    return (page.orders || []).map((o) => ({
+    // Chỉ đơn có ngoại lệ PayOS mới thuộc nhóm đối soát; bỏ qua bản ghi thiếu dữ liệu thay vì làm lỗi cả bảng.
+    return (page.orders || []).filter((o) => kind !== 'payments' || o?.payos?.exception).map((o) => ({
       key: o.id,
       orderId: o.id,
       code: o.code,

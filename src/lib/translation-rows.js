@@ -14,6 +14,7 @@ const SEGMENT_LABELS = {
   heroButtonText: "Hero › Nút phụ",
   heroRingText: "Hero › Chữ vòng tròn",
   heroScrollText: "Hero › Chữ cuộn xuống",
+  heroSeoHeading: "Hero › Tiêu đề H1 ẩn (SEO)",
   heroChip1: "Hero › Nhãn nổi 1",
   heroChip2: "Hero › Nhãn nổi 2",
   heroChip3: "Hero › Nhãn nổi 3",

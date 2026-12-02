@@ -264,6 +264,7 @@ function Hero({
               </span>
             ))}
           </span>
+          {!String(c.heroTitle || "").trim() && <span className="sr-only">{String(c.heroSeoHeading || "").trim() || "ORORA – Chăm sóc cơ thể chuẩn Y khoa Nhật Bản"}</span>}
         </h1>
 
         <p

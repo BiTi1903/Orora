@@ -40,7 +40,7 @@
   border-color: var(--checkout-accent, var(--rose-deep));
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--checkout-accent, var(--rose-deep)) 14%, transparent);
 }
-.order-field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.order-field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .order-summary { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; padding: 6px 0; }
 .order-help { font-size: 12px; line-height: 1.55; color: #6c5d64; margin: 0; }
 .website-order .order-consent {

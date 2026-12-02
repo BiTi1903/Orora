@@ -2,6 +2,12 @@ import useHomeContent from "../hooks/useHomeContent";
 import { Reveal } from "./Extras";
 import ProductSlideshow from "./ProductSlideshow";
 
+// 0 / trống = dùng khoảng cách thiết kế mặc định trong about.css; số khác 0 do admin nhập sẽ ghi đè.
+const spacing = (value) =>
+  value != null && value !== "" && Number.isFinite(Number(value)) && Number(value) !== 0
+    ? `${Number(value)}px`
+    : undefined;
+
 function createTextStyle(style = {}) {
   const s = style || {};
   const maxWidth =
@@ -49,45 +55,21 @@ function createTextStyle(style = {}) {
     textAlign:
       s.textAlign || undefined,
 
-    marginTop:
-      s.marginTop != null
-        ? `${Number(s.marginTop)}px`
-        : undefined,
+    marginTop: spacing(s.marginTop),
 
-    marginRight:
-      s.marginRight != null
-        ? `${Number(s.marginRight)}px`
-        : undefined,
+    marginRight: spacing(s.marginRight),
 
-    marginBottom:
-      s.marginBottom != null
-        ? `${Number(s.marginBottom)}px`
-        : undefined,
+    marginBottom: spacing(s.marginBottom),
 
-    marginLeft:
-      s.marginLeft != null
-        ? `${Number(s.marginLeft)}px`
-        : undefined,
+    marginLeft: spacing(s.marginLeft),
 
-    paddingTop:
-      s.paddingTop != null
-        ? `${Number(s.paddingTop)}px`
-        : undefined,
+    paddingTop: spacing(s.paddingTop),
 
-    paddingRight:
-      s.paddingRight != null
-        ? `${Number(s.paddingRight)}px`
-        : undefined,
+    paddingRight: spacing(s.paddingRight),
 
-    paddingBottom:
-      s.paddingBottom != null
-        ? `${Number(s.paddingBottom)}px`
-        : undefined,
+    paddingBottom: spacing(s.paddingBottom),
 
-    paddingLeft:
-      s.paddingLeft != null
-        ? `${Number(s.paddingLeft)}px`
-        : undefined,
+    paddingLeft: spacing(s.paddingLeft),
 
     textTransform: s.textTransform || undefined,
     ...(s.mobileFontSize != null ? { "--mobile-font-size": `${Number(s.mobileFontSize)}px` } : {}),
@@ -385,7 +367,8 @@ function About({
 
     ...Object.fromEntries(['margin','padding'].flatMap(kind=>['Top','Right','Bottom','Left'].filter(side=>section[kind+side]!=null&&section[kind+side]!=='').map(side=>[kind+side,`${Number(section[kind+side])}px`]))),
 
-    gap:
+    // % chỉ có nghĩa theo chiều ngang; khi xếp dọc trên điện thoại, about.css dùng khoảng cách cố định.
+    columnGap:
       section.gap != null
         ? `${Number(section.gap)}%`
         : undefined,
@@ -504,9 +487,9 @@ function About({
 
         <RevealBox preview={preview} delay={120}>
           <div
-            className={selectedClass(
+            className={`about-highlight ${selectedClass(
               "highlight"
-            )}
+            )}`}
             style={{
               ...createTextStyle(
                 highlight.style

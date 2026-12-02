@@ -16,3 +16,10 @@ export async function builderPane(page, name){
  const button=page.locator('.builder-compact-switch').getByRole('button',{name,exact:true});
  if(await button.isVisible())await button.click();
 }
+
+// Admin menu is collapsed on phones (≤ 800px); open it before choosing a section.
+export async function adminNav(page,name){
+ const toggle=page.getByRole('button',{name:'Mở menu',exact:true});
+ if(await toggle.isVisible())await toggle.click();
+ await page.getByRole('navigation',{name:'Menu quản trị'}).getByRole('button',{name,exact:true}).click();
+}

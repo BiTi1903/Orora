@@ -15,6 +15,10 @@ export default function HeroGlassSettings({ hero, onChange }) {
 
   return (
     <>
+      <SettingGroup title="Tiêu đề H1 cho SEO">
+        <div className="builder-field"><label htmlFor="hero-seo-heading">Tiêu đề H1 ẩn (Google và trình đọc màn hình)</label><input id="hero-seo-heading" maxLength={120} value={hero.heroSeoHeading || ""} placeholder="ORORA – Chăm sóc cơ thể chuẩn Y khoa Nhật Bản" onChange={(event) => onChange({ heroSeoHeading: event.target.value })} /></div>
+        <small className="builder-help">Chỉ dùng khi ô Tiêu đề lớn để trống (ví dụ logo nằm trong ảnh nền). Không hiển thị trên trang nhưng giúp trang chủ có thẻ H1 rõ nghĩa. Để trống sẽ dùng câu mặc định ở ô gợi ý.</small>
+      </SettingGroup>
       <SettingGroup title="Thẻ kính">
         <div className="builder-field"><label htmlFor="hero-glass-eyebrow">Nhãn kính phía trên tiêu đề</label><input id="hero-glass-eyebrow" maxLength={100} value={hero.heroEyebrow || ""} placeholder="Để trống để ẩn nhãn kính" onChange={(event) => onChange({ heroEyebrow: event.target.value })} /></div>
         <small className="builder-help">Thẻ không có nội dung sẽ ẩn. Hiện nổi trên máy tính và xếp thành dải thẻ kính gọn sang trên điện thoại. Bấm Lưu tất cả để áp dụng.</small>
