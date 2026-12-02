@@ -5,7 +5,7 @@ test.afterEach(({page})=>expect(pageErrors.get(page)).toEqual([]));
 import {mount,render,fit} from './fixtures';
 test('checkout waits for durable acknowledgment, prevents duplicate submits and keeps fields after a failed request',async({page})=>{
  let release,calls=0;
- await page.route('**/api/orders',async route=>{calls++;await new Promise(resolve=>release=resolve);await route.fulfill(calls===1?{status:503,json:{message:'Máy chủ thử nghiệm tạm bận'}}:{json:{code:'OW_TESTC',shippingFee:null,totalAmount:null,paymentMethod:'cod',message:'Đã nhận đơn thử nghiệm'}});});
+ await page.route('**/api/orders',async route=>{if(route.request().postDataJSON()?.action==='saveCheckoutDraft')return route.fulfill({json:{ok:true}});calls++;await new Promise(resolve=>release=resolve);await route.fulfill(calls===1?{status:503,json:{message:'Máy chủ thử nghiệm tạm bận'}}:{json:{code:'OW_TESTC',shippingFee:null,totalAmount:null,paymentMethod:'cod',message:'Đã nhận đơn thử nghiệm'}});});
  await mount(page,`import Order from '/src/components/OrderForm.jsx';${render("R.createElement(Order,{product:{id:'1',name:'Sản phẩm kiểm tra',price:'409000'},home:{},onClose:()=>{}})")}`,{'hooks/useAddressOptions.js':"export default function useAddress(){return {provinces:[{code:'01',name:'Hà Nội'}],wards:[{code:'00001',name:'Phường Hoàn Kiếm'}],loadingProvinces:false,loadingWards:false}}"});
  await page.getByLabel('Họ và tên',{exact:true}).fill('Khách kiểm tra');await page.getByLabel('Số điện thoại',{exact:true}).fill('0901234567');await page.getByLabel('Email nhận xác nhận đơn',{exact:true}).fill('qa@example.com');
  const province=page.getByRole('combobox',{name:'Tỉnh / Thành phố',exact:true});
@@ -53,6 +53,7 @@ test('checkout keeps a tab draft and remembers contact details only by choice',a
  expect(JSON.parse(await saved()).name).toBe('Khách thử');
  await remember.uncheck();
  expect(await saved()).toBeNull();
+ await page.getByRole('button',{name:'Thay đổi',exact:true}).click();
  await page.locator('label.product-volume-choice').filter({hasText:/180 ml.*349.000/}).click();
  await page.locator('label.product-volume-choice').filter({hasText:/220 ml.*399.000/}).click();
  if(page.viewportSize().width<=768) await expect(page.locator('.checkout-mobile-total')).toContainText('399.000');

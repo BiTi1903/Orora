@@ -5,8 +5,10 @@
   - `qa/bank-qr.spec.js`: chỉ cấm ảnh QR tải từ vietqr.io; danh sách ứng dụng ngân hàng được giả lập.
   - `qa/carousel-resilience.spec.js`: tắt thêm nút giỏ hàng cố định khi kiểm tra chế độ nút trượt theo thẻ.
   - `qa/product-detail-mobile.spec.js`: bật khối cam kết (nay mặc định tắt, bật trong admin).
-  - `qa/shopping.spec.js`: cập nhật câu báo lỗi địa chỉ đã rút gọn.
-- **Kiểm tra đã chạy**: đang chạy toàn bộ `npm run test:ui`.
+  - `qa/shopping.spec.js`: cập nhật câu báo lỗi địa chỉ đã rút gọn; mở "Thay đổi" trước khi chọn dung tích (bộ chọn nay gọn mặc định); không tính yêu cầu lưu giỏ nháp khi đếm số lần gửi đơn.
+  - `qa/cart-settings.spec.js`, `qa/form-builder.spec.js`: bấm vào nhãn/nút thật thay vì ô radio ẩn 1px hoặc khung bọc, tránh lỗi "không ổn định" ở khổ 390/768.
+  - **Sửa lỗi thật** `src/components/OrderFormFields.jsx`, `src/styles/checkout.css`: dòng "ORORA có thể gửi 1 email nhắc giỏ hàng" nằm trong nhãn ô Email làm tên ô bị kéo dài (trình đọc màn hình đọc cả câu). Đưa ra ngoài nhãn, nối bằng `aria-describedby`.
+- **Kiểm tra đã chạy**: Các spec đã sửa chạy lại đều đạt; đang chạy toàn bộ `npm run test:ui`.
 - **Ảnh hưởng database**: Không.
 
 ## 02/12/2026 — Báo cáo doanh thu theo sản phẩm, mã ưu đãi, nguồn khách và tỷ lệ chuyển đổi

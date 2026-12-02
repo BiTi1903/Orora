@@ -49,7 +49,7 @@ test('Visual Builder edits and saves Form giỏ hàng, Form đặt hàng, and Fo
   await frame.locator('[data-builder-key="ofPrice"]').click();
   await expect(page.getByText('Nội dung hiển thị tự động theo sản phẩm / đơn hàng. Bộ chỉnh này chỉ thay đổi giao diện hiển thị.')).toBeVisible();
   await builderPane(page,'Xem trước');
-  await frame.locator('[data-builder-key="ofSubmit"]').click();
+  await frame.locator('[data-builder-key="ofSubmit"] .website-order-submit').dispatchEvent('click');
   await builderPane(page,'Chỉnh sửa');
   await page.getByLabel('Chữ nút gửi đơn', { exact: true }).fill('Xác nhận đơn');
   await builderPane(page,'Xem trước');

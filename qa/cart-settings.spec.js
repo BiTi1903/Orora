@@ -30,7 +30,7 @@ test('navbar cart settings preview typography and shape independently and keep s
  await page.getByLabel('Hiện số lượng trên nút',{exact:true}).uncheck();await expect(preview.getByRole('button')).toHaveText('Túi đồ');
  await page.getByText('Nội dung và kích thước popup chọn dung tích',{exact:true}).click();await page.getByLabel('Chiều rộng popup desktop (px)',{exact:true}).fill('400');await page.getByLabel('Chiều rộng popup mobile (px)',{exact:true}).fill('280');
  const popup=page.getByLabel('Xem trước popup chọn dung tích',{exact:true});const width=(await popup.boundingBox()).width;expect(width).toBeLessThanOrEqual(page.viewportSize().width<=768?281:401);
- await expect(popup.getByRole('heading')).toHaveText('Chọn dung tích');await popup.getByRole('radio',{name:/^220ml(?: ·|$)/}).check();await expect(popup.getByRole('button',{name:'Thêm vào giỏ',exact:true})).toBeEnabled();
+ await expect(popup.getByRole('heading')).toHaveText('Chọn dung tích');await popup.scrollIntoViewIfNeeded();await popup.locator('label.product-volume-choice').filter({hasText:/^220ml/}).click();await expect(popup.getByRole('radio',{name:/^220ml(?: ·|$)/})).toBeChecked();await expect(popup.getByRole('button',{name:'Thêm vào giỏ',exact:true})).toBeEnabled();
  const saved=await page.evaluate(()=>window.__navbar);expect(saved.navStyles.mobile.enabled).toBe(false);expect(saved.navStyles.cart.futureSetting).toBe('keep');expect(saved.navStyles.cart.text.color).toBe('#112233');await fit(page);
 });
 test('builder saves only the changed cart fields and the live navbar and popup consume them',async({page})=>{

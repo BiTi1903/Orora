@@ -637,4 +637,4 @@
 
 .bank-choice-grid .bank-choice span { max-width:100%; white-space:normal; overflow-wrap:anywhere; text-align:center; }
 
-.checkout-cart-reminder-note { display: block; margin-top: 4px; color: var(--plum-soft, #755968); font-size: 12px; line-height: 1.4; }
+.checkout-cart-reminder-note { display: block; margin: -4px 0 8px; color: var(--plum-soft, #755968); font-size: 12px; line-height: 1.4; }
