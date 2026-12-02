@@ -51,6 +51,7 @@ export const DEFAULT_LOOKBOOK = {
   enabled: true,
   showOnProductDetail: true,
   showHeaderOnDetail: true,
+  customHeader: false,
   homePlacement: "afterCollection",
   sectionStyle: "seamless",
   mobilePlacement: "afterPurchase",
@@ -77,7 +78,7 @@ export const SAMPLE_LOOKBOOK_ITEMS = [
     id: "sample-1",
     tag: "Texture",
     title: "Sương mịn dịu nhẹ trên da",
-    caption: "Video mẫu minh họa bố cục Lookbook — tải video của bạn ở khung bên phải.",
+    caption: "Video mẫu minh họa bố cục Lookbook — tải video riêng ở mục Sản phẩm → Lookbook Video.",
     videoUrl: "",
     posterUrl: "",
     productSlug: "",
@@ -97,7 +98,7 @@ export const SAMPLE_LOOKBOOK_ITEMS = [
     id: "sample-3",
     tag: "Review",
     title: "Cảm nhận thực tế từ khách hàng",
-    caption: "Có thể gắn trực tiếp link sản phẩm ngay dưới mỗi video để khách bấm xem nhanh.",
+    caption: "Có thể gắn trực tiếp link sản phẩm ngay dưới mỗi video ở trang chủ để khách bấm xem nhanh.",
     videoUrl: "",
     posterUrl: "",
     productSlug: "",
@@ -136,6 +137,7 @@ export function normalizeLookbook(raw) {
     enabled: src.enabled !== false,
     showOnProductDetail: src.showOnProductDetail !== false,
     showHeaderOnDetail: src.showHeaderOnDetail !== false,
+    customHeader: src.customHeader === true,
     aspectRatio,
     columnsDesktop,
     containerWidth,
@@ -145,14 +147,6 @@ export function normalizeLookbook(raw) {
     detailLayout,
     items,
   };
-}
-
-export function productLookbookMode(raw) {
-  if (!raw || typeof raw !== "object") return "inherit";
-  if (raw.mode === "hidden" || raw.enabled === false) return "hidden";
-  if (raw.mode === "inherit") return "inherit";
-  if (raw.mode === "custom") return "custom";
-  return Array.isArray(raw.items) && raw.items.length > 0 ? "custom" : "inherit";
 }
 
 export function safeVideoUrl(url) {
@@ -166,60 +160,79 @@ export function safeVideoUrl(url) {
   }
 }
 
-export function lookbookItemsForProduct(lookbook, product, { preview = false } = {}) {
-  const lb = normalizeLookbook(lookbook);
-  const enabledItems = lb.items.filter((item) => item.enabled !== false && (preview || safeVideoUrl(item.videoUrl)));
-  if (!product) return enabledItems;
-  const keys = new Set([product.id, product.slug].filter(Boolean));
-  const matched = enabledItems.filter((item) => item.productId && keys.has(item.productId));
-  return matched.length ? matched : enabledItems;
-}
-
-function productLookbookSource(homeLookbook, product, { preview = false } = {}) {
-  const base = normalizeLookbook(homeLookbook);
-  const ownRaw = product?.lookbook;
-  const mode = productLookbookMode(ownRaw);
-  if (mode === "hidden") return null;
-  if (mode === "custom" && ownRaw && typeof ownRaw === "object") {
-    const own = normalizeLookbook(ownRaw);
-    const ownItems = own.items.filter((item) => item.enabled !== false && (preview || safeVideoUrl(item.videoUrl)));
-    if (ownItems.length) {
-      return {
-        ...base,
-        ...own,
-        _isCustomSource: true,
-        _hasOwnAspect: VALID_ASPECT_RATIOS.has(ownRaw.aspectRatio),
-        eyebrowStyle: Object.keys(own.eyebrowStyle || {}).length ? own.eyebrowStyle : base.eyebrowStyle,
-        headingStyle: Object.keys(own.headingStyle || {}).length ? own.headingStyle : base.headingStyle,
-        bodyStyle: Object.keys(own.bodyStyle || {}).length ? own.bodyStyle : base.bodyStyle,
-        cardTitleStyle: Object.keys(own.cardTitleStyle || {}).length ? own.cardTitleStyle : base.cardTitleStyle,
-        cardCaptionStyle: Object.keys(own.cardCaptionStyle || {}).length ? own.cardCaptionStyle : base.cardCaptionStyle,
-        card: Object.keys(own.card || {}).length ? own.card : base.card,
-        itemCard: Object.keys(own.itemCard || {}).length ? own.itemCard : base.itemCard,
-        showOnProductDetail: true,
-        items: ownItems,
-      };
-    }
+export function countProductLookbookVideos(product) {
+  const raw = product?.lookbook;
+  if (!raw || typeof raw !== "object" || raw.enabled === false || raw.mode === "hidden" || raw.mode === "inherit") {
+    return 0;
   }
-  return { ...base, _isCustomSource: false, _hasOwnAspect: false };
+  if (!Array.isArray(raw.items)) return 0;
+  return raw.items.filter((item) => item?.enabled !== false && Boolean(safeVideoUrl(item?.videoUrl))).length;
 }
 
+/**
+ * Tách độc lập hoàn toàn giữa Lookbook Trang chủ và Lookbook từng Sản phẩm:
+ * - Trên trang thật (`preview = false`), chỉ sản phẩm nào có bộ video riêng (`product.lookbook`)
+ *   mới hiển thị Lookbook trên trang Chi tiết SP (không lấy video từ Trang chủ sang).
+ * - Trong Visual Builder (`preview = true`), nếu sản phẩm đang xem trước chưa có video riêng,
+ *   hiển thị thẻ mẫu để quản trị viên vẫn chỉnh được kiểu chữ, khung và vị trí hiển thị.
+ */
 export function resolveProductLookbook(homeLookbook, product, { preview = false, design = {} } = {}) {
-  const source = productLookbookSource(homeLookbook, product, { preview });
-  if (!source) return null;
-  const { _isCustomSource, _hasOwnAspect, ...cleanSource } = source;
+  const baseStyles = normalizeLookbook(homeLookbook);
+  const ownRaw = product?.lookbook;
+  const isDisabledForProduct =
+    !ownRaw ||
+    typeof ownRaw !== "object" ||
+    ownRaw.enabled === false ||
+    ownRaw.mode === "hidden" ||
+    ownRaw.mode === "inherit";
+
+  const own = !isDisabledForProduct ? normalizeLookbook(ownRaw) : null;
+  const ownItems = own
+    ? own.items.filter((item) => item.enabled !== false && (preview || safeVideoUrl(item.videoUrl)))
+    : [];
+
+  if (!preview && (!own || !ownItems.length)) {
+    return null;
+  }
+
   const { itemOverrides = {}, ...appearance } = design || {};
+  if (!preview && appearance.showOnProductDetail === false) {
+    return null;
+  }
+
+  const hasOwnAspect = Boolean(ownRaw && VALID_ASPECT_RATIOS.has(ownRaw.aspectRatio));
+  const useOwnHeader = Boolean(ownRaw && ownRaw.customHeader === true);
+  const sourceItems = ownItems.length ? ownItems : SAMPLE_LOOKBOOK_ITEMS.slice(0, 1);
   const overrides = itemOverrides[product?.id || product?.slug] || {};
-  const merged = {
-    ...cleanSource,
+
+  const pickStyle = (key) =>
+    Object.keys(own?.[key] || {}).length ? own[key] : baseStyles[key];
+
+  return {
+    ...DEFAULT_LOOKBOOK,
+    ...(own || {}),
+    eyebrowStyle: pickStyle("eyebrowStyle"),
+    headingStyle: pickStyle("headingStyle"),
+    bodyStyle: pickStyle("bodyStyle"),
+    cardTitleStyle: pickStyle("cardTitleStyle"),
+    cardCaptionStyle: pickStyle("cardCaptionStyle"),
+    card: pickStyle("card"),
+    itemCard: pickStyle("itemCard"),
     ...appearance,
-    // Keep a product's own explicit aspectRatio unless overridden per-item
-    ...(_isCustomSource && _hasOwnAspect ? { aspectRatio: cleanSource.aspectRatio } : {}),
-    items: cleanSource.items.map((item) => ({
+    ...(hasOwnAspect ? { aspectRatio: own.aspectRatio } : {}),
+    ...(useOwnHeader && own
+      ? {
+          eyebrow: own.eyebrow,
+          title: own.title,
+          highlight: own.highlight,
+          description: own.description,
+        }
+      : {}),
+    showOnProductDetail: appearance.showOnProductDetail !== false,
+    items: sourceItems.map((item) => ({
       ...item,
       ...itemOverrides._shared?.[item.id],
       ...overrides[item.id],
     })),
   };
-  return merged;
 }

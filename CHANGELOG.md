@@ -1,3 +1,13 @@
+## 01/12/2026 — Tách độc lập hoàn toàn Lookbook Trang chủ và Lookbook riêng của từng Sản phẩm
+
+- **Lý do**: Làm đúng mô hình vận hành rõ ràng: **Lookbook của Trang chủ chỉ hiển thị ở Trang chủ**, còn **mỗi Sản phẩm quản lý bộ Lookbook riêng của sản phẩm đó** (sản phẩm nào chưa tải video riêng thì trang chi tiết tự ẩn khối Lookbook, không tự mượn video của Trang chủ sang).
+- **Thay đổi chính**:
+  - `src/lib/lookbook.js`, `src/components/Lookbook.jsx`: Gỡ bỏ cơ chế kế thừa/mượn video Trang chủ (`inherit` / `lookbookItemsForProduct`); `resolveProductLookbook` trên trang thật chỉ hiển thị khi chính sản phẩm đó có `product.lookbook` đang bật và có ít nhất 1 video hợp lệ (trong Visual Builder vẫn hiện thẻ mẫu khi xem trước để chỉnh khung & kiểu chữ).
+  - `src/admin/ProductLookbookEditor.jsx`, `src/admin/ProductsAdmin.jsx`, `src/admin/builder/LookbookBuilderPanel.jsx`: Gỡ bỏ 3 lựa chọn kế thừa rối mắt trong trang sửa Sản phẩm, thay bằng công tắc **Hiển thị Lookbook Video trên sản phẩm này**, tỷ lệ khung mặc định của sản phẩm, tùy chọn đặt tiêu đề khối riêng (`customHeader`) và danh sách tải/xem thử video riêng trọn gói; hiển thị số lượng `· N video Lookbook` ngay trên bảng danh sách Sản phẩm.
+  - `tests/lookbook.test.js`, `qa/builder-spacing.spec.js`: Cập nhật kiểm thử xác nhận sản phẩm chưa có video riêng trả về `null` trên trang thật và Visual Builder chỉnh theo đúng sản phẩm có Lookbook riêng.
+- **Kiểm tra đã chạy**: `npm run check` (330/330 unit tests, ESLint, Vite build, kiểm tra giới hạn bundle) và Playwright `qa/builder-spacing.spec.js` tại `390px` & `1440px`.
+- **Ảnh hưởng database**: Giữ nguyên dữ liệu hiện có (sản phẩm đã có video riêng như `white-gel-bodyplex` tiếp tục hiển thị bình thường; khi lưu mới từ trang Sản phẩm lưu thêm cờ tùy chọn `customHeader` và xóa trường `mode` cũ).
+
 ## 01/12/2026 — Thiết kế lại bố cục, vị trí đặt và luồng quản trị Lookbook Video (Trang chủ & Chi tiết sản phẩm)
 
 - **Lý do**: Rà soát thực tế cho thấy khối Lookbook trên Trang chủ đang bị đóng hộp kem vàng tách biệt với nền trang và dính sát mục Đánh giá; trên Trang chi tiết sản phẩm cột bên chưa đồng bộ nền thẻ, nếu có nhiều video sẽ xếp chồng dài và thiếu tùy chọn vị trí trên điện thoại; trong Admin phần sửa Lookbook sản phẩm (`ProductLookbookEditor`) bị ẩn mất ô Tỷ lệ khung & Tiêu đề video, còn cài đặt chung ở `Chi tiết SP` vô tình đè mất tỷ lệ riêng của sản phẩm.

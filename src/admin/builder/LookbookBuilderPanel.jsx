@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  countProductLookbookVideos,
   LOOKBOOK_ASPECT_OPTIONS,
   LOOKBOOK_DETAIL_LAYOUT_OPTIONS,
   LOOKBOOK_HOME_PLACEMENT_OPTIONS,
@@ -7,7 +8,6 @@ import {
   LOOKBOOK_SECTION_STYLE_OPTIONS,
   LOOKBOOK_WIDTH_OPTIONS,
   normalizeLookbook,
-  productLookbookMode,
 } from "../../lib/lookbook";
 import LookbookItemsEditor from "../LookbookItemsEditor";
 import { SloganAppearanceEditor, SloganTypographyEditor } from "../ProductSloganDesign";
@@ -25,25 +25,23 @@ export default function LookbookBuilderPanel({
   const form = normalizeLookbook(value);
   const patch = (next) => onChange(detail ? next : { ...form, ...next });
 
-  const productMode = detail && currentProduct ? productLookbookMode(currentProduct.lookbook) : "inherit";
+  const ownVideoCount = detail && currentProduct ? countProductLookbookVideos(currentProduct) : 0;
   const sourceBannerText =
     !detail || !currentProduct
       ? ""
-      : productMode === "custom"
-        ? `Sản phẩm "${currentProduct.name}" đang dùng bộ video riêng (đổi file video tại mục Sản phẩm → Video Lookbook).`
-        : productMode === "hidden"
-          ? `Sản phẩm "${currentProduct.name}" đang tắt riêng Lookbook (bật lại tại mục Sản phẩm → Video Lookbook).`
-          : `Sản phẩm "${currentProduct.name}" đang dùng chung nguồn video từ Lookbook Trang chủ.`;
+      : ownVideoCount > 0
+        ? `Sản phẩm "${currentProduct.name}" đang có ${ownVideoCount} video riêng (tải/đổi file video tại mục Sản phẩm → Lookbook Video).`
+        : `Sản phẩm "${currentProduct.name}" chưa tải video riêng — đang hiển thị khung mẫu để chỉnh kiểu dáng; trên trang thật chỉ những sản phẩm có tải video riêng mới hiển thị khối này.`;
 
   return (
     <div className="builder-inspector">
       <header className="inspector-heading">
         <small>LOOKBOOK VIDEO</small>
-        <h2>{detail ? "Lookbook trang chi tiết sản phẩm" : "Dải Video Lookbook"}</h2>
+        <h2>{detail ? "Lookbook trang chi tiết sản phẩm" : "Lookbook Video Trang chủ"}</h2>
         {detail ? (
-          <p>Chỉnh vị trí, bố cục hiển thị và kiểu chữ của khối Lookbook trên trang chi tiết sản phẩm. Tải video riêng cho từng mặt hàng trong mục Sản phẩm → Video Lookbook.</p>
+          <p>Chỉnh vị trí, bố cục và kiểu chữ khung Lookbook cho trang chi tiết sản phẩm. Mỗi sản phẩm quản lý bộ video riêng tại mục Sản phẩm → Lookbook Video.</p>
         ) : (
-          <p>Tải video dọc/ngang trực tiếp lên Cloudinary, chọn vị trí đặt trên trang chủ, gắn sản phẩm và chỉnh kiểu chữ, khung hiển thị.</p>
+          <p>Bộ video hiển thị riêng ở Trang chủ (tách biệt với Lookbook riêng của từng sản phẩm). Chọn vị trí đặt, tải video, gắn link sản phẩm và chỉnh khung hiển thị.</p>
         )}
       </header>
 

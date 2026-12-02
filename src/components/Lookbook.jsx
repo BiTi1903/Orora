@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import useHomeContent from "../hooks/useHomeContent";
 import useProducts from "../hooks/useProducts";
 import { videoPosterFromUrl } from "../lib/cloudinary";
-import { lookbookItemsForProduct, normalizeLookbook, safeVideoUrl, SAMPLE_LOOKBOOK_ITEMS } from "../lib/lookbook";
+import { normalizeLookbook, safeVideoUrl, SAMPLE_LOOKBOOK_ITEMS } from "../lib/lookbook";
 import { sloganAppearance, sloganTextStyle } from "../lib/product-slogan";
 import { productPath } from "../lib/product-identity";
 import { useLocale, translatePhrase } from "../lib/i18n";
@@ -96,9 +96,7 @@ export function LookbookView({ value, products = [], preview = false, compact = 
   const [mobileDot, setMobileDot] = useState(0);
   const gridRef = useRef(null);
 
-  const enabledItems = compact
-    ? lookbookItemsForProduct(lb, currentProduct, { preview })
-    : lb.items.filter((item) => item.enabled !== false && (preview || safeVideoUrl(item.videoUrl)));
+  const enabledItems = lb.items.filter((item) => item.enabled !== false && (preview || safeVideoUrl(item.videoUrl)));
   const items = enabledItems.length ? enabledItems : preview ? (compact ? SAMPLE_LOOKBOOK_ITEMS.slice(0, 1) : SAMPLE_LOOKBOOK_ITEMS) : [];
 
   if (!preview && (!items.length || (compact ? !lb.showOnProductDetail : !lb.enabled))) return null;

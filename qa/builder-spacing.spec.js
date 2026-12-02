@@ -1,10 +1,10 @@
 import {test,expect} from '@playwright/test';
-import {mount,render,reveal,fit} from './fixtures';
-async function builder(page, home = {}){await mount(page,`import Builder from '/src/admin/builder/VisualBuilder.jsx';${render("R.createElement('main',{className:'admin-main'},R.createElement(Builder))")}`,{
+import {mount,render,reveal,fit,builderPane} from './fixtures';
+async function builder(page, home = {}, products = []){await mount(page,`import Builder from '/src/admin/builder/VisualBuilder.jsx';${render("R.createElement('main',{className:'admin-main'},R.createElement(Builder))")}`,{
  'hooks/useHomeContent.js':'export default function home(){return {loading:false}}',
- 'hooks/useProducts.js':'export default function products(){return {products:[],loading:false}}',
+ 'hooks/useProducts.js':`const list=${JSON.stringify(products)};export default function products(){return {products:list,loading:false}}`,
  'hooks/useCategories.js':'export default function categories(){return {categories:[]}}',
- 'lib/api.js':`export const getProduct=async()=>null;export const getHomeContent=async()=>({...${JSON.stringify(home)},heroStyles:{title:{paddingRight:17,marginLeft:7,futureField:true}}});export const saveHomeContent=async value=>window.__saved=value;`,
+ 'lib/api.js':`const list=${JSON.stringify(products)};export const getProducts=async()=>list;export const getProduct=async()=>null;export const getHomeContent=async()=>({...${JSON.stringify(home)},heroStyles:{title:{paddingRight:17,marginLeft:7,futureField:true}}});export const saveHomeContent=async value=>window.__saved=value;`,
 });await page.locator('.builder-sections').getByRole('button',{name:/Hero/}).click();await page.getByLabel('Chọn thành phần cần sửa',{exact:true}).selectOption('title');}
 test('all eight spacing controls retain drafts, render in preview and save only changed leaves',async({page},testInfo)=>{
  await builder(page);const side=page.getByLabel('Padding phải',{exact:true});await reveal(side);await expect(side).toHaveValue('17');await expect(page.getByLabel('Margin trái',{exact:true})).toHaveValue('7');
@@ -21,11 +21,15 @@ test('section visibility has a readable state and saves just the selected sectio
 
 test('product detail separates the gallery from the purchase card and saves its lookbook design in the detail page', async ({page}) => {
  await page.route('https://video.example/clip.mp4', route => route.fulfill({ status: 204 }));
- await builder(page, {lookbook:{items:[{id:'clip', videoUrl:'https://video.example/clip.mp4'}]}});
+ await builder(page, {}, [{id:'sp-1', name:'Sản phẩm 1', price:'250.000đ', image:'/preview/product.svg', lookbook:{enabled:true, items:[{id:'clip', videoUrl:'https://video.example/clip.mp4'}]}}]);
  await page.locator('.builder-sections').getByRole('button',{name:/chi tiết SP/i}).click();
+ await builderPane(page, 'Xem trước');
+ await page.getByLabel('Chọn sản phẩm xem trước',{exact:true}).selectOption('sp-1');
+ await builderPane(page, 'Chỉnh sửa');
  await page.getByLabel('Chọn thành phần cần sửa',{exact:true}).selectOption('pdLookbook');
  await page.getByLabel('Tiêu đề chính',{exact:true}).fill('Lookbook sản phẩm');
  await page.getByLabel('Tiêu đề video',{exact:true}).fill('Chất sản phẩm');
+ await builderPane(page, 'Xem trước');
  const preview = page.frameLocator('iframe');
  await expect(preview.locator('.lookbook-card-title')).toHaveText('Chất sản phẩm');
  const video = preview.locator('.lookbook-video');
@@ -41,5 +45,5 @@ test('product detail separates the gallery from the purchase card and saves its 
  await expect(gallery).not.toHaveCSS('background-color','rgba(0, 0, 0, 0)');
  await expect(preview.locator('.product-detail-gallery + .product-detail-info')).toHaveCSS('border-top-width','1px');
  await page.getByRole('button',{name:'💾 Lưu tất cả',exact:true}).click();
- await expect.poll(()=>page.evaluate(()=>window.__saved)).toEqual({productDetailStyles:{lookbook:{title:'Lookbook sản phẩm',itemOverrides:{_shared:{clip:{title:'Chất sản phẩm'}}}}}});
+ await expect.poll(()=>page.evaluate(()=>window.__saved)).toEqual({productDetailStyles:{lookbook:{title:'Lookbook sản phẩm',itemOverrides:{'sp-1':{clip:{title:'Chất sản phẩm'}}}}}});
 });

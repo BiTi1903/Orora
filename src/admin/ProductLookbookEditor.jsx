@@ -1,96 +1,47 @@
-import { LOOKBOOK_ASPECT_OPTIONS, normalizeLookbook, productLookbookMode } from "../lib/lookbook";
+import { LOOKBOOK_ASPECT_OPTIONS, normalizeLookbook } from "../lib/lookbook";
 import LookbookItemsEditor from "./LookbookItemsEditor";
 
-const MODE_OPTIONS = [
-  {
-    value: "inherit",
-    title: "Dùng chung Lookbook trang chủ",
-    hint: "Tự động ưu tiên các video ở Trang chủ có gắn sản phẩm này; nếu chưa gắn riêng sẽ hiển thị bộ video chung.",
-  },
-  {
-    value: "custom",
-    title: "Dùng bộ video riêng cho sản phẩm này",
-    hint: "Tải một hoặc nhiều clip riêng (có thể chọn tỷ lệ dọc 9:16, 4:5 hoặc ngang 16:9 và tiêu đề riêng ngay bên dưới).",
-  },
-  {
-    value: "hidden",
-    title: "Ẩn khung Lookbook trên sản phẩm này",
-    hint: "Không hiển thị khối video Lookbook khi khách mở trang chi tiết của sản phẩm này.",
-  },
-];
-
 export default function ProductLookbookEditor({ value, disabled, onUpload, onChange }) {
-  const mode = productLookbookMode(value);
+  const isEnabled = !value || (value.enabled !== false && value.mode !== "hidden" && value.mode !== "inherit");
   const form = normalizeLookbook(value);
 
-  const patch = (next) =>
+  const patch = (next) => {
+    const rest = value && typeof value === "object" ? { ...value } : {};
+    delete rest.mode;
     onChange({
-      ...value,
-      mode,
-      enabled: mode !== "hidden",
+      ...rest,
+      enabled: isEnabled,
       ...next,
     });
+  };
 
   return (
     <section className="product-editor-block">
       <div className="product-editor-heading">
         <div>
-          <h3>Video Lookbook sản phẩm</h3>
+          <h3>Video Lookbook riêng của sản phẩm</h3>
           <small className="admin-muted">
-            Chọn cách hiển thị video thực tế trên trang chi tiết sản phẩm này. Kiểu chữ & khung đồng bộ với Giao diện → Chi tiết SP.
+            Mỗi sản phẩm có bộ video Lookbook độc lập (tách biệt với Lookbook Trang chủ). Nếu chưa tải video nào hoặc tắt công tắc bên dưới, trang chi tiết của sản phẩm này sẽ tự ẩn khối Lookbook.
           </small>
         </div>
       </div>
 
-      <div style={{ display: "grid", gap: 8, marginTop: 10, marginBottom: mode === "custom" ? 16 : 0 }}>
-        {MODE_OPTIONS.map((opt) => {
-          const active = mode === opt.value;
-          return (
-            <label
-              key={opt.value}
-              style={{
-                display: "grid",
-                gridTemplateColumns: "auto minmax(0, 1fr)",
-                gap: 10,
-                alignItems: "start",
-                padding: "10px 12px",
-                borderRadius: 12,
-                border: active ? "1.5px solid #b8446d" : "1px solid #eadbe2",
-                background: active ? "#fff7fa" : "#fff",
-                cursor: disabled ? "not-allowed" : "pointer",
-              }}
-            >
-              <input
-                type="radio"
-                name="product-lookbook-mode"
-                value={opt.value}
-                checked={active}
-                disabled={disabled}
-                onChange={() =>
-                  onChange({
-                    ...value,
-                    mode: opt.value,
-                    enabled: opt.value !== "hidden",
-                  })
-                }
-                style={{ marginTop: 3 }}
-              />
-              <div>
-                <strong style={{ display: "block", fontSize: 13.5, color: "#3a1526" }}>{opt.title}</strong>
-                <small style={{ display: "block", marginTop: 2, fontSize: 12, color: "#6b5561", lineHeight: 1.45 }}>
-                  {opt.hint}
-                </small>
-              </div>
-            </label>
-          );
-        })}
-      </div>
+      <label className="admin-check" style={{ marginTop: 10 }}>
+        <input
+          type="checkbox"
+          role="switch"
+          disabled={disabled}
+          checked={isEnabled}
+          onChange={(e) => patch({ enabled: e.target.checked })}
+        />
+        Hiển thị Lookbook Video trên sản phẩm này
+      </label>
 
-      {mode === "custom" && (
-        <div style={{ display: "grid", gap: 12 }}>
+      {isEnabled && (
+        <div style={{ display: "grid", gap: 12, marginTop: 12 }}>
           <div className="admin-field">
             <label>
-              Tỷ lệ khung mặc định cho bộ video sản phẩm này
+              Tỷ lệ khung mặc định cho sản phẩm này
               <select
                 disabled={disabled}
                 value={form.aspectRatio}
@@ -102,6 +53,81 @@ export default function ProductLookbookEditor({ value, disabled, onUpload, onCha
               </select>
             </label>
           </div>
+
+          <label className="admin-check">
+            <input
+              type="checkbox"
+              disabled={disabled}
+              checked={form.customHeader === true}
+              onChange={(e) => patch({ customHeader: e.target.checked })}
+            />
+            Đặt tiêu đề khối riêng cho sản phẩm này (bỏ chọn sẽ dùng tiêu đề mặc định của trang Chi tiết SP)
+          </label>
+
+          {form.customHeader && (
+            <div
+              style={{
+                display: "grid",
+                gap: 10,
+                padding: 12,
+                borderRadius: 12,
+                border: "1px solid #eadbe2",
+                background: "#fffafc",
+              }}
+            >
+              <div className="admin-field">
+                <label>
+                  Nhãn nhỏ (Eyebrow)
+                  <input
+                    disabled={disabled}
+                    value={form.eyebrow || ""}
+                    maxLength={80}
+                    onChange={(e) => patch({ eyebrow: e.target.value })}
+                  />
+                </label>
+              </div>
+              <div className="admin-field">
+                <label>
+                  Tiêu đề chính
+                  <input
+                    disabled={disabled}
+                    value={form.title || ""}
+                    maxLength={160}
+                    onChange={(e) => patch({ title: e.target.value })}
+                  />
+                </label>
+              </div>
+              <div className="admin-field">
+                <label>
+                  Chữ nổi bật (in nghiêng màu nhấn)
+                  <input
+                    disabled={disabled}
+                    value={form.highlight || ""}
+                    maxLength={160}
+                    onChange={(e) => patch({ highlight: e.target.value })}
+                  />
+                </label>
+              </div>
+              <div className="admin-field">
+                <label>
+                  Lời giới thiệu
+                  <textarea
+                    rows={2}
+                    disabled={disabled}
+                    value={form.description || ""}
+                    maxLength={400}
+                    onChange={(e) => patch({ description: e.target.value })}
+                  />
+                </label>
+              </div>
+            </div>
+          )}
+
+          {form.items.length === 0 && (
+            <p className="admin-muted" style={{ margin: 0 }}>
+              Chưa có video nào cho sản phẩm này. Bấm nút bên dưới để tải clip MP4 / MOV / WebM riêng cho sản phẩm.
+            </p>
+          )}
 
           <LookbookItemsEditor
             items={form.items}

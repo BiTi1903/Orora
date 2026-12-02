@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { lookbookItemsForProduct, normalizeLookbook, productLookbookMode, resolveProductLookbook, safeVideoUrl, DEFAULT_LOOKBOOK } from "../src/lib/lookbook.js";
+import {
+  countProductLookbookVideos,
+  normalizeLookbook,
+  resolveProductLookbook,
+  safeVideoUrl,
+  DEFAULT_LOOKBOOK,
+} from "../src/lib/lookbook.js";
 import { editedSectionPayload } from "../src/admin/builder/save-sections.js";
 import { sectionIsEnabled } from "../src/lib/page-sections.js";
 
@@ -51,51 +57,47 @@ test("lookbook section integrates with page-sections and save-sections", () => {
   assert.deepEqual(Object.keys(saved), ["lookbook"]);
 });
 
-test("lookbookItemsForProduct prioritizes videos linked to current product and falls back to general videos", () => {
-  const lb = {
-    items: [
-      { id: "v1", productId: "mist", videoUrl: "https://res.cloudinary.com/demo/video/upload/mist.mp4", enabled: true },
-      { id: "v2", productId: "gel", videoUrl: "https://res.cloudinary.com/demo/video/upload/gel.mp4", enabled: true },
-    ],
-  };
-  assert.deepEqual(lookbookItemsForProduct(lb, { id: "mist" }).map((i) => i.id), ["v1"]);
-  assert.deepEqual(lookbookItemsForProduct(lb, { id: "other" }).map((i) => i.id), ["v1", "v2"]);
-});
-
-test("resolveProductLookbook uses product own lookbook, respects disabled flag, and inherits home styling", () => {
+test("resolveProductLookbook keeps Home Lookbook strictly separate from per-product Lookbook", () => {
   const home = {
     eyebrowStyle: { color: "#b8446d" },
     items: [{ id: "home-v1", videoUrl: "https://res.cloudinary.com/demo/video/upload/home.mp4", enabled: true }],
   };
+
+  // Products without their own videos never inherit Home Lookbook on live storefront
+  assert.equal(resolveProductLookbook(home, { id: "no-lb" }), null);
+  assert.equal(resolveProductLookbook(home, { id: "empty-lb", lookbook: { enabled: true, items: [] } }), null);
+  assert.equal(resolveProductLookbook(home, { id: "disabled-lb", lookbook: { enabled: false, items: [{ id: "v", videoUrl: "https://res.cloudinary.com/demo/video/upload/v.mp4" }] } }), null);
+  assert.equal(resolveProductLookbook(home, { id: "legacy-inherit", lookbook: { mode: "inherit", items: [{ id: "x", videoUrl: "https://res.cloudinary.com/demo/video/upload/x.mp4" }] } }), null);
+
+  // Visual Builder preview still provides a placeholder card so admin can style PDP Lookbook frame & text
+  const previewFallback = resolveProductLookbook(home, { id: "no-lb" }, { preview: true });
+  assert.ok(previewFallback);
+  assert.equal(previewFallback.items.length, 1);
+
   const withOwn = {
     id: "p1",
     lookbook: {
-      mode: "custom",
+      enabled: true,
+      customHeader: true,
       title: "Video riêng sản phẩm",
       aspectRatio: "16/9",
       items: [{ id: "own-v1", aspectRatio: "9/16", videoUrl: "https://res.cloudinary.com/demo/video/upload/own.mp4", enabled: true }],
     },
   };
-  const resolved = resolveProductLookbook(home, withOwn);
+  assert.equal(countProductLookbookVideos(withOwn), 1);
+  assert.equal(countProductLookbookVideos({ id: "no-lb" }), 0);
+
+  const resolved = resolveProductLookbook(home, withOwn, {
+    design: { title: "Tiêu đề chung", aspectRatio: "1/1", mobilePlacement: "afterInformation", detailLayout: "stack", showHeaderOnDetail: false },
+  });
   assert.equal(resolved.title, "Video riêng sản phẩm");
   assert.equal(resolved.aspectRatio, "16/9");
   assert.equal(resolved.items[0].aspectRatio, "9/16");
   assert.deepEqual(resolved.eyebrowStyle, { color: "#b8446d" });
   assert.deepEqual(resolved.items.map((i) => i.id), ["own-v1"]);
-
-  assert.equal(productLookbookMode(null), "inherit");
-  assert.equal(productLookbookMode({ mode: "hidden" }), "hidden");
-  assert.equal(productLookbookMode({ mode: "inherit", items: [{ id: "x" }] }), "inherit");
-  assert.equal(resolveProductLookbook(home, { id: "p2", lookbook: { mode: "hidden" } }), null);
-  assert.equal(resolveProductLookbook(home, { id: "p2b", lookbook: { enabled: false } }), null);
-  assert.deepEqual(resolveProductLookbook(home, { id: "p3", lookbook: { mode: "inherit", items: [{ id: "ignored", videoUrl: "https://res.cloudinary.com/demo/video/upload/x.mp4" }] } }).items.map((i) => i.id), ["home-v1"]);
-
-  // Global detail design aspectRatio does not clobber an explicit custom product lookbook aspectRatio
-  const withDesign = resolveProductLookbook(home, withOwn, { design: { aspectRatio: "1/1", mobilePlacement: "afterInformation", detailLayout: "stack", showHeaderOnDetail: false } });
-  assert.equal(withDesign.aspectRatio, "16/9");
-  assert.equal(withDesign.mobilePlacement, "afterInformation");
-  assert.equal(withDesign.detailLayout, "stack");
-  assert.equal(withDesign.showHeaderOnDetail, false);
+  assert.equal(resolved.mobilePlacement, "afterInformation");
+  assert.equal(resolved.detailLayout, "stack");
+  assert.equal(resolved.showHeaderOnDetail, false);
 });
 
 test("normalizeLookbook validates placement, section style, detail layout, and compact width", () => {
@@ -128,6 +130,3 @@ test("normalizeLookbook validates placement, section style, detail layout, and c
   assert.equal(fallback.detailLayout, "carousel");
   assert.equal(fallback.showHeaderOnDetail, true);
 });
-
-
-

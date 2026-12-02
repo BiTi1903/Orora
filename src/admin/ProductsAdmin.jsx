@@ -9,6 +9,7 @@ import { validateVolumeOptions } from "../lib/product-options";
 import ProductReviewsEditor from "./ProductReviewsEditor";
 import ProductInformationEditor from "./ProductInformationEditor";
 import ProductLookbookEditor from "./ProductLookbookEditor";
+import { countProductLookbookVideos } from "../lib/lookbook";
 import { normalizeProductDetailVisibility, productInformationBlocks, productSectionGroup, PRODUCT_CONTENT_GROUPS, secondaryProductImages } from "../lib/product-content";
 import { useEffect, useRef, useState } from "react";
 import { explainError, getProducts, removeProduct, saveProduct, setProductCategory } from "../lib/api";
@@ -265,6 +266,7 @@ export default function ProductsAdmin() {
                 {visibleItems.map((p) => {
                   const enabledTabs = Object.keys(PRODUCT_CONTENT_GROUPS).filter((group) => p.detailVisibility?.[group] === true).length;
                   const volCount = Array.isArray(p.volumeOptions) ? p.volumeOptions.filter((v) => v?.label?.trim()).length : 0;
+                  const lbCount = countProductLookbookVideos(p);
                   return (
                   <tr key={p.id}>
                     <td>#{productNumber(p, items)}</td>
@@ -274,6 +276,7 @@ export default function ProductsAdmin() {
                       <div className="product-list-meta">
                         <span className="admin-muted">{enabledTabs > 0 ? `${enabledTabs}/3 mục nội dung` : "Chưa bật nội dung"}</span>
                         {volCount > 0 && <span className="admin-muted">· {volCount} dung tích</span>}
+                        {lbCount > 0 && <span className="admin-muted">· {lbCount} video Lookbook</span>}
                       </div>
                       <a className="product-list-link" href={productPath(p, items)} target="_blank" rel="noopener noreferrer">Xem trên website</a>
                     </td>
