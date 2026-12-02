@@ -118,3 +118,49 @@ test("client IP ignores spoofable X-Forwarded-For on Vercel", () => {
   assert.equal(requestClientIp({ headers: { "x-vercel-forwarded-for": "203.0.113.1, 10.0.0.1", "x-forwarded-for": "6.6.6.6" } }, { VERCEL: "1" }), "203.0.113.1");
   assert.equal(requestClientIp(req, {}), "6.6.6.6");
 });
+
+test("a payment status check never reports manual over a PayOS link the background task already saved", async () => {
+  const db = memoryDb(); await seed(db);
+  const clock = Date.parse("2026-12-02T03:00:00Z");
+  const id = randomUUID();
+  const ref = db.collection("orders").doc(id);
+  await ref.set({ code: "OW_0001B", paymentMethod: "bank_transfer", paymentStatus: "unpaid", status: "new", paymentLinkState: "pending", payos: { orderCode: 10000000000001 }, createdAt: new Date(clock - 60000), confirmationMail: { state: "awaiting_payment" } });
+  const linked = { orderCode: 10000000000001, qrCode: "QR-NEW", checkoutUrl: "https://pay.example", bin: "970422", accountNumber: "1", accountName: "ORORA", amount: 500000, description: "ORORA OW0001B" };
+  // The check reads "pending"; right after that read, the background task saves the link (the race).
+  const racingDb = { ...db, collection: (name) => {
+    const col = db.collection(name);
+    if (name !== "orders") return col;
+    return { ...col, doc: (docId) => {
+      const real = col.doc(docId);
+      if (docId !== id) return real;
+      return { ...real, get: async () => { const snap = await real.get(); const frozen = snap.data(); await real.set({ paymentLinkState: "ready", payos: linked }, { merge: true }); return { ...snap, data: () => structuredClone(frozen) }; } };
+    } };
+  }, runTransaction: db.runTransaction.bind(db) };
+  const mails = [];
+  const handler = createOrderHandler({ getDb: async () => racingDb, env: ENV, now: () => clock, sendMail: async (message) => { mails.push(message); return { trackingId: randomUUID() }; } });
+  const res = response();
+  await handler({ method: "POST", query: {}, headers: HEADERS, body: { action: "checkPaymentStatus", requestId: id } }, res);
+  assert.equal(res.body.paymentLinkState, "ready");
+  assert.equal(res.body.payos?.qrCode, "QR-NEW");
+  assert.equal((await ref.get()).data().paymentLinkState, "ready");
+  assert.equal(mails.length, 0, "no static-transfer mail when the link exists");
+});
+
+test("a link created after the static VietQR fallback does not overwrite it", async () => {
+  const db = memoryDb(); await seed(db);
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const slowFetch = async (url, init) => { await gate; return payosFetch(url, init); };
+  const pending = [];
+  let clock = Date.parse("2026-12-02T03:00:00Z");
+  const handler = createOrderHandler({ getDb: async () => db, env: ENV, now: () => clock, fetchImpl: slowFetch, schedule: (task) => { pending.push(task); }, sendMail: async () => ({ trackingId: randomUUID() }) });
+  const body = orderBody();
+  await handler({ method: "POST", query: {}, headers: HEADERS, body }, response());
+  clock += 60000;
+  const check = response();
+  await handler({ method: "POST", query: {}, headers: HEADERS, body: { action: "checkPaymentStatus", requestId: body.requestId } }, check);
+  assert.equal(check.body.paymentLinkState, "manual");
+  release();
+  await Promise.allSettled(pending.splice(0));
+  assert.equal((await db.collection("orders").doc(body.requestId).get()).data().paymentLinkState, "manual");
+});

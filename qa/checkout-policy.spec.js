@@ -28,6 +28,22 @@ test('shopper applies a code and sees the discount before shipping is known',asy
   await expect(page.locator('.checkout-total')).toContainText('100.000');
 });
 
+test('changing the email after applying a code asks to apply it again',async({page})=>{
+  const quoted=[];
+  await page.route('**/api/orders',async route=>{quoted.push(JSON.parse(route.request().postData()).email||'');return route.fulfill({json:{code:'THANKS',discount:10000}});});
+  await mount(page,`import Order from '/src/components/OrderForm.jsx';${render("R.createElement(Order,{product:{id:'1',name:'SP',price:'100000'},home:{},onClose:()=>{}})")}`);
+  await page.locator('input[name=email]').fill('a@example.com');
+  await page.getByLabel('Mã quà',{exact:true}).fill('thanks');
+  await page.getByRole('button',{name:'Áp dụng'}).click();
+  await expect(page.locator('.checkout-total')).toContainText('90.000');
+  await page.locator('input[name=email]').fill('b@example.com');
+  await expect(page.getByText('Email đã thay đổi. Hãy bấm Áp dụng lại mã ưu đãi.')).toBeVisible();
+  await expect(page.locator('.checkout-total')).toContainText('100.000');
+  await page.getByRole('button',{name:'Áp dụng'}).click();
+  await expect(page.locator('.checkout-total')).toContainText('90.000');
+  expect(quoted).toEqual(['a@example.com','b@example.com']);
+});
+
 test('admin creates a fixed-value promotion and can disable it',async({page})=>{
   await mount(page,`import Admin from '/src/admin/PromotionsAdmin.jsx';${render('R.createElement(Admin)')}`,{
     'admin/order-api.js':"const rows=new Map();export async function orderRequest(body){if(body)rows.set(body.code,body); return {promotions:[...rows.values()]};}"

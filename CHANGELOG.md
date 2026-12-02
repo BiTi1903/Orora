@@ -1,3 +1,25 @@
+## 02/12/2026 — Sửa 3 lỗi từ đợt nhận xét: link PayOS bị che bởi chuyển khoản thủ công, trang sản phẩm báo "tạm ẩn" khi đang tải, mã ưu đãi không kiểm tra lại khi đổi email
+
+- **Lý do**: Xác minh trong code thấy cả 3 nhận xét đều đúng:
+  1. Lỗi do bản sửa "link thanh toán bị treo" trước đó. Khi tạo link PayOS mất hơn 30 giây, API `checkPaymentStatus` đọc thấy `pending`; nếu ngay lúc đó tác vụ nền ghi link `ready`, transaction không ghi gì nhưng API vẫn trả `manual` cùng dữ liệu cũ chưa có mã QR. Màn hình thành công dừng hỏi lại nên khách không thấy link. Tác vụ nền cũng có thể ghi đè `manual` thành `ready` sau khi khách đã được gửi email chuyển khoản tĩnh.
+  2. `src/App.jsx`: khi khung trang đã tải nhưng cấu hình chưa về, `visible("productdetail")` trả `false`, nên khách thấy "Trang chi tiết sản phẩm đang tạm ẩn" trước khi sản phẩm hiện.
+  3. Form đặt hàng coi mã ưu đãi là "đã áp dụng" chỉ theo mã và tạm tính. Đổi sang email đã hết lượt vẫn hiện giảm giá, tới lúc đặt mới bị máy chủ từ chối.
+- **Thay đổi chính**:
+  - `server/orders.js`: Chỉ một bên được chuyển đơn khỏi `pending`, ai ghi trước thì thắng, đều bằng transaction có điều kiện:
+    - Kiểm tra từ trình duyệt chỉ đổi `pending` thành `manual`, và luôn trả trạng thái mới nhất đọc trong transaction (kể cả link PayOS vừa tạo).
+    - Tác vụ nền chỉ đổi `pending` thành `ready`. Nếu đơn đã sang `manual` thì giữ nguyên để màn hình và email không mâu thuẫn.
+    - Nhánh lỗi tạo link cũng chỉ ghi `manual` khi đơn còn `pending`.
+  - `src/App.jsx`: Trang sản phẩm giữ khung chờ cho tới khi cấu hình tải xong; chỉ báo "tạm ẩn" khi mục này thực sự bị tắt.
+  - `src/components/OrderForm.jsx`, `src/components/OrderFormFields.jsx`, `src/lib/i18n.js`: Kết quả kiểm tra mã gắn với email đã dùng để kiểm tra. Đổi email thì bỏ giảm giá và báo "Email đã thay đổi. Hãy bấm Áp dụng lại mã ưu đãi." (có bản EN/JP).
+  - `tests/payment-safety.test.js`: 2 test race (thất bại trên code cũ, đạt sau khi sửa).
+  - `qa/checkout-policy.spec.js`: test đổi email sau khi áp mã.
+- **Kiểm tra đã chạy**:
+  - `npm run check` đạt.
+  - `node --test tests/payment-safety.test.js` đạt 7/7. Đã xác nhận 2 test mới thất bại khi chạy với `server/orders.js` của commit trước.
+  - Playwright `qa/checkout-policy.spec.js` đạt 32/32 ở 4 khổ màn hình.
+  - Chưa tái hiện bằng giao dịch PayOS thật.
+- **Ảnh hưởng database**: Không đổi cấu trúc. Chỉ thay điều kiện ghi `paymentLinkState`.
+
 ## 02/12/2026 — Chuẩn hóa email đơn hàng tự động và nhãn chuyển khoản
 
 - **Lý do**: Rà soát 6 mẫu email đơn hàng (đã nhận đơn, nhắc thanh toán, đã thanh toán, đang giao, cảm ơn, hủy đơn), dựng bằng đơn mẫu và thông tin chuyển khoản thật, xem ở 760px và 375px. Phát hiện:

@@ -323,6 +323,7 @@ export const PHRASE_DICTIONARY = {
   "Thanh toán": { en: "Payment", ja: "お支払い方法" },
   "Phương thức thanh toán": { en: "Payment Method", ja: "お支払い方法" },
   "Thanh toán khi nhận hàng (COD)": { en: "Cash on Delivery (COD)", ja: "代金引換 (COD)" },
+  "Email đã thay đổi. Hãy bấm Áp dụng lại mã ưu đãi.": { en: "Your email changed. Please apply the promo code again.", ja: "メールアドレスが変更されました。クーポンを再度適用してください。" },
   "Chuyển khoản ngân hàng": { en: "Bank Transfer", ja: "銀行振込" },
   "Thêm ghi chú cho đơn hàng": { en: "Add an order note", ja: "注文メモを追加する" },
   "Ghi chú (không bắt buộc)": { en: "Order Note (optional)", ja: "備考・ご要望（任意）" },

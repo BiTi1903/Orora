@@ -354,13 +354,15 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
         if (d.paymentLinkState === "pending" && now() - millis(d.createdAt) > 30000) {
           // The background link task did not finish: persist the static VietQR fallback
           // and send the confirmation mail it would have sent.
-          const switched = await db.runTransaction(async (tx) => {
-            const latest = (await tx.get(orderRef)).data();
-            if (latest?.paymentLinkState !== "pending") return false;
+          // Chỉ một bên được chuyển đơn khỏi "pending": ai ghi trước thì thắng. Luôn trả trạng thái mới nhất
+          // đọc trong transaction (có thể tác vụ nền vừa ghi link PayOS "ready").
+          const { switched, latest } = await db.runTransaction(async (tx) => {
+            const current = (await tx.get(orderRef)).data() || {};
+            if (current.paymentLinkState !== "pending") return { switched: false, latest: current };
             tx.set(orderRef, { paymentLinkState: "manual" }, { merge: true });
-            return true;
+            return { switched: true, latest: { ...current, paymentLinkState: "manual" } };
           });
-          d.paymentLinkState = "manual";
+          Object.assign(d, latest);
           if (switched && sendMail && d.confirmationMail?.state === "awaiting_payment") {
             const mail = sendOrderConfirmation({ db, orderId: body.requestId, sendMail, env }).catch(() => console.error("Stale PayOS link fallback mail did not finish"));
             if (schedule) schedule(mail); else await mail;
@@ -581,14 +583,22 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
             if (payosData) {
               result.payos = payosData;
               result.paymentLinkState="ready";
-              await db.runTransaction(async tx=>{
+              // Chỉ chuyển "pending" → "ready". Nếu khách đã được chuyển sang VietQR tĩnh ("manual") thì giữ nguyên
+              // để màn hình và email không mâu thuẫn nhau.
+              const outcome = await db.runTransaction(async tx=>{
                 const latest=(await tx.get(order)).data();
-                if(latest?.paymentStatus!=="paid")tx.set(order,{payos:payosData,paymentLinkState:"ready"},{merge:true});
+                if(latest?.paymentStatus==="paid"||latest?.paymentLinkState!=="pending")return {applied:false,latest};
+                tx.set(order,{payos:payosData,paymentLinkState:"ready"},{merge:true});
+                return {applied:true};
               });
+              if(!outcome.applied){result.paymentLinkState=outcome.latest?.paymentLinkState||"manual";result.payos=outcome.latest?.payos||{orderCode:payosData.orderCode};}
             }
           } catch (err) {
             result.paymentLinkState="manual";
-            await order.set({paymentLinkState:"manual"},{merge:true});
+            await db.runTransaction(async tx=>{
+              const latest=(await tx.get(order)).data();
+              if(latest?.paymentLinkState==="pending")tx.set(order,{paymentLinkState:"manual"},{merge:true});
+            });
             console.error("PayOS payment link creation failed; falling back to static VietQR:", err?.message || err);
             if (result.confirmationMail?.state === "awaiting_payment" && sendMail) {
               try {

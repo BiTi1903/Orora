@@ -173,7 +173,8 @@ function App() {
 
               {visible("navbar") && <Navbar />}
 
-              {home.loading && !home.shellReady ? (
+              {/* Chỉ báo "tạm ẩn" khi cấu hình đã tải xong và mục này thực sự bị tắt. */}
+              {home.loading ? (
                 <ProductRouteLoading />
               ) : visible("productdetail") ? (
                 <Suspense fallback={<ProductRouteLoading />}>
