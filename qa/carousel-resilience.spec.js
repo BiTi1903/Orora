@@ -52,7 +52,7 @@ test('stationary view links follow swipes and wraparound; the saved option resto
  await page.clock.runFor(900);
  await expect(first).toHaveAttribute('href','/product/san-pham-1');
  await page.route('**/src/hooks/useHomeContent.js*',route=>route.fulfill({contentType:'application/javascript',body:
-  'export default function home(){return {loading:false,collectionStyles:{carousel:{autoPlay:false,stationaryView:false}},productCardStyles:{imageLayout:{mobileWidthPercent:92}}}}'}));
+  'export default function home(){return {loading:false,collectionStyles:{carousel:{autoPlay:false,stationaryView:false,stationaryCart:false}},productCardStyles:{imageLayout:{mobileWidthPercent:92}}}}'}));
  await page.reload();
  await expect(page.locator('.gallery-fixed-links')).toHaveCount(0);
  const slide = page.locator('.gallery-slide:not([inert])').first();

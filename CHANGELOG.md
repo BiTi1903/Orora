@@ -1,3 +1,14 @@
+## 02/12/2026 — Sửa CI kiểm tra trình duyệt (đang làm)
+
+- **Lý do**: CI job `browser` đỏ vì 4 bài test cũ chưa cập nhật theo các thay đổi giao diện có chủ đích.
+- **Thay đổi chính** (chỉ trong test, không đổi code website):
+  - `qa/bank-qr.spec.js`: chỉ cấm ảnh QR tải từ vietqr.io; danh sách ứng dụng ngân hàng được giả lập.
+  - `qa/carousel-resilience.spec.js`: tắt thêm nút giỏ hàng cố định khi kiểm tra chế độ nút trượt theo thẻ.
+  - `qa/product-detail-mobile.spec.js`: bật khối cam kết (nay mặc định tắt, bật trong admin).
+  - `qa/shopping.spec.js`: cập nhật câu báo lỗi địa chỉ đã rút gọn.
+- **Kiểm tra đã chạy**: đang chạy toàn bộ `npm run test:ui`.
+- **Ảnh hưởng database**: Không.
+
 ## 02/12/2026 — Báo cáo doanh thu theo sản phẩm, mã ưu đãi, nguồn khách và tỷ lệ chuyển đổi
 
 - **Lý do**: Admin › Thống kê mới có doanh thu, lượt xem theo ngày và phễu theo thiết bị. Chưa biết sản phẩm, mã ưu đãi hay kênh nào mang doanh thu, cũng chưa có tỷ lệ chuyển đổi từ lượt xem sang đơn.
