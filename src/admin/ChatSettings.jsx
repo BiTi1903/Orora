@@ -7,11 +7,13 @@ import { chatSettings, DEFAULT_CHAT_STARTERS } from "../lib/chat";
 import { getHomeContent, saveHomeContent, explainError } from "../lib/api";
 import { changedValues, mergeSavedValues } from "./builder/save-sections";
 import { FONT_OPTIONS } from "../lib/typography";
+import { brandTypography } from "../lib/brand-typography";
 
 export default function ChatSettings() {
   const [form, setForm] = useState(() => chatSettings());
   const [loading, setLoading] = useState(true), [failed, setFailed] = useState(false), [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null), [status, setStatus] = useState(null);
+  const [typographyMode, setTypographyMode] = useState("custom");
   const baseline = useRef({});
   const [panel, setPanel] = useState("general");
   const readStatus = () => fetch("/api/chat").then((response) => response.ok ? response.json() : null).then(setStatus).catch(() => setStatus(null));
@@ -21,7 +23,7 @@ export default function ChatSettings() {
       if (!alive) return;
       const raw = home?.chatSettings || {};
       const loaded = { ...raw, ...chatSettings(raw), starters: Array.isArray(raw.starters) ? raw.starters.map((item) => ({ ...item })) : DEFAULT_CHAT_STARTERS.map((item) => ({ ...item })) };
-      baseline.current = loaded; setForm(loaded);
+      baseline.current = loaded; setForm(loaded); setTypographyMode(brandTypography(home?.navStyles?.surfaces).mode);
     }).catch((error) => { if (alive) { setFailed(true); setNotice({ error: true, text: explainError(error) }); } }).finally(() => { if (alive) setLoading(false); });
     fetch("/api/chat").then((response) => response.ok ? response.json() : null).then((data) => { if (alive) setStatus(data); }).catch(() => {});
     return () => { alive = false; };
@@ -54,7 +56,7 @@ export default function ChatSettings() {
         <label className="admin-check"><input type="checkbox" role="switch" checked={form.hintEnabled !== false} onChange={(event) => patch("hintEnabled", event.target.checked)} />Hiện lời nhắc cạnh nút chat</label>
         <div className="admin-form-grid"><div className="admin-field"><label htmlFor="chat-hint-text">Nội dung lời nhắc</label><input id="chat-hint-text" maxLength={160} value={form.hintText || ""} onChange={(event) => patch("hintText", event.target.value)} /></div><div className="admin-field"><label htmlFor="chat-hint-delay">Hiện lần đầu sau (giây)</label><input id="chat-hint-delay" type="number" min={1} max={60} value={form.hintDelay ?? 5} onChange={(event) => patch("hintDelay", Number(event.target.value))} /></div></div>
         <div className="admin-form-grid">{[["hintDuration","Thời gian hiển thị (giây)",3],["hintRepeatDelay","Hiện lại sau khi ẩn (giây)",10]].map(([key,label,fallback])=><div className="admin-field" key={key}><label htmlFor={`chat-${key}`}>{label}</label><input id={`chat-${key}`} type="number" min={1} max={60} value={form[key]??fallback} onChange={event=>patch(key,Number(event.target.value))}/></div>)}</div>
-        <div className="admin-field"><label htmlFor="chat-font">Font chữ trợ lý AI</label><select id="chat-font" value={form.fontFamily || ""} onChange={(event) => patch("fontFamily", event.target.value)}>{FONT_OPTIONS.map((font) => <option key={font.value} value={font.value}>{font.label}</option>)}</select><small className="admin-muted">Áp dụng cho tiêu đề, lời chào, tin nhắn, gợi ý và ô nhập trong khung chat.</small></div>
+        <div className="admin-field"><label htmlFor="chat-font">Font chữ trợ lý AI</label><select id="chat-font" value={form.fontFamily || ""} onChange={(event) => patch("fontFamily", event.target.value)}>{FONT_OPTIONS.map((font) => <option key={font.value} value={font.value}>{font.label}</option>)}</select><small className="admin-muted">{typographyMode === "brand" ? "Đang dùng Font chữ toàn site (font nội dung) — chọn “Tùy chỉnh font riêng từng phần” ở Trang chủ › Navbar để font này có hiệu lực." : "Áp dụng cho tiêu đề, lời chào, tin nhắn, gợi ý và ô nhập trong khung chat."}</small></div>
         <div className="admin-detail-box" style={{ fontFamily: form.fontFamily || "var(--font-body)", overflowWrap: "anywhere" }} aria-label="Xem trước font chữ trợ lý"><strong>{form.title}</strong><p style={{ marginTop: 8 }}>{form.greeting}</p><small>ORORA có thể giúp bạn tìm sản phẩm phù hợp.</small></div>
         <label className="admin-check"><input type="checkbox" role="switch" checked={form.enabled} onChange={(event) => patch("enabled", event.target.checked)} />Hiển thị chat trên website và chi tiết sản phẩm</label>
         <div className="admin-form-grid"><div className="admin-field"><label htmlFor="chat-title">Tên trợ lý</label><input id="chat-title" maxLength={60} value={form.title} onChange={(event) => patch("title", event.target.value)} /></div><div className="admin-field"><label htmlFor="chat-placeholder">Chữ gợi ý ô nhập</label><input id="chat-placeholder" maxLength={100} value={form.placeholder} onChange={(event) => patch("placeholder", event.target.value)} /></div></div>

@@ -3,10 +3,10 @@ import {footerCopy,FOOTER_LABELS} from "../../lib/footer-copy";
 import {DEFAULT_ABOUT,DEFAULT_TICKER} from "./defaults";
 
 const DEFAULT_HERO = {
-  heroEyebrow: "CHÀO MỪNG ĐẾN VỚI",
+  heroEyebrow: "WELCOME TO",
   heroTitle: "ORORA",
   heroSeoHeading: "",
-  heroDescription: "Chăm sóc làn da dịu nhẹ mỗi ngày.",
+  heroDescription: "Create something beautiful.",
   heroGlassCards: [],
   heroRotatorPrefix: "Làn da",
   heroRotatorSuffix: "mỗi ngày",

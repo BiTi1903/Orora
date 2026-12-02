@@ -1,19 +1,23 @@
 import { ChoiceField, ColorField, NumberField } from "./controls/fields";
 import { FONT_OPTIONS, WEIGHT_OPTIONS } from "../lib/typography";
+import { useBrandTypographyMode } from "./builder/brand-typography-context";
 
 export function SloganTypographyEditor({ value = {}, onChange, title = "Kiểu chữ", body = false }) {
+  const typographyMode = useBrandTypographyMode();
   const s = value || {};
   const set = (key) => (next) => onChange({ [key]: next });
   return (
     <fieldset className="slogan-design-editor">
       <legend>{title}</legend>
       <div className="slogan-design-grid">
-        <ChoiceField
-          label="Phông chữ"
-          value={s.fontFamily || ""}
-          onChange={set("fontFamily")}
-          options={FONT_OPTIONS.map(({ value, label }) => [value, label])}
-        />
+        {typographyMode === "brand"
+          ? <p className="builder-help">Phông chữ: đang dùng <strong>Font chữ toàn site</strong> (Trang chủ › Navbar › Font chữ toàn site).</p>
+          : <ChoiceField
+              label="Phông chữ"
+              value={s.fontFamily || ""}
+              onChange={set("fontFamily")}
+              options={FONT_OPTIONS.map(({ value, label }) => [value, label])}
+            />}
         <NumberField
           label="Cỡ chữ máy tính (px)"
           value={s.fontSize}

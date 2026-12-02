@@ -2,6 +2,7 @@ import {useMemo,useSyncExternalStore} from 'react';
 import {createHomeStore} from '../lib/home-store';
 import {loadContentFonts} from '../lib/font-loading';
 import {useLocale,localizeHomeContent} from '../lib/i18n';
+import {applyBrandTypography} from '../lib/brand-typography';
 const store=createHomeStore({
  listen:(next,error)=>{
   let cancelled=false,stop;
@@ -16,5 +17,12 @@ export default function useHomeContent({raw=false}={}){
  const snapshot=useSyncExternalStore(store.subscribe,store.getSnapshot,store.getSnapshot);
  const locale=useLocale();
  const isAdmin=typeof window!=='undefined'&&window.location?.pathname?.startsWith('/admin');
- return useMemo(()=>(raw||isAdmin||locale==='vi')?snapshot:localizeHomeContent(snapshot,locale),[snapshot,locale,raw,isAdmin]);
+ return useMemo(()=>{
+  const localized=(raw||isAdmin||locale==='vi')?snapshot:localizeHomeContent(snapshot,locale);
+  if(raw)return localized;
+  // Font chữ toàn site (mặc định): áp lúc hiển thị, dữ liệu đã lưu giữ nguyên.
+  const typed=applyBrandTypography(localized,localized?.navStyles?.surfaces);
+  if(typed!==localized)loadContentFonts({display:{fontFamily:localized?.navStyles?.surfaces?.fontDisplay},body:{fontFamily:localized?.navStyles?.surfaces?.fontBody}});
+  return typed;
+ },[snapshot,locale,raw,isAdmin]);
 }

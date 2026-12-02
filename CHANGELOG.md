@@ -1,3 +1,35 @@
+## 02/12/2026 — Font chữ toàn site là mặc định (thay nút "Chuẩn hóa giao diện"), giữ nguyên nhãn tiếng Anh/Việt
+
+- **Lý do**: Chủ website muốn font chuẩn được áp mặc định cho cả trang, không phải bấm công cụ. Chủ website cũng không muốn tự động đổi nhãn tiếng Anh ↔ tiếng Việt. Mục này thay thế phần "Chuẩn hóa giao diện một chạm" của mục liền dưới.
+- **Thay đổi chính**:
+  - `src/lib/brand-typography.js` (mới; thay `src/lib/storefront-polish.js` đã xóa):
+    - Chế độ **Font chữ toàn site** là mặc định (`fontMode` khác `"custom"`). Lúc hiển thị, mọi `fontFamily` theo vai trò:
+      - **Font tiêu đề** (mặc định Cormorant Garamond): tiêu đề, tên sản phẩm, logo, chữ nhấn, dải chữ chạy, câu triết lý.
+      - **Font nội dung** (mặc định Jost): đoạn văn, giá, nhãn nhỏ, nút, giỏ hàng, form đặt hàng, khung chat.
+    - Đoạn văn giãn dòng < 1,4 hiển thị 1,6; giãn chữ > 0,5px về 0; căn đều thành căn trái.
+    - Dữ liệu đã lưu không bị sửa; ô font để trống vẫn kế thừa. Không đụng nhãn, nội dung, bảng dịch.
+  - `src/hooks/useHomeContent.js`: Trang thật áp quy tắc trên cho nội dung trang chủ (sau bản dịch) và tải font đã chọn.
+  - `src/lib/glass-surfaces.js`: Đặt `--font-display` / `--font-body` theo 2 font đã chọn, cho trang thật và khung xem trước, để chữ dùng font mặc định của CSS cũng đồng bộ.
+  - `src/admin/builder/NavbarPanels.jsx`: Thêm nhóm **Font chữ toàn site** (Trang chủ › Navbar › Thiết lập mục). Chọn *Cách áp font* (2 font chung / Tùy chỉnh từng phần), *Font tiêu đề*, *Font nội dung, nút và form*. Lưu ở `navStyles.surfaces.fontMode/fontDisplay/fontBody`.
+  - `src/admin/builder/VisualBuilder.jsx`, `src/admin/builder/brand-typography-context.js` (mới), `src/admin/builder/ui.jsx`, `src/admin/ProductSloganDesign.jsx`, `src/admin/ChatSettings.jsx`:
+    - Mọi bản xem trước trong trình chỉnh áp cùng quy tắc font.
+    - Ô chọn font từng phần được thay bằng ghi chú "đang dùng Font chữ toàn site"; trở lại khi chọn *Tùy chỉnh từng phần*. Font đã chọn lẻ trước đây được giữ.
+    - Trang Chat AI ghi chú tương tự.
+    - Gỡ nút *✨ Chuẩn hóa giao diện* và phần đổi nhãn tiếng Anh → Việt.
+  - `src/admin/builder/home-model.js`, `src/lib/i18n.js`: Trả nội dung mặc định Hero và bản dịch về như trước ("WELCOME TO", "Create something beautiful.").
+  - Test:
+    - `tests/brand-typography.test.js` (mới), thay `tests/storefront-polish.test.js` và `qa/storefront-polish.spec.js`.
+    - `qa/editor-simplification.spec.js`: thêm test đổi chế độ font và lưu.
+    - `qa/admin-consistency.spec.js`: nút Hero chính tô màu chữ trắng; 2 nút cùng kiểu chữ, khác màu.
+- **Kiểm tra đã chạy**:
+  - `npm run check` đạt: 341 unit test, ESLint, build, giới hạn bundle.
+  - Playwright 4 khổ 320/390/768/1440: 14 bộ liên quan đạt, gồm `editor-simplification` 32/32 và `admin-consistency` 21/21.
+    - Riêng `form-builder` ở 768px lỗi (timeout ô "Chữ nút gửi đơn"); đã xác minh lỗi này có sẵn ở commit gốc `454a4a4`.
+  - Dựng local bằng dữ liệu công khai thật của `settings/home` và catalog, không chỉnh sửa gì:
+    - Trang chủ và trang sản phẩm chỉ còn Cormorant Garamond + Jost, kể cả khung chat.
+    - Đặt `fontMode: "custom"` thì hiển thị lại đúng 6 họ chữ cũ.
+- **Ảnh hưởng database**: Không cần migration, không ghi gì tự động. Trang thật đổi sang 2 font ngay khi deploy. Chỉ lưu thêm `settings/home.navStyles.surfaces.fontMode/fontDisplay/fontBody` khi quản trị viên đổi trong Admin.
+
 ## 02/12/2026 — Chuẩn hóa giao diện một chạm, nút Hero thành nút thật, tổng tiền cạnh nút đặt hàng, gọn Admin
 
 - **Lý do**: Làm tiếp các đề xuất sau đợt rà soát UI/UX trên trang thật `ororavn.com`:

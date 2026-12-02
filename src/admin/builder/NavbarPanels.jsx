@@ -7,6 +7,8 @@ import LanguageSwitcherSettings from "./LanguageSwitcherSettings";
 import { SettingGroup, SelectField, StyleTypographyBlock, ColorField } from "./ui";
 import { BUILDER_COLOR_DEFAULTS } from "../controls/color-defaults";
 import { SPACE_OPTIONS } from "./options";
+import { FONT_OPTIONS } from "../../lib/typography";
+import { brandTypography } from "../../lib/brand-typography";
 
 export function NavbarSettings({ selected, navbar, onChange, onStyleChange }) {
   const fieldId = useId();
@@ -103,6 +105,37 @@ export function NavbarSectionSettings({ navbar, onChange, includeCart = true, in
             <option value="pink">Bố cục mới — chữ hồng, không khung</option>
           </select>
         </label>
+      </InspectorGroup>
+      <InspectorGroup title="Font chữ toàn site">
+        {(() => {
+          const surfaces = navbar.navStyles?.surfaces || {};
+          const type = brandTypography(surfaces);
+          const patch = (next) => onChange({ navStyles: { ...navbar.navStyles, surfaces: { ...surfaces, ...next } } });
+          const fonts = FONT_OPTIONS.filter((option) => option.value);
+          return <>
+            <label className="builder-field">Cách áp font
+              <select value={type.mode} onChange={(e) => patch({ fontMode: e.target.value })}>
+                <option value="brand">Dùng 2 font chung cho cả trang (khuyên dùng)</option>
+                <option value="custom">Tùy chỉnh font riêng từng phần</option>
+              </select>
+            </label>
+            {type.mode === "brand" && <>
+              <label className="builder-field">Font tiêu đề
+                <select value={type.display} onChange={(e) => patch({ fontDisplay: e.target.value })}>
+                  {fonts.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </select>
+              </label>
+              <label className="builder-field">Font nội dung, nút và form
+                <select value={type.body} onChange={(e) => patch({ fontBody: e.target.value })}>
+                  {fonts.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </select>
+              </label>
+            </>}
+            <small className="builder-help">{type.mode === "brand"
+              ? "Mọi tiêu đề, tên sản phẩm, logo dùng font tiêu đề; đoạn văn, giá, nút, giỏ hàng, form dùng font nội dung. Đoạn văn quá sát dòng tự giãn thoáng. Font chọn lẻ ở từng phần được giữ lại và dùng lại khi chuyển sang “Tùy chỉnh”."
+              : "Mỗi chữ dùng font đã chọn trong mục Typography của chính nó."}</small>
+          </>;
+        })()}
       </InspectorGroup>
       {includeLang && (
         <InspectorGroup title="Đa ngôn ngữ (VI / EN / JP)">

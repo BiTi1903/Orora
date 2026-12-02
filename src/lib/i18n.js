@@ -102,10 +102,6 @@ export const PHRASE_DICTIONARY = {
 
   // Hero
   "WELCOME TO": { en: "WELCOME TO", ja: "WELCOME TO" },
-  "CHÀO MỪNG ĐẾN VỚI": { en: "WELCOME TO", ja: "ようこそ" },
-  "Chăm sóc làn da dịu nhẹ mỗi ngày.": { en: "Gentle care for your skin, every day.", ja: "毎日の、やさしいスキンケア。" },
-  "Khám phá thêm": { en: "Discover more", ja: "もっと見る" },
-  "Cuộn": { en: "Scroll", ja: "スクロール" },
   "Làn da": { en: "Your skin,", ja: "毎日、素肌を" },
   "mỗi ngày": { en: "every day", ja: "毎日" },
   "dịu nhẹ": { en: "gentle", ja: "やさしく" },

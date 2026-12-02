@@ -1,6 +1,7 @@
 import { TRANSFORM_OPTIONS } from "../../lib/typography";
 import { useContext, useId, useLayoutEffect, useMemo, useRef } from "react";
 import { CompactInspectorContext } from "./inspector-context";
+import { useBrandTypographyMode } from "./brand-typography-context";
 import { toSafeHexColor } from "./ui.helpers";
 import { ColorField as SharedColorField } from "../controls/fields";
 import {
@@ -56,6 +57,7 @@ export function StyleTypographyBlock({ style = {}, onStyleChange, title = "Kiể
 
 export function TypographyControls({ style, onChange }) {
   const s = style || {};
+  const typographyMode = useBrandTypographyMode();
   return (
     <>
       <ColorField label="Màu chữ" value={s.color} onChange={(color) => onChange({ color })} />
@@ -71,12 +73,16 @@ export function TypographyControls({ style, onChange }) {
             ))}
           </select>
         </label>
-        <SelectField
-          label="Font"
-          value={s.fontFamily}
-          options={FONT_OPTIONS}
-          onChange={(value) => onChange({ fontFamily: value })}
-        />
+        {typographyMode === "brand" ? (
+          <p className="builder-help">Font: đang dùng <strong>Font chữ toàn site</strong> (Navbar › Font chữ toàn site). Chọn “Tùy chỉnh từng phần” ở đó nếu muốn đặt font riêng cho chữ này.</p>
+        ) : (
+          <SelectField
+            label="Font"
+            value={s.fontFamily}
+            options={FONT_OPTIONS}
+            onChange={(value) => onChange({ fontFamily: value })}
+          />
+        )}
 
         <SelectField
           label="Cỡ chữ mobile (0 = tự động)"

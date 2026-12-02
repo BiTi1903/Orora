@@ -76,7 +76,7 @@ test('classic opens by default and pink switches hero order and phone card count
  await expect(frame.locator('.gallery-fixed-links')).toHaveCount(0);
  await page.getByRole('button',{name:'Đổi bố cục'}).click();
  await expect(action).toHaveAttribute('href','#shop');await expect(action).toContainText('Xem sản phẩm');
- await expect(cards).toHaveCount(1);await expect(action).toHaveCSS('color','rgb(146, 54, 85)');
+ await expect(cards).toHaveCount(1);await expect(action).toHaveCSS('color','rgb(255, 255, 255)');await expect(action).toHaveClass(/is-filled/);await expect(page.frameLocator('iframe').locator('.hero-actions a').nth(1)).toHaveCSS('color','rgb(146, 54, 85)');
  await expect(collection).toHaveCSS('background-image',originalGradient);
  await expect(action.locator('[data-button-icon]')).toHaveCount(0);
  const positions=await frame.locator('.hero').evaluate(hero=>{
@@ -93,7 +93,8 @@ test('classic opens by default and pink switches hero order and phone card count
  expect(primary.y).toBeCloseTo(secondary.y,0);
  expect(primary.x+primary.width).toBeLessThanOrEqual(secondary.x);
  await expect(buttons.last()).toContainText('Discover');
- for(const property of ['color','font-family','font-size','font-weight']){
+ // Nút chính tô màu (chữ trắng), nút phụ nền kính: chỉ cần cùng kiểu chữ.
+ for(const property of ['font-family','font-size','font-weight']){
    const value=await action.evaluate((el,key)=>getComputedStyle(el).getPropertyValue(key),property);
    await expect(buttons.last()).toHaveCSS(property,value);
  }

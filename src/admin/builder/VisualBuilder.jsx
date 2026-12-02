@@ -48,8 +48,9 @@ import {
 } from "./SharedBuilderPanels";
 import { availablePaymentMethods, socialShopUrl } from "../../lib/commerce";
 import { DEFAULT_RETURN_POLICY } from "../../lib/return-policy";
-import { editedSectionPayload, changedValues, mergeSavedValues, SAVE_SECTION_KEYS } from "./save-sections";
-import { polishStorefront, polishSummary } from "../../lib/storefront-polish";
+import { editedSectionPayload, changedValues, mergeSavedValues } from "./save-sections";
+import { applyBrandTypography, brandTypography } from "../../lib/brand-typography";
+import { BrandTypographyContext } from "./brand-typography-context";
 import PreviewFrame from "./PreviewFrame";
 import { PREVIEW_PRODUCTS } from "./preview-products";
 import { DEFAULT_TICKER } from "./defaults";
@@ -474,18 +475,10 @@ export default function VisualBuilder({
     setEditVersion(value => value + 1);
   };
 
-  const applyPolish = async () => {
-    if (loading || loadError || saving) return;
-    const result = polishStorefront({ ...(baseline.current || {}), ...payload });
-    const lines = polishSummary(result);
-    if (!lines.length) return setMessage({ type: "success", text: "Giao diện đã dùng font và nhãn chuẩn, không có gì cần chuẩn hóa." });
-    if (!await confirm(`Áp dụng các thay đổi sau vào bản xem trước? Trang thật chỉ đổi khi bạn bấm “Lưu tất cả”; có thể bấm Hoàn tác.\n\n• ${lines.join("\n• ")}`, {
-      title: "Chuẩn hóa giao diện", confirmLabel: "Áp dụng vào xem trước",
-    })) return;
-    replayEdit(() => hydrate(result.next));
-    SAVE_SECTION_KEYS.filter((key) => !["shoplinks", "policies", "ordertracking"].includes(key)).forEach((key) => dirtySections.current.add(key));
-    setMessage({ type: "success", text: `Đã áp dụng vào xem trước: ${result.fontChanges.length} vị trí font, ${result.labelChanges.length} nhãn. Kiểm tra rồi bấm “Lưu tất cả”.` });
-  };
+  // Bản xem trước áp cùng "Font chữ toàn site" như trang thật.
+  const typographySurfaces = navbar?.navStyles?.surfaces;
+  const typed = (value, scope = []) => applyBrandTypography(value, typographySurfaces, { scope });
+  const typographyMode = brandTypography(typographySurfaces).mode;
 
   const save = async () => {
     if (loading || loadError || saving) return;
@@ -598,6 +591,7 @@ export default function VisualBuilder({
   }
 
   return (
+    <BrandTypographyContext.Provider value={typographyMode}>
     <div ref={builderRoot} className="visual-builder">
       <div className="builder-toolbar">
         <div><strong>Chỉnh sửa giao diện</strong><span>Chọn một mục để chỉnh sửa và xem trước.</span></div>
@@ -606,7 +600,6 @@ export default function VisualBuilder({
           <button type="button" className="admin-btn" disabled={!canUndo || saving || loadError} onClick={() => replayEdit(undo)}>Hoàn tác</button>
           <button type="button" className="admin-btn" disabled={!canRedo || saving || loadError} onClick={() => replayEdit(redo)}>Làm lại</button>
           {canResetActive && <button type="button" className="admin-btn" disabled={saving || loadError} onClick={resetActive}>Khôi phục mặc định mục này</button>}
-          <button type="button" className="admin-btn" disabled={loading || saving || loadError} onClick={applyPolish} title="Đưa font về 2 họ chữ thương hiệu và đổi nhãn tiếng Anh sang tiếng Việt">✨ Chuẩn hóa giao diện</button>
         </div>
 
         <div ref={saveBar} className="builder-toolbar-actions" aria-label="Lưu thay đổi giao diện">
@@ -846,18 +839,18 @@ export default function VisualBuilder({
             {activeSection === "lookbook" ? (
               <LookbookView
                 preview
-                value={{ ...discovery.lookbook, enabled: true }}
+                value={typed({ ...discovery.lookbook, enabled: true }, ["lookbook"])}
                 products={discoveryProducts}
               />
             ) : activeSection === "productneeds" ? (
               <ProductNeedsView
                 preview
-                value={{ ...discovery.productNeeds, enabled: true }}
+                value={typed({ ...discovery.productNeeds, enabled: true }, ["productNeeds"])}
                 products={discoveryProducts}
                 loading={discoveryLoading}
               />
             ) : activeSection === "productfaq" ? (
-              <ProductFaq preview value={{ ...discovery.productFaq, enabled: true }} />
+              <ProductFaq preview value={typed({ ...discovery.productFaq, enabled: true }, ["productFaq"])} />
             ) : activeSection === "productcare" ? (
               (() => {
                 const careGroups = normalizeCareGuideGroups(discovery.productCareGuide, discoveryProducts);
@@ -866,7 +859,7 @@ export default function VisualBuilder({
                 const guideValue = activeGroup?.guide ?? DEFAULT_CARE_GUIDE;
                 return (
                   <div style={{ padding: "24px 16px" }}>
-                    <ProductCareGuide value={{ ...guideValue, enabled: true }} />
+                    <ProductCareGuide value={typed({ ...guideValue, enabled: true }, ["productCareGuide"])} />
                   </div>
                 );
               })()
@@ -892,7 +885,7 @@ export default function VisualBuilder({
             ) : activeSection === "categories" ? (
               <Collection
                 preview
-                previewData={{...collection,sectionVisibility}}
+                previewData={typed({...collection,sectionVisibility})}
                 selectedElement={selected}
                 onSelect={selectElement}
                 sampleProducts={discoveryProducts.filter(product=>product.active!==false)}
@@ -926,20 +919,20 @@ export default function VisualBuilder({
             ) : activeSection === "ticker" ? (
               <TickerPreview ticker={ticker} selected={selected} onSelect={selectElement} />
             ) : activeSection === "navbar" ? (
-              <Navbar preview previewData={navbar} selectedElement={selected} onSelect={selectElement} />
+              <Navbar preview previewData={typed(navbar)} selectedElement={selected} onSelect={selectElement} />
             ) : activeSection === "philosophy" ? (
               <ScrollText
                 preview
-                previewData={philosophy}
+                previewData={typed(philosophy)}
                 selectedElement={selected}
                 onSelect={selectElement}
               />
             ) : activeSection === "hero" ? (
-              <Hero preview previewData={hero} selectedElement={selected} onSelect={selectElement} />
+              <Hero preview previewData={typed(hero)} selectedElement={selected} onSelect={selectElement} />
             ) : activeSection === "collection" ? (
               <Collection
                 preview
-                previewData={{ ...collection, navStyles: navbar.navStyles, sectionVisibility }}
+                previewData={typed({ ...collection, navStyles: navbar.navStyles, sectionVisibility })}
                 selectedElement={selected}
                 onSelect={selectElement}
                 sampleProducts={sampleProducts.slice(0, 3)}
@@ -947,33 +940,33 @@ export default function VisualBuilder({
             ) : activeSection === "productdetail" ? (
               <ProductDetail
                 preview
-                previewSettings={{...discovery,sectionVisibility}}
-                previewStyles={productDetail}
+                previewSettings={typed({...discovery,sectionVisibility})}
+                previewStyles={typed(productDetail, ["productDetailStyles"])}
                 previewProduct={detailProduct}
                 previewProducts={sampleProducts}
                 selectedElement={selected}
                 onSelect={selectElement}
               />
             ) : activeSection === "features" ? (
-              <Features preview previewData={features} selectedElement={selected} onSelect={selectElement} />
+              <Features preview previewData={typed(features)} selectedElement={selected} onSelect={selectElement} />
             ) : activeSection === "reviews" ? (
               <Testimonials
                 preview
-                previewData={reviews}
+                previewData={typed(reviews)}
                 selectedElement={selected}
                 onSelect={selectElement}
               />
             ) : activeSection === "newsletter" ? (
               <Newsletter
                 preview
-                previewData={newsletter}
+                previewData={typed(newsletter)}
                 selectedElement={selected}
                 onSelect={selectElement}
               />
             ) : activeSection === "footer" ? (
-              <Footer preview previewData={footer} selectedElement={selected} onSelect={selectElement} />
+              <Footer preview previewData={typed(footer)} selectedElement={selected} onSelect={selectElement} />
             ) : (
-              <About preview previewData={about} selectedElement={selected} onSelect={selectElement} />
+              <About preview previewData={typed(about)} selectedElement={selected} onSelect={selectElement} />
             )}
           </PreviewFrame>
         </div>
@@ -1121,5 +1114,6 @@ export default function VisualBuilder({
         </aside>
       </div>
     </div>
+    </BrandTypographyContext.Provider>
   );
 }

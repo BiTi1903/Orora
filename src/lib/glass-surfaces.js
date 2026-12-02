@@ -1,4 +1,5 @@
 import {storefrontLayout} from './storefront-layout';
+import {brandTypography} from './brand-typography';
 const FLAGS = ['header', 'chat', 'top', 'tabs', 'close', 'buttons', 'frames', 'rims'];
 const bounded = (value, fallback, min, max) => {
   const number = Number(value ?? fallback);
@@ -30,6 +31,12 @@ export function applyGlassSurfaces(root, settings = {}) {
     '--surface-frame-blur': `${bounded(settings.frameBlur, 6, 0, 10)}px`,
     '--surface-opacity': `${bounded(settings.opacity, 78, 45, 100)}%`,
   };
+  // Font chữ toàn site: chữ không có font riêng trong CSS cũng theo 2 họ chữ thương hiệu đã chọn.
+  const type = brandTypography(settings);
+  if (type.mode === 'brand') {
+    variables['--font-display'] = `${type.display}, Georgia, "Times New Roman", serif`;
+    variables['--font-body'] = `${type.body}, "Segoe UI", Arial, sans-serif`;
+  }
   for (const [key, value] of Object.entries(variables)) root.style.setProperty(key, value);
   return () => {
     root.removeAttribute('data-storefront-finish');

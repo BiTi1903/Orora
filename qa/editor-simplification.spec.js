@@ -16,9 +16,25 @@ test('contextual search and breadcrumb lead to basic controls with advanced styl
  await page.locator('.builder-search-results').getByRole('button',{name:'Hero · Tiêu đề lớn',exact:true}).click();
  await expect(page.getByRole('navigation',{name:'Vị trí đang chỉnh'})).toContainText('Hero');
  await page.screenshot({path:testInfo.outputPath('builder-basic-controls.png'),fullPage:true});
- const font=page.getByLabel('Font',{exact:true});await expect(font).toBeHidden();await reveal(font);await font.selectOption('Georgia');
+ const fontNote=page.getByText('Font: đang dùng',{exact:false});await expect(fontNote).toBeHidden();await reveal(fontNote);await expect(fontNote).toBeVisible();await expect(page.getByLabel('Font',{exact:true})).toHaveCount(0);
  await page.getByLabel('Chữ hoa / thường').selectOption('uppercase');
  await page.getByRole('button',{name:'💾 Lưu tất cả',exact:true}).click();await expect.poll(()=>page.evaluate(()=>window.__saved?.heroStyles?.title?.textTransform)).toBe('uppercase');await fit(page);
+});
+test('site-wide fonts are the default; switching to custom restores per-element font pickers',async({page})=>{
+ await editor(page);await page.locator('.builder-sections').getByRole('button',{name:/Navbar/}).click();
+ await page.getByRole('tab',{name:'Thiết lập mục',exact:true}).click();
+ await page.locator('.inspector-group > summary').filter({hasText:'Font chữ toàn site'}).click();const mode=page.getByLabel('Cách áp font');await expect(mode).toHaveValue('brand');
+ await page.getByLabel('Font tiêu đề').selectOption({label:'Playfair Display'});
+ await expect(page.frameLocator('iframe').locator('html')).toHaveCSS('--font-display',/Playfair Display/);
+ await mode.selectOption('custom');await expect(page.getByLabel('Font tiêu đề')).toHaveCount(0);
+ await page.getByLabel('Tìm mục chỉnh sửa').fill('hero tiêu đề');
+ await page.locator('.builder-search-results').getByRole('button',{name:'Hero · Tiêu đề lớn',exact:true}).click();
+ const font=page.getByLabel('Font',{exact:true}).first();await reveal(font);await font.selectOption('Georgia');
+ await page.getByRole('button',{name:'💾 Lưu tất cả',exact:true}).click();
+  await expect.poll(()=>page.evaluate(()=>window.__saved?.navStyles?.surfaces?.fontMode)).toBe('custom');
+ const saved=await page.evaluate(()=>window.__saved);
+ expect(saved.navStyles.surfaces.fontDisplay).toBe('"Playfair Display", serif');
+ expect(saved.heroStyles.title.fontFamily).toBe('Georgia, serif');
 });
 test('cart and checkout edits live directly in visual builder and preserve unrelated settings',async({page})=>{
  await editor(page);await page.locator('.builder-sections').getByRole('button',{name:/Navbar/}).click();await page.getByLabel('Chữ logo',{exact:true}).fill('Logo mới');
