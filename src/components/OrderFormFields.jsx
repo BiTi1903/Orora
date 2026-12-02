@@ -185,8 +185,8 @@ function OrderFormFields({promo,onEdit,product,items=null,subtotal,options,varia
     <div className="checkout-gift">
      <label htmlFor={preview?'gift-preview':'gift-code'}>{label('promotionLabel')}</label>
      <div className="checkout-gift-controls">
-      <input id={preview?'gift-preview':'gift-code'} value={promo?.code||''} maxLength={40} autoCapitalize="characters" spellCheck={false} disabled={busy||promo?.checking||preview} onChange={e=>promo?.change(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();if(promo?.code.trim()&&!promo.applied&&!promo.checking)promo.apply();}}}/>
-      <button type="button" disabled={!promo?.code.trim()||busy||promo?.checking||preview||Boolean(promo?.applied)} onClick={promo?.apply}>{promo?.checking?tr('Đang kiểm tra…'):promo?.applied?tr('Đã áp dụng'):label('promotionApply')}</button>
+      <input id={preview?'gift-preview':'gift-code'} value={promo?.code||''} maxLength={40} autoCapitalize="characters" spellCheck={false} disabled={busy||promo?.checking||preview} onChange={e=>promo?.change(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();if(promo?.code.trim()&&!promo.applied&&!promo.checking)promo.apply(e.currentTarget.form?.elements?.namedItem('email')?.value||'');}}}/>
+      <button type="button" disabled={!promo?.code.trim()||busy||promo?.checking||preview||Boolean(promo?.applied)} onClick={e=>promo?.apply(e.currentTarget.form?.elements?.namedItem('email')?.value||'')}>{promo?.checking?tr('Đang kiểm tra…'):promo?.applied?tr('Đã áp dụng'):label('promotionApply')}</button>
      </div>
      {promo?.message&&<p role="alert">{tr(promo.message)}</p>}
      {promo?.applied&&<div className="checkout-gift-saving" role="status"><span>{label('promotionSavings')}<small>{promo.applied.code}</small></span><strong>−{formatVnd(promo.applied.discount)}</strong></div>}

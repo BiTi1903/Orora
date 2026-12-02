@@ -14,7 +14,7 @@ import { renderOrderEmailHtml } from "../src/lib/mail-html.js";
 export { ORDER_TOKENS };
 export const DEFAULT_ORDER_MESSAGE = {
   subject: "ORORA xác nhận đã tiếp nhận đơn hàng {{orderCode}}",
-  text: "Chào {{customerName}},\n\nCảm ơn bạn đã tin chọn ORORA. Đơn hàng {{orderCode}} của bạn đã được hệ thống tiếp nhận thành công.\n\nTHÔNG TIN ĐƠN HÀNG\n- Sản phẩm: {{productName}}\n- Số lượng: {{quantity}}\n- Tạm tính: {{subtotal}}\n- Phí giao hàng: {{shippingFee}}\n- Tổng thanh toán dự kiến: {{totalAmount}}\n- Thanh toán: {{paymentMethod}} ({{paymentStatus}})\n- Người nhận: {{customerName}} · {{phone}}\n- Địa chỉ giao hàng: {{address}}\n\n{{trackingInstructions}}\n\nBƯỚC TIẾP THEO\n- Đội ngũ ORORA sẽ liên hệ xác nhận đơn hàng, phí giao hàng và thời gian giao dự kiến.\n- Email này xác nhận đã tiếp nhận yêu cầu đặt hàng, chưa xác nhận thanh toán.\n- Nếu cần điều chỉnh thông tin hoặc hỗ trợ nhanh, bạn chỉ cần trả lời trực tiếp email này kèm mã đơn {{orderCode}}.\n\nTrân trọng,\nORORA Vietnam\nsales@ororavn.com",
+  text: "Chào {{customerName}},\n\nCảm ơn bạn đã tin chọn ORORA. Đơn hàng {{orderCode}} của bạn đã được hệ thống tiếp nhận thành công.\n\nTHÔNG TIN ĐƠN HÀNG\n- Sản phẩm: {{productName}}\n- Tổng số lượng: {{quantity}}\n- Tạm tính: {{subtotal}}\n- Phí giao hàng: {{shippingFee}}\n- Tổng thanh toán dự kiến: {{totalAmount}}\n- Thanh toán: {{paymentMethod}} ({{paymentStatus}})\n- Người nhận: {{customerName}} · {{phone}}\n- Địa chỉ giao hàng: {{address}}\n\n{{trackingInstructions}}\n\nBƯỚC TIẾP THEO\n- Đội ngũ ORORA sẽ liên hệ xác nhận đơn hàng, phí giao hàng và thời gian giao dự kiến.\n- Email này xác nhận đã tiếp nhận yêu cầu đặt hàng, chưa xác nhận thanh toán.\n- Nếu cần điều chỉnh thông tin hoặc hỗ trợ nhanh, bạn chỉ cần trả lời trực tiếp email này kèm mã đơn {{orderCode}}.\n\nTrân trọng,\nORORA Vietnam\nsales@ororavn.com",
 };
 export const validOrderEmail = (value) => typeof value === "string" && value.length <= 254 && /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(value);
 export function validateOrderTemplate(value) {
@@ -33,12 +33,22 @@ export function renderOrderMessage(template, order, env = process.env, { bankInf
   try { if (env?.NEWSLETTER_SITE_ORIGIN) origin = new URL(env.NEWSLETTER_SITE_ORIGIN).origin; } catch { /* fallback to default */ }
   const tracking = orderTrackingMail(origin, order.code, trackingEnabled);
   const trackingUrl = tracking.url;
-  const values = { customerName: order.customer.name, orderCode: order.code, productName: multiProductSummary, variantLabel: order.product.variantLabel || "", quantity: order.quantity, subtotal: order.subtotal == null ? "ORORA sẽ báo giá" : formatVnd(order.subtotal), unitPrice: order.product.unitPrice == null ? formatProductPrice(order.product.priceText) || "ORORA sẽ báo giá" : formatVnd(order.product.unitPrice), shippingFee: order.shippingFee == null ? "ORORA sẽ xác nhận" : formatVnd(order.shippingFee), totalAmount: totalFormatted, total: totalFormatted, paymentMethod: PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod, paymentStatus: order.paymentStatus === "paid" ? "Đã thanh toán" : "Chưa thanh toán", address: order.customer.address, phone: order.customer.phone, email: order.customer.email, note: order.customer.note || "Không có", createdAt: orderedDate && Number.isFinite(orderedDate.getTime()) ? orderedDate.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "Chưa lưu ngày đặt", trackingInstructions: tracking.instructions, trackingUrl, trackingCode: order.trackingCode || "" };
+  const trackingCode = String(order.trackingCode || "").trim();
+  const values = { customerName: order.customer.name, orderCode: order.code, productName: multiProductSummary, variantLabel: order.product.variantLabel || "", quantity: order.quantity, subtotal: order.subtotal == null ? "ORORA sẽ báo giá" : formatVnd(order.subtotal), unitPrice: order.product.unitPrice == null ? formatProductPrice(order.product.priceText) || "ORORA sẽ báo giá" : formatVnd(order.product.unitPrice), shippingFee: order.shippingFee == null ? "ORORA sẽ xác nhận" : formatVnd(order.shippingFee), totalAmount: totalFormatted, total: totalFormatted, paymentMethod: PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod, paymentStatus: order.paymentStatus === "paid" ? "Đã thanh toán" : "Chưa thanh toán", address: order.customer.address, phone: order.customer.phone, email: order.customer.email, note: order.customer.note || "Không có", createdAt: orderedDate && Number.isFinite(orderedDate.getTime()) ? orderedDate.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "Chưa lưu ngày đặt", trackingInstructions: tracking.instructions, trackingUrl, trackingCode };
   const fill = (text, subject = false) => text.replace(/\{\{(\w+)\}\}/g, (_, key) => subject ? String(values[key] ?? "").replace(/[\r\n]/g, " ") : String(values[key] ?? ""));
-  const text = trackingTemplate(template.text, trackingEnabled);
-  const validated = validateMessage({ subject: fill(template.subject, true), text: fill(text) });
+  let rawText = trackingTemplate(template.text, trackingEnabled);
+  if (!trackingCode) {
+    rawText = rawText
+      .split(/\r?\n/)
+      .filter((line) => !/^\s*(?:>\s*)?Mã vận đơn:\s*(?:==)?\{\{trackingCode\}\}(?:==)?\s*$/i.test(line))
+      .join("\n");
+  }
+  const validated = validateMessage({ subject: fill(template.subject, true), text: fill(rawText) });
+  const filledDesign = template.design && typeof template.design === "object"
+    ? { ...template.design, ...(typeof template.design.heading === "string" && template.design.heading.includes("{{") ? { heading: fill(template.design.heading, true) } : {}) }
+    : template.design;
   const html = renderOrderEmailHtml({
-    design: template.design,
+    design: filledDesign,
     subject: validated.subject,
     text: validated.text,
     order,
@@ -53,8 +63,14 @@ export function renderOrderMessage(template, order, env = process.env, { bankInf
 export async function sendOrderConfirmation({ db, orderId, sendMail, manual = false, requestId, confirmResend = false, recoverOnly = false, actor = "automatic", actorName = "", actorEmail = "", message: customMessage, templateRef, env = process.env }) {
   const orderRef = db.collection("orders").doc(orderId);
   const eventRef = orderRef.collection("mailEvents").doc(manual ? `manual-${requestId || randomUUID()}` : "confirmation-auto");
+  const paidPreset = findMailPreset("payment_confirmed");
   const claimed = await db.runTransaction(async (tx) => {
-    const [order, event, template] = await tx.getAll(orderRef, eventRef, db.collection("newsletterSettings").doc("orderConfirmation"));
+    const [order, event, template, paidTemplate] = await tx.getAll(
+      orderRef,
+      eventRef,
+      db.collection("newsletterSettings").doc("orderConfirmation"),
+      db.collection("newsletterTemplates").doc(paidPreset.id),
+    );
     if (!order.exists) throw Object.assign(new Error("Không tìm thấy đơn hàng."), { status: 404 });
 
     const data = order.data();
@@ -76,13 +92,27 @@ export async function sendOrderConfirmation({ db, orderId, sendMail, manual = fa
     if (manual && previous === "accepted" && !confirmResend) throw Object.assign(new Error("Thư đã được Microsoft nhận. Cần xác nhận gửi lại để tránh gửi trùng."), { status: 409 });
     const home = (await tx.get(db.collection("settings").doc("home"))).data();
     const trackingEnabled = sectionIsEnabled(home, "ordertracking");
-    const bankInfo = data.paymentMethod === "bank_transfer" ? home?.productDetailStyles?.purchaseOptions : null;
+    const usePaidDefault = manual && !customMessage && data.paymentStatus === "paid";
+    const bankInfo = !usePaidDefault && data.paymentMethod === "bank_transfer" ? home?.productDetailStyles?.purchaseOptions : null;
     let message; let sourceTemplate; let templateError = false;
-    try { sourceTemplate = manual && customMessage ? validateOrderTemplate(customMessage) : template.exists ? validateOrderTemplate(template.data()) : DEFAULT_ORDER_MESSAGE; message = renderOrderMessage(sourceTemplate, data, env, {bankInfo,trackingEnabled}); }
+    try {
+      sourceTemplate = manual && customMessage
+        ? validateOrderTemplate(customMessage)
+        : usePaidDefault
+          ? validateOrderTemplate(paidTemplate.exists ? paidTemplate.data() : paidPreset)
+          : template.exists
+            ? validateOrderTemplate(template.data())
+            : DEFAULT_ORDER_MESSAGE;
+      message = renderOrderMessage(sourceTemplate, data, env, {bankInfo,trackingEnabled});
+    }
     catch { message = { subject: "Không tạo được thư xác nhận đơn", text: "" }; templateError = true; }
-    const snapshot = manual && customMessage ? await captureTemplate(tx, db, templateRef, sourceTemplate || {}, ["private", "order_auto"]) : template.exists ? templateIdentity(template.data()) : {};
+    const snapshot = manual && customMessage
+      ? await captureTemplate(tx, db, templateRef, sourceTemplate || {}, ["private", "order_auto"])
+      : usePaidDefault
+        ? (paidTemplate.exists ? { templateId: paidTemplate.id, templateName: paidTemplate.data()?.name || paidPreset.name, templateRevision: paidTemplate.data()?.revision || 1 } : { templateName: paidPreset.name })
+        : template.exists ? templateIdentity(template.data()) : {};
     const createdAt = new Date();
-    tx.set(eventRef, { type: "orderConfirmation", recipient: data.customer.email, subject: message.subject, text: message.text, ...snapshot, templateName: snapshot.templateName || (manual && customMessage ? "Nội dung soạn riêng cho đơn" : "Xác nhận đơn tự động"), state: templateError ? "failed" : "sending", errorCode: templateError ? "mail_template_invalid" : "", createdAt, updatedAt: createdAt, actor, actorName, actorEmail, manual, ...(sourceTemplate ? { templateSubject: sourceTemplate.subject, templateText: sourceTemplate.text } : {}) });
+    tx.set(eventRef, { type: usePaidDefault ? "paymentConfirmed" : "orderConfirmation", recipient: data.customer.email, subject: message.subject, text: message.text, ...snapshot, templateName: snapshot.templateName || (manual && customMessage ? "Nội dung soạn riêng cho đơn" : "Xác nhận đơn tự động"), state: templateError ? "failed" : "sending", errorCode: templateError ? "mail_template_invalid" : "", createdAt, updatedAt: createdAt, actor, actorName, actorEmail, manual, ...(sourceTemplate ? { templateSubject: sourceTemplate.subject, templateText: sourceTemplate.text } : {}) });
     tx.set(orderRef, { confirmationMail: { state: templateError ? "failed" : "sending", eventId: eventRef.id, updatedAt: createdAt } }, { merge: true });
     const reviewRef = db.collection("orderMailReview").doc(orderId + "-" + eventRef.id);
     if (templateError) tx.set(reviewRef, reviewRecord("order", data.customer.email, "failed", {}, eventRef.path, data.code));
@@ -126,7 +156,8 @@ export async function sendOrderConfirmation({ db, orderId, sendMail, manual = fa
 
 export async function deliverStatusMail({ db, orderRef, status, sendMail, env }) {
   const eventRef = orderRef.collection("mailEvents").doc("status-" + status);
-  const preset = findMailPreset(status === "shipping" ? "shipping" : "delivered");
+  const stage = status === "shipping" ? "shipping" : status === "cancelled" ? "cancelled" : "delivered";
+  const preset = findMailPreset(stage);
   const templateRef = db.collection("newsletterTemplates").doc(preset.id);
   const claim = await db.runTransaction(async tx => {
     const event = await tx.get(eventRef);

@@ -1167,3 +1167,18 @@ html[data-glass-frames] #root .order-tracking-modal .order-tracking-result,
 .policy-list { margin:0; padding-left:20px; display:grid; gap:8px; color:#473a40; }
 .policy-contact-card { background:#faf8f9; }
 
+/* ---- Unpaid bank transfer & copyable tracking code in Order Tracking ---- */
+.tracking-copy-dd { display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.tracking-paynow-section { background:var(--tracking-surface, #fdf7fa); border:1px solid var(--tracking-border, #edd7e1); border-radius:16px; padding:16px; }
+.tracking-paynow-grid { display:grid; grid-template-columns:156px minmax(0,1fr); gap:16px; align-items:start; }
+.tracking-paynow-qr { display:flex; flex-direction:column; align-items:center; gap:8px; }
+.tracking-paynow-qr img { width:156px; height:156px; object-fit:contain; border-radius:12px; background:#fff; border:1px solid var(--tracking-border, #edd7e1); padding:6px; box-sizing:border-box; }
+.tracking-paynow-info { margin:0; display:grid; gap:8px; }
+.tracking-paynow-cta { display:inline-flex; align-items:center; justify-content:center; margin-top:14px; padding:11px 18px; border-radius:12px; background:var(--tracking-accent, #b8446d); color:#fff; font-weight:600; font-size:14px; text-decoration:none; }
+.tracking-paynow-cta:hover { filter:brightness(1.06); }
+@media (max-width: 600px) {
+  .tracking-paynow-grid { grid-template-columns:1fr; }
+  .tracking-paynow-qr { align-items:flex-start; }
+  .tracking-paynow-cta { width:100%; box-sizing:border-box; }
+}
+

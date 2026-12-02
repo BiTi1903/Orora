@@ -76,3 +76,31 @@ test('phone alone lists compact summaries across local and +84 formats with comp
 test('empty lookup cannot list all store orders',async()=>{
   const {call}=await setup();assert.equal((await call({})).statusCode,400);assert.equal((await call({phone:'   ',code:''})).statusCode,400);
 });
+test('full tracking projection includes trackingCode, promotion discount, and safe unpaid PayOS details only',async()=>{
+  const {db,call}=await setup();
+  await db.collection('orders').doc('unpaid-bank').set({
+    code:'OW_7777B',
+    customer:{phone:'0901234567',name:'Private',email:'private@example.com'},
+    product:{name:'Serum B'},
+    quantity:1,
+    status:'new',
+    paymentMethod:'bank_transfer',
+    paymentStatus:'unpaid',
+    subtotal:500000,
+    discount:50000,
+    promotionCode:'ORORA10',
+    shippingFee:0,
+    totalAmount:450000,
+    trackingCode:'GHTK7777',
+    transferNote:'ORORA OW7777B',
+    payos:{qrCode:'000201010212...',bin:'970422',accountNumber:'VQRQ7777',accountName:'ORORA',amount:450000,description:'ORORA OW7777B',checkoutUrl:'https://pay.payos.vn/web/7777',secretInternal:'never-expose'},
+    createdAt:new Date('2026-12-01T00:00:00Z'),
+  });
+  const res=await call({code:'OW_7777B',phone:'4567'});
+  assert.equal(res.statusCode,200);
+  assert.equal(res.body.order.trackingCode,'GHTK7777');
+  assert.equal(res.body.order.discount,50000);
+  assert.equal(res.body.order.promotionCode,'ORORA10');
+  assert.equal(res.body.order.payos.checkoutUrl,'https://pay.payos.vn/web/7777');
+  assert.equal(res.body.order.payos.secretInternal,undefined);
+});

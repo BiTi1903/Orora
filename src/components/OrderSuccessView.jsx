@@ -122,10 +122,12 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
    finally { inFlight=false; }
   };
   const onReturn=()=>{if(document.visibilityState==='visible')poll();};
+  const quick1=linkState==='pending'?window.setTimeout(poll,700):null;
+  const quick2=linkState==='pending'?window.setTimeout(poll,1800):null;
   const timer=window.setInterval(poll,4000);
   document.addEventListener('visibilitychange',onReturn);
   window.addEventListener('focus',poll);
-  return ()=>{active=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',onReturn);window.removeEventListener('focus',poll);};
+  return ()=>{active=false;if(quick1)window.clearTimeout(quick1);if(quick2)window.clearTimeout(quick2);window.clearInterval(timer);document.removeEventListener('visibilitychange',onReturn);window.removeEventListener('focus',poll);};
  },[preview,order.paymentMethod,order.requestId,payos?.orderCode,livePaymentStatus,linkState]);
  const recipientBank=payos?resolveBank(payos.bin):bank;
  const recipientAccount=payos?payos.accountNumber:bankAccountNumber;
@@ -245,7 +247,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
       :<div><dt>{text('receiptProductLabel')}</dt><dd>{order.productName}{order.variantLabel?` (${order.variantLabel})`:''} × {order.quantity}</dd></div>}
      <div><dt>{text('receiptPaymentLabel')}</dt><dd>{PAYMENT_LABELS[order.paymentMethod]||order.paymentMethod}</dd></div>
      <div><dt>{text('receiptSubtotalLabel')}</dt><dd>{order.subtotal==null?'ORORA sẽ báo giá khi xác nhận':formatVnd(order.subtotal)}</dd></div>
-     {order.discount>0&&<div><dt>{order.promotionCode}</dt><dd>−{formatVnd(order.discount)}</dd></div>}
+     {order.discount>0&&<div><dt>{tr('Ưu đãi')}{order.promotionCode?` (${order.promotionCode})`:''}</dt><dd>−{formatVnd(order.discount)}</dd></div>}
      <div><dt>{text('receiptShippingLabel')}</dt><dd>{order.shippingFee==null?'Xác nhận sau':formatVnd(order.shippingFee)}</dd></div>
      <div className="order-received-total" style={totalStyle}><dt>{text('receiptTotalLabel')}</dt><dd>{order.totalAmount==null?'ORORA sẽ xác nhận tổng tiền':formatVnd(order.totalAmount)}</dd></div>
     </dl>

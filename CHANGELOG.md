@@ -1,3 +1,25 @@
+## 02/12/2026 — Hoàn thiện toàn diện luồng Đặt hàng, Thanh toán PayOS/VietQR, Tra cứu đơn và Gửi Email tự động
+
+- **Lý do**: Khắc phục 14 điểm bất cập phát hiện khi rà soát thực tế luồng đặt hàng và email (thiếu email khi PayOS fallback sang VietQR tĩnh, truy vấn nhắc thanh toán có nguy cơ bỏ sót đơn mới khi >200 đơn cũ, mã vận đơn có thể trống trong mail Đang giao, `checkOrderOutlook` từ chối `payment-reminder`, gửi lại mail đơn đã thanh toán dùng nhầm mẫu chưa thanh toán, hủy đơn chưa hoàn lượt mã ưu đãi, trang Tra cứu đơn thiếu mã vận đơn/giảm giá/khung chuyển khoản lại, Admin mới cho sửa 1/6 mẫu thư đơn hàng tự động).
+- **Thay đổi chính**:
+  - `server/orders.js`, `server/order-mail.js`, `server/store-notification.js`:
+    - Tự động gửi email xác nhận (kèm khối thông tin tài khoản VietQR tĩnh) ngay nếu tạo link PayOS lỗi (`paymentLinkState: "manual"`).
+    - Đổi truy vấn nhắc thanh toán sang lọc theo `createdAt >= cutoff` + `.orderBy("createdAt", "desc")` để không bao giờ bị đơn bỏ dở cũ lấn chỗ và không cần thêm composite index.
+    - Cho phép `checkOrderOutlook` kiểm tra cả `payment-reminder` và `status-cancelled`.
+    - Khi Admin bấm *Gửi lại mail* trên đơn đã thanh toán, tự dùng mẫu *Đã thanh toán* thay vì mẫu mặc định *chưa xác nhận thanh toán*; tự loại dòng `Mã vận đơn:` trống trong mẫu *Đang giao hàng* nếu chưa có mã vận đơn; đổi nhãn bản text thành `Tổng số lượng` cho đơn nhiều sản phẩm.
+    - Bổ sung chi tiết khách hàng, sản phẩm, tổng tiền, phương thức vào email báo chủ shop (`notifyStore`) và gửi thêm thông báo chủ shop khi PayOS xác nhận thanh toán thành công (`storePaidNotification`).
+    - Tự động hoàn lại lượt dùng mã ưu đãi (`promotions.used` & `redemptions/{hash}.used`, chống hoàn trùng bằng cờ `promotionReleased`) khi hủy đơn; kiểm tra giới hạn `perEmail` ngay tại `quotePromotion`; hỗ trợ lưu `trackingCode` / `internalNote` đồng thời trong transaction đổi trạng thái và gửi mẫu *Thông báo hủy đơn* (`builtin-order-cancelled`) khi Admin chọn gửi.
+  - `server/order-tracking.js`, `src/components/OrderTracking.jsx`, `src/components/OrderTrackingDetails.jsx`, `src/lib/order-tracking-copy.js`, `src/styles/order-tracking.css`:
+    - Hiển thị **Mã vận đơn** (có nút sao chép), dòng **Ưu đãi giảm giá** và khối **Hoàn tất thanh toán chuyển khoản** (mã QR, thông tin tài khoản, nút sao chép, nút mở cổng PayOS) cho đơn chuyển khoản chưa thanh toán trên trang `/tra-cuu-don-hang`; bổ sung nhãn tùy chỉnh tương ứng trong Admin (`trackingCodeLabel`, `discountLabel`, `payNowHeading`).
+  - `src/components/OrderForm.jsx`, `src/components/OrderFormFields.jsx`, `src/components/OrderSuccessView.jsx`, `src/lib/mail-html.js`:
+    - Truyền email hiện tại khi kiểm tra mã ưu đãi; gọi kiểm tra trạng thái mã QR sớm ở `700ms` & `1800ms` để rút ngắn thời gian chờ hiện QR PayOS; đồng bộ kiểu chữ và nhãn `Ưu đãi (CODE)` trong HTML email và biên nhận đặt hàng.
+  - `src/lib/mail-presets.js`, `server/newsletter-admin.js`, `src/admin/OrderEmails.jsx`, `src/admin/OrdersAdmin.jsx`:
+    - Mở quản trị trọn bộ **6 mẫu thư đơn hàng tự động** (*Đã nhận đơn COD*, *Đã thanh toán PayOS*, *Nhắc thanh toán*, *Đang giao hàng*, *Cảm ơn sau nhận hàng*, *Thông báo hủy đơn*) ngay trong tab **Đơn hàng → Thư tự động**.
+    - Trong chi tiết đơn Admin, tự động gửi kèm mã vận đơn đang nhập khi bấm *Bắt đầu giao*, cảnh báo nếu mã vận đơn còn trống và bổ sung tùy chọn *Gửi email thông báo cho khách khi hủy đơn*.
+  - `tests/orders.test.js`, `tests/order-mail.test.js`, `tests/order-tracking.test.js`, `tests/mail-html.test.js`, `tests/newsletter.test.js`: Cập nhật và bổ sung kiểm thử cho toàn bộ các trường hợp trên.
+- **Kiểm tra đã chạy**: `npm run check` (334/334 unit tests, ESLint, Vite build, kiểm tra giới hạn bundle).
+- **Ảnh hưởng database**: Tương thích ngược 100% với dữ liệu hiện có; lưu thêm cờ tùy chọn `promotionReleased` (khi hủy đơn có mã giảm giá), `storePaidNotification` (khi PayOS báo chủ shop), và tài liệu mẫu `newsletterTemplates/builtin-order-cancelled` khi khởi tạo/lưu mẫu.
+
 ## 01/12/2026 — Tách độc lập hoàn toàn Lookbook Trang chủ và Lookbook riêng của từng Sản phẩm
 
 - **Lý do**: Làm đúng mô hình vận hành rõ ràng: **Lookbook của Trang chủ chỉ hiển thị ở Trang chủ**, còn **mỗi Sản phẩm quản lý bộ Lookbook riêng của sản phẩm đó** (sản phẩm nào chưa tải video riêng thì trang chi tiết tự ẩn khối Lookbook, không tự mượn video của Trang chủ sang).

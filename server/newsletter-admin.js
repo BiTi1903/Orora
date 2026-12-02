@@ -14,6 +14,7 @@ import { requireAdmin, hasOrderAdminAccess } from "./admin-auth.js";
 import { randomUUID, createHash } from "node:crypto";
 import { DEFAULT_WELCOME, validateMessage, withUnsubscribe } from "./newsletter-content.js";
 import { renderBrandedEmailHtml, renderWelcomeEmailHtml } from "../src/lib/mail-html.js";
+import { ORDER_AUTOMATION_STAGES, findMailPreset } from "../src/lib/mail-presets.js";
 
 const millis = (value) => value?.toMillis?.() ?? (value ? new Date(value).getTime() : 0);
 const publicContact = (doc) => ({
@@ -99,11 +100,22 @@ export function createNewsletterAdminHandler({ getDb, verifyToken, sendMail, loo
         if (cursor && !/^[a-f0-9]{64}$/.test(cursor)) return reply(400, { message: "Trang không hợp lệ." });
         let query = contacts.orderBy("__name__").limit(50);
         if (cursor) query = query.startAfter(cursor);
-        const [page, welcome, history, orderTemplate, workerStatus] = await Promise.all([
+        const extraStages = ORDER_AUTOMATION_STAGES.filter((item) => item.stage !== "received");
+        const [page, welcome, history, orderTemplate, workerStatus, ...stageDocs] = await Promise.all([
           query.get(), settings.get(), campaigns.orderBy("createdAt", "desc").limit(20).get(),
           db.collection("newsletterSettings").doc("orderConfirmation").get(),
           db.collection("newsletterSettings").doc("campaignWorker").get(),
+          ...extraStages.map((item) => db.collection("newsletterTemplates").doc(item.presetId).get()),
         ]);
+        const receivedTemplate = orderTemplate.exists ? { ...validateOrderTemplate(orderTemplate.data()), ...templateIdentity(orderTemplate.data()) } : DEFAULT_ORDER_MESSAGE;
+        const orderAutomations = { received: receivedTemplate };
+        extraStages.forEach((item, index) => {
+          const snap = stageDocs[index];
+          const preset = findMailPreset(item.presetId);
+          orderAutomations[item.stage] = snap?.exists
+            ? { ...validateOrderTemplate(snap.data()), templateId: snap.id, templateName: snap.data()?.name || preset?.name || item.label, templateRevision: snap.data()?.revision || 1 }
+            : (preset ? validateOrderTemplate(preset) : DEFAULT_ORDER_MESSAGE);
+        });
         const emailCache = new Map();
         const campaignHistory = await Promise.all(history.docs.map(async (doc) => {
           const data = doc.data();
@@ -120,7 +132,8 @@ export function createNewsletterAdminHandler({ getDb, verifyToken, sendMail, loo
           workerLastSeen:workerStatus?.data()?.lastSeen || null,
           contacts: page.docs.map(publicContact),
           nextCursor: page.docs.length === 50 ? page.docs.at(-1).id : null,
-          orderTemplate: orderTemplate.exists ? { ...validateOrderTemplate(orderTemplate.data()), ...templateIdentity(orderTemplate.data()) } : DEFAULT_ORDER_MESSAGE,
+          orderTemplate: receivedTemplate,
+          orderAutomations,
           welcome: welcome.exists ? { ...validateMessage(welcome.data()), ...templateIdentity(welcome.data()) } : DEFAULT_WELCOME,
           campaigns: await resolveMailActors(campaignHistory, lookupUser),
         });
@@ -250,12 +263,40 @@ export function createNewsletterAdminHandler({ getDb, verifyToken, sendMail, loo
       if (body.action === "saveOrderTemplate") {
         let message;
         try { message = validateOrderTemplate(body); } catch { return reply(400, { message: "Kiểm tra tiêu đề, nội dung và tên biến trong mẫu thư đơn hàng." }); }
+        const stage = typeof body.stage === "string" && body.stage.trim() ? body.stage.trim() : "received";
+        const stageMeta = ORDER_AUTOMATION_STAGES.find((item) => item.stage === stage);
+        if (!stageMeta) return reply(400, { message: "Loại thư đơn hàng tự động không hợp lệ." });
+        if (stage === "received") {
+          await db.runTransaction(async (tx) => {
+            const current = await tx.get(db.collection("newsletterSettings").doc("orderConfirmation"));
+            const snapshot = body.templateRef ? await captureTemplate(tx, db, body.templateRef, message, ["order_auto", "private"]) : current.exists && current.data().subject === message.subject && current.data().text === message.text && sameMailDesign(current.data().design, message.design) ? templateIdentity(current.data()) : {};
+            tx.set(db.collection("newsletterSettings").doc("orderConfirmation"), { ...message, ...snapshot, updatedAt: new Date(), updatedBy: user.uid });
+          });
+          return reply(200, { message: "Đã lưu mẫu thư xác nhận đơn hàng." });
+        }
+        const preset = findMailPreset(stageMeta.presetId);
+        const ref = db.collection("newsletterTemplates").doc(stageMeta.presetId);
         await db.runTransaction(async (tx) => {
-          const current = await tx.get(db.collection("newsletterSettings").doc("orderConfirmation"));
-          const snapshot = body.templateRef ? await captureTemplate(tx, db, body.templateRef, message, ["order_auto", "private"]) : current.exists && current.data().subject === message.subject && current.data().text === message.text && sameMailDesign(current.data().design, message.design) ? templateIdentity(current.data()) : {};
-          tx.set(db.collection("newsletterSettings").doc("orderConfirmation"), { ...message, ...snapshot, updatedAt: new Date(), updatedBy: user.uid });
+          const saved = await tx.get(ref);
+          const previous = saved.data() || {};
+          const updatedAt = new Date();
+          const changed = !sameMailDesign(previous.design, message.design) || previous.subject !== message.subject || previous.text !== message.text;
+          tx.set(ref, {
+            ...previous,
+            name: previous.name || preset?.name || stageMeta.label,
+            kind: previous.kind || preset?.kind || "private",
+            design: message.design || null,
+            ...message,
+            ...mailActor(user),
+            revision: saved.exists ? (previous.revision || 1) + (changed ? 1 : 0) : 1,
+            usageTracked: saved.exists ? previous.usageTracked === true : false,
+            sentCount: previous.sentCount || 0,
+            usedRevisions: previous.usedRevisions || [],
+            createdAt: saved.exists ? previous.createdAt : updatedAt,
+            updatedAt,
+          });
         });
-        return reply(200, { message: "Đã lưu mẫu thư xác nhận đơn hàng." });
+        return reply(200, { message: `Đã lưu mẫu thư tự động "${stageMeta.label}".` });
       }
       if (body.action === "saveWelcome") {
         const message = validateMessage(body);

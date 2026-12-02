@@ -88,12 +88,31 @@ export function createOrderTrackingHandler({ getDb, env = process.env, now = () 
         paymentMethod:['cod','bank_transfer'].includes(order.paymentMethod) ? order.paymentMethod : 'unknown',
         paymentStatus:['paid','refunded'].includes(order.paymentStatus) ? order.paymentStatus : 'unpaid',
       });
-      const fullProjection = order => ({
-        ...summaryProjection(order),
-        productName:String(order.product?.name || '').slice(0,300),variantLabel:String(order.product?.variantLabel || '').slice(0,150),
-        ...(Array.isArray(order.items) && order.items.length > 1 ? { items: order.items.slice(0, 50).map(item => ({ name: String(item?.name || '').slice(0, 200), variantLabel: String(item?.variantLabel || '').slice(0, 100), quantity: Number.isInteger(item?.quantity) ? item.quantity : 1, unitPrice: amount(item?.unitPrice) })) } : {}),
-        subtotal:amount(order.subtotal),shippingFee:amount(order.shippingFee),
-      });
+      const fullProjection = order => {
+        const unpaidTransfer = order.paymentMethod === 'bank_transfer' && order.paymentStatus !== 'paid' && order.status !== 'cancelled';
+        const trackingCode = String(order.trackingCode || '').trim().slice(0, 120);
+        const transferNote = String(order.transferNote || '').trim().slice(0, 120);
+        const discount = amount(order.discount);
+        const payos = unpaidTransfer && order.payos?.qrCode ? {
+          qrCode: String(order.payos.qrCode),
+          bin: String(order.payos.bin || ''),
+          accountNumber: String(order.payos.accountNumber || ''),
+          accountName: String(order.payos.accountName || ''),
+          amount: amount(order.payos.amount) ?? amount(order.totalAmount),
+          description: String(order.payos.description || ''),
+          checkoutUrl: String(order.payos.checkoutUrl || ''),
+        } : null;
+        return {
+          ...summaryProjection(order),
+          productName:String(order.product?.name || '').slice(0,300),variantLabel:String(order.product?.variantLabel || '').slice(0,150),
+          ...(Array.isArray(order.items) && order.items.length > 1 ? { items: order.items.slice(0, 50).map(item => ({ name: String(item?.name || '').slice(0, 200), variantLabel: String(item?.variantLabel || '').slice(0, 100), quantity: Number.isInteger(item?.quantity) ? item.quantity : 1, unitPrice: amount(item?.unitPrice) })) } : {}),
+          subtotal:amount(order.subtotal),shippingFee:amount(order.shippingFee),
+          ...(discount > 0 ? { discount, ...(order.promotionCode ? { promotionCode: String(order.promotionCode).slice(0, 40) } : {}) } : {}),
+          ...(trackingCode ? { trackingCode } : {}),
+          ...(unpaidTransfer && transferNote ? { transferNote } : {}),
+          ...(payos ? { payos } : {}),
+        };
+      };
       const orders = documents.slice(0,20).map(doc => (code ? fullProjection : summaryProjection)(doc.data()));
       return res.status(200).json({ orders, ...(code && orders[0] ? { order:orders[0] } : {}), nextCursor:!code && documents.length > 20 ? documents[19].data().code : null });
     } catch (error) {

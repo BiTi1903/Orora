@@ -160,6 +160,31 @@ export const BUILTIN_MAIL_PRESETS = [
     },
   },
   {
+    id: "builtin-order-cancelled",
+    stage: "cancelled",
+    badge: "Đã hủy đơn",
+    name: "Thông báo hủy đơn hàng",
+    description: "Gửi khi quản trị viên hủy đơn (tùy chọn gửi khách) — xác nhận hủy đơn và hướng dẫn hỗ trợ/đặt lại.",
+    kind: "private",
+    subject: "ORORA xác nhận hủy đơn hàng {{orderCode}}",
+    text: "Chào **{{customerName}}**,\n\nORORA xác nhận đơn hàng **{{orderCode}}** của bạn đã được hủy theo yêu cầu hoặc do chưa hoàn tất xác nhận.\n\n- Nếu đơn hàng có áp dụng mã ưu đãi, lượt sử dụng mã của bạn đã được hệ thống hoàn lại tự động.\n- Nếu bạn đã chuyển khoản trước đó hoặc muốn đặt lại đơn mới, vui lòng trả lời trực tiếp email này kèm mã đơn **{{orderCode}}** để đội ngũ ORORA hỗ trợ nhanh nhất.\n\nRất mong sớm được phục vụ bạn trong lần ghé thăm tiếp theo!\n\nTrân trọng,\nORORA Vietnam\nsales@ororavn.com",
+    design: {
+      eyebrow: "Thông báo hủy đơn hàng",
+      heading: "Đơn hàng {{orderCode}} đã được hủy",
+      showHeading: true,
+      showDivider: true,
+      orderLayout: "message-first",
+      orderActiveStep: "1",
+      showOrderHero: true,
+      showOrderSteps: false,
+      showOrderItems: true,
+      showOrderDelivery: false,
+      showOrderBank: false,
+      showCoupon: false,
+      buttonLabel: "Quay lại cửa hàng ORORA",
+    },
+  },
+  {
     id: "builtin-campaign-catalog",
     stage: "campaign",
     badge: "Chiến dịch",
@@ -170,6 +195,15 @@ export const BUILTIN_MAIL_PRESETS = [
     text: "Chào bạn,\n\nORORA mời bạn khám phá bộ sưu tập chăm sóc da tại cửa hàng. Trên mỗi trang sản phẩm, bạn có thể xem thành phần, dung tích và hướng dẫn sử dụng trước khi chọn.\n\nNếu cần tư vấn, bạn có thể trả lời trực tiếp thư này.\n\nThân mến,\nORORA Vietnam",
     design: { eyebrow: "Bản tin ORORA", heading: "Khám phá bộ sưu tập", buttonLabel: "Xem sản phẩm", buttonUrl: "https://ororavn.com/#shop", showCoupon: false },
   },
+];
+
+export const ORDER_AUTOMATION_STAGES = [
+  { stage: "received", presetId: "builtin-order-confirmation", label: "Đã nhận đơn (COD)", hint: "Gửi tự động ngay khi khách đặt đơn COD hoặc khi đơn chuyển khoản dùng VietQR tĩnh." },
+  { stage: "payment_confirmed", presetId: "builtin-payment-confirmed", label: "Đã thanh toán (PayOS)", hint: "Gửi tự động ngay khi PayOS hoặc Admin xác nhận đơn chuyển khoản đã nhận tiền." },
+  { stage: "payment_reminder", presetId: "builtin-payment-reminder", label: "Nhắc thanh toán", hint: "Gửi tự động cho đơn chuyển khoản chưa thanh toán sau 5 phút kèm thông tin CK." },
+  { stage: "shipping", presetId: "builtin-order-shipping", label: "Đang giao hàng", hint: "Gửi tự động khi Admin chuyển trạng thái đơn sang Đang giao (kèm mã vận đơn)." },
+  { stage: "delivered", presetId: "builtin-order-thankyou", label: "Cảm ơn sau nhận hàng", hint: "Gửi tự động khi Admin đánh dấu Hoàn tất đơn hàng." },
+  { stage: "cancelled", presetId: "builtin-order-cancelled", label: "Thông báo hủy đơn", hint: "Gửi khi Admin hủy đơn và chọn gửi email thông báo cho khách." },
 ];
 
 export function findMailPreset(stageOrId) {

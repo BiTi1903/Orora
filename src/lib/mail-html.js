@@ -484,7 +484,8 @@ function formatOrderDate(order) {
 }
 
 function renderBankTransferBlock(order, bankInfo, frame, interactivePreview = false) {
-  if (!frame.showOrderBank || order?.paymentMethod !== "bank_transfer") return "";
+  const showManualFallback = order?.paymentMethod === "bank_transfer" && order?.paymentStatus !== "paid" && order?.paymentLinkState === "manual";
+  if ((!frame.showOrderBank && !showManualFallback) || order?.paymentMethod !== "bank_transfer") return "";
   const bodyFont = resolveFont(frame.font, FONT_SANS);
   if (order?.paymentStatus === "paid") {
     return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"${sectionAttr("Các khối", interactivePreview)} style="margin:20px 0 0 0;background-color:#eef8f2;border:1px solid #b7e2c7;border-radius:14px;">
@@ -654,7 +655,10 @@ export function renderOrderEmailHtml({
           <td class="mail-detail-size-13-5" style="padding:4px 0;font-family:${detailFont};font-size:${frame.detailSize - 0.5}px;color:${frame.footerText};">${escapeHtml(frame.subtotalLabel)}</td>
           <td align="right" class="mail-detail-size-13-5" style="padding:4px 0;font-family:${detailFont};font-size:${frame.detailSize - 0.5}px;color:${frame.headingColor};">${escapeHtml(subtotalText)}</td>
         </tr>
-        ${order?.discount > 0 ? `<tr><td>${escapeHtml(order.promotionCode)}</td><td align="right">−${escapeHtml(formatVnd(order.discount))}</td></tr>` : ""}
+        ${order?.discount > 0 ? `<tr>
+          <td class="mail-detail-size-13-5" style="padding:4px 0;font-family:${detailFont};font-size:${frame.detailSize - 0.5}px;color:${frame.footerText};">Ưu đãi${order.promotionCode ? ` (${escapeHtml(order.promotionCode)})` : ""}</td>
+          <td align="right" class="mail-detail-size-13-5" style="padding:4px 0;font-family:${detailFont};font-size:${frame.detailSize - 0.5}px;font-weight:600;color:#1f6e43;">&minus;${escapeHtml(formatVnd(order.discount))}</td>
+        </tr>` : ""}
         <tr>
           <td class="mail-detail-size-13-5" style="padding:4px 0;font-family:${detailFont};font-size:${frame.detailSize - 0.5}px;color:${frame.footerText};">${escapeHtml(frame.shippingLabel)}</td>
           <td align="right" class="mail-detail-size-13-5" style="padding:4px 0;font-family:${detailFont};font-size:${frame.detailSize - 0.5}px;color:${frame.headingColor};">${escapeHtml(shippingText)}</td>

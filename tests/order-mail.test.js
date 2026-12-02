@@ -222,3 +222,20 @@ test("custom tracking copy keeps the order code and surrounding text when disabl
   assert.match(message.text, /Cảm ơn bạn\./);
   assert.doesNotMatch(message.text, /Tra cứu tại đây|4 số cuối/);
 });
+
+test("manual resend on a paid order uses payment-confirmed template instead of unpaid wording", async () => {
+  const { db, orderId } = await setup();
+  await db.collection("orders").doc(orderId).set({ paymentMethod: "bank_transfer", paymentStatus: "paid", confirmationMail: { state: "failed", updatedAt: new Date() } }, { merge: true });
+  let delivered;
+  const result = await sendOrderConfirmation({ db, orderId, manual: true, requestId: randomUUID(), env, sendMail: async (_, message) => { delivered = message; } });
+  assert.equal(result.state, "accepted");
+  assert.match(delivered.subject, /đã nhận thanh toán/i);
+  assert.doesNotMatch(delivered.text, /chưa xác nhận thanh toán/i);
+});
+
+test("shipping template omits empty tracking code line when trackingCode is blank", () => {
+  const template = { subject: "Đang giao {{orderCode}}", text: "Chào {{customerName}},\n\n> Mã vận đơn: =={{trackingCode}}==\n> Địa chỉ nhận: **{{address}}**" };
+  const message = renderOrderMessage(template, { ...record(), trackingCode: "" }, env);
+  assert.doesNotMatch(message.text, /Mã vận đơn/);
+  assert.match(message.text, /Địa chỉ nhận/);
+});

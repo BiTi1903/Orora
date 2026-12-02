@@ -84,11 +84,13 @@ export default function OrderForm({ product, cartItems, home, onClose, selection
   const [quote,setQuote] = useState(null);
   const [promoMessage,setPromoMessage] = useState('');
   const [checking,setChecking] = useState(false);
+  const emailRef = useRef('');
   const applied = quote?.subtotal === subtotal && quote.code === code.trim().toUpperCase() ? quote : null;
-  async function applyCode(){
+  async function applyCode(currentEmail){
+    const emailToCheck = typeof currentEmail === 'string' ? currentEmail.trim().toLowerCase() : emailRef.current;
     setChecking(true);setPromoMessage('');setQuote(null);
     try {
-      const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'quotePromotion',code,subtotal})});
+      const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'quotePromotion',code,subtotal,...(emailToCheck?{email:emailToCheck}:{})})});
       const data=await response.json();
       if(!response.ok) throw new Error(data.message);
       setQuote({...data,subtotal});

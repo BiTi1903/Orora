@@ -137,17 +137,37 @@ export default function OrdersAdmin({ onOpenEmailTemplates, initialMailDraft, re
     setOrders((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item));
     setDetail((value) => value?.order.id === id ? { ...value, order: { ...value.order, ...patch } } : value);
   };
+  const [notifyOnCancel, setNotifyOnCancel] = useState(true);
   const update = async (order, patch) => {
-    if (patch.status === "cancelled" && order.status !== "cancelled") {
-      if (!await confirm(`Hủy đơn ${order.code}? Đơn đã hủy không thể mở lại.`, { title: "Xác nhận hủy đơn", confirmLabel: "Hủy đơn", danger: true })) return;
+    const draftMatches = metaDraft.id === order.id;
+    const effectiveTracking = (draftMatches ? metaDraft.trackingCode : order.trackingCode || "").trim();
+    if (patch.status === "shipping" && order.status !== "shipping") {
+      if (!effectiveTracking) {
+        if (!await confirm(`Đơn ${order.code} chưa nhập mã vận đơn. Chuyển sang Đang giao sẽ gửi email thông báo đang giao ngay cho khách (chưa có mã vận đơn). Bạn muốn tiếp tục hay hủy để nhập mã vận đơn trước?`, { title: "Chưa có mã vận đơn", confirmLabel: "Vẫn chuyển & gửi mail" })) return;
+      }
+      if (draftMatches) {
+        patch = { ...patch, trackingCode: metaDraft.trackingCode, internalNote: metaDraft.internalNote };
+      }
+    } else if (patch.status === "cancelled" && order.status !== "cancelled") {
+      const willMail = notifyOnCancel && Boolean(order.customer?.email);
+      const cancelNote = willMail
+        ? `Hủy đơn ${order.code}? Hệ thống sẽ hoàn lại lượt mã ưu đãi (nếu có), gửi email thông báo hủy đơn cho khách và không thể mở lại đơn.`
+        : `Hủy đơn ${order.code}? Hệ thống sẽ hoàn lại lượt mã ưu đãi (nếu có) và không thể mở lại đơn (không gửi email cho khách).`;
+      if (!await confirm(cancelNote, { title: "Xác nhận hủy đơn", confirmLabel: "Hủy đơn", danger: true })) return;
+      if (willMail) patch = { ...patch, notifyCustomer: true };
     } else if (patch.status === "completed" && order.status !== "completed") {
       if (!await confirm(`Đánh dấu hoàn tất đơn ${order.code}? Thao tác này sẽ ghi nhận đã thanh toán, trừ kho (nếu chưa trừ) và không thể lùi trạng thái.`, { title: "Xác nhận hoàn tất đơn", confirmLabel: "Hoàn tất" })) return;
     }
     return perform(async () => {
       if (patch.status === "completed") patch = { ...patch, paymentStatus: "paid" };
-      const previous = Object.fromEntries(Object.keys(patch).map((key) => [key, order[key]]));
-      patchLocal(order.id, patch);
+      const localPatch = { ...patch };
+      delete localPatch.notifyCustomer;
+      const previous = Object.fromEntries(Object.keys(localPatch).map((key) => [key, order[key]]));
+      patchLocal(order.id, localPatch);
       try { const result = await orderRequest({ id: order.id, ...patch }); if (result.inventory) patchLocal(order.id, { inventory: result.inventory });
+        if (result.trackingCode !== undefined || result.internalNote !== undefined) {
+          patchLocal(order.id, { ...(result.trackingCode !== undefined ? { trackingCode: result.trackingCode } : {}), ...(result.internalNote !== undefined ? { internalNote: result.internalNote } : {}) });
+        }
         if (result.activity) setDetail((value) => value?.order.id === order.id ? { ...value, activities: [result.activity, ...(value.activities || []).filter((item) => item.id !== result.activity.id)] } : value);
         onOrderChanged?.(); setNotice({ error:["failed","unknown"].includes(result.mailState), text: result.message }); }
       catch (error) { patchLocal(order.id, previous); throw error; }
@@ -404,6 +424,12 @@ export default function OrdersAdmin({ onOpenEmailTemplates, initialMailDraft, re
               </div>
             )}
             <fieldset className="order-status-options" aria-busy={busy} disabled={busy || detail.loading || selected.status === "cancelled"}><legend>Trạng thái xử lý đơn</legend>{Object.entries(STATUSES).map(([key, label]) => <label key={key}><input type="radio" name={`status-${selected.id}`} checked={selected.status === key} disabled={key !== selected.status && !NEXT_ORDER_STATUSES[selected.status]?.includes(key)} onChange={() => update(selected, { status: key })} />{label}</label>)}</fieldset>
+            {selected.status !== "cancelled" && selected.customer?.email && (
+              <label className="admin-check" style={{ marginTop: 8 }}>
+                <input type="checkbox" checked={notifyOnCancel} disabled={busy || detail.loading} onChange={(event) => setNotifyOnCancel(event.target.checked)} />
+                Gửi email thông báo cho khách khi hủy đơn
+              </label>
+            )}
             {selected.status === "cancelled" && selected.inventory?.state === "deducted" && <button type="button" className="admin-btn danger" disabled={busy} onClick={async () => {
               if (!await confirm("Bạn đã thực tế nhận lại đủ hàng của đơn này? Xác nhận sẽ cộng lại số lượng vào kho một lần.", { title: "Hoàn kho", confirmLabel: "Hoàn kho", danger: true })) return;
               perform(async () => { const result = await orderRequest({ action: "restockOrder", id: selected.id }); await showDetail(selected); onOrderChanged?.(); setNotice({ text: result.message }); });

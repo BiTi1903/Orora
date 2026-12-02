@@ -592,4 +592,43 @@ test("Gmail aliases share a promotion redemption and a rejected order consumes n
   assert.equal((await call(second)).statusCode, 400);
   assert.equal((await db.collection("orders").doc(second.requestId).get()).exists, false);
   assert.equal((await db.collection("promotions").doc("ALIAS").get()).data().used, 1);
+  // quotePromotion checks perEmail when email is provided
+  const blockedQuote = await call({ action: "quotePromotion", code: "alias", subtotal: 500000, email: "firstlast+three@gmail.com" });
+  assert.equal(blockedQuote.statusCode, 400);
+  // Cancelling the order refunds promo usage so the customer can re-apply the code
+  const cancelled = await staff({ id: first.requestId, status: "cancelled" });
+  assert.equal(cancelled.statusCode, 200);
+  assert.equal((await db.collection("promotions").doc("ALIAS").get()).data().used, 0);
+  const reQuoted = await call({ action: "quotePromotion", code: "alias", subtotal: 500000, email: "firstlast+three@gmail.com" });
+  assert.equal(reQuoted.statusCode, 200);
+  assert.equal(reQuoted.body.discount, 50000);
+});
+
+test("admin shipping update saves trackingCode atomically before shipping mail and checkOrderOutlook accepts payment-reminder", async () => {
+  const { db, call } = await setup();
+  const req = body();
+  assert.equal((await call(req)).statusCode, 201);
+  const sent = [];
+  const staffHandler = createAdminOrdersHandler({
+    getDb: () => db,
+    verifyToken: async () => ({ uid: "admin-1", email: "admin@ororavn.com" }),
+    sendMail: async (to, msg) => { sent.push({ to, msg }); return { trackingId: "t-1", internetMessageId: "<t-1@ororavn.com>" }; },
+    checkOutlook: async () => ({ state: "sent", checkedAt: new Date().toISOString() }),
+    env: { ...env, ORDER_ADMIN_UIDS: "admin-1" },
+  });
+  const invoke = async (payload) => {
+    const res = response();
+    await staffHandler({ method: "POST", headers: { authorization: "Bearer ok", origin: env.NEWSLETTER_SITE_ORIGIN, "content-type": "application/json" }, body: payload }, res);
+    return res;
+  };
+  const shipped = await invoke({ id: req.requestId, status: "shipping", trackingCode: "GHN998877" });
+  assert.equal(shipped.statusCode, 200);
+  assert.equal(shipped.body.trackingCode, "GHN998877");
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].msg.text, /GHN998877/);
+
+  await db.collection("orders").doc(req.requestId).collection("mailEvents").doc("payment-reminder").set({ state: "accepted", trackingId: "rem-1", recipient: req.email, createdAt: new Date() });
+  const checked = await invoke({ action: "checkOrderOutlook", id: req.requestId, eventId: "payment-reminder" });
+  assert.equal(checked.statusCode, 200);
+  assert.equal(checked.body.outlook.state, "sent");
 });
