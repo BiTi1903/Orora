@@ -30,7 +30,7 @@ export function sameVndPrice(left, right) {
   const a = parseVndPrice(left), b = parseVndPrice(right);
   return a !== null && b !== null ? a === b : String(left ?? "").trim() === String(right ?? "").trim();
 }
-export const PAYMENT_LABELS = { cod: "Thanh toán khi nhận hàng (COD)", bank_transfer: "Chuyển khoản sau khi xác nhận" };
+export const PAYMENT_LABELS = { cod: "Thanh toán khi nhận hàng (COD)", bank_transfer: "Chuyển khoản ngân hàng" };
 export function availablePaymentMethods(home = {}) {
   const saved = home.shopLinks?.paymentMethods;
   return Array.isArray(saved) ? [...new Set(saved.filter((key) => Object.hasOwn(PAYMENT_LABELS, key)))] : Object.keys(PAYMENT_LABELS);

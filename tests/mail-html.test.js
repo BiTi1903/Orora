@@ -359,3 +359,20 @@ test("order code and detail blocks expose editable copy and styles in preview an
     assert.equal(html.includes('data-mail-section="Chi tiết đơn"'),interactivePreview);
   }
 });
+
+test("order emails place the sign-off last, avoid duplicate tracking copy and label COD, free shipping and cancellations clearly", () => {
+  const order = { code: "OW_1234C", status: "new", paymentMethod: "cod", paymentStatus: "unpaid", shippingFee: 0, subtotal: 100000, totalAmount: 100000, customer: { name: "An" }, product: { name: "Serum", unitPrice: 100000 }, quantity: 1 };
+  const tracking = "Tra cứu trạng thái đơn hàng: https://ororavn.com/tra-cuu-don-hang?code=OW_1234C\nNhập 4 số cuối số điện thoại đặt hàng để xem tiến trình chi tiết.";
+  const text = `Chào An,\n\nĐơn đã được tiếp nhận.\n\n${tracking}\n\nTrân trọng,\nORORA Vietnam`;
+  const html = renderOrderEmailHtml({ text, order, siteOrigin: "https://ororavn.com" });
+  assert.equal(html.split("tra-cuu-don-hang?code=OW_1234C").length - 1, 1, "tracking link appears once (the button)");
+  assert.ok(html.indexOf("Trân trọng") > html.indexOf("Tổng thanh toán"), "sign-off comes after the order details");
+  assert.match(html, /Thanh toán khi nhận hàng<\/span>/);
+  assert.match(html, />Miễn phí</);
+  const cancelled = renderOrderEmailHtml({ text: "Chào An,\n\nĐơn đã hủy.\n\nTrân trọng,\nORORA", order: { ...order, status: "cancelled" }, siteOrigin: "https://ororavn.com", design: { buttonLabel: "Quay lại cửa hàng ORORA" } });
+  assert.match(cancelled, />Đã hủy<\/span>/);
+  assert.match(cancelled, />Giá trị đơn</);
+  assert.match(cancelled, /href="https:\/\/ororavn\.com\/"[^>]*>Quay lại cửa hàng ORORA</);
+  assert.doesNotMatch(cancelled, /Nhập 4 số cuối/);
+  assert.doesNotMatch(cancelled, /đã được ORORA tiếp nhận/, "inbox preview no longer says the order was received");
+});

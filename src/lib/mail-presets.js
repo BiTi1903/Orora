@@ -97,7 +97,7 @@ export const BUILTIN_MAIL_PRESETS = [
       showOrderDelivery: true,
       showOrderBank: true,
       showCoupon: false,
-      buttonLabel: "Tra cứu đơn hàng",
+      buttonLabel: "Mở mã QR & thanh toán",
     },
   },
   {

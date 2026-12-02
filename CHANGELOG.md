@@ -1,3 +1,34 @@
+## 02/12/2026 — Chuẩn hóa email đơn hàng tự động và nhãn chuyển khoản
+
+- **Lý do**: Rà soát 6 mẫu email đơn hàng (đã nhận đơn, nhắc thanh toán, đã thanh toán, đang giao, cảm ơn, hủy đơn), dựng bằng đơn mẫu và thông tin chuyển khoản thật, xem ở 760px và 375px. Phát hiện:
+  - Lời chào kết nằm giữa thư, trên bảng sản phẩm.
+  - Link tra cứu và câu "Nhập 4 số cuối…" lặp 2 lần.
+  - Phí giao hiện "0 đ".
+  - Thư hủy đơn vẫn ghi "Chưa thanh toán" / "Tổng thanh toán", nút "Quay lại cửa hàng" lại dẫn tới trang tra cứu kèm hướng dẫn tra cứu.
+  - Dòng xem trước trong hộp thư của mọi thư đều ghi "đã được ORORA tiếp nhận".
+  - Đơn COD gắn nhãn "Chưa thanh toán".
+  - Phương thức chuyển khoản ghi "Chuyển khoản sau khi xác nhận" dù mã QR hiện ngay khi đặt.
+- **Thay đổi chính**:
+  - `src/lib/mail-html.js` (`renderOrderEmailHtml`):
+    - Lời chào kết ("Trân trọng/Thân mến…") chuyển xuống sau chi tiết đơn và nút.
+    - Bản HTML bỏ đoạn link + hướng dẫn tra cứu trong thân thư khi đã có nút; bản chữ thường giữ nguyên.
+    - Phí giao 0 hiển thị "Miễn phí".
+    - Nhãn trạng thái: "Đã hủy" cho đơn hủy, "Thanh toán khi nhận hàng" cho đơn COD chưa thu tiền.
+    - Đơn hủy ghi "Giá trị đơn"; nút về trang chủ, không kèm hướng dẫn tra cứu. Các thư khác vẫn luôn dẫn tới trang tra cứu như quy tắc cũ.
+    - Dòng xem trước trong hộp thư theo từng giai đoạn: nhãn đầu thư · mã đơn · tổng tiền (đơn hủy bỏ tổng tiền); admin vẫn đặt riêng được.
+  - `src/lib/mail-design.js`, `src/admin/MailDesignFields.jsx`: 4 nhãn mới chỉnh được trong trình soạn mẫu email: *Nhãn đơn COD chưa thu tiền*, *Nhãn đơn đã hủy*, *Chữ khi miễn phí giao hàng*, *Nhãn tổng tiền của đơn đã hủy*.
+  - `src/lib/mail-presets.js`: Nút mặc định của thư *Nhắc thanh toán* đổi thành "Mở mã QR & thanh toán" (trang tra cứu hiện QR cho đơn chưa thanh toán).
+  - `src/lib/commerce.js`, `src/lib/checkout-presentation.js`, `src/lib/i18n.js`:
+    - Đổi tên phương thức "Chuyển khoản sau khi xác nhận" thành "Chuyển khoản ngân hàng". Áp dụng ở form đặt hàng, biên nhận, tra cứu đơn, email, Admin.
+    - Chú thích mặc định khi chọn chuyển khoản nói rõ QR hiện ngay và ORORA tự xác nhận khi nhận tiền; có bản dịch EN/JP.
+  - `tests/mail-html.test.js`: Thêm test cho thứ tự lời chào kết, link không lặp, nhãn COD/Miễn phí/Đã hủy/Giá trị đơn, nút đơn hủy, dòng xem trước.
+- **Kiểm tra đã chạy**:
+  - `npm run check` đạt.
+  - Dựng lại 7 trường hợp email: không còn token `{{…}}` sót, 14–19KB mỗi thư (dưới ngưỡng Gmail cắt 102KB), không tràn ngang ở 375px, không ảnh lỗi.
+  - Không đặt đơn thật trên ororavn.com.
+  - Test trình duyệt (job `browser` của CI) vốn đã đỏ từ các commit trước; theo yêu cầu chủ website, lần này không sửa.
+- **Ảnh hưởng database**: Không. Mẫu email đã lưu trong `newsletterTemplates` vẫn được dùng; các nhãn mới có giá trị mặc định khi mẫu cũ chưa có. Nếu admin đã lưu nút riêng cho thư *Nhắc thanh toán* thì giữ nguyên nút đó.
+
 ## 02/12/2026 — Font chữ toàn site là mặc định (thay nút "Chuẩn hóa giao diện"), giữ nguyên nhãn tiếng Anh/Việt
 
 - **Lý do**: Chủ website muốn font chuẩn được áp mặc định cho cả trang, không phải bấm công cụ. Chủ website cũng không muốn tự động đổi nhãn tiếng Anh ↔ tiếng Việt. Mục này thay thế phần "Chuẩn hóa giao diện một chạm" của mục liền dưới.

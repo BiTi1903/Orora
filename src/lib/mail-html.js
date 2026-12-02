@@ -566,16 +566,28 @@ export function renderOrderEmailHtml({
   const resolvedTrackingUrl = trackingUrl || tracking.url;
   const items = normalizeOrderItems(order);
   const isPaid = order?.paymentStatus === "paid";
-  const paymentBadgeBg = isPaid ? "#eef8f2" : "#fff6ea";
-  const paymentBadgeColor = isPaid ? "#1f6e43" : "#9a5a12";
-  const paymentBadgeBorder = isPaid ? "#b7e2c7" : "#f3d9b1";
-  const paymentBadgeLabel = isPaid ? frame.paidLabel : frame.unpaidLabel;
+  const isCancelled = order?.status === "cancelled";
+  const isCod = order?.paymentMethod === "cod";
+  // Nhãn trạng thái: đơn hủy ghi "Đã hủy"; đơn COD chưa thu tiền ghi "Thanh toán khi nhận hàng" thay vì "Chưa thanh toán".
+  const badgeTone = isCancelled ? ["#f4f1f2", "#6f5a63", "#e2d8dc"] : isPaid ? ["#eef8f2", "#1f6e43", "#b7e2c7"] : isCod ? ["#f6f1fb", "#5d3f7a", "#e2d4ef"] : ["#fff6ea", "#9a5a12", "#f3d9b1"];
+  const [paymentBadgeBg, paymentBadgeColor, paymentBadgeBorder] = badgeTone;
+  const paymentBadgeLabel = isCancelled ? frame.cancelledLabel : isPaid ? frame.paidLabel : isCod ? frame.codLabel : frame.unpaidLabel;
   const subtotalText = order?.subtotal == null ? "ORORA sẽ báo giá" : formatVnd(order.subtotal);
-  const shippingText = order?.shippingFee == null ? "ORORA sẽ xác nhận" : formatVnd(order.shippingFee);
+  const shippingText = order?.shippingFee == null ? "ORORA sẽ xác nhận" : order.shippingFee === 0 ? frame.freeShippingLabel : formatVnd(order.shippingFee);
   const totalText = order?.totalAmount == null ? "ORORA sẽ xác nhận" : formatVnd(order.totalAmount);
   const paymentMethodLabel = PAYMENT_LABELS[order?.paymentMethod] || order?.paymentMethod || "Thanh toán khi nhận hàng (COD)";
   const customer = order?.customer || {};
-  const bodyCopy = formatBodyHtml(text, { design });
+  // Nút thư đơn hàng luôn dẫn tới trang tra cứu đơn; riêng đơn đã hủy không còn gì để tra cứu nên về trang chủ.
+  const buttonHref = isCancelled ? `${origin}/` : resolvedTrackingUrl;
+  const buttonIsTracking = buttonHref === resolvedTrackingUrl;
+  // Bản HTML đã có nút tra cứu: bỏ dòng link + hướng dẫn lặp lại trong thân thư (bản chữ thường vẫn giữ).
+  let htmlText = String(text || "");
+  if (frame.showButton && buttonIsTracking && tracking.instructions) htmlText = htmlText.split(tracking.instructions).join("").replace(/\n{3,}/g, "\n\n");
+  // Lời chào kết ("Trân trọng, …") đặt sau chi tiết đơn và nút, như email của các cửa hàng lớn.
+  const closingMatch = /\n\s*\n((?:Trân trọng|Thân mến|Thân ái|Kính thư|Kính chúc)[^\n]*,?\s*\n[\s\S]*)$/i.exec(htmlText);
+  const mainText = closingMatch ? htmlText.slice(0, closingMatch.index) : htmlText;
+  const bodyCopy = formatBodyHtml(mainText, { design });
+  const closingCopy = closingMatch ? formatBodyHtml(closingMatch[1], { design }) : "";
 
   const codeFont = resolveFont(frame.orderCodeFont, FONT_MONO);
   const detailFont = resolveFont(frame.detailFont, bodyFont);
@@ -664,7 +676,7 @@ export function renderOrderEmailHtml({
           <td align="right" class="mail-detail-size-13-5" style="padding:4px 0;font-family:${detailFont};font-size:${frame.detailSize - 0.5}px;color:${frame.headingColor};">${escapeHtml(shippingText)}</td>
         </tr>
         <tr>
-          <td class="mail-detail-size-15-0" style="padding:12px 0 4px 0;border-top:1px solid ${frame.border};font-family:${detailFont};font-size:${frame.detailSize + 1}px;font-weight:700;color:${frame.headingColor};">${escapeHtml(frame.totalLabel)}</td>
+          <td class="mail-detail-size-15-0" style="padding:12px 0 4px 0;border-top:1px solid ${frame.border};font-family:${detailFont};font-size:${frame.detailSize + 1}px;font-weight:700;color:${frame.headingColor};">${escapeHtml(isCancelled ? frame.cancelledTotalLabel : frame.totalLabel)}</td>
           <td align="right" class="mail-detail-size-17-0" style="padding:12px 0 4px 0;border-top:1px solid ${frame.border};font-family:${detailFont};font-size:${frame.detailSize + 3}px;font-weight:700;color:${frame.accent};">${escapeHtml(totalText)}</td>
         </tr>
       </table>
@@ -698,14 +710,17 @@ export function renderOrderEmailHtml({
     ${deliveryBlockHtml}
     ${renderBankTransferBlock(order, bankInfo, frame, interactivePreview)}
     ${renderCouponBox(frame, interactivePreview)}
-    ${renderButton(trackingEnabled ? "Tra cứu trạng thái đơn hàng" : "Liên hệ ORORA", resolvedTrackingUrl, design, interactivePreview)}
-    ${frame.showButton ? `<p style="margin:6px 0 0 0;text-align:center;font-family:${bodyFont};font-size:12px;color:${frame.footerText};">${tracking.hint}</p>` : ""}
+    ${renderButton(isCancelled ? "Quay lại cửa hàng ORORA" : trackingEnabled ? "Tra cứu trạng thái đơn hàng" : "Liên hệ ORORA", buttonHref, design, interactivePreview)}
+    ${frame.showButton && buttonIsTracking && tracking.hint ? `<p style="margin:6px 0 0 0;text-align:center;font-family:${bodyFont};font-size:12px;color:${frame.footerText};">${tracking.hint}</p>` : ""}
+    ${closingCopy ? `<div${sectionAttr("Nội dung", interactivePreview)} style="margin:26px 0 0 0;">${closingCopy}</div>` : ""}
   `;
+  const stageLabel = (frame.eyebrow || "").trim() || (isCancelled ? "Đơn hàng đã hủy" : "Cập nhật đơn hàng");
+  const preheader = (frame.preheader || "").trim() || `${stageLabel} · Đơn ${order?.code || ""}${isCancelled ? "" : ` · ${totalText}`}`;
 
   return renderEmailShell({
     design,
     subject: subject || `ORORA xác nhận đơn hàng ${order?.code || ""}`.trim(),
-    preheader: `Đơn hàng ${order?.code || ""} (${totalText}) đã được ORORA tiếp nhận.`,
+    preheader,
     eyebrow: "Xác nhận đơn hàng",
     bodyHtml,
     siteOrigin: origin,

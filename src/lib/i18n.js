@@ -340,6 +340,10 @@ export const PHRASE_DICTIONARY = {
     en: "Bank transfer details will be shown right after you place the order.",
     ja: "ご注文完了後にお振込先口座をご案内いたします。",
   },
+  "Mã VietQR và thông tin chuyển khoản hiện ngay sau khi bạn đặt đơn; ORORA tự xác nhận khi nhận được tiền.": {
+    en: "A VietQR code and bank details appear right after you place the order; ORORA confirms automatically once payment arrives.",
+    ja: "ご注文直後にVietQRコードと振込先が表示され、入金確認後ORORAが自動で確定します。",
+  },
   "Tôi đồng ý để ORORA liên hệ, gửi email xác nhận và xử lý đơn hàng theo thông tin đã cung cấp.": {
     en: "I agree for ORORA to contact me, send confirmation emails, and process my order.",
     ja: "入力した情報に基づき、ORORAからの連絡・確認メール送信および注文処理に同意します。",
