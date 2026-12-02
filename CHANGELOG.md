@@ -1,3 +1,35 @@
+## 02/12/2026 — Email nhắc giỏ hàng bỏ dở
+
+- **Lý do**: Chủ website yêu cầu nhắc khách đã bắt đầu đặt hàng nhưng chưa hoàn tất.
+- **Thay đổi chính**:
+  - `server/cart-reminders.js` (mới), `server/orders.js`:
+    - Thao tác công khai `saveCheckoutDraft` lưu nháp (email, tên, sản phẩm) vào `checkoutDrafts/{requestId của form}`: có giới hạn tần suất, bỏ qua khi đơn đã tạo hoặc đã nhắc, có `expiresAt` 14 ngày.
+    - Khi tạo đơn cùng phiên, nháp được đánh dấu `convertedAt`.
+    - Lịch `?dispatchCartReminders=1` gửi 1 email cho nháp chưa đặt sau N giờ (mặc định 2), chỉ xét nháp trong 48 giờ.
+    - Bỏ qua (và đánh dấu) khi khách đã đặt bằng phiên khác cùng email, hoặc email đã hủy nhận tin.
+    - API Admin `?cartReminderStats=1` (30 ngày: số đã gửi, số khách quay lại đặt).
+  - `server/order-mail.js`, `src/lib/mail-presets.js`, `src/lib/template-kinds.js`, `src/lib/mail-html.js`, `src/lib/mail-design.js`, `src/admin/MailDesignFields.jsx`, `src/admin/mail-order-preview.js`:
+    - Mẫu thư **Nhắc hoàn tất đơn hàng** (`builtin-cart-reminder`) trong tab Thư tự động, có bảng "Sản phẩm trong giỏ" và nút "Hoàn tất đơn hàng".
+    - Token `{{cartUrl}}` là link khôi phục giỏ.
+    - Công tắc mới *Hiển thị các dòng tạm tính, phí giao, tổng tiền* (`showOrderTotals`); thư nhắc tắt mặc định vì chưa biết phí giao.
+    - Chân thư không còn "kèm mã đơn ." khi chưa có mã đơn.
+  - `src/components/OrderForm.jsx`, `src/components/OrderFormFields.jsx`, `src/lib/checkout-presentation.js`, `src/admin/builder/FormBuilderPanels.jsx`, `src/lib/i18n.js`, `src/styles/checkout.css`:
+    - Form đặt hàng lưu nháp khi khách rời ô Email hoặc đóng form. Gửi lại chỉ khi email, tên hoặc sản phẩm đổi.
+    - Dòng thông báo nhỏ dưới ô Email (chỉnh trong Trang chủ › Form đặt hàng, có EN/JP), chỉ hiện khi đang bật nhắc giỏ hàng.
+  - `src/lib/cart-copy.js`, `src/components/ShopCart.jsx`: Mở link `?cart=id~dung tích~số lượng,...` từ email thì gộp vào giỏ hiện có, mở giỏ và xóa tham số khỏi địa chỉ để tải lại không cộng lặp.
+  - `src/admin/CartReminderSettings.jsx` (mới), `src/admin/OrderEmails.jsx`, `src/styles/admin.css`: Trong Email › Thư tự động › Nhắc giỏ hàng có bật/tắt, số giờ chờ (`settings/home.cartReminders`) và số liệu 30 ngày.
+  - `.github/workflows/campaigns.yml`: Bước gửi nhắc giỏ hàng mỗi 15 phút.
+  - Test:
+    - `tests/cart-reminders.test.js` (mới): gửi đúng 1 lần, link khôi phục, không tổng tiền sai, bỏ qua khi đã đặt hoặc đã hủy nhận tin, công tắc tắt, gộp giỏ.
+    - `qa/cart-restore.spec.js` (mới): mở link refill giỏ, dòng thông báo, lưu nháp khi rời ô email.
+    - `qa/checkout-policy.spec.js`: test mã ưu đãi bỏ qua yêu cầu lưu nháp.
+    - Số mẫu mặc định 10 thành 11.
+- **Kiểm tra đã chạy**:
+  - `npm run check` đạt.
+  - Playwright `cart-restore`, `cart`, `checkout-policy` ở 4 khổ màn hình: 44/44 đạt.
+  - Dựng email nhắc bằng sản phẩm thật, xem ở 760px và 375px.
+- **Ảnh hưởng database**: Collection mới `checkoutDrafts` (chỉ máy chủ). Nên bật TTL Firestore theo trường `expiresAt` để tự dọn. `settings/home.cartReminders` khi admin lưu.
+
 ## 02/12/2026 — Đánh giá từ khách đã mua: email mời, trang gửi đánh giá, duyệt trong Admin, hiển thị có điểm trung bình
 
 - **Lý do**: Trang sản phẩm chỉ có đánh giá minh họa và đang tắt. Dòng sao dưới giá còn tính điểm từ đánh giá minh họa. Chủ website yêu cầu luồng đánh giá thật: mời sau khi đơn hoàn tất, admin duyệt rồi mới hiện.

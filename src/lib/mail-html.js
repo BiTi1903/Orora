@@ -557,6 +557,7 @@ export function renderOrderEmailHtml({
   trackingUrl = "",
   trackingEnabled = true,
   actionUrl = "",
+  actionLabel = "",
   interactivePreview = false,
   selectedSection = "",
 } = {}) {
@@ -668,7 +669,7 @@ export function renderOrderEmailHtml({
       </table>
 
       <!-- Pricing Breakdown -->
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;">
+      ${frame.showOrderTotals ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;">
         <tr>
           <td class="mail-detail-size-13-5" style="padding:4px 0;font-family:${detailFont};font-size:${frame.detailSize - 0.5}px;color:${frame.footerText};">${escapeHtml(frame.subtotalLabel)}</td>
           <td align="right" class="mail-detail-size-13-5" style="padding:4px 0;font-family:${detailFont};font-size:${frame.detailSize - 0.5}px;color:${frame.headingColor};">${escapeHtml(subtotalText)}</td>
@@ -689,7 +690,7 @@ export function renderOrderEmailHtml({
           <td class="mail-detail-size-13-5" style="padding:4px 0;font-family:${detailFont};font-size:${frame.detailSize - 0.5}px;color:${frame.footerText};">${escapeHtml(frame.refundedRowLabel)}</td>
           <td align="right" class="mail-detail-size-13-5" style="padding:4px 0;font-family:${detailFont};font-size:${frame.detailSize - 0.5}px;font-weight:600;color:#2f4f7a;">&minus;${escapeHtml(formatVnd(refundedAmount))}</td>
         </tr>` : ""}
-      </table>
+      </table>` : ""}
     </div>` : "";
 
   const deliveryFont = resolveFont(frame.deliveryFont, bodyFont);
@@ -720,7 +721,7 @@ export function renderOrderEmailHtml({
     ${deliveryBlockHtml}
     ${renderBankTransferBlock(order, bankInfo, frame, interactivePreview)}
     ${renderCouponBox(frame, interactivePreview)}
-    ${renderButton(safeHttpsUrl(actionUrl) ? "Đánh giá sản phẩm" : isCancelled ? "Quay lại cửa hàng ORORA" : trackingEnabled ? "Tra cứu trạng thái đơn hàng" : "Liên hệ ORORA", buttonHref, design, interactivePreview)}
+    ${renderButton(safeHttpsUrl(actionUrl) ? actionLabel || "Đánh giá sản phẩm" : isCancelled ? "Quay lại cửa hàng ORORA" : trackingEnabled ? "Tra cứu trạng thái đơn hàng" : "Liên hệ ORORA", buttonHref, design, interactivePreview)}
     ${frame.showButton && buttonIsTracking && tracking.hint ? `<p style="margin:6px 0 0 0;text-align:center;font-family:${bodyFont};font-size:12px;color:${frame.footerText};">${tracking.hint}</p>` : ""}
     ${closingCopy ? `<div${sectionAttr("Nội dung", interactivePreview)} style="margin:26px 0 0 0;">${closingCopy}</div>` : ""}
   `;
@@ -735,7 +736,9 @@ export function renderOrderEmailHtml({
     bodyHtml,
     siteOrigin: origin,
     contactEmail,
-    footerNote: `Nếu cần thay đổi thông tin hoặc hỗ trợ nhanh, bạn chỉ cần trả lời trực tiếp email này kèm mã đơn <strong>${escapeHtml(order?.code || "")}</strong>.`,
+    footerNote: order?.code
+      ? `Nếu cần thay đổi thông tin hoặc hỗ trợ nhanh, bạn chỉ cần trả lời trực tiếp email này kèm mã đơn <strong>${escapeHtml(order.code)}</strong>.`
+      : "Cần hỗ trợ? Bạn chỉ cần trả lời trực tiếp email này, ORORA sẽ phản hồi sớm nhất.",
     interactivePreview,
     selectedSection,
   });

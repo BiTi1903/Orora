@@ -30,7 +30,7 @@ test('shopper applies a code and sees the discount before shipping is known',asy
 
 test('changing the email after applying a code asks to apply it again',async({page})=>{
   const quoted=[];
-  await page.route('**/api/orders',async route=>{quoted.push(JSON.parse(route.request().postData()).email||'');return route.fulfill({json:{code:'THANKS',discount:10000}});});
+  await page.route('**/api/orders',async route=>{const body=JSON.parse(route.request().postData());if(body.action!=='quotePromotion')return route.fulfill({json:{ok:true}});quoted.push(body.email||'');return route.fulfill({json:{code:'THANKS',discount:10000}});});
   await mount(page,`import Order from '/src/components/OrderForm.jsx';${render("R.createElement(Order,{product:{id:'1',name:'SP',price:'100000'},home:{},onClose:()=>{}})")}`);
   await page.locator('input[name=email]').fill('a@example.com');
   await page.getByLabel('Mã quà',{exact:true}).fill('thanks');

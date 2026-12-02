@@ -1230,3 +1230,8 @@
 .admin-review-settings { display: grid; gap: 12px; max-width: 620px; }
 .admin-review-settings .admin-field { display: grid; gap: 4px; }
 .admin-review-settings input[type=number] { max-width: 140px; }
+
+.cart-reminder-settings { display: grid; gap: 10px; margin-bottom: 14px; max-width: 640px; }
+.cart-reminder-settings .admin-field { display: grid; gap: 4px; }
+.cart-reminder-settings input[type=number] { max-width: 140px; }
+.cart-reminder-stats { margin: 0; padding: 10px 12px; border-radius: var(--ad-r-md, 10px); background: #f6f8fc; }

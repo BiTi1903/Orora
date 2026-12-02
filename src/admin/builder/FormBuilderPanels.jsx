@@ -228,6 +228,7 @@ export function OrderFormBuilderSettings({selected,productDetail,onChange}){
     {labelField('phonePlaceholder','Chữ gợi ý Số điện thoại')}
     {labelField('emailLabel','Nhãn Email')}
     {labelField('emailPlaceholder','Chữ gợi ý Email')}
+    {labelField('cartReminderNotice','Dòng báo nhắc giỏ hàng dưới ô Email (khi bật nhắc giỏ hàng)',2)}
    </SettingGroup>
    <StyleTypographyBlock title="Kiểu chữ nhãn & ô nhập" style={value.formTextStyle||{}} onStyleChange={next=>patch({formTextStyle:{...value.formTextStyle,...next}})}/>
   </>;

@@ -12,6 +12,7 @@ export const CHECKOUT_COPY={
  phonePlaceholder:'09xx xxx xxx',
  emailLabel:'Email nhận xác nhận đơn',
  emailPlaceholder:'email@domain.com',
+ cartReminderNotice:'Nếu bạn chưa kịp hoàn tất, ORORA có thể gửi 1 email nhắc giỏ hàng.',
  addressHeading:'Địa chỉ giao hàng',
  provinceLabel:'Tỉnh / Thành phố',
  provincePlaceholder:'Chọn tỉnh/thành',

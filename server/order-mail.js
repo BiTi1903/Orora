@@ -13,6 +13,9 @@ import { ORDER_TOKENS } from "../src/lib/template-kinds.js";
 import { renderOrderEmailHtml } from "../src/lib/mail-html.js";
 import { REFUND_METHODS } from "../src/lib/order-summary.js";
 import { reviewUrl } from "./reviews.js";
+import { cartRestoreUrl } from "./cart-reminders.js";
+import { productVolumeOptions, selectedVolumeOption, volumePriceText } from "../src/lib/product-options.js";
+import { parseVndPrice } from "../src/lib/commerce.js";
 export { ORDER_TOKENS };
 export const DEFAULT_ORDER_MESSAGE = {
   subject: "ORORA xác nhận đã tiếp nhận đơn hàng {{orderCode}}",
@@ -24,7 +27,7 @@ export function validateOrderTemplate(value) {
   if ([...`${message.subject}\n${message.text}`.matchAll(/\{\{(\w+)\}\}/g)].some((match) => !ORDER_TOKENS.includes(match[1]))) throw new Error("invalid_order_token");
   return message;
 }
-export function renderOrderMessage(template, order, env = process.env, { bankInfo = null, trackingEnabled = true, reviewUrl: reviewLink = "" } = {}) {
+export function renderOrderMessage(template, order, env = process.env, { bankInfo = null, trackingEnabled = true, reviewUrl: reviewLink = "", actionLabel = "" } = {}) {
   const orderedAt = order.createdAt?.toDate?.() ?? order.createdAt;
   const orderedDate = orderedAt ? new Date(orderedAt) : null;
   const multiProductSummary = Array.isArray(order.items) && order.items.length > 1
@@ -38,7 +41,7 @@ export function renderOrderMessage(template, order, env = process.env, { bankInf
   const trackingCode = String(order.trackingCode || "").trim();
   const lastRefund = Array.isArray(order.refunds) && order.refunds.length ? order.refunds.at(-1) : null;
   const refundValues = { refundAmount: lastRefund ? formatVnd(lastRefund.amount) : "", refundMethod: lastRefund ? REFUND_METHODS[lastRefund.method] || "" : "", refundedTotal: Number.isSafeInteger(order.refundedAmount) ? formatVnd(order.refundedAmount) : "" };
-  const values = { ...refundValues, reviewUrl: reviewLink, customerName: order.customer.name, orderCode: order.code, productName: multiProductSummary, variantLabel: order.product.variantLabel || "", quantity: order.quantity, subtotal: order.subtotal == null ? "ORORA sẽ báo giá" : formatVnd(order.subtotal), unitPrice: order.product.unitPrice == null ? formatProductPrice(order.product.priceText) || "ORORA sẽ báo giá" : formatVnd(order.product.unitPrice), shippingFee: order.shippingFee == null ? "ORORA sẽ xác nhận" : formatVnd(order.shippingFee), totalAmount: totalFormatted, total: totalFormatted, paymentMethod: PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod, paymentStatus: order.paymentStatus === "paid" ? "Đã thanh toán" : "Chưa thanh toán", address: order.customer.address, phone: order.customer.phone, email: order.customer.email, note: order.customer.note || "Không có", createdAt: orderedDate && Number.isFinite(orderedDate.getTime()) ? orderedDate.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "Chưa lưu ngày đặt", trackingInstructions: tracking.instructions, trackingUrl, trackingCode };
+  const values = { ...refundValues, reviewUrl: reviewLink, cartUrl: reviewLink, customerName: order.customer.name, orderCode: order.code, productName: multiProductSummary, variantLabel: order.product.variantLabel || "", quantity: order.quantity, subtotal: order.subtotal == null ? "ORORA sẽ báo giá" : formatVnd(order.subtotal), unitPrice: order.product.unitPrice == null ? formatProductPrice(order.product.priceText) || "ORORA sẽ báo giá" : formatVnd(order.product.unitPrice), shippingFee: order.shippingFee == null ? "ORORA sẽ xác nhận" : formatVnd(order.shippingFee), totalAmount: totalFormatted, total: totalFormatted, paymentMethod: PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod, paymentStatus: order.paymentStatus === "paid" ? "Đã thanh toán" : "Chưa thanh toán", address: order.customer.address, phone: order.customer.phone, email: order.customer.email, note: order.customer.note || "Không có", createdAt: orderedDate && Number.isFinite(orderedDate.getTime()) ? orderedDate.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "Chưa lưu ngày đặt", trackingInstructions: tracking.instructions, trackingUrl, trackingCode };
   const fill = (text, subject = false) => text.replace(/\{\{(\w+)\}\}/g, (_, key) => subject ? String(values[key] ?? "").replace(/[\r\n]/g, " ") : String(values[key] ?? ""));
   let rawText = trackingTemplate(template.text, trackingEnabled);
   if (!trackingCode) {
@@ -62,6 +65,7 @@ export function renderOrderMessage(template, order, env = process.env, { bankInf
     trackingUrl,
     trackingEnabled,
     actionUrl: reviewLink,
+    actionLabel,
   });
   return { ...validated, html };
 }
@@ -360,5 +364,51 @@ export async function sendReviewInviteMail({ db, orderId, sendMail, env = proces
     tx.set(eventRef, { state, ...failure, ...tracking, updatedAt }, { merge: true });
     tx.set(db.collection("orderMailReview").doc(orderId + "-" + eventRef.id), reviewRecord("order", claimed.recipient, state, tracking, eventRef.path, claimed.code));
   });
+  return { state };
+}
+
+// Nhắc giỏ hàng bỏ dở: dựng "đơn nháp" từ sản phẩm hiện tại để hiện tên, ảnh, giá; gửi tối đa 1 lần.
+export async function sendCartReminderMail({ db, draftId, sendMail, env = process.env }) {
+  const draftRef = db.collection("checkoutDrafts").doc(draftId);
+  const preset = findMailPreset("cart_reminder");
+  const templateRef = db.collection("newsletterTemplates").doc(preset.id);
+  let origin = "https://ororavn.com";
+  try { if (env?.NEWSLETTER_SITE_ORIGIN) origin = new URL(env.NEWSLETTER_SITE_ORIGIN).origin; } catch { /* default */ }
+  const claimed = await db.runTransaction(async (tx) => {
+    const [draft, saved] = await tx.getAll(draftRef, templateRef);
+    if (!draft.exists) return null;
+    const data = draft.data();
+    if (data.reminder?.sentAt || data.convertedAt || !validOrderEmail(data.email)) return null;
+    const productSnaps = await tx.getAll(...data.items.map((item) => db.collection("products").doc(item.productId)));
+    const items = data.items.flatMap((item, index) => {
+      const product = productSnaps[index];
+      if (!product.exists || product.data().active === false) return [];
+      const info = product.data();
+      const variant = selectedVolumeOption(productVolumeOptions(info), item.variantId);
+      const priceText = volumePriceText(info, variant);
+      return [{ id: product.id, name: String(info.name || ""), image: String(info.image || ""), priceText, unitPrice: parseVndPrice(priceText), quantity: item.quantity, ...(variant ? { variantId: variant.id, variantLabel: variant.label } : {}) }];
+    });
+    if (!items.length) return null;
+    const subtotal = items.some((item) => item.unitPrice === null) ? null : items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+    const first = items[0];
+    const order = { code: "", customer: { name: data.name || "bạn", email: data.email, phone: "", address: "" }, items, product: items.length === 1 ? first : { ...first, name: `${first.name} (+${items.length - 1} sản phẩm khác)`, unitPrice: null }, quantity: items.reduce((sum, item) => sum + item.quantity, 0), subtotal, shippingFee: null, totalAmount: subtotal, paymentMethod: "", paymentStatus: "unpaid", status: "new" };
+    const template = saved.exists ? saved.data() : preset;
+    const message = renderOrderMessage(validateOrderTemplate(template), order, env, { trackingEnabled: false, reviewUrl: cartRestoreUrl(origin, data.items), actionLabel: "Hoàn tất đơn hàng" });
+    const at = new Date();
+    const reminder = { sentAt: at, state: "sending", subject: message.subject, templateName: template.name || preset.name };
+    tx.set(draftRef, { reminder }, { merge: true });
+    return { recipient: data.email, message, reminder };
+  });
+  if (!claimed) return { skipped: true };
+  let state = "accepted";
+  let failure = {};
+  try {
+    if (typeof sendMail !== "function") throw new Error("mail_configuration_missing");
+    await sendMail(claimed.recipient, claimed.message);
+  } catch (error) {
+    failure = describeMailError(error);
+    state = ["mail_configuration_missing", "mail_transport_invalid", "mail_auth_failed", "mail_send_failed", "mail_smtp_auth_failed", "mail_smtp_connection_failed"].includes(error.message) ? "failed" : "unknown";
+  }
+  await draftRef.set({ reminder: { ...claimed.reminder, state, ...failure, updatedAt: new Date() } }, { merge: true });
   return { state };
 }

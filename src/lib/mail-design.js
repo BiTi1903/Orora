@@ -263,6 +263,7 @@ export const MAIL_TOGGLES = {
   showOrderHero: ["Hiển thị thẻ Mã đơn hàng", true],
   showOrderSteps: ["Hiển thị thanh tiến trình 3 bước", true],
   showOrderItems: ["Hiển thị bảng sản phẩm & tổng tiền", true],
+  showOrderTotals: ["Hiển thị các dòng tạm tính, phí giao, tổng tiền", true],
   showOrderDelivery: ["Hiển thị khối thông tin giao nhận", true],
   showOrderBank: ["Hiển thị khối chuyển khoản & VietQR", true],
   showFooter: ["Hiển thị chân thư (Footer)", true],

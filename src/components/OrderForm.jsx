@@ -15,8 +15,10 @@ import { useLocale, translatePhrase } from "../lib/i18n";
 export default function OrderForm({ product, cartItems, home, onClose, selection, initialVariantId = "", initialQuantity = 1, onSelectionChange, fromCart = false, motionSource }) {
   const [closing, setClosing] = useState(false);
   const dirty = useRef(false);
+  const saveDraftRef = useRef(null);
   const requestClose = useCallback(() => {
     if (dirty.current && !window.confirm("Bỏ thông tin đặt hàng vừa nhập?")) return;
+    saveDraftRef.current?.();
     dirty.current = false;
     if (!motionSource || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       onClose?.();
@@ -73,6 +75,25 @@ export default function OrderForm({ product, cartItems, home, onClose, selection
     if(!hasProduct)return;
     trackShopEvent("checkout_start",window.location.pathname,requestId.current);
   },[hasProduct]);
+  // Nhắc giỏ hàng: lưu nháp (email, tên, sản phẩm) khi khách rời ô email hoặc đóng form mà chưa đặt.
+  const cartReminder = home.cartReminders?.enabled !== false;
+  const lastForm = useRef(null);
+  const draftSent = useRef("");
+  const draftState = useRef({});
+  useEffect(() => { draftState.current = { isMulti, normalizedItems, activeProduct, variantId, quantity, cartReminder }; });
+  useEffect(() => { saveDraftRef.current = () => {
+    const form = lastForm.current;
+    const { isMulti: multi, normalizedItems: list, activeProduct: item, variantId: vId, quantity: qty, cartReminder: enabled } = draftState.current;
+    if (!enabled || !form || !item) return;
+    const email = String(form.elements?.namedItem("email")?.value || "").trim().toLowerCase();
+    if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)) return;
+    const name = String(form.elements?.namedItem("name")?.value || "").trim().slice(0, 100);
+    const items = multi ? list.map((entry) => ({ productId: entry.productId, variantId: entry.variantId, quantity: entry.quantity })) : [{ productId: item.id || item.slug, variantId: vId, quantity: Number(qty) || 1 }];
+    const key = JSON.stringify([email, name, items]);
+    if (key === draftSent.current) return;
+    draftSent.current = key;
+    fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ action: "saveCheckoutDraft", draftId: requestId.current, email, name, items }) }).catch(() => {});
+  }; }, []);
   const methods = useMemo(() => availablePaymentMethods(home), [home]);
   const unitPrice = isMulti ? null : parseVndPrice(priceText);
   const subtotal = isMulti
@@ -105,6 +126,8 @@ export default function OrderForm({ product, cartItems, home, onClose, selection
   if (!activeProduct) return null;
   return <ModalDialog key="form" title={tr(appearance.formLabels?.title?.trim() || CHECKOUT_COPY.title)} motionSource={motionSource} motionDuration={240} motionClosing={closing} onMotionClosed={onClose} onClose={requestClose} closeDisabled={busy} className="order-form-modal" style={modalStyle} headingStyle={titleStyle}><OrderFormFields promo={{code,change:value=>{setCode(value);setQuote(null);setPromoMessage('');},apply:applyCode,checking,message:promoMessage,applied,
     // Lượt dùng mã tính theo email: đổi email sau khi áp mã thì phải kiểm tra lại.
+    cartReminder,
+    emailCommitted:form=>{lastForm.current=form;saveDraftRef.current?.();},
     emailChanged:value=>{if(quote&&String(value||'').trim().toLowerCase()!==quote.email){setQuote(null);setPromoMessage(tr('Email đã thay đổi. Hãy bấm Áp dụng lại mã ưu đãi.'));}}}} onEdit={()=>{dirty.current=true;}} product={activeProduct} items={normalizedItems} subtotal={subtotal} options={isMulti ? [] : options} variantId={variantId} quantity={quantity} onVariantChange={changeVariant} onQuantityChange={changeQuantity} addresses={addresses} provinceCode={provinceCode} wardCode={wardCode} onProvinceChange={changeProvince} onWardChange={setWardCode} methods={methods} unitPrice={unitPrice} shipping={shippingProp} total={total} appearance={appearance} busy={busy} error={result?.error} onSubmit={async (event) => {
     event.preventDefault();
     if (submitting.current || busy || !methods.length || !provinceCode || !wardCode || (home.shippingSettings?.enabled === true && shipping.fee === null)) return;

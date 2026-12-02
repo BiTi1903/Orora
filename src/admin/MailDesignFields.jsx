@@ -38,7 +38,7 @@ function buildSections(kind, hasOrderVars = false) {
     ...(isOrder ? {
       "Mã đơn": ["showOrderHero", "codeLabel", "placedLabel", "paidLabel", "unpaidLabel", "codLabel", "cancelledLabel", "refundedLabel", "orderCodeFont", "orderCodeWeight", "codeLabelSize", "orderCodeSize", "orderCodeMobileSize", "showOrderSteps", "orderActiveStep", "orderStep1", "orderStep2", "orderStep3"],
       "Thông tin giao nhận": ["showOrderDelivery", "orderDeliveryHeading", "deliveryRecipientLabel", "deliveryPhoneLabel", "deliveryEmailLabel", "deliveryAddressLabel", "deliveryPaymentLabel", "deliveryTrackingLabel", "deliveryNoteLabel", "deliveryFont", "deliverySize", "deliveryMobileSize"],
-      "Chi tiết đơn": ["showOrderItems", "orderItemsHeading", "productLabel", "qtyLabel", "amountLabel", "variantLabel", "subtotalLabel", "shippingLabel", "freeShippingLabel", "totalLabel", "cancelledTotalLabel", "refundedRowLabel", "detailFont", "detailSize", "detailMobileSize"],
+      "Chi tiết đơn": ["showOrderItems", "showOrderTotals", "orderItemsHeading", "productLabel", "qtyLabel", "amountLabel", "variantLabel", "subtotalLabel", "shippingLabel", "freeShippingLabel", "totalLabel", "cancelledTotalLabel", "refundedRowLabel", "detailFont", "detailSize", "detailMobileSize"],
     } : {}),
     "Nút hành động": ["showButton", "buttonLabel", "buttonUrl", "buttonFontSize", "buttonRadius", "buttonAlign", "button", "buttonText"],
     "Chân thư": ["showFooter", "footerNote", "footerSiteLabel", "footerPolicyLabel", "footerAddress", "footerCopyright", "footer", "footerText"],

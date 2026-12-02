@@ -1,3 +1,4 @@
+import CartReminderSettings from "./CartReminderSettings";
 import { useEffect, useState } from "react";
 import { newsletterRequest as request } from "./newsletter-api";
 import { templateReference } from "../lib/mail-templates";
@@ -61,6 +62,7 @@ export default function OrderEmails({ initialDraft, initialOrderId = "", onManag
           ))}
         </div>
         <p className="admin-context-note">{activeStageMeta.hint} Thay đổi tại đây chỉ áp dụng cho các lần gửi tiếp theo; gửi riêng cho khách trong chi tiết đơn hàng.</p>
+        {stage === "cart_reminder" && <CartReminderSettings />}
       </>
     )}
     {error && <p className="admin-error" role="alert">{error} <button type="button" className="admin-btn" onClick={() => setVersion((value) => value + 1)}>Tải lại</button></p>}

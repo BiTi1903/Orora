@@ -12,8 +12,9 @@ import { syncOutlookStatus, syncOutlookBatch, OUTLOOK_ERROR_MESSAGES } from "./o
 import { effectiveMailState } from "../src/lib/mail-state.js";
 import { templateIdentity } from "./template-snapshot.js";
 import { mailActor, resolveMailActors } from "./mail-actor.js";
-import { deliverStatusMail, sendOrderConfirmation, sendPaymentConfirmedMail, sendPaymentReminderMail, sendReviewInviteMail, validOrderEmail } from "./order-mail.js";
+import { deliverStatusMail, sendCartReminderMail, sendOrderConfirmation, sendPaymentConfirmedMail, sendPaymentReminderMail, sendReviewInviteMail, validOrderEmail } from "./order-mail.js";
 import { REVIEW_STATUSES, reviewInviteSettings } from "./reviews.js";
+import { cartReminderSettings, cleanDraftItems, subscriberId, HOUR } from "./cart-reminders.js";
 import { createHash } from "node:crypto";
 import { parseVndPrice, sameVndPrice, availablePaymentMethods, PAYMENT_LABELS } from "../src/lib/commerce.js";
 import { requireAdmin, resolveAdminPermissions } from "./admin-auth.js";
@@ -282,6 +283,42 @@ async function handlePaymentReminderDispatch({ req, res, getDb, sendMail, env, n
   }
   return res.status(200).json({ ok: true, checked: due.length, sent });
 }
+async function handleCartReminderDispatch({ req, res, getDb, sendMail, env, now }) {
+  if (!env.CRON_SECRET || req.headers.authorization !== "Bearer " + env.CRON_SECRET) {
+    return res.status(403).json({ message: "Không có quyền chạy lịch." });
+  }
+  const db = await getDb();
+  const settings = cartReminderSettings((await db.collection("settings").doc("home").get()).data());
+  if (!settings.enabled) return res.status(200).json({ ok: true, disabled: true, checked: 0, sent: 0 });
+  const clockMs = now();
+  const dueBefore = clockMs - settings.delayHours * HOUR;
+  // Chỉ nhắc nháp trong 48 giờ gần đây; nháp cũ hơn bỏ qua.
+  const snap = await db.collection("checkoutDrafts").where("updatedAt", ">=", new Date(clockMs - 48 * HOUR)).orderBy("updatedAt", "asc").limit(100).get();
+  const candidates = snap.docs.filter((doc) => { const d = doc.data(); return !d.reminder?.sentAt && !d.convertedAt && millis(d.updatedAt) <= dueBefore; }).slice(0, 20);
+  let sent = 0, skipped = 0;
+  for (const doc of candidates) {
+    const draft = doc.data();
+    try {
+      // Khách đã đặt (cùng phiên hoặc cùng email sau khi bắt đầu) hoặc đã hủy nhận tin → không nhắc.
+      const [order, recent, subscriber] = await Promise.all([
+        db.collection("orders").doc(doc.id).get(),
+        db.collection("orders").where("customer.email", "==", draft.email).limit(10).get(),
+        db.collection("newsletterSubscribers").doc(subscriberId(draft.email)).get(),
+      ]);
+      const ordered = order.exists || recent.docs.some((item) => millis(item.data().createdAt) >= millis(draft.createdAt) - HOUR);
+      if (ordered || subscriber.data()?.status === "unsubscribed") {
+        await doc.ref.set({ convertedAt: ordered ? new Date(clockMs) : null, reminder: { skipped: ordered ? "ordered" : "unsubscribed", at: new Date(clockMs) } }, { merge: true });
+        skipped += 1;
+        continue;
+      }
+      const outcome = await sendCartReminderMail({ db, draftId: doc.id, sendMail, env });
+      if (outcome?.state === "accepted") sent += 1;
+    } catch {
+      console.error("Cart reminder failed for draft", doc.id);
+    }
+  }
+  return res.status(200).json({ ok: true, checked: candidates.length, sent, skipped });
+}
 async function handleReviewInviteDispatch({ req, res, getDb, sendMail, env, now }) {
   if (!env.CRON_SECRET || req.headers.authorization !== "Bearer " + env.CRON_SECRET) {
     return res.status(403).json({ message: "Không có quyền chạy lịch." });
@@ -340,6 +377,10 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
       try { return res.status(200).json(await dispatchZalo({ db: await getDb(), env, fetchImpl })); }
       catch { return res.status(503).json({ message: "Chưa xử lý được thông báo Zalo." }); }
     }
+    if (req.method === "GET" && req.query?.dispatchCartReminders === "1") {
+      try { return await handleCartReminderDispatch({ req, res, getDb, sendMail, env, now }); }
+      catch { return res.status(503).json({ message: "Chưa xử lý được thư nhắc giỏ hàng." }); }
+    }
     if (req.method === "GET" && req.query?.dispatchReviewInvites === "1") {
       try { return await handleReviewInviteDispatch({ req, res, getDb, sendMail, env, now }); }
       catch { return res.status(503).json({ message: "Chưa xử lý được thư mời đánh giá." }); }
@@ -354,6 +395,28 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
         return await handlePayosWebhook({ req, res, getDb, sendMail, notifyStore, env, now });
       }
       const body = readBody(req, env, 24000);
+      if (body.action === "saveCheckoutDraft") {
+        const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+        const items = cleanDraftItems(body.items);
+        if (!uuid(body.draftId) || !validOrderEmail(email) || !items.length) return res.status(400).json({ message: "Nháp đơn không hợp lệ." });
+        const db = await getDb();
+        const settings = cartReminderSettings((await db.collection("settings").doc("home").get()).data());
+        if (!settings.enabled) return res.status(200).json({ ok: true, disabled: true });
+        const salt = rateLimitSalt(env);
+        if (salt) {
+          const wait = await reserveRequestBudget(db, req, { scope: "checkout-draft", cost: 1, budget: 20, windowMs: 10 * 60000, now: now(), salt });
+          if (wait) return res.status(200).json({ ok: true, throttled: true });
+        }
+        const ref = db.collection("checkoutDrafts").doc(body.draftId);
+        const at = new Date(now());
+        await db.runTransaction(async (tx) => {
+          const [draft, order] = await tx.getAll(ref, db.collection("orders").doc(body.draftId));
+          if (order.exists || draft.data()?.reminder?.sentAt) return; // Đã đặt hoặc đã nhắc: không ghi đè.
+          const name = typeof body.name === "string" ? body.name.trim().slice(0, 100) : "";
+          tx.set(ref, { email, name, items, updatedAt: at, expiresAt: new Date(now() + 14 * 24 * HOUR), ...(draft.exists ? {} : { createdAt: at }) }, { merge: true });
+        });
+        return res.status(200).json({ ok: true });
+      }
       if (body.action === "quotePromotion") {
         const code = promotionCode(body.code);
         const db = await getDb();
@@ -452,7 +515,9 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
         const productRefs = uniqueProductIds.map((pid) => db.collection("products").doc(pid));
         const stockRefs = uniqueProductIds.map((pid) => db.collection("inventory").doc(pid));
         const variantStockRefs = uniqueVariantStockKeys.map((key) => db.collection("inventory").doc(key));
-        const snaps = await tx.getAll(order, db.collection("settings").doc("home"), codePool, ...productRefs, ...stockRefs, ...variantStockRefs, ...limitRefs);
+        const draftRef = db.collection("checkoutDrafts").doc(body.requestId);
+        const snaps = await tx.getAll(order, db.collection("settings").doc("home"), codePool, ...productRefs, ...stockRefs, ...variantStockRefs, ...limitRefs, draftRef);
+        const draftSnap = snaps.at(-1);
         const [existing, settings, pool] = snaps;
         const productOffset = 3;
         const stockOffset = productOffset + uniqueProductIds.length;
@@ -589,6 +654,7 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
           if (legacyUseRef) tx.set(legacyUseRef, { used: 0 });
         }
         setupTransferRequest(tx, db, order, record, settings.data()?.productDetailStyles?.purchaseOptions, env);
+        if (draftSnap?.exists) tx.set(draftRef, { convertedAt: createdAt, convertedOrder: allocated.code }, { merge: true });
         tx.set(order, record); tx.set(codePool, { ...allocated.pool, updatedAt: createdAt });
         return { record, created: true, rateLimited: 0 };
       });
@@ -723,6 +789,18 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
           .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         const totalDiscount = usedOrders.reduce((sum, item) => sum + item.discount, 0);
         return res.status(200).json({ code, orders: usedOrders, totalDiscount });
+      }
+      if (req.method === "GET" && req.query?.cartReminderStats === "1") {
+        const since = new Date(clock() - 30 * 24 * HOUR);
+        const snap = await db.collection("checkoutDrafts").where("updatedAt", ">=", since).limit(1000).get();
+        let sent = 0, recovered = 0, converted = 0;
+        for (const doc of snap.docs) {
+          const d = doc.data();
+          if (d.reminder?.sentAt) sent += 1;
+          if (d.convertedAt) converted += 1;
+          if (d.reminder?.sentAt && d.convertedAt && millis(d.convertedAt) >= millis(d.reminder.sentAt)) recovered += 1;
+        }
+        return res.status(200).json({ drafts: snap.docs.length, sent, recovered, converted });
       }
       if (req.method === "GET" && req.query?.reviewPendingCount === "1") {
         const snapshot = await db.collection("productReviews").where("status", "==", "pending").count().get();

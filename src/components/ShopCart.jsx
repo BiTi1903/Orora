@@ -17,7 +17,7 @@ import {toCss} from '../lib/typography';
 import {cartModalStyle,cartActionButtonStyle} from '../lib/cart-presentation';
 import '../styles/shop-cart.css';
 import {cdnSrc,THUMB} from '../lib/image-cdn';
-import {CART_COPY,CART_STORAGE_KEY,readCartRows} from '../lib/cart-copy';
+import {CART_COPY,CART_STORAGE_KEY,readCartRows,cartRowsFromLink,mergeCartRows} from '../lib/cart-copy';
 import {useLocale,translatePhrase} from '../lib/i18n';
 const OrderForm=lazy(()=>import('./OrderForm'));
 export default function ShopCart(){
@@ -34,8 +34,11 @@ export default function ShopCart(){
  const acceptsWebsiteOrders=availablePaymentMethods(home).length>0;
  const popupDuration=Math.max(200,Math.min(700,Number(settings.popupDuration)||420));
  const popupMotion=settings.popupAnimation!==false;
- const [rows,setRows]=useState(readCartRows),[qtyDrafts,setQtyDrafts]=useState({}),[open,setOpen]=useState(false),[pending,setPending]=useState(null),[notice,setNotice]=useState(''),[undoEntry,setUndoEntry]=useState(null);
+ const [restored]=useState(()=>typeof window==='undefined'?null:cartRowsFromLink(window.location.search));
+ const [rows,setRows]=useState(()=>restored?.length?mergeCartRows(readCartRows(),restored):readCartRows()),[qtyDrafts,setQtyDrafts]=useState({}),[open,setOpen]=useState(()=>Boolean(restored?.length)),[pending,setPending]=useState(null),[notice,setNotice]=useState(''),[undoEntry,setUndoEntry]=useState(null);
  const rowsRef=useRef(rows);
+ // Mở từ email nhắc giỏ hàng: đã gộp sản phẩm vào giỏ, bỏ tham số khỏi địa chỉ để tải lại không cộng lặp.
+ useEffect(()=>{if(!restored)return;const url=new URL(window.location.href);url.searchParams.delete('cart');window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);},[restored]);
  useEffect(()=>{rowsRef.current=rows;},[rows]);
  useEffect(()=>{if(!undoEntry)return;const timer=setTimeout(()=>setUndoEntry(null),5000);return()=>clearTimeout(timer);},[undoEntry]);
  const closeCart=useCallback(()=>{if(!popupMotion||window.matchMedia('(prefers-reduced-motion: reduce)').matches){setOpen(false);setClosing(false);}else setClosing(true);},[popupMotion]);

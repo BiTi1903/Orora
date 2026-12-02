@@ -60,6 +60,7 @@ export function previewOrderVariables(text, order, tracking) {
     "{{refundAmount}}": order?.refunds?.length ? formatVnd(order.refunds.at(-1).amount) : "150.000 đ",
     "{{refundMethod}}": order?.refunds?.length ? REFUND_METHODS[order.refunds.at(-1).method] || "" : REFUND_METHODS.bank_transfer,
     "{{reviewUrl}}": "https://ororavn.com/danh-gia?o=…",
+    "{{cartUrl}}": "https://ororavn.com/?cart=…",
     "{{refundedTotal}}": Number.isSafeInteger(order?.refundedAmount) ? formatVnd(order.refundedAmount) : "150.000 đ",
   };
   return Object.entries(map).reduce((acc, [token, val]) => acc.replaceAll(token, val), text);

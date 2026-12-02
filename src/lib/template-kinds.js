@@ -25,6 +25,7 @@ export const ORDER_TOKENS = [
   "refundMethod",
   "refundedTotal",
   "reviewUrl",
+  "cartUrl",
 ];
 const ORDER_TOKEN_PATTERN = new RegExp(`\\{\\{(?:${ORDER_TOKENS.join("|")})\\}\\}`);
 export const hasOrderTokens = (message) => ORDER_TOKEN_PATTERN.test(`${message?.subject || ""}\n${message?.text || ""}`);

@@ -636,3 +636,5 @@
 .bank-choice:focus-visible,.bank-search:focus-visible { outline:2px solid var(--rose-deep); outline-offset:1px; }
 
 .bank-choice-grid .bank-choice span { max-width:100%; white-space:normal; overflow-wrap:anywhere; text-align:center; }
+
+.checkout-cart-reminder-note { display: block; margin-top: 4px; color: var(--plum-soft, #755968); font-size: 12px; line-height: 1.4; }
