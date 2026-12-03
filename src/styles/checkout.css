@@ -290,7 +290,7 @@
 .checkout-form .website-order-submit {
   width: 100%; min-height: 50px; padding: 13px 18px;
   border: 1px solid transparent; border-radius: 12px;
-  background: var(--store-button-pink); color: #fff;
+  background: var(--store-button-pink); color: var(--store-button-text, #fff);
   font: 600 15px/1.4 var(--font-body); letter-spacing: .01em; cursor: pointer;
   box-shadow: 0 8px 20px rgba(184, 68, 109, .24);
   transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
@@ -500,7 +500,7 @@
   min-height: 44px; padding: 10px 14px;
   border: 1px solid transparent; border-radius: 12px;
   background: var(--receipt-accent, var(--store-button-pink, #b8446d));
-  color: #ffffff;
+  color: var(--store-button-text, #fff);
   font-size: 13.5px; font-weight: 600; cursor: pointer;
   box-shadow: 0 6px 16px color-mix(in srgb, var(--receipt-accent, var(--rose-deep)) 24%, transparent);
   transition: filter .16s ease, transform .16s ease;
@@ -647,6 +647,6 @@
 .order-auto-cancel-note { margin: -4px 0 10px; }
 .order-leave-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .order-leave-actions button { flex: 1 1 150px; min-height: var(--leave-button-height, 44px); padding: 10px 14px; border: 1px solid #e7cdd8; border-radius: var(--leave-button-radius, 12px); background: #fff; color: var(--plum, #3a1526); font: 600 14px/1.3 var(--font-body, inherit); cursor: pointer; }
-.order-leave-actions .order-leave-primary { border-color: transparent; background: var(--leave-continue-bg, var(--store-button-pink, #b53c77)); color: var(--leave-continue-text, #fff); }
+.order-leave-actions .order-leave-primary { border-color: transparent; background: var(--leave-continue-bg, var(--store-button-pink, #b53c77)); color: var(--leave-continue-text, var(--store-button-text, #fff)); }
 .order-leave-actions .order-leave-cancel { border-color: var(--leave-cancel-border, #e7cdd8); background: var(--leave-cancel-bg, #fff); color: var(--leave-cancel-text, #81294d); }
 .order-leave-actions button:disabled { opacity: .6; cursor: progress; }

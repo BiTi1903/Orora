@@ -305,7 +305,7 @@
 .hero-btn span { display: inline-block; transition: transform 0.3s ease; }
 
 :where(html[data-orora-layout="classic"]) .hero-btn-primary {
-  color: #fff;
+  color: var(--store-button-text, #fff);
   background: linear-gradient(135deg, var(--store-button-pink), var(--store-button-pink-dark));
   box-shadow: 0 8px 22px rgba(138, 42, 78, 0.2);
 }

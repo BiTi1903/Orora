@@ -5,6 +5,7 @@ import ChatChannelChooser from "../../components/ChatChannelChooser";
 import "../../styles/chat-button.css";
 import {animateButtonPress} from '../../lib/button-press';
 import {ColorField,SettingGroup} from './ui';
+import {BUTTON_THEME_DEFAULTS,buttonThemeVariables} from '../../lib/glass-surfaces';
 
 const CHAT_FIELDS=[['chatPanelWidth','Chiều rộng khung chat AI (px)',340,280,440],['chatPanelHeight','Chiều cao khung chat AI (px)',520,280,680]];
 const GLASS_FIELDS=[['opacity','Độ đục (%)',78,45,100],['blur','Độ mờ nền (px)',18,0,30],['frameBlur','Độ mờ khung nội dung (px)',6,0,10],['rimOpacity','Độ đậm viền kính (0–1)',.8,0,1,.05]];
@@ -14,6 +15,24 @@ export default function SurfaceSettings({value={},onChange}){
  const chatAnchor=useRef(null);
  const fields=items=>items.map(([key,label,fallback,min,max,step=1])=><label className="builder-field" key={key}>{label}<input type="number" min={min} max={max} step={step} value={value[key]??fallback} onChange={e=>onChange({[key]:Number(e.target.value)})}/></label>);
  return <>
+  <SettingGroup title="Màu nút chính (toàn site)">
+   <ColorField label="Màu nền nút" value={value.buttonColor||BUTTON_THEME_DEFAULTS.buttonColor} onChange={buttonColor=>onChange({buttonColor})}/>
+   <ColorField label="Màu chữ trên nút" value={value.buttonTextColor||BUTTON_THEME_DEFAULTS.buttonTextColor} onChange={buttonTextColor=>onChange({buttonTextColor})}/>
+   <label className="builder-field">Kiểu kính lỏng
+    <select value={value.buttonGlass||BUTTON_THEME_DEFAULTS.buttonGlass} onChange={e=>onChange({buttonGlass:e.target.value})}>
+     <option value="clear">Kính trong (nhìn xuyên rõ)</option>
+     <option value="medium">Kính đặc vừa</option>
+     <option value="solid">Kính đặc</option>
+     <option value="off">Không kính (màu đặc)</option>
+    </select>
+   </label>
+   {(value.buttonGlass||BUTTON_THEME_DEFAULTS.buttonGlass)!=='off'&&fields([['buttonGlassBlur','Độ mờ phía sau kính (px)',BUTTON_THEME_DEFAULTS.buttonGlassBlur,0,24]])}
+   <div className="builder-button-theme-preview" data-button-glass={(value.buttonGlass||BUTTON_THEME_DEFAULTS.buttonGlass)!=='off'?'':undefined} style={buttonThemeVariables(value).variables}>
+    <span className="website-order-submit">Đặt hàng ngay</span>
+    <span className="cart-primary">Thêm vào giỏ</span>
+   </div>
+   <small className="builder-help">Áp dụng cho nút chính: Đặt hàng, Mua ngay, Thanh toán, giỏ hàng, nút ở đầu trang… Màu chữ nên đậm khi nền nhạt để dễ đọc. Xem trước bên phải sau khi đổi.</small>
+  </SettingGroup>
   <SettingGroup title="Kiểu nút và hiệu ứng sản phẩm">
    {fields([
     ['buttonRadius','Bo góc nút (px)',26,0,48],

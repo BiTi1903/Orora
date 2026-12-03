@@ -320,7 +320,7 @@ function Hero({
             href={heroHref(classic ? c.heroButtonLink || "#about" : c.shopButtonLink || "#shop")}
             className={`hero-btn hero-btn-primary ${primaryFilled ? "is-filled" : ""} ${selectedClass("btnPrimary")}`}
             style={{
-              ...(!classic ? {...pinkText, ...(primaryFilled ? {color: hs.btnPrimary?.color || "#ffffff"} : {})} : toCss(hs.btnPrimary,{responsive:true})),
+              ...(!classic ? {...pinkText, ...(primaryFilled ? {color: hs.btnPrimary?.color || "var(--store-button-text, #fff)"} : {})} : toCss(hs.btnPrimary,{responsive:true})),
               background: hs.btnPrimary?.transparentFill ? "transparent" : hs.btnPrimary?.backgroundColor,
               ...(hs.btnPrimary?.borderColor ? { borderColor: hs.btnPrimary.borderColor } : {}),
               ...(hs.btnPrimary?.borderRadius != null ? { borderRadius: `${hs.btnPrimary.borderRadius}px` } : {}),

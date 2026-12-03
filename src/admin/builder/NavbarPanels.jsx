@@ -150,7 +150,7 @@ export function NavbarSectionSettings({ navbar, onChange, includeCart = true, in
       <InspectorGroup title="Thanh điều hướng dưới — mobile">
         <MobileNavSettings navbar={navbar} onChange={onChange} />
       </InspectorGroup>
-      <InspectorGroup title="Hiệu ứng, cánh hoa và icon nút">
+      <InspectorGroup title="Màu nút, hiệu ứng, cánh hoa và icon nút">
         <SurfaceSettings
           value={navbar.navStyles?.surfaces}
           onChange={(patch) =>

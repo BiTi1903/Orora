@@ -385,8 +385,8 @@ export function OrderSuccessBuilderSettings({selected,productDetail,onChange}){
     <ColorField label="Màu dòng báo hạn" value={leaveFrame.noteColor||'#81294d'} onChange={noteColor=>patchLeave({noteColor})}/>
    </SettingGroup>
    <SettingGroup title="Nút trong khung">
-    <ColorField label="Nền nút Tiếp tục thanh toán" value={leaveFrame.continueBackground||'#b53c77'} onChange={continueBackground=>patchLeave({continueBackground})}/>
-    <ColorField label="Chữ nút Tiếp tục thanh toán" value={leaveFrame.continueText||'#ffffff'} onChange={continueText=>patchLeave({continueText})}/>
+    <ColorField label="Nền nút Tiếp tục thanh toán" value={leaveFrame.continueBackground||'#f3bfd4'} onChange={continueBackground=>patchLeave({continueBackground})}/>
+    <ColorField label="Chữ nút Tiếp tục thanh toán" value={leaveFrame.continueText||'#3a1526'} onChange={continueText=>patchLeave({continueText})}/>
     <ColorField label="Nền nút Hủy đơn" value={leaveFrame.cancelBackground||'#ffffff'} onChange={cancelBackground=>patchLeave({cancelBackground})}/>
     <ColorField label="Chữ nút Hủy đơn" value={leaveFrame.cancelText||'#81294d'} onChange={cancelText=>patchLeave({cancelText})}/>
     <ColorField label="Viền nút Hủy đơn" value={leaveFrame.cancelBorder||'#e7cdd8'} onChange={cancelBorder=>patchLeave({cancelBorder})}/>
