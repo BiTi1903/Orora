@@ -170,3 +170,23 @@ export async function confirmPayosWebhook({
   return { webhookUrl, raw: json };
 }
 
+
+function payosHeaders(env) {
+  return { "Content-Type": "application/json", "x-client-id": String(env.PAYOS_CLIENT_ID).trim(), "x-api-key": String(env.PAYOS_API_KEY).trim() };
+}
+
+// Trạng thái link thanh toán: PENDING | PROCESSING | PAID | UNDERPAID | CANCELLED | EXPIRED. Lỗi mạng/API thì ném lỗi
+// để nơi gọi KHÔNG hủy đơn khi chưa chắc khách chưa trả tiền.
+export async function getPayosPaymentStatus({ orderCode, env = process.env, fetchImpl = fetch }) {
+  const response = await fetchImpl(`${PAYOS_API_ORIGIN}/v2/payment-requests/${encodeURIComponent(orderCode)}`, { headers: payosHeaders(env), signal: AbortSignal.timeout(8000) });
+  const json = await response.json().catch(() => null);
+  if (!response.ok || json?.code !== "00" || !json?.data) throw Object.assign(new Error(json?.desc || "payos_status_failed"), { payosCode: json?.code });
+  return { status: String(json.data.status || "").toUpperCase(), amountPaid: Number(json.data.amountPaid) || 0 };
+}
+
+export async function cancelPayosPaymentLink({ orderCode, reason = "Khach huy don", env = process.env, fetchImpl = fetch }) {
+  const response = await fetchImpl(`${PAYOS_API_ORIGIN}/v2/payment-requests/${encodeURIComponent(orderCode)}/cancel`, { method: "POST", headers: payosHeaders(env), body: JSON.stringify({ cancellationReason: String(reason).slice(0, 100) }), signal: AbortSignal.timeout(8000) });
+  const json = await response.json().catch(() => null);
+  if (!response.ok || json?.code !== "00") throw Object.assign(new Error(json?.desc || "payos_cancel_failed"), { payosCode: json?.code });
+  return { status: String(json.data?.status || "CANCELLED").toUpperCase() };
+}

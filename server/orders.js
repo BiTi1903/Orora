@@ -21,7 +21,7 @@ import { requireAdmin, resolveAdminPermissions } from "./admin-auth.js";
 import { REFUND_METHODS } from "../src/lib/order-summary.js";
 import { evaluateRateLimit, rateLimitDocRef, rateLimitSalt, reserveRequestBudget } from "./request-limits.js";
 import { normalizeTrackingPhone } from "../src/lib/order-tracking.js";
-import { allocatePayosOrderCode, confirmPayosWebhook, createPayosPaymentLink, payosConfigured, verifyPayosSignature } from "./payos.js";
+import { allocatePayosOrderCode, cancelPayosPaymentLink, confirmPayosWebhook, createPayosPaymentLink, getPayosPaymentStatus, payosConfigured, verifyPayosSignature } from "./payos.js";
 import { analyticsDay } from "../src/lib/analytics.js";
 
 const uuid = (value) => typeof value === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value);
@@ -251,11 +251,8 @@ async function handlePayosWebhook({ req, res, getDb, sendMail, notifyStore, env,
   if (outcome.stockShortage) console.error("PayOS payment confirmed; stock deduction deferred for order", orderDoc.id);
   return res.status(200).json({ error: 0, message: "Ok", status: outcome.status });
 }
-async function handlePaymentReminderDispatch({ req, res, getDb, sendMail, env, now }) {
-  if (!env.CRON_SECRET || req.headers.authorization !== "Bearer " + env.CRON_SECRET) {
-    return res.status(403).json({ message: "Không có quyền chạy lịch." });
-  }
-  const db = await getDb();
+const cronAuthorized = (req, env) => Boolean(env.CRON_SECRET) && req.headers.authorization === "Bearer " + env.CRON_SECRET;
+async function runPaymentReminders({ db, sendMail, env, now }) {
   const clockMs = now();
   const cutoff = clockMs - 24 * 60 * 60 * 1000;
   const snap = await db.collection("orders")
@@ -281,15 +278,11 @@ async function handlePaymentReminderDispatch({ req, res, getDb, sendMail, env, n
       console.error("Unpaid payment reminder failed for order", doc.id);
     }
   }
-  return res.status(200).json({ ok: true, checked: due.length, sent });
+  return { ok: true, checked: due.length, sent };
 }
-async function handleCartReminderDispatch({ req, res, getDb, sendMail, env, now }) {
-  if (!env.CRON_SECRET || req.headers.authorization !== "Bearer " + env.CRON_SECRET) {
-    return res.status(403).json({ message: "Không có quyền chạy lịch." });
-  }
-  const db = await getDb();
+async function runCartReminders({ db, sendMail, env, now }) {
   const settings = cartReminderSettings((await db.collection("settings").doc("home").get()).data());
-  if (!settings.enabled) return res.status(200).json({ ok: true, disabled: true, checked: 0, sent: 0 });
+  if (!settings.enabled) return { ok: true, disabled: true, checked: 0, sent: 0 };
   const clockMs = now();
   const dueBefore = clockMs - settings.delayHours * HOUR;
   // Chỉ nhắc nháp trong 48 giờ gần đây; nháp cũ hơn bỏ qua.
@@ -317,15 +310,11 @@ async function handleCartReminderDispatch({ req, res, getDb, sendMail, env, now 
       console.error("Cart reminder failed for draft", doc.id);
     }
   }
-  return res.status(200).json({ ok: true, checked: candidates.length, sent, skipped });
+  return { ok: true, checked: candidates.length, sent, skipped };
 }
-async function handleReviewInviteDispatch({ req, res, getDb, sendMail, env, now }) {
-  if (!env.CRON_SECRET || req.headers.authorization !== "Bearer " + env.CRON_SECRET) {
-    return res.status(403).json({ message: "Không có quyền chạy lịch." });
-  }
-  const db = await getDb();
+async function runReviewInvites({ db, sendMail, env, now }) {
   const settings = reviewInviteSettings((await db.collection("settings").doc("home").get()).data());
-  if (!settings.enabled) return res.status(200).json({ ok: true, disabled: true, checked: 0, sent: 0 });
+  if (!settings.enabled) return { ok: true, disabled: true, checked: 0, sent: 0 };
   const clockMs = now();
   const dueBefore = clockMs - settings.delayDays * 86400000;
   // Chỉ đơn hoàn tất trong 45 ngày gần đây (và có completedAt — tức hoàn tất sau khi có tính năng này).
@@ -347,7 +336,92 @@ async function handleReviewInviteDispatch({ req, res, getDb, sendMail, env, now 
       console.error("Review invite failed for order", doc.id);
     }
   }
-  return res.status(200).json({ ok: true, checked: due.length, sent });
+  return { ok: true, checked: due.length, sent };
+}
+
+// Đơn chuyển khoản chưa thanh toán: khách tự hủy (từ màn hình thanh toán) hoặc tự hủy khi quá hạn.
+// Đơn PayOS luôn hỏi PayOS trước: đã có tiền thì giữ đơn; không hỏi được thì KHÔNG hủy. Hủy link PayOS trước
+// khi hủy đơn để khách không thể trả tiền cho đơn đã hủy. Hủy đơn sẽ trả hàng giữ chỗ về kho.
+export function unpaidOrderSettings(home = {}) {
+  const raw = home?.productDetailStyles?.purchaseOptions || {};
+  const minutes = Number(raw.unpaidCancelMinutes);
+  return { autoCancel: raw.unpaidAutoCancel !== false, minutes: Number.isInteger(minutes) && minutes >= 15 && minutes <= 1440 ? minutes : 60 };
+}
+const CUSTOMER_ACTOR = { uid: "customer", name: "Khách hàng (tự hủy)", email: "" };
+const SYSTEM_ACTOR = { uid: "automatic", name: "Tự động (quá hạn thanh toán)", email: "" };
+async function cancelUnpaidOrder({ db, orderId, env, now, fetchImpl, sendMail, reason }) {
+  const ref = db.collection("orders").doc(orderId);
+  const snap = await ref.get();
+  if (!snap.exists) return { state: "missing" };
+  const order = snap.data();
+  if (order.status === "cancelled") return { state: "cancelled", already: true };
+  if (order.paymentMethod !== "bank_transfer" || order.paymentStatus === "paid" || order.status !== "new") return { state: "kept", paymentStatus: order.paymentStatus || "unpaid", status: order.status };
+  if (order.payos?.orderCode && payosConfigured(env)) {
+    const info = await getPayosPaymentStatus({ orderCode: order.payos.orderCode, env, fetchImpl });
+    if (["PAID", "PROCESSING", "UNDERPAID"].includes(info.status) || info.amountPaid > 0) return { state: "paid" };
+    if (!["CANCELLED", "EXPIRED"].includes(info.status)) await cancelPayosPaymentLink({ orderCode: order.payos.orderCode, reason: reason === "timeout" ? "Qua han thanh toan" : "Khach huy don", env, fetchImpl });
+  }
+  const at = new Date(now());
+  const outcome = await db.runTransaction(async (tx) => {
+    const current = (await tx.get(ref)).data();
+    if (!current || current.status !== "new" || current.paymentStatus === "paid") return null;
+    await applyOrderTransition(tx, db, ref, current, { status: "cancelled", updatedAt: at, cancelReason: reason === "timeout" ? "payment_timeout" : "customer_cancelled", ...(current.payos ? { payos: { ...current.payos, linkCancelledAt: at } } : {}) }, reason === "timeout" ? SYSTEM_ACTOR : CUSTOMER_ACTOR, env, {
+      activity: { details: reason === "timeout" ? "Tự hủy vì quá hạn thanh toán; hàng giữ chỗ đã trả về kho." : "Khách hủy đơn ở màn hình thanh toán; hàng giữ chỗ đã trả về kho." },
+    });
+    const notify = reason === "timeout" && validOrderEmail(current.customer?.email);
+    if (notify) tx.set(ref.collection("mailEvents").doc("status-cancelled"), { type: "orderStatus", orderStatus: "cancelled", recipient: current.customer.email, manual: false, state: "queued", createdAt: at, updatedAt: at });
+    return { notify };
+  });
+  if (!outcome) return { state: "kept" };
+  if (outcome.notify && sendMail) {
+    try { await deliverStatusMail({ db, orderRef: ref, status: "cancelled", sendMail, env }); } catch { console.error("Unpaid cancel mail failed for order", orderId); }
+  }
+  return { state: "cancelled" };
+}
+async function runUnpaidAutoCancel({ db, sendMail, env, now, fetchImpl }) {
+  if (!payosConfigured(env)) return { ok: true, skipped: "payos_not_configured", cancelled: 0 };
+  const settings = unpaidOrderSettings((await db.collection("settings").doc("home").get()).data());
+  if (!settings.autoCancel) return { ok: true, disabled: true, cancelled: 0 };
+  const clockMs = now();
+  const snap = await db.collection("orders").where("createdAt", ">=", new Date(clockMs - 72 * HOUR)).orderBy("createdAt", "asc").limit(300).get();
+  // Chỉ đơn PayOS tạo sau khi có tính năng (cờ unpaidAutoCancel) để không hủy hàng loạt đơn cũ.
+  const due = snap.docs.filter((doc) => {
+    const d = doc.data();
+    return d.unpaidAutoCancel === true && d.paymentMethod === "bank_transfer" && d.paymentStatus !== "paid" && d.status === "new" && d.payos?.orderCode && millis(d.createdAt) <= clockMs - settings.minutes * 60000;
+  }).slice(0, 10);
+  let cancelled = 0, kept = 0;
+  for (const doc of due) {
+    try {
+      const result = await cancelUnpaidOrder({ db, orderId: doc.id, env, now, fetchImpl, sendMail, reason: "timeout" });
+      if (result.state === "cancelled") cancelled += 1; else kept += 1;
+    } catch {
+      console.error("Unpaid auto-cancel failed for order", doc.id);
+    }
+  }
+  return { ok: true, checked: due.length, cancelled, kept };
+}
+
+// Một lượt xử lý mọi việc đến hạn. Gọi từ: lịch GitHub, dịch vụ hẹn giờ ngoài (cron-job.org) và lượt truy cập web.
+// Khóa trong Firestore: tối đa 1 lượt mỗi phút dù nhiều nơi cùng gọi; mời đánh giá tối đa 1 lần mỗi giờ.
+async function runDueJobs({ db, sendMail, env, now, fetchImpl }) {
+  const lock = db.collection("jobLocks").doc("due");
+  const clockMs = now();
+  const previous = await db.runTransaction(async (tx) => {
+    const state = (await tx.get(lock)).data() || {};
+    if (millis(state.at) > clockMs - 60000) return null;
+    const reviewsDue = millis(state.reviewsAt) <= clockMs - HOUR;
+    tx.set(lock, { at: new Date(clockMs), ...(reviewsDue ? { reviewsAt: new Date(clockMs) } : {}) }, { merge: true });
+    return { reviewsDue };
+  });
+  if (!previous) return { ok: true, skipped: "recent" };
+  const results = {};
+  const step = async (name, task) => { try { results[name] = await task(); } catch { results[name] = { ok: false }; console.error("Due job failed:", name); } };
+  await step("zalo", () => dispatchZalo({ db, env, fetchImpl }));
+  await step("paymentReminders", () => runPaymentReminders({ db, sendMail, env, now }));
+  await step("unpaidCancel", () => runUnpaidAutoCancel({ db, sendMail, env, now, fetchImpl }));
+  await step("cartReminders", () => runCartReminders({ db, sendMail, env, now }));
+  if (previous.reviewsDue) await step("reviewInvites", () => runReviewInvites({ db, sendMail, env, now }));
+  return { ok: true, ...results };
 }
 import { NEXT_ORDER_STATUSES, ORDER_STATUSES } from "../src/lib/order-flow.js";
 const orderCreatedPayload = (result, mailStatus) => ({
@@ -377,17 +451,22 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
       try { return res.status(200).json(await dispatchZalo({ db: await getDb(), env, fetchImpl })); }
       catch { return res.status(503).json({ message: "Chưa xử lý được thông báo Zalo." }); }
     }
-    if (req.method === "GET" && req.query?.dispatchCartReminders === "1") {
-      try { return await handleCartReminderDispatch({ req, res, getDb, sendMail, env, now }); }
-      catch { return res.status(503).json({ message: "Chưa xử lý được thư nhắc giỏ hàng." }); }
+    const runners = { dispatchCartReminders: [runCartReminders, "thư nhắc giỏ hàng"], dispatchReviewInvites: [runReviewInvites, "thư mời đánh giá"], dispatchPaymentReminders: [runPaymentReminders, "nhắc thanh toán"], dispatchUnpaidCancel: [runUnpaidAutoCancel, "hủy đơn quá hạn thanh toán"] };
+    const runnerKey = req.method === "GET" ? Object.keys(runners).find((key) => req.query?.[key] === "1") : null;
+    if (runnerKey) {
+      if (!cronAuthorized(req, env)) return res.status(403).json({ message: "Không có quyền chạy lịch." });
+      try { return res.status(200).json(await runners[runnerKey][0]({ db: await getDb(), sendMail, env, now, fetchImpl })); }
+      catch { return res.status(503).json({ message: "Chưa xử lý được " + runners[runnerKey][1] + "." }); }
     }
-    if (req.method === "GET" && req.query?.dispatchReviewInvites === "1") {
-      try { return await handleReviewInviteDispatch({ req, res, getDb, sendMail, env, now }); }
-      catch { return res.status(503).json({ message: "Chưa xử lý được thư mời đánh giá." }); }
-    }
-    if (req.method === "GET" && req.query?.dispatchPaymentReminders === "1") {
-      try { return await handlePaymentReminderDispatch({ req, res, getDb, sendMail, env, now }); }
-      catch { return res.status(503).json({ message: "Chưa xử lý được nhắc thanh toán." }); }
+    // Lịch chung: dịch vụ hẹn giờ ngoài gọi kèm CRON_SECRET; website gọi "tick" (không cần khóa bí mật, có khóa 1 phút).
+    if (req.method === "GET" && (req.query?.dispatchDue === "1" || req.query?.tick === "1")) {
+      if (req.query.dispatchDue === "1" && !cronAuthorized(req, env)) return res.status(403).json({ message: "Không có quyền chạy lịch." });
+      try {
+        const task = getDb().then((db) => runDueJobs({ db, sendMail, env, now, fetchImpl }));
+        if (req.query.tick === "1" && schedule) { schedule(task.catch(() => console.error("Due jobs tick failed"))); return res.status(202).json({ ok: true }); }
+        const result = await task;
+        return res.status(200).json(req.query.tick === "1" ? { ok: true } : result);
+      } catch { return res.status(503).json({ message: "Chưa xử lý được lịch." }); }
     }
     if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ message: "Chỉ nhận đơn bằng POST." }); }
     try {
@@ -445,6 +524,26 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
           }
         }
         return res.status(200).json({ code, discount });
+      }
+      if (body.action === "cancelUnpaidOrder") {
+        if (!uuid(body.requestId)) return res.status(400).json({ message: "Mã phiên đơn hàng không hợp lệ." });
+        const db = await getDb();
+        const salt = rateLimitSalt(env);
+        if (salt) {
+          const wait = await reserveRequestBudget(db, req, { scope: "cancel-unpaid", cost: 1, budget: 10, windowMs: 10 * 60000, now: now(), salt });
+          if (wait) { res.setHeader("Retry-After", String(wait)); return res.status(429).json({ message: "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút." }); }
+        }
+        const snap = await db.collection("orders").doc(body.requestId).get();
+        if (snap.exists && now() - millis(snap.data().createdAt) > 24 * HOUR) return res.status(409).json({ message: "Đơn đã quá 24 giờ. Vui lòng liên hệ ORORA để hủy đơn." });
+        try {
+          const result = await cancelUnpaidOrder({ db, orderId: body.requestId, env, now, fetchImpl, sendMail, reason: "customer" });
+          if (result.state === "missing") return res.status(404).json({ message: "Không tìm thấy đơn hàng." });
+          if (result.state === "paid") return res.status(200).json({ state: "paid", paymentStatus: "paid", message: "ORORA đã nhận được thanh toán nên đơn được giữ lại." });
+          if (result.state === "kept") return res.status(409).json({ state: "kept", message: "Đơn đã được ORORA xử lý nên không hủy được tại đây. Vui lòng liên hệ ORORA." });
+          return res.status(200).json({ state: "cancelled", message: "Đã hủy đơn. Sản phẩm đã được trả lại kho." });
+        } catch {
+          return res.status(503).json({ message: "Chưa kiểm tra được thanh toán nên chưa hủy đơn. Vui lòng thử lại sau ít phút." });
+        }
       }
       if (body.action === "checkPaymentStatus") {
         if (!uuid(body.requestId)) return res.status(400).json({ message: "Mã phiên đơn hàng không hợp lệ." });
@@ -633,7 +732,7 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
           subtotal, totalAmount, ...(promo ? {promotionCode:promo,discount} : {}),
           paymentMethod: body.paymentMethod,
           confirmationMail: { state: deferBankMail ? "awaiting_payment" : "pending", updatedAt: createdAt },
-          ...(deferBankMail ? { paymentReminderDueAt: new Date(clockMs + 5 * 60 * 1000) } : {}),
+          ...(deferBankMail ? { paymentReminderDueAt: new Date(clockMs + 5 * 60 * 1000), unpaidAutoCancel: true } : {}),
           paymentStatus: "unpaid", shippingFee: shipping.fee, status: "new", channel: "website", createdAt, requestHash: digest,
           ...(orderSource ? { source: orderSource } : {}),
         };

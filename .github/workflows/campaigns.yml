@@ -12,12 +12,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Gửi thông báo đơn qua Zalo OA
+      # Lượt chạy chung: Zalo, nhắc thanh toán, tự hủy đơn quá hạn, nhắc giỏ hàng, mời đánh giá (mỗi giờ).
+      # GitHub thường chạy trễ/thưa; website (mỗi lượt truy cập) và dịch vụ hẹn giờ ngoài gọi cùng địa chỉ làm dự phòng.
+      - name: Xử lý việc đến hạn (đơn hàng)
         env:
           WORKER_KEY: ${{ secrets.CRON_SECRET }}
         run: |
           if [ -z "$WORKER_KEY" ]; then exit 0; fi
-          curl --fail --silent --show-error --max-time 55 -H "Authorization: Bearer $WORKER_KEY" 'https://ororavn.com/api/orders?dispatchZalo=1'
+          curl --fail --silent --show-error --max-time 120 -H "Authorization: Bearer $WORKER_KEY" 'https://ororavn.com/api/orders?dispatchDue=1'
       - name: Xử lý các đợt thư đến hạn
         if: always()
         env:
@@ -29,21 +31,3 @@ jobs:
             if jq -e '.idle == true' <<< "$result" >/dev/null; then break; fi
             sleep 5
           done
-          curl --fail --silent --show-error --max-time 60 -H "Authorization: Bearer $WORKER_KEY" 'https://ororavn.com/api/orders?dispatchPaymentReminders=1'
-
-      - name: Gửi thư mời đánh giá (mỗi giờ một lần)
-        if: always()
-        env:
-          WORKER_KEY: ${{ secrets.CRON_SECRET }}
-        run: |
-          if [ -z "$WORKER_KEY" ]; then exit 0; fi
-          if [ "$(date -u +%M | sed 's/^0//')" -ge 5 ]; then exit 0; fi
-          curl --fail --silent --show-error --max-time 60 -H "Authorization: Bearer $WORKER_KEY" 'https://ororavn.com/api/orders?dispatchReviewInvites=1'
-      - name: Gửi thư nhắc giỏ hàng bỏ dở (mỗi 15 phút)
-        if: always()
-        env:
-          WORKER_KEY: ${{ secrets.CRON_SECRET }}
-        run: |
-          if [ -z "$WORKER_KEY" ]; then exit 0; fi
-          if [ $(( $(date -u +%M | sed 's/^0//') % 15 )) -ge 5 ]; then exit 0; fi
-          curl --fail --silent --show-error --max-time 60 -H "Authorization: Bearer $WORKER_KEY" 'https://ororavn.com/api/orders?dispatchCartReminders=1'

@@ -357,6 +357,27 @@ export function OrderSuccessBuilderSettings({selected,productDetail,onChange}){
   </label>
  );
 
+ if(selected==='osLeave'){
+  const minutes=Number.isInteger(Number(value.unpaidCancelMinutes))?Number(value.unpaidCancelMinutes):60;
+  return <>
+   <SettingGroup title="Nhắc khi khách thoát lúc chưa thanh toán">
+    <p className="builder-help">Hiện khi khách bấm Đóng/× trên màn hình chuyển khoản mà chưa thanh toán. Khách có thể tiếp tục thanh toán, báo đã chuyển khoản hoặc hủy đơn (trả hàng về kho ngay). Dùng {'{{code}}'} cho mã đơn.</p>
+    {field('leaveTitle','Tiêu đề')}
+    {field('leaveBody','Nội dung nhắc',3)}
+    {field('leaveContinue','Chữ nút Tiếp tục thanh toán')}
+    {field('leavePaid','Chữ nút Đã chuyển khoản')}
+    {field('leaveCancel','Chữ nút Hủy đơn')}
+    {field('leaveCancelled','Thông báo sau khi hủy',2)}
+   </SettingGroup>
+   <SettingGroup title="Tự hủy đơn chưa thanh toán (PayOS)">
+    <label className="admin-check"><input type="checkbox" role="switch" checked={value.unpaidAutoCancel!==false} onChange={event=>patch({unpaidAutoCancel:event.target.checked})}/>Tự hủy và trả hàng về kho khi quá hạn</label>
+    <label className="builder-field">Hủy sau (phút, 15–1440)<input type="number" min={15} max={1440} value={minutes} onChange={event=>patch({unpaidCancelMinutes:Math.max(15,Math.min(1440,Math.round(Number(event.target.value)||60)))})}/></label>
+    {field('receiptAutoCancelNote','Dòng báo hạn thanh toán (dùng {{minutes}})')}
+    <p className="builder-help">Chỉ áp dụng đơn chuyển khoản qua PayOS (hệ thống tự biết khách đã trả tiền chưa). Trước khi hủy luôn hỏi PayOS; đã nhận tiền thì giữ đơn. Khách nhận email "Đơn đã hủy" (chỉnh ở Email › Thư tự động). Đơn VietQR tĩnh không tự hủy.</p>
+   </SettingGroup>
+   <StyleTypographyBlock title="Kiểu chữ khung nhắc" style={value.receiptLeaveStyle||{}} onStyleChange={next=>patch({receiptLeaveStyle:{...value.receiptLeaveStyle,...next}})}/>
+  </>;
+ }
  if(selected==='osTitle'){
   return <>
    <SettingGroup title="Tiêu đề hộp thoại đã đặt hàng">

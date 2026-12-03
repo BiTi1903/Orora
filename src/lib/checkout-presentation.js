@@ -41,6 +41,13 @@ export const CHECKOUT_COPY={
 };
 export const CHECKOUT_RECEIPT_COPY={
  receiptTitle:'Đã nhận đơn hàng',
+ leaveTitle:'Đơn chưa thanh toán',
+ leaveBody:'Bạn chưa hoàn tất chuyển khoản cho đơn {{code}}. Nếu thoát mà không thanh toán, ORORA sẽ hủy đơn để giữ hàng cho khách khác.',
+ leaveContinue:'Tiếp tục thanh toán',
+ leavePaid:'Tôi đã chuyển khoản',
+ leaveCancel:'Hủy đơn này',
+ leaveCancelled:'Đã hủy đơn. Sản phẩm đã được trả lại kho, bạn có thể đặt lại bất cứ lúc nào.',
+ receiptAutoCancelNote:'Đơn sẽ tự hủy nếu chưa thanh toán sau {{minutes}} phút.',
  receiptCodeLabel:'Mã đơn hàng',
  receiptMessage:'',
  receiptContactLabel:'Xác nhận đơn nhanh',

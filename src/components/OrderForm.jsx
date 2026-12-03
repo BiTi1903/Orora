@@ -17,6 +17,7 @@ export default function OrderForm({ product, cartItems, home, onClose, selection
   const [closing, setClosing] = useState(false);
   const dirty = useRef(false);
   const saveDraftRef = useRef(null);
+  const leaveGuard = useRef(null);
   const requestClose = useCallback(() => {
     if (dirty.current && !window.confirm("Bỏ thông tin đặt hàng vừa nhập?")) return;
     saveDraftRef.current?.();
@@ -124,7 +125,8 @@ export default function OrderForm({ product, cartItems, home, onClose, selection
   const tr = (val) => (locale !== "vi" ? translatePhrase(val, locale) : val);
   const modalStyle = useMemo(() => ({ ...checkoutStyle(appearance), background: appearance.formBackground, borderColor: appearance.formBorderColor }), [appearance]);
   const titleStyle = useMemo(() => toCss(appearance.formTitleStyle || appearance.formHeadingStyle, { responsive: true }), [appearance]);
-  if (result?.code) return <ModalDialog key="success" title={tr(appearance.receiptTitle?.trim() || CHECKOUT_RECEIPT_COPY.receiptTitle)} motionSource={motionSource} motionDuration={240} motionClosing={closing} onMotionClosed={onClose} onClose={requestClose} className="order-success-modal" style={receiptModalStyle(appearance)} headingStyle={toCss(appearance.receiptTitleStyle, { responsive: true })}><OrderSuccessContent order={result} home={home} appearance={appearance} onClose={requestClose} /></ModalDialog>;
+  // Nút ×/Esc của hộp thoại cũng đi qua màn nhắc "Đơn chưa thanh toán" (nếu đang chờ chuyển khoản).
+  if (result?.code) return <ModalDialog key="success" title={tr(appearance.receiptTitle?.trim() || CHECKOUT_RECEIPT_COPY.receiptTitle)} motionSource={motionSource} motionDuration={240} motionClosing={closing} onMotionClosed={onClose} onClose={() => { if (!leaveGuard.current?.()) requestClose(); }} className="order-success-modal" style={receiptModalStyle(appearance)} headingStyle={toCss(appearance.receiptTitleStyle, { responsive: true })}><OrderSuccessContent order={result} home={home} appearance={appearance} onClose={requestClose} leaveGuardRef={leaveGuard} /></ModalDialog>;
   if (!activeProduct) return null;
   return <ModalDialog key="form" title={tr(appearance.formLabels?.title?.trim() || CHECKOUT_COPY.title)} motionSource={motionSource} motionDuration={240} motionClosing={closing} onMotionClosed={onClose} onClose={requestClose} closeDisabled={busy} className="order-form-modal" style={modalStyle} headingStyle={titleStyle}><OrderFormFields promo={{code,change:value=>{setCode(value);setQuote(null);setPromoMessage('');},apply:applyCode,checking,message:promoMessage,applied,
     // Lượt dùng mã tính theo email: đổi email sau khi áp mã thì phải kiểm tra lại.

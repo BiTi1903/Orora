@@ -6,7 +6,18 @@ let previousPage;
 export default function SiteAnalytics(){
   const location=useLocation();
   const currentPath=useRef(location.pathname);
-  useEffect(()=>{rememberTrafficSource();},[]);
+  useEffect(()=>{
+    rememberTrafficSource();
+    // Nhờ lượt truy cập chạy các việc đến hạn (nhắc thanh toán, tự hủy đơn quá hạn, nhắc giỏ…): máy chủ tự khóa
+    // tối đa 1 lượt/phút; mỗi tab chỉ gọi tối đa 2 phút/lần. Lịch GitHub và dịch vụ hẹn giờ ngoài vẫn là dự phòng.
+    if(!import.meta.env.PROD)return;
+    try{
+      const last=Number(sessionStorage.getItem('orora.tick')||0);
+      if(Date.now()-last<120000)return;
+      sessionStorage.setItem('orora.tick',String(Date.now()));
+    }catch{/* Storage is optional. */}
+    fetch('/api/orders?tick=1',{keepalive:true,cache:'no-store'}).catch(()=>{});
+  },[]);
   useEffect(()=>{
     currentPath.current=location.pathname;
     if(location.pathname.startsWith('/admin')){previousPage=undefined;return;}

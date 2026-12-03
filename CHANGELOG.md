@@ -1,3 +1,40 @@
+## 03/12/2026 — Nhắc khi thoát màn hình thanh toán, hủy/tự hủy đơn chưa thanh toán (hoàn kho), lịch chạy tin cậy hơn
+
+- **Lý do**:
+  - Khách đặt đơn chuyển khoản rồi thoát màn hình thanh toán thì đơn vẫn giữ hàng mãi; chủ shop muốn nhắc khách và cho hủy đơn, hoàn kho.
+  - Email nhắc thanh toán "sau 5 phút" thực tế trễ nhiều giờ: lịch GitHub Actions cài 5 phút/lần nhưng GitHub chỉ chạy vài lần/ngày (đã kiểm tra lịch sử chạy). Chủ shop chọn cách 3: website tự chạy việc đến hạn khi có khách vào + dịch vụ hẹn giờ ngoài.
+- **Thay đổi chính**:
+  - **Màn hình thanh toán** (`src/components/OrderSuccessView.jsx`, `src/components/OrderForm.jsx`, `src/styles/checkout.css`):
+    - Khi khách bấm Đóng/×/Esc lúc đơn chuyển khoản chưa thanh toán, hiện khung **"Đơn chưa thanh toán"** với 3 lựa chọn: Tiếp tục thanh toán, Tôi đã chuyển khoản (đóng, giữ đơn), Hủy đơn này (hủy và trả hàng về kho ngay).
+    - Đóng tab hoặc tải lại trang thì trình duyệt hỏi xác nhận.
+    - Đơn PayOS hiện dòng "Đơn sẽ tự hủy nếu chưa thanh toán sau N phút".
+  - **Admin** (`src/admin/builder/FormBuilderPanels.jsx`, `element-options.js`, `src/lib/checkout-presentation.js`): Trang chủ › Form đã đặt hàng › "Nhắc khi thoát lúc chưa thanh toán" có xem trước.
+    - Chỉnh chữ và kiểu chữ của khung nhắc.
+    - Bật/tắt tự hủy, số phút (15–1440, mặc định 60), dòng báo hạn.
+  - **Máy chủ** (`server/orders.js`, `server/payos.js`):
+    - Hành động công khai `cancelUnpaidOrder` (theo mã phiên đơn, trong 24 giờ, giới hạn tần suất).
+    - Đơn PayOS luôn hỏi PayOS trước khi hủy: đã có tiền thì giữ đơn; PayOS không trả lời thì không hủy. Hủy link PayOS trước rồi mới hủy đơn, nên khách không thể trả tiền cho đơn đã hủy.
+    - Hủy đơn đi qua luồng chuyển trạng thái chung: trả hàng giữ chỗ, hoàn lượt mã ưu đãi, ghi nhật ký đơn ("Khách hủy…" / "Tự hủy vì quá hạn…").
+    - **Tự hủy quá hạn** chỉ áp dụng đơn PayOS tạo từ bây giờ (cờ `unpaidAutoCancel`). Đơn cũ và đơn VietQR tĩnh không tự hủy. Khách nhận email "Đơn đã hủy" (mẫu ở Email › Thư tự động).
+  - **Lịch chạy**:
+    - `server/orders.js`: lượt chạy chung `runDueJobs` (Zalo, nhắc thanh toán, tự hủy quá hạn, nhắc giỏ hàng, mời đánh giá mỗi giờ), khóa Firestore `jobLocks/due` tối đa 1 lượt/phút.
+    - Gọi qua `GET /api/orders?dispatchDue=1` (cần CRON_SECRET, cho GitHub/cron-job.org) hoặc `?tick=1` (website gọi khi có lượt truy cập, mỗi tab tối đa 2 phút/lần, `src/components/SiteAnalytics.jsx`).
+    - Thêm `?dispatchUnpaidCancel=1`.
+    - `.github/workflows/campaigns.yml` gọi `dispatchDue` thay cho các bước riêng lẻ.
+  - **Test**:
+    - `tests/unpaid-cancel.test.js` (mới): khách hủy, PayOS báo đã trả, PayOS lỗi, tự hủy đúng hạn và có email, tắt tự hủy, không đụng đơn cũ, khóa 1 phút, bảo vệ CRON_SECRET.
+    - `qa/unpaid-leave.spec.js` (mới): khung nhắc, tiếp tục, hủy, đã chuyển khoản, PayOS đã nhận tiền.
+- **Kiểm tra đã chạy**:
+  - `npm run check` đạt (359 unit test, lint, build).
+  - Playwright: unpaid-leave, form-builder, order-receipt, bank-qr, shopping, admin-appearance đều đạt.
+  - Chưa chạy toàn bộ bộ test trình duyệt (CI chạy đủ).
+  - Chưa thử hủy trên PayOS thật; API hỏi/hủy theo tài liệu PayOS v2 và lỗi thì không hủy.
+- **Ảnh hưởng database**:
+  - Đơn mới chuyển khoản PayOS có thêm `unpaidAutoCancel: true`; đơn bị hủy có `cancelReason` và `payos.linkCancelledAt`.
+  - Thêm tài liệu `jobLocks/due` (chỉ máy chủ ghi).
+  - `settings/home.productDetailStyles.purchaseOptions` có thể có `unpaidAutoCancel`, `unpaidCancelMinutes`, `leave*`, `receiptAutoCancelNote`, `receiptLeaveStyle`.
+- **Việc chủ shop cần làm (dịch vụ hẹn giờ ngoài)**: tạo tác vụ trên cron-job.org gọi `https://ororavn.com/api/orders?dispatchDue=1` mỗi 5 phút, kèm header `Authorization: Bearer <CRON_SECRET>`.
+
 ## 03/12/2026 — Sửa 8 điểm sau khi rà soát giao diện, admin
 
 - **Lý do**: Rà soát (code review) các tính năng hoàn tiền, đánh giá, nhắc giỏ hàng, báo cáo doanh thu tìm ra 8 điểm cần sửa.

@@ -1,7 +1,7 @@
 import {paymentApps} from "../lib/payment-apps";
 import { sectionIsEnabled } from "../lib/page-sections";
 import {resolveBank,transferPayload} from '../lib/vietqr';
-import {useState,useEffect} from 'react';
+import {useState,useEffect,useRef} from 'react';
 import {Link} from 'react-router-dom';
 import OrderReceiptActions from './OrderReceiptActions';
 import {PAYMENT_LABELS,formatVnd} from '../lib/commerce';
@@ -34,7 +34,7 @@ const SAMPLE_ORDER={
  },
 };
 
-export function OrderSuccessContent({order,home={},appearance={},onClose,preview=false,selectedElement,onSelect}){
+export function OrderSuccessContent({order,home={},appearance={},onClose,preview=false,selectedElement,onSelect,leaveGuardRef}){
  const locale=useLocale();
  const tr=val=>(!preview&&locale!=='vi')?translatePhrase(val,locale):val;
  const [copiedKey,setCopiedKey]=useState('');
@@ -141,6 +141,47 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
  const qrUrl=qr?.payload===payload?qr.url:"";
  const isPaid=!preview&&livePaymentStatus==='paid';
  const hasBankInfo=Boolean(payos||appearance.bankName||appearance.bankAccountNumber||appearance.bankAccountName);
+ // Khách bấm đóng khi đơn chuyển khoản chưa thanh toán: nhắc trước, cho chọn tiếp tục / đã chuyển / hủy đơn (hoàn kho).
+ const [leaving,setLeaving]=useState(false);
+ const [cancelState,setCancelState]=useState({busy:false,done:false,error:''});
+ const leaveRef=useRef(null);
+ const awaitingTransfer=!preview&&order.paymentMethod==='bank_transfer'&&livePaymentStatus!=='paid'&&!cancelState.done&&Number(order.totalAmount)>0&&Boolean(order.requestId);
+ const minutes=Number.isInteger(Number(appearance.unpaidCancelMinutes))&&Number(appearance.unpaidCancelMinutes)>=15?Number(appearance.unpaidCancelMinutes):60;
+ const autoCancelNote=(payos?.orderCode||preview)&&appearance.unpaidAutoCancel!==false?text('receiptAutoCancelNote').replace(/\{\{minutes\}\}/g,String(minutes)):'';
+ useEffect(()=>{
+  if(!leaveGuardRef)return;
+  leaveGuardRef.current=()=>{if(!awaitingTransfer)return false;setLeaving(true);return true;};
+  return()=>{leaveGuardRef.current=null;};
+ },[leaveGuardRef,awaitingTransfer]);
+ useEffect(()=>{if(leaving)leaveRef.current?.querySelector('button')?.focus();},[leaving]);
+ useEffect(()=>{
+  if(!awaitingTransfer)return;
+  const warn=event=>{event.preventDefault();event.returnValue='';};
+  window.addEventListener('beforeunload',warn);
+  return()=>window.removeEventListener('beforeunload',warn);
+ },[awaitingTransfer]);
+ const cancelOrder=async()=>{
+  setCancelState({busy:true,done:false,error:''});
+  try{
+   const res=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'cancelUnpaidOrder',requestId:order.requestId})});
+   const data=await res.json().catch(()=>({}));
+   if(data.state==='paid'){setLivePaymentStatus('paid');setLeaving(false);setCancelState({busy:false,done:false,error:''});return;}
+   if(!res.ok||data.state!=='cancelled')throw new Error(data.message||'Chưa hủy được đơn. Vui lòng thử lại.');
+   setCancelState({busy:false,done:true,error:''});setLeaving(false);
+  }catch(error){setCancelState({busy:false,done:false,error:tr(error.message)});}
+ };
+ const leaveStyle=toCss(appearance.receiptLeaveStyle,{responsive:true});
+ const leavePanel=(preview||leaving)&&<div ref={leaveRef} {...(preview?mark('osLeave','order-leave-panel'):{className:'order-leave-panel'})} role={preview?undefined:'alertdialog'} aria-modal={preview?undefined:'false'} aria-labelledby="order-leave-title" style={leaveStyle}>
+  <strong id="order-leave-title">{text('leaveTitle')}</strong>
+  <p>{text('leaveBody').replace(/\{\{code\}\}/g,order.code||'')}</p>
+  {autoCancelNote&&<p className="order-leave-note">{autoCancelNote}</p>}
+  {cancelState.error&&<p className="order-error" role="alert">{cancelState.error}</p>}
+  <div className="order-leave-actions">
+   <button type="button" className="order-leave-primary" onClick={preview?undefined:()=>setLeaving(false)}>{text('leaveContinue')}</button>
+   <button type="button" onClick={preview?undefined:()=>{setLeaving(false);onClose?.(true);}}>{text('leavePaid')}</button>
+   <button type="button" className="order-leave-cancel" disabled={cancelState.busy} aria-busy={cancelState.busy} onClick={preview?undefined:cancelOrder}>{cancelState.busy?tr('Đang hủy…'):text('leaveCancel')}</button>
+  </div>
+ </div>;
  const mailNote=tr(appearance.receiptEmailNote?.trim()
   ||(order.mailStatus==='awaiting_payment'
    ?(isPaid
@@ -154,6 +195,8 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
 
  return (
   <section className="order-received" aria-label="Thông tin đơn đã nhận" style={textStyle}>
+   {!preview&&leavePanel}
+   {cancelState.done&&<div className="order-leave-panel is-done" role="status"><p>{text('leaveCancelled')}</p></div>}
    <div className="order-received-banner">
     <div className="order-received-check" aria-hidden="true">
      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
@@ -178,9 +221,10 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
      <p className="order-help" style={nextStepsStyle}>{text('receiptNextStepsBody')}</p>
     </div>
    )}
-   {(order.paymentMethod==='bank_transfer'||preview)&&(
+   {(order.paymentMethod==='bank_transfer'||preview)&&!cancelState.done&&(
     <div {...mark('osBank','order-received-details checkout-card order-bank-card')} style={bankTextStyle}>
      <h3 style={cardHeadingStyle}>{text('bankHeading')}</h3>
+     {autoCancelNote&&!isPaid&&!cancelState.done&&<p className="order-auto-cancel-note">{autoCancelNote}</p>}
      {isPaid?(
       <div className="order-paid-confirmed" role="status">
        <strong>✓ Đã nhận thanh toán thành công!</strong>
@@ -264,8 +308,9 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
     {preview
      ?<a href="#tra-cuu-don-hang" style={trackingStyle} {...mark('osTracking','order-tracking-link')}>{text('receiptTrackingLabel')}</a>
      :sectionIsEnabled(home,"ordertracking") && <Link className="order-tracking-link" to={`/tra-cuu-don-hang?code=${encodeURIComponent(order.code)}`} state={{code:order.code,phone:order.recipient.phone}} style={trackingStyle} onClick={onClose}>{text('receiptTrackingLabel')}</Link>}
-    <button type="button" className="order-received-close-btn" style={closeStyle} {...(preview?mark('osCloseBtn','order-received-close-btn'):{onClick:onClose})}>{text('receiptCloseLabel')}</button>
+    <button type="button" className="order-received-close-btn" style={closeStyle} {...(preview?mark('osCloseBtn','order-received-close-btn'):{onClick:()=>{if(!leaveGuardRef?.current?.())onClose?.();}})}>{text('receiptCloseLabel')}</button>
    </div>
+   {preview&&leavePanel}
   </section>
  );
 }
