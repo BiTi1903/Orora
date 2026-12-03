@@ -656,3 +656,8 @@
 .checkout-form .checkout-gift-wrap .checkout-gift-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; }
 .checkout-form .checkout-gift-wrap .checkout-gift-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--store-button-pink, #b53c77); }
 .checkout-form .checkout-gift-wrap .order-help { display: block; margin-top: 6px; }
+
+/* Admin xem thử: chuyển giữa đơn chuyển khoản và COD để chỉnh hai bộ chữ */
+.order-preview-payment { display:flex; gap:6px; margin:0 0 12px; padding:4px; border-radius:999px; background:#f4eef1; width:max-content; max-width:100%; }
+.order-preview-payment button { border:0; border-radius:999px; padding:6px 12px; background:transparent; color:#6b5a63; font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
+.order-preview-payment button[aria-pressed="true"] { background:#fff; color:#2c2128; box-shadow:0 1px 3px rgba(0,0,0,.12); }

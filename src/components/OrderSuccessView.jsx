@@ -5,7 +5,7 @@ import {useState,useEffect,useRef} from 'react';
 import {Link} from 'react-router-dom';
 import OrderReceiptActions from './OrderReceiptActions';
 import {PAYMENT_LABELS,formatVnd} from '../lib/commerce';
-import {CHECKOUT_RECEIPT_COPY,receiptModalStyle} from '../lib/checkout-presentation';
+import {CHECKOUT_RECEIPT_COPY,receiptCopyKey,receiptModalStyle} from '../lib/checkout-presentation';
 import {toCss} from '../lib/typography';
 import {useLocale,translatePhrase} from '../lib/i18n';
 import '../styles/checkout.css';
@@ -71,7 +71,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
   } catch {setCopyError("Chưa sao chép được. Hãy chọn nội dung và sao chép thủ công.");}
  };
  const copy={...CHECKOUT_RECEIPT_COPY};
- const text=(key)=>tr(appearance[key]?.trim()||copy[key]);
+ const text=(key)=>{const k=receiptCopyKey(key,order.paymentMethod);return tr(appearance[k]?.trim()||copy[k]);};
  const pick=(key,event)=>{if(!preview)return;event?.stopPropagation?.();onSelect?.(key);};
  const mark=(key,base='')=>preview?{'data-builder-key':key,className:`${base}${selectedElement===key?' builder-selected':''}`.trim()||undefined,onClick:event=>{event.preventDefault();pick(key,event);}}:{className:base||undefined};
  const textStyle=toCss(appearance.receiptTextStyle,{responsive:true});
@@ -87,7 +87,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
  const totalStyle=toCss(appearance.receiptTotalStyle,{responsive:true});
  const trackingStyle=toCss(appearance.receiptTrackingStyle,{responsive:true});
  const closeStyle=toCss(appearance.receiptCloseStyle,{responsive:true});
- const displayMessage=tr(appearance.receiptMessage?.trim()||order.message||SAMPLE_ORDER.message);
+ const displayMessage=tr(appearance[receiptCopyKey('receiptMessage',order.paymentMethod)]?.trim()||order.message||SAMPLE_ORDER.message);
  const [link,setLink]=useState(null);
  const linkState=link?.paymentLinkState || order.paymentLinkState;
  const payos=preview?null:(link?.payos || (order.payos?.qrCode?order.payos:null));
@@ -228,7 +228,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
      <p className="order-help" style={nextStepsStyle}>{text('receiptNextStepsBody')}</p>
     </div>
    )}
-   {(order.paymentMethod==='bank_transfer'||preview)&&!cancelState.done&&(
+   {order.paymentMethod==='bank_transfer'&&!cancelState.done&&(
     <div {...mark('osBank','order-received-details checkout-card order-bank-card')} style={bankTextStyle}>
      <h3 style={cardHeadingStyle}>{text('bankHeading')}</h3>
      {autoCancelNote&&!isPaid&&!cancelState.done&&<p className="order-auto-cancel-note">{autoCancelNote}</p>}
@@ -322,7 +322,10 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
  );
 }
 
+const PREVIEW_TRANSFER_MESSAGE='Cảm ơn bạn đã đặt hàng tại ORORA. Vui lòng chuyển khoản theo thông tin bên dưới, ORORA sẽ tự xác nhận khi nhận được tiền.';
 export default function OrderSuccessPreview({appearance={},selectedElement,onSelect}){
+ const [payment,setPayment]=useState('bank_transfer');
+ const sampleOrder=payment==='cod'?{...SAMPLE_ORDER,paymentMethod:'cod'}:{...SAMPLE_ORDER,message:PREVIEW_TRANSFER_MESSAGE};
  const title=appearance.receiptTitle?.trim()||CHECKOUT_RECEIPT_COPY.receiptTitle;
  const pick=(key,event)=>{event?.stopPropagation?.();onSelect?.(key);};
  const mark=(key,base='')=>({'data-builder-key':key,className:`${base}${selectedElement===key?' builder-selected':''}`.trim()||undefined,onClick:event=>{event.preventDefault();pick(key,event);}});
@@ -336,10 +339,14 @@ export default function OrderSuccessPreview({appearance={},selectedElement,onSel
     <h2 {...mark('osTitle')} style={toCss(appearance.receiptTitleStyle,{responsive:true})}>{title}</h2>
     <button type="button" aria-label="Đóng cửa sổ" {...mark('osCloseIcon')}>×</button>
    </div>
+   <div className="order-preview-payment" role="group" aria-label="Xem thử theo cách thanh toán">
+    {[['bank_transfer','Đơn chuyển khoản'],['cod','Đơn COD']].map(([key,label])=><button key={key} type="button" aria-pressed={payment===key} onClick={()=>setPayment(key)}>{label}</button>)}
+   </div>
    <div className="orora-modal-content">
     <OrderSuccessContent
+     key={payment}
      preview
-     order={SAMPLE_ORDER}
+     order={sampleOrder}
      home={{footerPhone:'0900000000',footerFacebook:'https://www.facebook.com/orora'}}
      appearance={appearance}
      selectedElement={selectedElement}

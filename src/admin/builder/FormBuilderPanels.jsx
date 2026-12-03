@@ -432,8 +432,12 @@ export function OrderSuccessBuilderSettings({selected,productDetail,onChange}){
   return <>
    <SettingGroup title="Lời cảm ơn / Lời nhắn">
     <label className="builder-field">
-     Lời nhắn sau khi đặt (để trống dùng lời nhắn mặc định từ máy chủ)
+     Lời nhắn cho đơn COD (để trống dùng lời nhắn mặc định từ máy chủ)
      <textarea rows={2} value={value.receiptMessage||''} placeholder="Cảm ơn bạn đã đặt hàng tại ORORA. Chúng tôi sẽ liên hệ xác nhận trong thời gian sớm nhất." onChange={event=>patch({receiptMessage:event.target.value})}/>
+    </label>
+    <label className="builder-field">
+     Lời nhắn riêng cho đơn chuyển khoản (để trống dùng lời nhắn từ máy chủ)
+     <textarea rows={2} value={value.receiptMessageTransfer||''} placeholder="Đã nhận đơn hàng. Vui lòng chuyển khoản theo thông tin bên dưới, ORORA sẽ tự xác nhận khi nhận được tiền." onChange={event=>patch({receiptMessageTransfer:event.target.value})}/>
     </label>
    </SettingGroup>
    <StyleTypographyBlock title="Kiểu chữ lời nhắn" style={value.receiptMessageStyle||{}} onStyleChange={next=>patch({receiptMessageStyle:{...value.receiptMessageStyle,...next}})}/>
@@ -441,11 +445,19 @@ export function OrderSuccessBuilderSettings({selected,productDetail,onChange}){
  }
  if(selected==='osContact'){
   return <>
-   <SettingGroup title="Xác nhận nhanh (Zalo / Facebook)">
+   <SettingGroup title="Đơn COD — Xác nhận nhanh">
     {field('receiptContactLabel','Tiêu đề xác nhận nhanh')}
     {field('receiptContactHint','Chú thích xác nhận nhanh')}
     {field('receiptZaloLabel','Chữ nút Zalo')}
     {field('receiptFacebookLabel','Chữ nút Facebook')}
+   </SettingGroup>
+   <SettingGroup title="Đơn chuyển khoản — Liên hệ">
+    {field('receiptContactLabelTransfer','Tiêu đề liên hệ')}
+    {field('receiptContactHintTransfer','Chú thích liên hệ')}
+    {field('receiptZaloLabelTransfer','Chữ nút Zalo')}
+    {field('receiptFacebookLabelTransfer','Chữ nút Facebook')}
+   </SettingGroup>
+   <SettingGroup title="Khung liên hệ">
     <ColorField label="Màu nền khung xác nhận" value={value.receiptBackground||'#faf8f9'} onChange={receiptBackground=>patch({receiptBackground})}/>
     <ColorField label="Màu viền khung xác nhận" value={value.receiptActionsBorderColor||'#ece4e8'} onChange={receiptActionsBorderColor=>patch({receiptActionsBorderColor})}/>
     <ColorField label="Màu nền nút Zalo" value={value.receiptZaloBackground||'#0754bb'} onChange={receiptZaloBackground=>patch({receiptZaloBackground})}/>
@@ -514,7 +526,8 @@ export function OrderSuccessBuilderSettings({selected,productDetail,onChange}){
   return <>
    <SettingGroup title="Khối Bước tiếp theo">
     {field('receiptNextStepsHeading','Tiêu đề Bước tiếp theo')}
-    {field('receiptNextStepsBody','Nội dung Bước tiếp theo',3)}
+    {field('receiptNextStepsBody','Nội dung — đơn COD',3)}
+    {field('receiptNextStepsBodyTransfer','Nội dung — đơn chuyển khoản',3)}
    </SettingGroup>
    <StyleTypographyBlock title="Kiểu chữ Bước tiếp theo" style={value.receiptNextStepsStyle||{}} onStyleChange={next=>patch({receiptNextStepsStyle:{...value.receiptNextStepsStyle,...next}})}/>
   </>;

@@ -993,7 +993,7 @@ function ProductDetail({
       {!home.loading && <><ProductCareGuide value={careGuideForProduct(home.productCareGuide, product)} /><ProductFaq value={home.productFaq} product={product} /></>}
       </div>
       <div className="product-side-column">
-        {ps.showAssurances === true && sectionIsEnabled(home,"policies") && <ProductAssurances policies={home.productPolicies} shippingSettings={home.shippingSettings} textProps={textProps} />}
+        {ps.showAssurances === true && sectionIsEnabled(home,"policies") && <ProductAssurances policies={home.productPolicies} shippingSettings={home.shippingSettings} pageContent={home.policyPageContent} textProps={textProps} />}
         {!home.loading && (() => {
           const productLookbook = resolveProductLookbook(home.lookbook, product, { preview, design: ps.lookbook });
           return productLookbook ? <LookbookView sectionProps={preview ? { "data-builder-key": "pdLookbook", onClick: select("pdLookbook") } : {}} value={productLookbook} products={preview ? previewProducts : []} currentProduct={product} compact preview={preview} /> : null;

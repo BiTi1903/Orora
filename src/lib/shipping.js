@@ -27,7 +27,13 @@ export function shippingPolicy(enabled) {
 }
 
 
+/** Cam kết giao hàng có thể tự lấy câu theo Cài đặt phí giao hàng (autoText). Cam kết cũ chưa chọn thì giữ cách cũ:
+    tên FREESHIP hoặc loại Giao hàng có chữ "miễn phí" → tự lấy. Admin tắt autoText để dùng đúng nội dung tự nhập. */
+export function policyUsesShippingText(item={}) {
+ if(item.autoText===true)return true;
+ if(item.autoText===false)return false;
+ return /free\s*ship/i.test(item.title||"") || (item.kind==="shipping" && /miễn phí/i.test(item.content||""));
+}
 export function policyDescription(item,settings) {
- const promotion=/free\s*ship/i.test(item.title) || (item.kind==="shipping" && /miễn phí/i.test(item.content));
- return promotion ? shippingOffer(settings)||shippingPolicy(settings?.enabled) : item.content;
+ return policyUsesShippingText(item) ? shippingOffer(settings)||shippingPolicy(settings?.enabled) : item.content;
 }

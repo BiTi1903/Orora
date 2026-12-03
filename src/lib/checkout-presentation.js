@@ -70,6 +70,12 @@ export const CHECKOUT_RECEIPT_COPY={
  receiptRecipientHeading:'Thông tin người nhận',
  receiptNextStepsHeading:'Bước tiếp theo',
  receiptNextStepsBody:'ORORA sẽ liên hệ xác nhận đơn và giao hàng trong thời gian sớm nhất. Bạn có thể bấm Zalo bên trên hoặc lưu ảnh đơn hàng để tiện tra cứu.',
+ receiptMessageTransfer:'',
+ receiptContactLabelTransfer:'Liên hệ ORORA',
+ receiptContactHintTransfer:'Cần hỗ trợ về đơn hoặc chuyển khoản? Nhắn ORORA qua Zalo',
+ receiptZaloLabelTransfer:'Liên hệ qua Zalo',
+ receiptFacebookLabelTransfer:'Liên hệ qua Facebook',
+ receiptNextStepsBodyTransfer:'Sau khi nhận được chuyển khoản, ORORA sẽ tự xác nhận đơn và chuẩn bị giao hàng sớm nhất. Nếu cần hỗ trợ, bạn có thể liên hệ ORORA qua Zalo bên trên.',
  bankHeading:'Thông tin chuyển khoản',
  bankName:'',
  bankAccountNumber:'',
@@ -79,6 +85,15 @@ export const CHECKOUT_RECEIPT_COPY={
  receiptTrackingLabel:'Tra cứu đơn',
  receiptCloseLabel:'Tiếp tục mua sắm',
 };
+/** Đơn chuyển khoản dùng bộ chữ “Liên hệ…”; COD giữ chữ “Xác nhận…”. Mỗi bộ sửa riêng trong Admin. */
+const TRANSFER_RECEIPT_KEYS=new Set(['receiptMessage','receiptContactLabel','receiptContactHint','receiptZaloLabel','receiptFacebookLabel','receiptNextStepsBody']);
+export function receiptCopyKey(key,paymentMethod){
+ return paymentMethod==='bank_transfer'&&TRANSFER_RECEIPT_KEYS.has(key)?`${key}Transfer`:key;
+}
+export function receiptText(appearance={},key,paymentMethod){
+ const k=receiptCopyKey(key,paymentMethod),value=appearance?.[k];
+ return typeof value==='string'&&value.trim()?value:CHECKOUT_RECEIPT_COPY[k];
+}
 export const CHECKOUT_FRAME_FIELDS=[
  ['formWidth','Chiều rộng form (px)',600,320,800],
  ['formPadding','Đệm trong form (px)',18,10,32],

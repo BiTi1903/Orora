@@ -1,6 +1,9 @@
 import PolicyPage from "../../components/PolicyPage";
 import ProductAssurances from "../../components/ProductAssurances";
 import useHomeContent from "../../hooks/useHomeContent";
+import { POLICY_PAGE_COPY } from "../../lib/policy-page";
+import { ColorField as BuilderColorField, SettingGroup, StyleTypographyBlock, UnitNumber } from "./ui";
+import { policyUsesShippingText, shippingOffer, shippingPolicy } from "../../lib/shipping";
 import { useState } from "react";
 import { SloganAppearanceEditor, SloganTypographyEditor } from "../ProductSloganDesign";
 import { ColorField, NumberField } from "../controls";
@@ -367,128 +370,162 @@ export function ProductSloganBuilderPanel({ slogan, styles, onChangeSlogan, onCh
 export function PoliciesPreview({ policies = [], pageContent = {}, showAssurances = true }) {
   const home = useHomeContent();
   return <div data-admin-preview>
-    {showAssurances && <ProductAssurances policies={policies} shippingSettings={home.shippingSettings}/>}
+    {showAssurances && <ProductAssurances policies={policies} shippingSettings={home.shippingSettings} pageContent={pageContent}/>}
     <PolicyPage preview={{productPolicies:policies, policyPageContent:pageContent}}/>
   </div>;
 }
 
+const POLICY_COPY_FIELDS = [
+  ["eyebrow", "Dòng nhỏ trên tiêu đề", false, "Để trống để ẩn dòng này"],
+  ["heading", "Tiêu đề trang", false],
+  ["lead", "Đoạn giới thiệu", true, "Để trống để ẩn đoạn này"],
+  ["commitmentsHeading", "Tiêu đề khung Cam kết", false],
+  ["returnsHeading", "Tiêu đề mục 1", false],
+  ["paymentHeading", "Tiêu đề mục 2", false],
+  ["privacyHeading", "Tiêu đề mục 3", false],
+  ["qrNote", "Ghi chú mã QR (cuối mục 3)", true, "Để trống để ẩn"],
+  ["contactHeading", "Tiêu đề khung Liên hệ", false],
+];
+const POLICY_STYLE_KEYS = [
+  ["eyebrow", "Kiểu chữ: dòng nhỏ trên tiêu đề"],
+  ["heading", "Kiểu chữ: tiêu đề trang"],
+  ["lead", "Kiểu chữ: đoạn giới thiệu"],
+  ["cardHeading", "Kiểu chữ: tiêu đề từng khung"],
+  ["body", "Kiểu chữ: nội dung trong khung"],
+];
+
 export function PoliciesBuilderPanel({ policies, pageContent, onChangePolicies, onChangePageContent }) {
+  const home = useHomeContent();
   const list = Array.isArray(policies) ? policies : [];
   const content = { returnsText: "", paymentText: "", privacyText: "", ...(pageContent || {}) };
   const patch = (id, next) => onChangePolicies(list.map((item) => (item.id === id ? { ...item, ...next } : item)));
+  const setContent = (next) => onChangePageContent({ ...content, ...next });
+  const setNested = (key, next) => setContent({ [key]: { ...(content[key] || {}), ...next } });
+  const setStyle = (key, next) => setContent({ styles: { ...(content.styles || {}), [key]: { ...(content.styles?.[key] || {}), ...next } } });
+  const autoShipping = shippingOffer(home.shippingSettings) || shippingPolicy(home.shippingSettings?.enabled);
+  const copyValue = (key) => (typeof content[key] === "string" ? content[key] : POLICY_PAGE_COPY[key]);
+  const frame = content.frame || {};
+  const assurance = content.assurance || {};
 
   return (
     <div className="builder-inspector">
       <header className="inspector-heading">
         <small>THIẾT LẬP DÙNG CHUNG</small>
         <h2>Cam kết &amp; Chính sách</h2>
-        <p>Chỉnh các cam kết hiển thị cạnh nút mua hàng và 3 mục nội dung trên trang /chinh-sach.</p>
+        <p>Chỉnh các cam kết cạnh nút mua hàng và toàn bộ chữ, kiểu chữ, khung của trang /chinh-sach.</p>
       </header>
       <div className="admin-form">
-        {list.map((item, index) => (
-          <div className="product-content-section" key={item.id || index}>
-            <div className="product-editor-heading">
-              <strong>Cam kết {index + 1}</strong>
-              <button
-                type="button"
-                className="admin-btn danger"
-                onClick={() => onChangePolicies(list.filter((entry) => entry.id !== item.id))}
-              >
-                Xóa
-              </button>
-            </div>
-            <label>
-              Loại cam kết
-              <select value={item.kind || "general"} onChange={(e) => patch(item.id, { kind: e.target.value })}>
-                <option value="general">Chung</option>
-                <option value="returns">Đổi trả</option>
-                <option value="shipping">Giao hàng</option>
-                <option value="authenticity">Cam kết sản phẩm</option>
-              </select>
-            </label>
-            <div className="admin-field">
-              <label>
-                Tên cam kết {index + 1}
-                <input
-                  value={item.title || ""}
-                  onChange={(e) => patch(item.id, { title: e.target.value })}
-                  placeholder="Ví dụ: FREESHIP"
-                />
-              </label>
-            </div>
-            <div className="admin-field">
-              <label>
-                Nội dung cam kết {index + 1}
-                <textarea
-                  rows={3}
-                  value={item.content || ""}
-                  onChange={(e) => patch(item.id, { content: e.target.value })}
-                  placeholder="Nhập chính sách thực tế…"
-                />
-              </label>
-            </div>
-            <label className="admin-check">
-              <input
-                type="checkbox"
-                role="switch"
-                checked={item.enabled !== false}
-                onChange={(e) => patch(item.id, { enabled: e.target.checked })}
-              />
-              Hiển thị cam kết này
-            </label>
-          </div>
-        ))}
-        <button
-          type="button"
-          className="admin-btn"
-          onClick={() =>
-            onChangePolicies([
-              ...list,
-              { id: crypto.randomUUID(), kind: "general", title: "", content: "", enabled: true },
-            ])
-          }
-        >
-          + Thêm cam kết
-        </button>
+        <SettingGroup title="Danh sách cam kết">
+          {list.map((item, index) => {
+            const auto = policyUsesShippingText(item);
+            return (
+              <div className="product-content-section" key={item.id || index}>
+                <div className="product-editor-heading">
+                  <strong>Cam kết {index + 1}</strong>
+                  <button type="button" className="admin-btn danger" onClick={() => onChangePolicies(list.filter((entry) => entry.id !== item.id))}>Xóa</button>
+                </div>
+                <label>
+                  Loại cam kết
+                  <select value={item.kind || "general"} onChange={(e) => patch(item.id, { kind: e.target.value })}>
+                    <option value="general">Chung</option>
+                    <option value="returns">Đổi trả</option>
+                    <option value="shipping">Giao hàng</option>
+                    <option value="authenticity">Cam kết sản phẩm</option>
+                  </select>
+                </label>
+                <div className="admin-field">
+                  <label>
+                    Tên cam kết {index + 1}
+                    <input value={item.title || ""} onChange={(e) => patch(item.id, { title: e.target.value })} placeholder="Ví dụ: FREESHIP" />
+                  </label>
+                </div>
+                {(item.kind === "shipping" || auto) && (
+                  <label className="admin-check">
+                    <input type="checkbox" role="switch" checked={auto} onChange={(e) => patch(item.id, { autoText: e.target.checked })} />
+                    Tự lấy nội dung theo Cài đặt phí giao hàng
+                  </label>
+                )}
+                {auto ? (
+                  <p className="builder-number-hint">Đang hiển thị: “{autoShipping}”. Tắt công tắc trên để tự viết nội dung.</p>
+                ) : (
+                  <div className="admin-field">
+                    <label>
+                      Nội dung cam kết {index + 1}
+                      <textarea rows={3} value={item.content || ""} onChange={(e) => patch(item.id, { content: e.target.value, ...(item.autoText === undefined ? { autoText: false } : {}) })} placeholder="Nhập chính sách thực tế…" />
+                    </label>
+                  </div>
+                )}
+                <label className="admin-check">
+                  <input type="checkbox" role="switch" checked={item.enabled !== false} onChange={(e) => patch(item.id, { enabled: e.target.checked })} />
+                  Hiển thị cam kết này
+                </label>
+              </div>
+            );
+          })}
+          <button type="button" className="admin-btn" onClick={() => onChangePolicies([...list, { id: crypto.randomUUID(), kind: "general", title: "", content: "", enabled: true, autoText: false }])}>
+            + Thêm cam kết
+          </button>
+        </SettingGroup>
 
-        <div className="product-content-section" style={{ marginTop: 14 }}>
-          <div className="product-editor-heading">
-            <strong>Nội dung trang /chinh-sach</strong>
-          </div>
+        <SettingGroup title="Khung cam kết cạnh nút mua">
+          <BuilderColorField label="Màu nền" value={assurance.background || ""} onChange={(value) => setNested("assurance", { background: value })} />
+          <BuilderColorField label="Màu viền" value={assurance.borderColor || ""} onChange={(value) => setNested("assurance", { borderColor: value })} />
+          <BuilderColorField label="Màu biểu tượng" value={assurance.iconColor || ""} onChange={(value) => setNested("assurance", { iconColor: value })} />
+          <>
+            <UnitNumber label="Bo góc (px)" min={0} max={40} value={assurance.radius ?? ""} placeholder="16" onChange={(e) => setNested("assurance", { radius: e.target.value === "" ? "" : Number(e.target.value) })} />
+            <UnitNumber label="Đệm hai bên (px)" min={0} max={40} value={assurance.padding ?? ""} placeholder="20" onChange={(e) => setNested("assurance", { padding: e.target.value === "" ? "" : Number(e.target.value) })} />
+          </>
+          <p className="builder-number-hint">Cỡ chữ tên và nội dung cam kết chỉnh trong mục Chi tiết sản phẩm › Cam kết.</p>
+        </SettingGroup>
+
+        <SettingGroup title="Chữ trên trang /chinh-sach">
+          {POLICY_COPY_FIELDS.map(([key, label, multiline, hint]) => (
+            <div className="admin-field" key={key}>
+              <label>
+                {label}
+                {multiline ? (
+                  <textarea rows={3} value={copyValue(key)} onChange={(e) => setContent({ [key]: e.target.value })} />
+                ) : (
+                  <input value={copyValue(key)} onChange={(e) => setContent({ [key]: e.target.value })} placeholder={POLICY_PAGE_COPY[key]} />
+                )}
+              </label>
+              {hint && <small className="builder-number-hint">{hint}</small>}
+            </div>
+          ))}
           <div className="admin-field">
             <label>
-              1. Kiểm hàng &amp; đổi trả
-              <textarea
-                rows={3}
-                value={content.returnsText}
-                onChange={(e) => onChangePageContent({ ...content, returnsText: e.target.value })}
-                placeholder="Để trống để dùng mặc định…"
-              />
+              Nội dung mục 1 · Kiểm hàng &amp; đổi trả
+              <textarea rows={4} value={content.returnsText} onChange={(e) => setContent({ returnsText: e.target.value })} placeholder="Để trống để dùng mặc định…" />
             </label>
           </div>
           <div className="admin-field">
             <label>
-              2. Đặt hàng, thanh toán &amp; vận chuyển
-              <textarea
-                rows={3}
-                value={content.paymentText}
-                onChange={(e) => onChangePageContent({ ...content, paymentText: e.target.value })}
-                placeholder="Để trống để dùng mặc định…"
-              />
+              Nội dung mục 2 · Đặt hàng, thanh toán &amp; vận chuyển
+              <textarea rows={4} value={content.paymentText} onChange={(e) => setContent({ paymentText: e.target.value })} placeholder="Để trống để dùng mặc định…" />
             </label>
           </div>
           <div className="admin-field">
             <label>
-              3. Bảo mật thông tin
-              <textarea
-                rows={3}
-                value={content.privacyText}
-                onChange={(e) => onChangePageContent({ ...content, privacyText: e.target.value })}
-                placeholder="Để trống để dùng mặc định…"
-              />
+              Nội dung mục 3 · Bảo mật thông tin
+              <textarea rows={4} value={content.privacyText} onChange={(e) => setContent({ privacyText: e.target.value })} placeholder="Để trống để dùng mặc định…" />
             </label>
           </div>
-        </div>
+        </SettingGroup>
+
+        {POLICY_STYLE_KEYS.map(([key, title]) => (
+          <StyleTypographyBlock key={key} title={title} style={content.styles?.[key] || {}} onStyleChange={(next) => setStyle(key, next)} />
+        ))}
+
+        <SettingGroup title="Khung trên trang /chinh-sach">
+          <BuilderColorField label="Nền khung" value={frame.background || ""} onChange={(value) => setNested("frame", { background: value })} />
+          <BuilderColorField label="Viền khung" value={frame.borderColor || ""} onChange={(value) => setNested("frame", { borderColor: value })} />
+          <BuilderColorField label="Nền khung Liên hệ" value={frame.contactBackground || ""} onChange={(value) => setNested("frame", { contactBackground: value })} />
+          <BuilderColorField label="Màu nhấn (dòng nhỏ, liên kết)" value={frame.accent || ""} onChange={(value) => setNested("frame", { accent: value })} />
+          <>
+            <UnitNumber label="Bo góc (px)" min={0} max={40} value={frame.radius ?? ""} placeholder="16" onChange={(e) => setNested("frame", { radius: e.target.value === "" ? "" : Number(e.target.value) })} />
+            <UnitNumber label="Đệm trong (px)" min={10} max={48} value={frame.padding ?? ""} placeholder="20" onChange={(e) => setNested("frame", { padding: e.target.value === "" ? "" : Number(e.target.value) })} />
+          </>
+        </SettingGroup>
       </div>
     </div>
   );

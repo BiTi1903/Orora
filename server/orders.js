@@ -441,7 +441,7 @@ const orderCreatedPayload = (result, mailStatus) => ({
   paymentStatus: result.paymentStatus || "unpaid",
   ...(result.paymentLinkState ? {paymentLinkState:result.paymentLinkState} : {}),
   ...(result.payos?.qrCode ? { payos: Object.fromEntries(["qrCode","bin","accountNumber","accountName","amount","description","checkoutUrl","orderCode"].map(key=>[key,result.payos[key]])) } : {}),
-  message: result.shippingFee == null ? "Đã nhận đơn hàng. ORORA sẽ liên hệ xác nhận sản phẩm, phí giao hàng và cách thanh toán." : "Đã nhận đơn hàng. ORORA sẽ liên hệ xác nhận và hỗ trợ thanh toán.",
+  message: result.shippingFee == null ? "Đã nhận đơn hàng. ORORA sẽ liên hệ xác nhận sản phẩm, phí giao hàng và cách thanh toán." : result.paymentMethod === "bank_transfer" ? "Đã nhận đơn hàng. Vui lòng chuyển khoản theo thông tin bên dưới, ORORA sẽ tự xác nhận khi nhận được tiền." : "Đã nhận đơn hàng. ORORA sẽ liên hệ xác nhận và hỗ trợ thanh toán.",
 });
 export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env = process.env, now = () => Date.now(), chooseCodeIndex, fetchImpl }) {
   return async (req, res) => {

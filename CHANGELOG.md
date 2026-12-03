@@ -1,3 +1,33 @@
+## 03/12/2026 — Cam kết & Chính sách sửa được thật; phiếu đơn chuyển khoản dùng chữ "Liên hệ…"
+
+- **Lý do**: Chủ shop báo:
+  - Phần Cam kết & Chính sách sửa không ăn.
+  - Khối "Xác nhận đơn nhanh / Xác nhận qua Zalo" và câu "ORORA sẽ liên hệ xác nhận đơn…" chỉ đúng với đơn COD. Đơn chuyển khoản cần chữ dạng "Liên hệ…".
+- **Nguyên nhân**: `policyDescription` (`src/lib/shipping.js`) luôn thay nội dung cam kết có tên FREESHIP, hoặc loại Giao hàng có chữ "miễn phí", bằng câu tự sinh từ Cài đặt phí giao hàng. Vì vậy nội dung admin gõ vào không hiện. Tiêu đề, chữ và kiểu của trang /chinh-sach thì đang viết cố định trong code.
+- **Thay đổi chính**:
+  - **Cam kết**:
+    - Thêm cờ `autoText` cho từng cam kết. Công tắc "Tự lấy nội dung theo Cài đặt phí giao hàng" chỉ hiện với cam kết loại Giao hàng hoặc đang tự lấy.
+    - Khi tắt công tắc, nội dung tự viết được dùng đúng như nhập. Cam kết cũ chưa có cờ vẫn chạy như trước.
+    - Cam kết tự lấy theo phí giao hàng vẫn hiện dù ô nội dung trống.
+  - **Trang /chinh-sach** (`src/lib/policy-page.js` mới, `PolicyPage.jsx`):
+    - Sửa được dòng nhỏ trên tiêu đề, tiêu đề trang, đoạn giới thiệu, tiêu đề khung Cam kết, tiêu đề mục 1/2/3, ghi chú mã QR và tiêu đề Liên hệ. Dòng nhỏ, đoạn giới thiệu và ghi chú QR để trống thì ẩn.
+    - Có 5 bảng kiểu chữ: dòng nhỏ, tiêu đề, giới thiệu, tiêu đề khung, nội dung. Mỗi bảng có font, cỡ máy tính/điện thoại, màu, độ đậm, căn chữ và khoảng cách.
+    - Khung chỉnh được nền, viền, nền khung Liên hệ, màu nhấn, bo góc và đệm trong.
+    - Câu ưu đãi giao hàng chuyển vào trong khung mục 2; trước đây nằm lẻ giữa các khung.
+  - **Khung cam kết cạnh nút mua** (`ProductAssurances.jsx`, `product-detail.css`): chỉnh được nền, viền, màu biểu tượng, bo góc và đệm hai bên.
+  - Bảng Admin "Cam kết & Chính sách" chia nhóm (`SharedBuilderPanels.jsx`). Xem trước dùng đúng cấu hình. Dữ liệu lưu trong `policyPageContent` (`copy`, `styles`, `frame`, `assurance`).
+  - **Phiếu đã đặt hàng**:
+    - `receiptCopyKey`/`receiptText` (`src/lib/checkout-presentation.js`) chọn bộ chữ theo cách thanh toán.
+    - Đơn chuyển khoản dùng bộ chữ riêng (`…Transfer`): "Liên hệ ORORA", "Cần hỗ trợ về đơn hoặc chuyển khoản? Nhắn ORORA qua Zalo", "Liên hệ qua Zalo/Facebook", Bước tiếp theo "Sau khi nhận được chuyển khoản, ORORA sẽ tự xác nhận đơn…", và lời nhắn riêng.
+    - Đơn COD giữ chữ "Xác nhận…" như cũ.
+    - Admin (`FormBuilderPanels.jsx`, `CheckoutSettings.jsx`) có ô riêng cho đơn COD và đơn chuyển khoản. Xem trước có nút chuyển "Đơn chuyển khoản / Đơn COD". Khối thông tin chuyển khoản chỉ hiện khi xem đơn chuyển khoản.
+  - **Máy chủ** (`server/orders.js`): đơn chuyển khoản đã biết phí giao hàng trả lời nhắn "Vui lòng chuyển khoản theo thông tin bên dưới, ORORA sẽ tự xác nhận khi nhận được tiền." Đơn COD và đơn chưa biết phí giao hàng giữ nguyên.
+- **Kiểm tra**:
+  - `npm run check` đạt (362 test, lint, build, bundle).
+  - Playwright (width-390, 1440), 10 file spec gồm spec mới `qa/policy-receipt-copy.spec.js`: 98 đạt, 4 bỏ qua, 0 lỗi.
+  - `qa/editor-simplification.spec.js` đổi nhãn ô sang "Nội dung mục 3 · Bảo mật thông tin".
+- **Database**: Không cần chuyển dữ liệu. `settings/home.policyPageContent` có thêm khóa tùy chọn. Cam kết có thêm cờ `autoText` khi admin lưu. Cấu hình phiếu đơn có thêm các khóa `…Transfer`.
+
 ## 03/12/2026 — Admin: chuyển nốt các ô số còn lại trong Chỉnh sửa giao diện sang kiểu mới
 
 - **Lý do**: Chủ shop yêu cầu chuyển nốt các ô số còn kiểu cũ (nhãn tách riêng hoặc viết nhiều dòng) sang ô số dùng chung.

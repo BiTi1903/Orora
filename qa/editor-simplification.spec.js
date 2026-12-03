@@ -90,7 +90,7 @@ test('shared sections persist their own fields and categories use the catalog wr
  await open('Slogan sản phẩm');
  await page.getByLabel('Nội dung Slogan',{exact:true}).fill('Slogan mới');
  await open('Cam kết & chính sách');
- await page.getByLabel('3. Bảo mật thông tin',{exact:true}).fill('Nội dung bảo mật mới');
+ await page.getByLabel('Nội dung mục 3 · Bảo mật thông tin',{exact:true}).fill('Nội dung bảo mật mới');
  await open('Danh mục sản phẩm');
  await page.getByLabel('Tên danh mục mới').fill('Chăm sóc da');
  await page.getByRole('button',{name:'+ Thêm danh mục',exact:true}).click();

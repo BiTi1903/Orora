@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {contactLinks} from '../lib/contact';
 import {socialShopUrl} from '../lib/commerce';
 import {toCss} from '../lib/typography';
+import {receiptText} from '../lib/checkout-presentation';
 import {downloadOrderReceipt,renderOrderReceiptBlob,shareOrderReceiptBlob} from '../lib/order-receipt';
 export default function OrderReceiptActions({order,home={},appearance={},preview=false,selectedElement,onSelect}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[statusNote,setStatusNote]=useState('');
@@ -15,7 +16,7 @@ export default function OrderReceiptActions({order,home={},appearance={},preview
  },[order,home,preview]);
  const links=contactLinks(home,'',home.productDetailStyles?.contactActions||{});
  const facebook=socialShopUrl(home.shopLinks?.facebookUrl||home.footerFacebook,'facebook');
- const zaloLabel=appearance.receiptZaloLabel||'Xác nhận qua Zalo',fbLabel=appearance.receiptFacebookLabel||'Xác nhận qua Facebook',saveLabel=appearance.receiptSaveLabel||'Lưu ảnh đơn hàng';
+ const pay=order?.paymentMethod,zaloLabel=receiptText(appearance,'receiptZaloLabel',pay),fbLabel=receiptText(appearance,'receiptFacebookLabel',pay),saveLabel=appearance.receiptSaveLabel||'Lưu ảnh đơn hàng';
  const saveReceipt=async()=>{
   if(preview||busy||!order)return;
   setBusy(true);setError('');
@@ -44,7 +45,7 @@ export default function OrderReceiptActions({order,home={},appearance={},preview
  };
  const mark=(key,base='')=>preview&&onSelect?{'data-builder-key':key,className:`${base}${selectedElement===key?' builder-selected':''}`.trim()||undefined,onClick:event=>{event.preventDefault();event.stopPropagation();onSelect(key);}}:{className:base||undefined};
  return <div className="order-receipt-actions" style={{'--receipt-accent':appearance.receiptAccent||'#b8446d','--receipt-surface':appearance.receiptBackground||'#fff5f8',...(appearance.receiptActionsBorderColor?{'--receipt-actions-border':appearance.receiptActionsBorderColor}:{}),...(appearance.receiptZaloBackground?{'--receipt-zalo-bg':appearance.receiptZaloBackground}:{}),...(appearance.receiptZaloColor?{'--receipt-zalo-color':appearance.receiptZaloColor}:{}),...toCss(appearance.receiptActionsTextStyle,{responsive:true})}}>
- {(links.zalo||facebook)&&<div {...mark('osContact','order-receipt-contact')}><div><strong>{appearance.receiptContactLabel||'Xác nhận đơn nhanh'}</strong><small>{appearance.receiptContactHint||'Gửi ảnh đơn hàng trực tiếp qua Zalo cho ORORA'}</small></div>
+ {(links.zalo||facebook)&&<div {...mark('osContact','order-receipt-contact')}><div><strong>{receiptText(appearance,'receiptContactLabel',pay)}</strong><small>{receiptText(appearance,'receiptContactHint',pay)}</small></div>
  <div className="order-receipt-socials">{facebook&&<a className="receipt-social receipt-facebook" aria-label={fbLabel} title={fbLabel} href={preview?undefined:facebook} target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 22v-9h3l.5-4H14V7c0-1.2.4-2 2-2h2V1.4A25 25 0 0 0 15 1c-3 0-5 1.8-5 5v3H7v4h3v9z"/></svg></a>}
  {links.zalo&&<a className="receipt-social receipt-zalo receipt-zalo-primary" aria-label={zaloLabel} title={zaloLabel} href={preview?undefined:links.zalo} target="_blank" rel="noopener noreferrer" data-receipt-ready={blob?'true':'false'} onClick={handleZaloClick}><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M26 20a12 12 0 1 0-18 6l-3 4 7-2a12 12 0 0 0 14-8Z" fill="none" stroke="currentColor" strokeWidth="1.5"/><text x="5" y="19" fontSize="10" fontWeight="700" fill="currentColor">Zalo</text></svg><span>{zaloLabel}</span></a>}</div></div>}
  <div {...mark('osSave')} style={toCss(appearance.receiptSaveTextStyle,{responsive:true})}><div className="order-receipt-save"><div><strong>{saveLabel}</strong><small>{appearance.receiptSaveHint||'Giữ lại thông tin để tiện tra cứu'}</small></div>
