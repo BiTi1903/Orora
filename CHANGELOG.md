@@ -1,3 +1,14 @@
+## 03/12/2026 — Thêm quy ước lệnh nhận việc `$agy`
+
+- **Lý do**: Chủ website muốn dùng lệnh `$agy <nội dung việc>` ngay trong khung chat để agent tự động nhận việc và thực thi trọn gói (làm thẳng, chạy kiểm tra, cập nhật nhật ký và mở Pull Request trên GitHub).
+- **Thay đổi chính**:
+  - `AGENTS.md`: Thêm mục **Lệnh nhận việc `$agy`** quy định quy trình tự động đọc `CHANGELOG.md`, tạo nhánh mới, thực hiện thay đổi (kèm chỉnh trong admin nếu là giao diện), chạy kiểm tra, cập nhật `CHANGELOG.md` trong cùng commit, push và mở Pull Request trên GitHub.
+  - Tạo thêm custom skill `agy` (lưu ngoài repo, áp dụng cho mọi phiên chat).
+- **Kiểm tra đã chạy**:
+  - Đọc lại `AGENTS.md`, `CHANGELOG.md` và `git diff` để xác nhận định dạng và nội dung.
+  - Không thay đổi code ứng dụng nên không cần chạy bộ test trình duyệt.
+- **Ảnh hưởng database**: Không.
+
 ## 03/12/2026 — Nhắc khi thoát màn hình thanh toán, hủy/tự hủy đơn chưa thanh toán (hoàn kho), lịch chạy tin cậy hơn
 
 - **Lý do**:
