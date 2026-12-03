@@ -32,7 +32,8 @@ async function setup(status, extra = {}) {
   let clock = Date.parse("2026-12-03T02:00:00Z");
   const mails = [];
   const fake = payos(status);
-  const handler = createOrderHandler({ getDb: async () => db, env: ENV, now: () => clock, fetchImpl: fake.fetchImpl, sendMail: async (to, message) => { mails.push({ to, message }); return { trackingId: randomUUID() }; }, ...extra });
+  const { syncDb, ...rest } = extra;
+  const handler = createOrderHandler({ getDb: syncDb ? () => db : async () => db, env: ENV, now: () => clock, fetchImpl: fake.fetchImpl, sendMail: async (to, message) => { mails.push({ to, message }); return { trackingId: randomUUID() }; }, ...rest });
   const body = orderBody();
   const created = response();
   await handler({ method: "POST", query: {}, headers: HEADERS, body }, created);
@@ -117,4 +118,11 @@ test("site ticks run due jobs at most once a minute; the secret endpoint needs C
   assert.equal(due.statusCode, 200);
   assert.equal(due.body.ok, true);
   assert.ok("paymentReminders" in due.body);
+});
+
+test("tick works when getDb returns the database directly (production wiring)", async () => {
+  const t = await setup("PENDING", { syncDb: true });
+  const res = await t.cron({ tick: "1" }, "");
+  assert.equal(res.statusCode, 200);
+  assert.ok((await t.db.collection("jobLocks").doc("due").get()).data()?.at);
 });

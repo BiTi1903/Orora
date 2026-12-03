@@ -462,8 +462,13 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
     if (req.method === "GET" && (req.query?.dispatchDue === "1" || req.query?.tick === "1")) {
       if (req.query.dispatchDue === "1" && !cronAuthorized(req, env)) return res.status(403).json({ message: "Không có quyền chạy lịch." });
       try {
-        const task = getDb().then((db) => runDueJobs({ db, sendMail, env, now, fetchImpl }));
-        if (req.query.tick === "1" && schedule) { schedule(task.catch(() => console.error("Due jobs tick failed"))); return res.status(202).json({ ok: true }); }
+        // getDb có thể trả thẳng đối tượng (không phải Promise) trên máy chủ thật.
+        const task = Promise.resolve().then(() => getDb()).then((db) => runDueJobs({ db, sendMail, env, now, fetchImpl }));
+        if (req.query.tick === "1" && schedule) {
+          const background = task.catch(() => console.error("Due jobs tick failed"));
+          try { schedule(background); } catch { await background; }
+          return res.status(202).json({ ok: true });
+        }
         const result = await task;
         return res.status(200).json(req.query.tick === "1" ? { ok: true } : result);
       } catch { return res.status(503).json({ message: "Chưa xử lý được lịch." }); }

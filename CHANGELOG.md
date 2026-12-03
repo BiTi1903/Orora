@@ -33,6 +33,7 @@
   - Đơn mới chuyển khoản PayOS có thêm `unpaidAutoCancel: true`; đơn bị hủy có `cancelReason` và `payos.linkCancelledAt`.
   - Thêm tài liệu `jobLocks/due` (chỉ máy chủ ghi).
   - `settings/home.productDetailStyles.purchaseOptions` có thể có `unpaidAutoCancel`, `unpaidCancelMinutes`, `leave*`, `receiptAutoCancelNote`, `receiptLeaveStyle`.
+- **Sửa ngay sau deploy**: `?tick=1` trên web thật trả 503 vì `getDb()` ở máy chủ trả thẳng đối tượng (không phải Promise). Đã bọc `Promise.resolve()`, thêm test `tests/unpaid-cancel.test.js` cho kiểu `getDb` đồng bộ; nếu `waitUntil` lỗi thì chạy trực tiếp.
 - **Việc chủ shop cần làm (dịch vụ hẹn giờ ngoài)**: tạo tác vụ trên cron-job.org gọi `https://ororavn.com/api/orders?dispatchDue=1` mỗi 5 phút, kèm header `Authorization: Bearer <CRON_SECRET>`.
 
 ## 03/12/2026 — Sửa 8 điểm sau khi rà soát giao diện, admin
