@@ -359,13 +359,14 @@ export function OrderSuccessBuilderSettings({selected,productDetail,onChange}){
 
  if(selected==='osLeave'){
   const minutes=Number.isInteger(Number(value.unpaidCancelMinutes))?Number(value.unpaidCancelMinutes):60;
+  const leaveFrame=value.receiptLeaveFrame||{};
+  const patchLeave=next=>patch({receiptLeaveFrame:{...leaveFrame,...next}});
   return <>
    <SettingGroup title="Nhắc khi khách thoát lúc chưa thanh toán">
-    <p className="builder-help">Hiện khi khách bấm Đóng/× trên màn hình chuyển khoản mà chưa thanh toán. Khách có thể tiếp tục thanh toán, báo đã chuyển khoản hoặc hủy đơn (trả hàng về kho ngay). Dùng {'{{code}}'} cho mã đơn.</p>
+    <p className="builder-help">Hiện khi khách bấm Đóng/× trên màn hình chuyển khoản mà chưa thanh toán. Khách chọn Tiếp tục thanh toán hoặc Hủy đơn (trả hàng về kho ngay). Dùng {'{{code}}'} cho mã đơn.</p>
     {field('leaveTitle','Tiêu đề')}
     {field('leaveBody','Nội dung nhắc',3)}
     {field('leaveContinue','Chữ nút Tiếp tục thanh toán')}
-    {field('leavePaid','Chữ nút Đã chuyển khoản')}
     {field('leaveCancel','Chữ nút Hủy đơn')}
     {field('leaveCancelled','Thông báo sau khi hủy',2)}
    </SettingGroup>
@@ -374,6 +375,22 @@ export function OrderSuccessBuilderSettings({selected,productDetail,onChange}){
     <label className="builder-field">Hủy sau (phút, 15–1440)<input type="number" min={15} max={1440} value={minutes} onChange={event=>patch({unpaidCancelMinutes:Math.max(15,Math.min(1440,Math.round(Number(event.target.value)||60)))})}/></label>
     {field('receiptAutoCancelNote','Dòng báo hạn thanh toán (dùng {{minutes}})')}
     <p className="builder-help">Chỉ áp dụng đơn chuyển khoản qua PayOS (hệ thống tự biết khách đã trả tiền chưa). Trước khi hủy luôn hỏi PayOS; đã nhận tiền thì giữ đơn. Khách nhận email "Đơn đã hủy" (chỉnh ở Email › Thư tự động). Đơn VietQR tĩnh không tự hủy.</p>
+   </SettingGroup>
+   <SettingGroup title="Khung thông báo">
+    <ColorField label="Màu nền khung" value={leaveFrame.background||'#fff7fa'} onChange={background=>patchLeave({background})}/>
+    <ColorField label="Màu viền khung" value={leaveFrame.borderColor||'#f0c9d8'} onChange={borderColor=>patchLeave({borderColor})}/>
+    <NumberList value={leaveFrame} onChange={patchLeave} fields={[['borderWidth','Độ dày viền (px)',1,0,6],['radius','Bo góc khung (px)',16,0,40],['padding','Khoảng đệm trong (px)',16,8,40],['titleSize','Cỡ chữ tiêu đề (px)',16,12,32]]}/>
+    <label className="admin-check"><input type="checkbox" role="switch" checked={leaveFrame.shadow!==false} onChange={event=>patchLeave({shadow:event.target.checked})}/>Đổ bóng khung</label>
+    <ColorField label="Màu tiêu đề" value={leaveFrame.titleColor||'#3a1526'} onChange={titleColor=>patchLeave({titleColor})}/>
+    <ColorField label="Màu dòng báo hạn" value={leaveFrame.noteColor||'#81294d'} onChange={noteColor=>patchLeave({noteColor})}/>
+   </SettingGroup>
+   <SettingGroup title="Nút trong khung">
+    <ColorField label="Nền nút Tiếp tục thanh toán" value={leaveFrame.continueBackground||'#b53c77'} onChange={continueBackground=>patchLeave({continueBackground})}/>
+    <ColorField label="Chữ nút Tiếp tục thanh toán" value={leaveFrame.continueText||'#ffffff'} onChange={continueText=>patchLeave({continueText})}/>
+    <ColorField label="Nền nút Hủy đơn" value={leaveFrame.cancelBackground||'#ffffff'} onChange={cancelBackground=>patchLeave({cancelBackground})}/>
+    <ColorField label="Chữ nút Hủy đơn" value={leaveFrame.cancelText||'#81294d'} onChange={cancelText=>patchLeave({cancelText})}/>
+    <ColorField label="Viền nút Hủy đơn" value={leaveFrame.cancelBorder||'#e7cdd8'} onChange={cancelBorder=>patchLeave({cancelBorder})}/>
+    <NumberList value={leaveFrame} onChange={patchLeave} fields={[['buttonRadius','Bo góc nút (px)',12,0,40],['buttonHeight','Chiều cao nút (px)',44,44,72]]}/>
    </SettingGroup>
    <StyleTypographyBlock title="Kiểu chữ khung nhắc" style={value.receiptLeaveStyle||{}} onStyleChange={next=>patch({receiptLeaveStyle:{...value.receiptLeaveStyle,...next}})}/>
   </>;

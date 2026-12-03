@@ -639,14 +639,14 @@
 
 .checkout-cart-reminder-note { display: block; margin: -4px 0 8px; color: var(--plum-soft, #755968); font-size: 12px; line-height: 1.4; }
 /* Nhắc khi thoát lúc đơn chuyển khoản chưa thanh toán */
-.order-leave-panel { position: sticky; top: 0; z-index: 3; display: grid; gap: 8px; margin: 0 0 12px; padding: 16px; border: 1px solid #f0c9d8; border-radius: 16px; background: #fff7fa; box-shadow: 0 12px 30px rgba(58, 21, 38, .12); color: var(--plum, #3a1526); }
-.order-leave-panel strong { font-size: 16px; }
+.order-leave-panel { position: sticky; top: 0; z-index: 3; display: grid; gap: 8px; margin: 0 0 12px; padding: var(--leave-padding, 16px); border: var(--leave-border-width, 1px) solid var(--leave-border, #f0c9d8); border-radius: var(--leave-radius, 16px); background: var(--leave-bg, #fff7fa); box-shadow: var(--leave-shadow, 0 12px 30px rgba(58, 21, 38, .12)); color: var(--plum, #3a1526); }
+.order-leave-panel strong { font-size: var(--leave-title-size, 16px); color: var(--leave-title, inherit); }
 .order-leave-panel p { margin: 0; line-height: 1.5; }
 .order-leave-panel.is-done { position: static; box-shadow: none; background: #f6fbf7; border-color: #cfe7d6; }
-.order-leave-note, .order-auto-cancel-note { color: #81294d; font-size: 13px; }
+.order-leave-note, .order-auto-cancel-note { color: var(--leave-note, #81294d); font-size: 13px; }
 .order-auto-cancel-note { margin: -4px 0 10px; }
 .order-leave-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-.order-leave-actions button { flex: 1 1 150px; min-height: 44px; padding: 10px 14px; border: 1px solid #e7cdd8; border-radius: 12px; background: #fff; color: var(--plum, #3a1526); font: 600 14px/1.3 var(--font-body, inherit); cursor: pointer; }
-.order-leave-actions .order-leave-primary { border-color: transparent; background: var(--store-button-pink, #b53c77); color: #fff; }
-.order-leave-actions .order-leave-cancel { color: #81294d; }
+.order-leave-actions button { flex: 1 1 150px; min-height: var(--leave-button-height, 44px); padding: 10px 14px; border: 1px solid #e7cdd8; border-radius: var(--leave-button-radius, 12px); background: #fff; color: var(--plum, #3a1526); font: 600 14px/1.3 var(--font-body, inherit); cursor: pointer; }
+.order-leave-actions .order-leave-primary { border-color: transparent; background: var(--leave-continue-bg, var(--store-button-pink, #b53c77)); color: var(--leave-continue-text, #fff); }
+.order-leave-actions .order-leave-cancel { border-color: var(--leave-cancel-border, #e7cdd8); background: var(--leave-cancel-bg, #fff); color: var(--leave-cancel-text, #81294d); }
 .order-leave-actions button:disabled { opacity: .6; cursor: progress; }

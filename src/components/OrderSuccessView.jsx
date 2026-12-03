@@ -170,7 +170,15 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
    setCancelState({busy:false,done:true,error:''});setLeaving(false);
   }catch(error){setCancelState({busy:false,done:false,error:tr(error.message)});}
  };
- const leaveStyle=toCss(appearance.receiptLeaveStyle,{responsive:true});
+ const leaveFrame=appearance.receiptLeaveFrame||{};
+ const px=(value,min,max)=>Number.isFinite(Number(value))&&value!==''&&value!=null?`${Math.max(min,Math.min(max,Number(value)))}px`:undefined;
+ const leaveStyle={...toCss(appearance.receiptLeaveStyle,{responsive:true}),
+  '--leave-bg':leaveFrame.background,'--leave-border':leaveFrame.borderColor,'--leave-border-width':px(leaveFrame.borderWidth,0,6),
+  '--leave-radius':px(leaveFrame.radius,0,40),'--leave-padding':px(leaveFrame.padding,8,40),'--leave-shadow':leaveFrame.shadow===false?'none':undefined,
+  '--leave-title':leaveFrame.titleColor,'--leave-title-size':px(leaveFrame.titleSize,12,32),'--leave-note':leaveFrame.noteColor,
+  '--leave-continue-bg':leaveFrame.continueBackground,'--leave-continue-text':leaveFrame.continueText,
+  '--leave-cancel-bg':leaveFrame.cancelBackground,'--leave-cancel-text':leaveFrame.cancelText,'--leave-cancel-border':leaveFrame.cancelBorder,
+  '--leave-button-radius':px(leaveFrame.buttonRadius,0,40),'--leave-button-height':px(leaveFrame.buttonHeight,44,72)};
  const leavePanel=(preview||leaving)&&<div ref={leaveRef} {...(preview?mark('osLeave','order-leave-panel'):{className:'order-leave-panel'})} role={preview?undefined:'alertdialog'} aria-modal={preview?undefined:'false'} aria-labelledby="order-leave-title" style={leaveStyle}>
   <strong id="order-leave-title">{text('leaveTitle')}</strong>
   <p>{text('leaveBody').replace(/\{\{code\}\}/g,order.code||'')}</p>
@@ -178,7 +186,6 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
   {cancelState.error&&<p className="order-error" role="alert">{cancelState.error}</p>}
   <div className="order-leave-actions">
    <button type="button" className="order-leave-primary" onClick={preview?undefined:()=>setLeaving(false)}>{text('leaveContinue')}</button>
-   <button type="button" onClick={preview?undefined:()=>{setLeaving(false);onClose?.(true);}}>{text('leavePaid')}</button>
    <button type="button" className="order-leave-cancel" disabled={cancelState.busy} aria-busy={cancelState.busy} onClick={preview?undefined:cancelOrder}>{cancelState.busy?tr('Đang hủy…'):text('leaveCancel')}</button>
   </div>
  </div>;

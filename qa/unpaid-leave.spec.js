@@ -8,7 +8,7 @@ async function open(page,answer){
  await page.route('https://api.vietqr.io/**',route=>route.fulfill({status:503,body:''}));
  await page.route('**/api/orders',async route=>{const body=route.request().postDataJSON();calls.push(body.action);if(body.action==='cancelUnpaidOrder')return route.fulfill({json:answer});return route.fulfill({json:{paymentStatus:'unpaid',status:'new',paymentLinkState:'ready'}});});
  await mount(page,`import {OrderSuccessContent} from '/src/components/OrderSuccessView.jsx';
- function Fixture(){const guard=R.useRef(null);const [closed,setClosed]=R.useState(false);return closed?R.createElement('p',null,'Đã đóng'):R.createElement('div',{className:'orora-modal-content'},R.createElement(OrderSuccessContent,{order:${JSON.stringify(order)},home:{},appearance:{unpaidCancelMinutes:30},leaveGuardRef:guard,onClose:()=>setClosed(true)}));}
+ function Fixture(){const guard=R.useRef(null);const [closed,setClosed]=R.useState(false);return closed?R.createElement('p',null,'Đã đóng'):R.createElement('div',{className:'orora-modal-content'},R.createElement(OrderSuccessContent,{order:${JSON.stringify(order)},home:{},appearance:{unpaidCancelMinutes:30,receiptLeaveFrame:{background:'#eef6ff',buttonRadius:4}},leaveGuardRef:guard,onClose:()=>setClosed(true)}));}
  ${render('R.createElement(Fixture)')}`);
  return calls;
 }
@@ -21,6 +21,8 @@ test('closing an unpaid transfer asks first; continuing keeps the payment screen
  await expect(panel).toBeVisible();
  await expect(panel).toContainText('OW_0001B');
  await expect(panel.getByRole('button',{name:'Tiếp tục thanh toán'})).toBeFocused();
+ await expect(panel).toHaveCSS('background-color','rgb(238, 246, 255)');
+ await expect(panel.getByRole('button',{name:'Tiếp tục thanh toán'})).toHaveCSS('border-radius','4px');
  await fit(page);
  if([390,1440].includes(page.viewportSize().width))await page.screenshot({path:testInfo.outputPath('leave-panel.png')});
  await panel.getByRole('button',{name:'Tiếp tục thanh toán'}).click();
@@ -34,7 +36,7 @@ test('closing an unpaid transfer asks first; continuing keeps the payment screen
  await expect(page.getByText('Đã đóng')).toBeVisible();
 });
 
-test('"I already paid" closes without cancelling, and a payment PayOS already received is kept',async({page})=>{
+test('cancelling an order PayOS already received keeps it as paid',async({page})=>{
  const calls=await open(page,{state:'paid',paymentStatus:'paid'});
  await page.getByRole('button',{name:'Tiếp tục mua sắm',exact:true}).click();
  await page.getByRole('alertdialog').getByRole('button',{name:'Hủy đơn này'}).click();
@@ -45,10 +47,13 @@ test('"I already paid" closes without cancelling, and a payment PayOS already re
  expect(calls.filter(a=>a==='cancelUnpaidOrder')).toHaveLength(1);
 });
 
-test('the paid option closes immediately and keeps the order',async({page})=>{
+test('the reminder offers only continue and cancel, and continue keeps the order',async({page})=>{
  const calls=await open(page,{state:'cancelled'});
  await page.getByRole('button',{name:'Tiếp tục mua sắm',exact:true}).click();
- await page.getByRole('alertdialog').getByRole('button',{name:'Tôi đã chuyển khoản'}).click();
- await expect(page.getByText('Đã đóng')).toBeVisible();
+ const panel=page.getByRole('alertdialog');
+ await expect(panel.getByRole('button')).toHaveCount(2);
+ await panel.getByRole('button',{name:'Tiếp tục thanh toán'}).click();
+ await expect(page.getByRole('alertdialog')).toHaveCount(0);
+ await expect(page.getByText('Đã đóng')).toHaveCount(0);
  expect(calls).not.toContain('cancelUnpaidOrder');
 });

@@ -1,3 +1,17 @@
+## 03/12/2026 — Khung nhắc khi thoát lúc chưa thanh toán: chỉ 2 lựa chọn, thêm chỉnh khung trong Admin
+
+- **Lý do**: Chủ shop muốn khung nhắc chỉ còn 2 lựa chọn "Tiếp tục thanh toán" và "Hủy đơn này", và chỉnh được khung thông báo trong Admin.
+- **Thay đổi chính**:
+  - Bỏ nút "Tôi đã chuyển khoản" khỏi khung nhắc (`src/components/OrderSuccessView.jsx`), bỏ chữ mặc định `leavePaid` (`src/lib/checkout-presentation.js`) và ô chỉnh chữ tương ứng.
+  - **Admin** › Trang chủ › Form đã đặt hàng › "Nhắc khi thoát lúc chưa thanh toán" (`src/admin/builder/FormBuilderPanels.jsx`) có thêm 2 nhóm chỉnh, xem trước ngay. Lưu trong `receiptLeaveFrame`, trang thật đọc qua biến CSS (`src/styles/checkout.css`).
+    - **Khung thông báo**: màu nền, màu viền, độ dày viền, bo góc, khoảng đệm, đổ bóng bật/tắt, màu và cỡ chữ tiêu đề, màu dòng báo hạn.
+    - **Nút trong khung**: nền/chữ nút Tiếp tục thanh toán; nền/chữ/viền nút Hủy đơn; bo góc nút; chiều cao nút (tối thiểu 44px).
+  - Kiểu chữ khung (font, cỡ máy tính/điện thoại, màu, độ đậm, căn chữ) vẫn ở "Kiểu chữ khung nhắc".
+- **Kiểm tra**:
+  - `npm run check` đạt.
+  - Playwright `qa/unpaid-leave.spec.js` và `qa/form-builder.spec.js` (width-390, 1440) 8/8 đạt. Test mới kiểm tra khung chỉ còn 2 nút, Tiếp tục thanh toán giữ đơn, và cấu hình nền khung/bo góc nút được áp dụng.
+- **Database**: Không đổi cấu trúc. Thêm khóa tùy chọn `receiptLeaveFrame` trong cấu hình giao diện form đã đặt hàng (cùng chỗ `receiptLeaveStyle`).
+
 ## 03/12/2026 — Gọn lại Email: bỏ Thư Đăng Ký/Mẫu Thư/gửi thử, chọn theo loại thư, thêm email người đặt hàng
 
 - **Lý do**: Chủ shop thấy Email Studio chưa hợp lý: tab Thư Đăng Ký, Mẫu Thư và gửi thử trùng với Đơn hàng › Thư tự động; nút chọn mẫu/nạp mẫu thừa; khung xem trước có tùy chọn tra cứu đơn không cần; danh sách email chỉ có người đăng ký, thiếu email người đặt đơn.
