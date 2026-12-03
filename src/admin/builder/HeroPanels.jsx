@@ -1,7 +1,7 @@
 import {useId} from "react";
 import {contrastRatio} from "../../lib/color-contrast";
 import ImageUploadControl from "./ImageUploadControl";
-import { SettingGroup, StyleTypographyBlock, ColorField } from "./ui";
+import { UnitNumber, SettingGroup, StyleTypographyBlock, ColorField } from "./ui";
 
 function HeroFieldSettings({ data, hero, onChange, classic, selected }) {
   const fieldId=useId();
@@ -22,7 +22,7 @@ function HeroFieldSettings({ data, hero, onChange, classic, selected }) {
               onChange={event=>onChange({heroStyles:{...hero.heroStyles,[key]:Number(event.target.value)}})}/>
           </label>
         )}
-        {!classic && <label className="builder-field">Sắc hồng trên ảnh (%)<input type="number" min="0" max="100" value={hero.heroStyles?.tintPercent ?? 15} onChange={e=>onChange({heroStyles:{...hero.heroStyles,tintPercent:Math.min(100,Math.max(0,Number(e.target.value)))}})}/></label>}
+        {!classic && <UnitNumber label={"Sắc hồng trên ảnh (%)"} min="0" max="100" value={hero.heroStyles?.tintPercent ?? 15} onChange={e=>onChange({heroStyles:{...hero.heroStyles,tintPercent:Math.min(100,Math.max(0,Number(e.target.value)))}})}/>}
         <ImageUploadControl label="Ảnh nền máy tính" value={hero.heroImage || ""} width={2000} onChange={heroImage => onChange({ heroImage })}/>
         <ImageUploadControl label="Ảnh nền điện thoại" value={hero.heroImageMobile || ""} width={1200} onChange={heroImageMobile => onChange({ heroImageMobile })}/>
         <small className="builder-help">Ảnh hero này cũng được dùng làm ảnh đại diện khi chia sẻ link trang chủ. Ứng dụng nhắn tin có thể cần cập nhật lại ảnh đã lưu đệm.</small>
@@ -199,7 +199,7 @@ export function HeroSettings(props) {
       <label className="admin-check"><input type="checkbox" checked={!!primary.borderColor && primary.borderColor !== 'transparent'}
         onChange={e=>style('btnPrimary',{borderColor:e.target.checked ? '#cf89a6' : 'transparent'})}/>Hiện viền nút chính</label>
       <ColorField label="Viền nút chính" value={primary.borderColor || '#bf8ca1'} onChange={borderColor => style('btnPrimary', {borderColor})}/>
-      <label className="builder-field">Bo góc nút chính (px)<input type="number" min="0" max="80" placeholder="5" value={primary.borderRadius ?? ""} onChange={event => style('btnPrimary', {borderRadius: Number(event.target.value)})}/></label>
+      <UnitNumber label={"Bo góc nút chính (px)"} min="0" max="80" placeholder="5" value={primary.borderRadius ?? ""} onChange={event => style('btnPrimary', {borderRadius: Number(event.target.value)})}/>
     </SettingGroup>}
     {selected === 'btnSecondary' && <SettingGroup title="Nền và độ tương phản nút phụ">
       <label className="admin-check"><input type="checkbox" checked={secondary.transparentFill === true}
@@ -208,15 +208,15 @@ export function HeroSettings(props) {
       <label className="admin-check"><input type="checkbox" checked={!!secondary.borderColor && secondary.borderColor !== 'transparent'}
         onChange={e=>style('btnSecondary',{borderColor:e.target.checked ? '#cf89a6' : 'transparent'})}/>Hiện viền nút phụ</label>
       <ColorField label="Viền nút phụ" value={secondary.borderColor || '#dbb7c5'} onChange={borderColor => style('btnSecondary', {borderColor})}/>
-      <label className="builder-field">Bo góc nút phụ (px)<input type="number" min="0" max="80" placeholder="5" value={secondary.borderRadius ?? ""} onChange={event => style('btnSecondary', {borderRadius: Number(event.target.value)})}/></label>
+      <UnitNumber label={"Bo góc nút phụ (px)"} min="0" max="80" placeholder="5" value={secondary.borderRadius ?? ""} onChange={event => style('btnSecondary', {borderRadius: Number(event.target.value)})}/>
       <p className="builder-help" role={lowContrast ? 'alert' : undefined}>
         {ratio == null ? 'Chưa tính được độ tương phản cho màu này.' : `Độ tương phản ước tính: ${ratio.toFixed(2)}:1.${lowContrast ? ' Dưới 4,5:1 — nên tăng tương phản chữ và nền.' : ''}`}
         {' '}Kiểm tra thêm trên ảnh thật; nền kính có thể làm thay đổi kết quả.
       </p>
     </SettingGroup>}
-    {!props.classic && data?.type === "heroButton" && <label className="builder-field">Khoảng dưới cụm nút trên điện thoại (px)<input type="number" min="0" max="80" value={(hero.heroStyles?.pinkActions ?? hero.heroStyles?.classicActions)?.mobileBottomGap ?? 12} onChange={e=>style('pinkActions',{mobileBottomGap:Math.min(80,Math.max(0,Number(e.target.value)))})}/></label>}
-    {!props.classic && data?.type === "heroButton" && <label className="builder-field">Khoảng dưới cụm nút trên máy tính (px)<input type="number" min="0" max="80" value={(hero.heroStyles?.pinkActions ?? hero.heroStyles?.classicActions)?.desktopBottomGap ?? 16} onChange={e=>style('pinkActions',{desktopBottomGap:Math.min(80,Math.max(0,Number(e.target.value)))})}/></label>}
-    {!props.classic && data?.type === "heroButton" && <label className="builder-field">Hạ cụm nút (px)<input type="number" min="0" max="48" value={(hero.heroStyles?.pinkActions ?? hero.heroStyles?.classicActions)?.offset ?? 12} onChange={e=>style('pinkActions',{offset:Math.min(48,Math.max(0,Number(e.target.value)))})}/></label>}
+    {!props.classic && data?.type === "heroButton" && <UnitNumber label={"Khoảng dưới cụm nút trên điện thoại (px)"} min="0" max="80" value={(hero.heroStyles?.pinkActions ?? hero.heroStyles?.classicActions)?.mobileBottomGap ?? 12} onChange={e=>style('pinkActions',{mobileBottomGap:Math.min(80,Math.max(0,Number(e.target.value)))})}/>}
+    {!props.classic && data?.type === "heroButton" && <UnitNumber label={"Khoảng dưới cụm nút trên máy tính (px)"} min="0" max="80" value={(hero.heroStyles?.pinkActions ?? hero.heroStyles?.classicActions)?.desktopBottomGap ?? 16} onChange={e=>style('pinkActions',{desktopBottomGap:Math.min(80,Math.max(0,Number(e.target.value)))})}/>}
+    {!props.classic && data?.type === "heroButton" && <UnitNumber label={"Hạ cụm nút (px)"} min="0" max="48" value={(hero.heroStyles?.pinkActions ?? hero.heroStyles?.classicActions)?.offset ?? 12} onChange={e=>style('pinkActions',{offset:Math.min(48,Math.max(0,Number(e.target.value)))})}/>}
     {!props.classic && data?.type === "heroButton" ? <StyleTypographyBlock title="Kiểu chữ chung cho hai nút" style={(hero.heroStyles?.pinkActions ?? hero.heroStyles?.classicActions) || {}} onStyleChange={patch=>style('pinkActions',patch)}/> : ["heroText", "heroButton"].includes(data?.type) && <StyleTypographyBlock title="Kiểu chữ phần đang chọn" style={hero.heroStyles?.[selected] || {}} onStyleChange={patch => style(selected, patch)}/>}
     {data?.type === "heroRotator" && <>
       <StyleTypographyBlock title="Chữ trước / sau" style={hero.heroStyles?.rotator || {}} onStyleChange={patch => style('rotator', patch)}/>

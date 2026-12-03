@@ -2,7 +2,7 @@ import {banks,resolveBank} from '../../lib/vietqr';
 import {CART_COPY} from '../../lib/cart-copy';
 import {CART_MODAL_FIELDS} from '../../lib/cart-presentation';
 import {CHECKOUT_COPY,CHECKOUT_RECEIPT_COPY,CHECKOUT_FRAME_FIELDS,CHECKOUT_EXTRA_FIELDS,RECEIPT_FRAME_FIELDS} from '../../lib/checkout-presentation';
-import {SettingGroup,StyleTypographyBlock,ColorField} from './ui';
+import { UnitNumber,SettingGroup,StyleTypographyBlock,ColorField} from './ui';
 import {InspectorGroup} from './Inspector';
 import CartSettings from './CartSettings';
 
@@ -70,7 +70,7 @@ export function CartFormSettings({selected,navbar,onChange}){
     {copyField('remove','Chữ nút Xóa')}
     <ColorField label="Màu nền nút Xóa" value={removeBtn.background||'#fff5f9'} onChange={background=>patchBtn('removeButton',{background})}/>
     <ColorField label="Màu viền nút Xóa" value={removeBtn.borderColor||'#efd7e1'} onChange={borderColor=>patchBtn('removeButton',{borderColor})}/>
-    <label className="builder-field">Bo góc nút Xóa (px)<input type="number" min={0} max={28} value={removeBtn.radius??10} onChange={event=>patchBtn('removeButton',{radius:Number(event.target.value)})}/></label>
+    <UnitNumber label={"Bo góc nút Xóa (px)"} min={0} max={28} value={removeBtn.radius??10} onChange={event=>patchBtn('removeButton',{radius:Number(event.target.value)})}/>
    </SettingGroup>
    <StyleTypographyBlock title="Kiểu chữ nút Xóa" style={removeBtn.text||{}} onStyleChange={next=>patchBtn('removeButton',{text:{...removeBtn.text,...next}})}/>
   </>;
@@ -82,7 +82,7 @@ export function CartFormSettings({selected,navbar,onChange}){
     {copyField('order','Chữ nút Chi tiết')}
     <ColorField label="Màu nền nút Chi tiết" value={detailBtn.background||'#fff5f9'} onChange={background=>patchBtn('detailButton',{background})}/>
     <ColorField label="Màu viền nút Chi tiết" value={detailBtn.borderColor||'#efd7e1'} onChange={borderColor=>patchBtn('detailButton',{borderColor})}/>
-    <label className="builder-field">Bo góc nút Chi tiết (px)<input type="number" min={0} max={28} value={detailBtn.radius??10} onChange={event=>patchBtn('detailButton',{radius:Number(event.target.value)})}/></label>
+    <UnitNumber label={"Bo góc nút Chi tiết (px)"} min={0} max={28} value={detailBtn.radius??10} onChange={event=>patchBtn('detailButton',{radius:Number(event.target.value)})}/>
    </SettingGroup>
    <StyleTypographyBlock title="Kiểu chữ nút Chi tiết" style={detailBtn.text||{}} onStyleChange={next=>patchBtn('detailButton',{text:{...detailBtn.text,...next}})}/>
   </>;
@@ -109,8 +109,8 @@ export function CartFormSettings({selected,navbar,onChange}){
    {copyField('buyNow','Chữ nút Mua ngay')}
    <ColorField label="Màu nền nút Mua ngay" value={checkoutBtn.background||'#b8446d'} onChange={background=>patchBtn('checkoutButton',{background})}/>
    <ColorField label="Màu viền nút Mua ngay" value={checkoutBtn.borderColor||'#b8446d'} onChange={borderColor=>patchBtn('checkoutButton',{borderColor})}/>
-   <label className="builder-field">Bo góc nút Mua ngay (px)<input type="number" min={4} max={28} value={checkoutBtn.radius??12} onChange={event=>patchBtn('checkoutButton',{radius:Number(event.target.value)})}/></label>
-   <label className="builder-field">Chiều cao nút Mua ngay (px)<input type="number" min={40} max={64} value={checkoutBtn.height??46} onChange={event=>patchBtn('checkoutButton',{height:Number(event.target.value)})}/></label>
+   <UnitNumber label={"Bo góc nút Mua ngay (px)"} min={4} max={28} value={checkoutBtn.radius??12} onChange={event=>patchBtn('checkoutButton',{radius:Number(event.target.value)})}/>
+   <UnitNumber label={"Chiều cao nút Mua ngay (px)"} min={40} max={64} value={checkoutBtn.height??46} onChange={event=>patchBtn('checkoutButton',{height:Number(event.target.value)})}/>
   </SettingGroup>
   <StyleTypographyBlock title="Kiểu chữ nút Mua ngay" style={checkoutBtn.text||{}} onStyleChange={next=>patchBtn('checkoutButton',{text:{...checkoutBtn.text,...next}})}/>
  </>;
@@ -142,7 +142,7 @@ export function CartFormSectionSettings({navbar,onChange}){
    <SettingGroup title="Hiệu ứng & giỏ trống">
     <label><input type="checkbox" role="switch" checked={cart.animation!==false} onChange={event=>patch({animation:event.target.checked})}/>Hiệu ứng bay và nảy vào giỏ</label>
     <label><input type="checkbox" role="switch" checked={cart.popupAnimation!==false} onChange={event=>patch({popupAnimation:event.target.checked})}/>Mở giỏ hàng từ nút giỏ hàng</label>
-    <label className="builder-field">Thời gian mở giỏ (ms)<input type="number" min={200} max={700} step={20} value={Math.max(200,Math.min(700,Number(cart.popupDuration)||420))} onChange={event=>patch({popupDuration:Number(event.target.value)})}/></label>
+    <UnitNumber label={"Thời gian mở giỏ (ms)"} min={200} max={700} step={20} value={Math.max(200,Math.min(700,Number(cart.popupDuration)||420))} onChange={event=>patch({popupDuration:Number(event.target.value)})}/>
     <label><input type="checkbox" role="switch" checked={cart.backgroundScroll!==false} onChange={event=>patch({backgroundScroll:event.target.checked})}/>Cho phép cuộn nền khi mở giỏ</label>
     {copyField('empty','Chữ khi giỏ hàng trống')}
     {copyField('shopNow','Nút Xem sản phẩm khi giỏ trống')}
@@ -317,8 +317,8 @@ export function OrderFormBuilderSettings({selected,productDetail,onChange}){
    <label className="builder-field">Thông báo khi chờ quá lâu<textarea rows={2} maxLength={240} value={value.orderTimeoutLabel||''} placeholder="Chưa nhận được phản hồi. Bạn có thể thử gửi lại với cùng thông tin hoặc tra cứu đơn hàng để kiểm tra." onChange={event=>patch({orderTimeoutLabel:event.target.value})}/></label>
    <ColorField label="Màu nền nút Đặt hàng ngay" value={value.orderSubmitBackground||'#b8446d'} onChange={orderSubmitBackground=>patch({orderSubmitBackground})}/>
    <ColorField label="Màu viền nút Đặt hàng ngay" value={value.orderSubmitBorderColor||'#b8446d'} onChange={orderSubmitBorderColor=>patch({orderSubmitBorderColor})}/>
-   <label className="builder-field">Bo góc nút (px)<input type="number" min={0} max={32} value={value.orderSubmitRadius??14} onChange={event=>patch({orderSubmitRadius:Number(event.target.value)})}/></label>
-   <label className="builder-field">Chiều cao nút (px)<input type="number" min={36} max={68} value={value.orderSubmitHeight??48} onChange={event=>patch({orderSubmitHeight:Number(event.target.value)})}/></label>
+   <UnitNumber label={"Bo góc nút (px)"} min={0} max={32} value={value.orderSubmitRadius??14} onChange={event=>patch({orderSubmitRadius:Number(event.target.value)})}/>
+   <UnitNumber label={"Chiều cao nút (px)"} min={36} max={68} value={value.orderSubmitHeight??48} onChange={event=>patch({orderSubmitHeight:Number(event.target.value)})}/>
   </SettingGroup>
   <StyleTypographyBlock title="Kiểu chữ nút Đặt hàng ngay" style={value.orderSubmitStyle||{}} onStyleChange={next=>patch({orderSubmitStyle:{...value.orderSubmitStyle,...next}})}/>
   <StyleTypographyBlock title="Kiểu chữ khi đang gửi đơn" style={value.loadingStyle||{}} onStyleChange={next=>patch({loadingStyle:{...value.loadingStyle,...next}})}/>
@@ -381,7 +381,7 @@ export function OrderSuccessBuilderSettings({selected,productDetail,onChange}){
    </SettingGroup>
    <SettingGroup title="Tự hủy đơn chưa thanh toán (PayOS)">
     <label className="admin-check"><input type="checkbox" role="switch" checked={value.unpaidAutoCancel!==false} onChange={event=>patch({unpaidAutoCancel:event.target.checked})}/>Tự hủy và trả hàng về kho khi quá hạn</label>
-    <label className="builder-field">Hủy sau (phút, 15–1440)<input type="number" min={15} max={1440} value={minutes} onChange={event=>patch({unpaidCancelMinutes:Math.max(15,Math.min(1440,Math.round(Number(event.target.value)||60)))})}/></label>
+    <UnitNumber label={"Hủy sau (phút, 15–1440)"} min={15} max={1440} value={minutes} onChange={event=>patch({unpaidCancelMinutes:Math.max(15,Math.min(1440,Math.round(Number(event.target.value)||60)))})}/>
     {field('receiptAutoCancelNote','Dòng báo hạn thanh toán (dùng {{minutes}})')}
     <p className="builder-help">Chỉ áp dụng đơn chuyển khoản qua PayOS (hệ thống tự biết khách đã trả tiền chưa). Trước khi hủy luôn hỏi PayOS; đã nhận tiền thì giữ đơn. Khách nhận email "Đơn đã hủy" (chỉnh ở Email › Thư tự động). Đơn VietQR tĩnh không tự hủy.</p>
    </SettingGroup>
@@ -554,7 +554,7 @@ export function OrderSuccessSectionSettings({productDetail,onChange}){
  return <InspectorGroup title="Khung hộp thoại & kiểu chữ chung">
   <SettingGroup title="Khung hộp thoại đã đặt hàng">
    <NumberList fields={RECEIPT_FRAME_FIELDS.slice(0,3)} value={value} onChange={patch}/>
-   <label className="builder-field">Cỡ chữ thông tin đơn (px)<input type="number" min={12} max={18} value={value.receiptFontSize??13} onChange={event=>patch({receiptFontSize:Number(event.target.value)})}/></label>
+   <UnitNumber label={"Cỡ chữ thông tin đơn (px)"} min={12} max={18} value={value.receiptFontSize??13} onChange={event=>patch({receiptFontSize:Number(event.target.value)})}/>
    <ColorField label="Màu nền hộp thoại" value={value.receiptModalBackground||'#fffafb'} onChange={receiptModalBackground=>patch({receiptModalBackground})}/>
    <ColorField label="Màu viền hộp thoại" value={value.receiptModalBorderColor||'#efd7e1'} onChange={receiptModalBorderColor=>patch({receiptModalBorderColor})}/>
    <ColorField label="Màu nhấn chính" value={value.receiptAccent||'#b8446d'} onChange={receiptAccent=>patch({receiptAccent})}/>

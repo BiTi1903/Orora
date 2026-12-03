@@ -61,3 +61,21 @@ test('typography and spacing are typed directly: sizes, align, equal sides and r
  await page.getByRole('button',{name:'💾 Lưu tất cả',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>window.__saved?.heroStyles?.title)).toMatchObject({fontSize:40,mobileFontSize:28,textAlign:'center',paddingTop:10,paddingRight:10,paddingBottom:10,paddingLeft:10,marginLeft:''});
 });
+
+test('type presets, copy and paste between parts, and saved presets live in the config',async({page})=>{
+ await builder(page);
+ const preset=page.getByLabel('Kiểu có sẵn',{exact:true}).first();await reveal(preset);
+ await preset.selectOption({label:'Tiêu đề vừa · 40/28px'});
+ await expect(page.getByLabel('Cỡ chữ máy tính',{exact:true})).toHaveValue('40');await expect(page.getByLabel('Cỡ chữ điện thoại',{exact:true})).toHaveValue('28');
+ const title=page.frameLocator('iframe').locator('[data-builder-key=title]');await expect(title).toHaveCSS('font-weight','500');
+ await page.getByRole('button',{name:'Sao chép kiểu',exact:true}).first().click();
+ await page.getByRole('button',{name:'Lưu thành bộ kiểu',exact:true}).first().click();
+ await page.getByLabel('Tên bộ kiểu',{exact:true}).fill('Tiêu đề ORORA');await page.getByRole('button',{name:'Lưu',exact:true}).click();
+ await expect(page.getByText('Bộ kiểu của tôi (1)')).toBeVisible();
+ await page.getByLabel('Chọn thành phần cần sửa',{exact:true}).selectOption('description');
+ const paste=page.getByRole('button',{name:'Dán kiểu',exact:true}).first();await reveal(paste);await paste.click();
+ await expect(page.getByLabel('Cỡ chữ máy tính',{exact:true}).first()).toHaveValue('40');
+ await expect(page.getByLabel('Kiểu có sẵn',{exact:true}).first().locator('optgroup[label="Bộ kiểu của tôi"] option')).toHaveText(['Tiêu đề ORORA']);
+ await page.getByRole('button',{name:'💾 Lưu tất cả',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>window.__saved)).toMatchObject({heroStyles:{title:{fontSize:40,mobileFontSize:28,fontWeight:500},description:{fontSize:40,mobileFontSize:28}},navStyles:{surfaces:{typePresets:[{name:'Tiêu đề ORORA',style:{fontSize:40,mobileFontSize:28,fontWeight:500}}]}}});
+});

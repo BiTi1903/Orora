@@ -4,7 +4,7 @@ import {useRef,useState} from "react";
 import ChatChannelChooser from "../../components/ChatChannelChooser";
 import "../../styles/chat-button.css";
 import {animateButtonPress} from '../../lib/button-press';
-import {ColorField,SettingGroup} from './ui';
+import { UnitNumber,ColorField,SettingGroup} from './ui';
 
 const CHAT_FIELDS=[['chatPanelWidth','Chiều rộng khung chat AI (px)',340,280,440],['chatPanelHeight','Chiều cao khung chat AI (px)',520,280,680]];
 const GLASS_FIELDS=[['opacity','Độ đục (%)',78,45,100],['blur','Độ mờ nền (px)',18,0,30],['frameBlur','Độ mờ khung nội dung (px)',6,0,10],['rimOpacity','Độ đậm viền kính (0–1)',.8,0,1,.05]];
@@ -12,7 +12,7 @@ const TOGGLES=[['header','Navbar trên'],['chat','Nút chat'],['tabs','Thanh th�
 export default function SurfaceSettings({value={},onChange}){
  const [previewChat,setPreviewChat]=useState(false);
  const chatAnchor=useRef(null);
- const fields=items=>items.map(([key,label,fallback,min,max,step=1])=><label className="builder-field" key={key}>{label}<input type="number" min={min} max={max} step={step} value={value[key]??fallback} onChange={e=>onChange({[key]:Number(e.target.value)})}/></label>);
+ const fields=items=>items.map(([key,label,fallback,min,max,step=1])=><UnitNumber key={key} label={label} min={min} max={max} step={step} value={value[key]??fallback} onChange={e=>onChange({[key]:Number(e.target.value)})}/>);
  return <>
   <SettingGroup title="Hiệu ứng cao cấp">
    <label className="admin-check"><input type="checkbox" role="switch" checked={value.sheen!==false} onChange={e=>onChange({sheen:e.target.checked})}/>Vệt sáng trên ảnh sản phẩm</label>

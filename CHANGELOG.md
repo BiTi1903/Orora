@@ -1,3 +1,36 @@
+## 03/12/2026 — Admin: gom ô số về một kiểu, sao chép/dán kiểu chữ, bộ kiểu có sẵn và bộ kiểu tự lưu
+
+- **Lý do**: Chủ shop yêu cầu làm cả 3 đề xuất sau lần làm lại bộ chỉnh chữ:
+  - (1) Gom các ô chỉnh riêng còn kiểu cũ.
+  - (2) Có nút sao chép kiểu chữ sang phần khác.
+  - (3) Có bộ kiểu dựng sẵn.
+- **Thay đổi chính**:
+  - **(1) Ô số dùng chung `UnitNumber`** (`src/admin/builder/ui.jsx`):
+    - Nhãn gọn phía trên, đơn vị (px, ms, %) nằm trong ô.
+    - Tên đầy đủ, ví dụ "Bo góc nút (px)", vẫn dùng cho trình đọc màn hình và giữ nguyên cách lưu.
+    - Đã thay 40 ô số viết tay trong: `ButtonIconSettings`, `CartSettings`, `CatalogFilterSettings`, `CheckoutSettings`, `DesktopCardSettings`, `FormBuilderPanels`, `HeroPanels`, `MobileCardSettings`, `MobileNavSettings`, `PetalSettings`, `ReviewCardSettings`, `SurfaceSettings`.
+    - Ô số xếp 2 cột trong nhóm cài đặt (`src/admin/builder/VisualBuilder.css`).
+    - Các ô có nhãn tách riêng (Hero glass, Tab thông tin, Ngôn ngữ…) chưa đổi sang `UnitNumber`, nhưng cùng cỡ nhờ quy tắc chung.
+  - **(2) Sao chép / Dán kiểu** ở đầu mọi bảng chữ (`src/admin/builder/typography-tools.js`, `ui.jsx`):
+    - Sao chép font, cỡ máy tính/điện thoại, độ đậm, màu, giãn chữ, giãn dòng, in nghiêng, chữ hoa. Không chép căn lề và khoảng cách.
+    - Dán được sang phần khác, kể cả sau khi tải lại trang (bộ nhớ tạm của trình duyệt).
+  - **(3) Kiểu có sẵn**:
+    - 7 bộ kiểu dựng sẵn: Tiêu đề lớn, Tiêu đề vừa, Tiêu đề nhỏ, Đoạn văn, Chú thích, Nhãn nhỏ chữ hoa, Chữ trên nút. Mỗi bộ đã gồm cỡ chữ máy tính và điện thoại.
+    - Khi đang dùng "Font chữ toàn site" thì không đổi font. Khi "Tùy chỉnh từng phần" thì tiêu đề lấy font tiêu đề, nội dung lấy font nội dung.
+    - **Lưu thành bộ kiểu**: đặt tên và lưu kiểu hiện tại. Tối đa 12 bộ, xem và xóa trong mục "Bộ kiểu của tôi".
+    - Lưu vào cấu hình `navStyles.surfaces.typePresets`; lưu ở phần nào cũng đánh dấu Navbar cần lưu (`src/admin/builder/VisualBuilder.jsx`).
+  - Sửa lỗi CSS: 3 khai báo `font: … inherit` sai cú pháp bị trình duyệt bỏ qua (nút hộp khoảng cách và ô số trong hộp), nay tách thành từng thuộc tính.
+- **Kiểm tra**:
+  - `npm run check` đạt (362 test, lint, build, bundle).
+  - Playwright (width-390, 1440), 25 file spec Admin và liên quan: 205 đạt, 13 bỏ qua, 0 lỗi.
+  - Test mới trong `qa/builder-spacing.spec.js`:
+    - Áp "Tiêu đề vừa" (40/28px), xem trước đổi độ đậm.
+    - Sao chép kiểu từ Tiêu đề lớn rồi dán sang Mô tả.
+    - Lưu "Tiêu đề ORORA" thành bộ kiểu, có trong danh sách chọn.
+    - Bấm Lưu tất cả: gửi đúng `heroStyles` và `navStyles.surfaces.typePresets`.
+  - Đã chụp ảnh kiểm tra bảng chữ và bảng giỏ hàng.
+- **Database**: Không đổi cấu trúc. Thêm khóa tùy chọn `navStyles.surfaces.typePresets` (danh sách `{id, name, style}`, tối đa 12). Trang thật không cần đọc khóa này; kiểu được áp sẽ lưu vào từng phần như trước.
+
 ## 03/12/2026 — Làm lại bộ chỉnh chữ, khoảng cách và danh sách mục trong Admin (Chỉnh sửa giao diện)
 
 - **Lý do**: Chủ shop thấy Admin còn khó chỉnh và muốn bố cục như các trang quản trị cao cấp. Khi xem lại thì thấy:

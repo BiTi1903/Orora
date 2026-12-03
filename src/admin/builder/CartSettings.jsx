@@ -3,11 +3,11 @@ import {CART_BUTTON_FIELDS,CART_SELECTION_FIELDS} from '../../lib/cart-presentat
 import {toCss} from '../../lib/typography';
 import CartButton from '../../components/CartButton';
 import CartSelectionDialog from '../../components/CartSelectionDialog';
-import {SettingGroup,StyleTypographyBlock,ColorField} from './ui';
+import { UnitNumber,SettingGroup,StyleTypographyBlock,ColorField} from './ui';
 
 const previewOptions=[{id:'small',label:'180ml'},{id:'large',label:'220ml'}];
 function NumberFields({fields,value,onChange}){
- return fields.map(([key,label,fallback,min,max])=><label className="builder-field" key={key}>{label}<input type="number" min={min} max={max} value={value[key]??fallback} onChange={event=>onChange({[key]:Number(event.target.value)})}/></label>);
+ return fields.map(([key,label,fallback,min,max])=><UnitNumber key={key} label={label} min={min} max={max} value={value[key]??fallback} onChange={event=>onChange({[key]:Number(event.target.value)})}/>);
 }
 export default function CartSettings({navbar,onChange}){
  const value=navbar.navStyles?.cart||{},button=value.navbarButton||{},popup=value.selectionPopup||{},checkoutBtn=value.checkoutButton||{};
@@ -38,7 +38,7 @@ export default function CartSettings({navbar,onChange}){
   <SettingGroup title="Giỏ hàng trên đầu trang — điện thoại">
    <p className="builder-help">Nút tròn có icon và số lượng, nằm cạnh nút tìm kiếm. Tự ẩn khi đang bật thanh điều hướng dưới (vì thanh đó đã có giỏ).</p>
    <label><input type="checkbox" role="switch" checked={button.mobile!==false} onChange={event=>patchButton({mobile:event.target.checked})}/>Hiện nút giỏ trên đầu trang điện thoại</label>
-   <label className="builder-field">Kích thước nút (px)<input type="number" min={32} max={52} value={button.mobileSize??38} onChange={event=>patchButton({mobileSize:Number(event.target.value)})}/></label>
+   <UnitNumber label={"Kích thước nút (px)"} min={32} max={52} value={button.mobileSize??38} onChange={event=>patchButton({mobileSize:Number(event.target.value)})}/>
    <ColorField label="Màu nền nút" value={button.mobileBackground||'#ffffff'} onChange={mobileBackground=>patchButton({mobileBackground})}/>
    <ColorField label="Màu icon" value={button.mobileColor||'#3a1526'} onChange={mobileColor=>patchButton({mobileColor})}/>
    <ColorField label="Màu ô số lượng" value={button.badgeColor||'#b53c77'} onChange={badgeColor=>patchButton({badgeColor})}/>
@@ -49,8 +49,8 @@ export default function CartSettings({navbar,onChange}){
    <details><summary>Màu, khung và kiểu chữ nút Mua ngay</summary>
     <ColorField label="Màu nền nút Mua ngay" value={checkoutBtn.background||'#b8446d'} onChange={background=>patchCheckoutBtn({background})}/>
     <ColorField label="Màu viền nút Mua ngay" value={checkoutBtn.borderColor||'#b8446d'} onChange={borderColor=>patchCheckoutBtn({borderColor})}/>
-    <label className="builder-field">Bo góc nút Mua ngay (px)<input type="number" min={4} max={28} value={checkoutBtn.radius??12} onChange={event=>patchCheckoutBtn({radius:Number(event.target.value)})}/></label>
-    <label className="builder-field">Chiều cao nút Mua ngay (px)<input type="number" min={40} max={64} value={checkoutBtn.height??46} onChange={event=>patchCheckoutBtn({height:Number(event.target.value)})}/></label>
+    <UnitNumber label={"Bo góc nút Mua ngay (px)"} min={4} max={28} value={checkoutBtn.radius??12} onChange={event=>patchCheckoutBtn({radius:Number(event.target.value)})}/>
+    <UnitNumber label={"Chiều cao nút Mua ngay (px)"} min={40} max={64} value={checkoutBtn.height??46} onChange={event=>patchCheckoutBtn({height:Number(event.target.value)})}/>
     <StyleTypographyBlock title="Kiểu chữ nút Mua ngay" style={checkoutBtn.text||{}} onStyleChange={next=>patchCheckoutBtn({text:{...checkoutBtn.text,...next}})}/>
    </details>
    <div data-admin-preview className="cart-checkout-preview" aria-label="Xem trước chân giỏ hàng và nút Mua ngay">
@@ -89,10 +89,10 @@ export default function CartSettings({navbar,onChange}){
   <SettingGroup title="Giỏ hàng — popup và nội dung chung">
    <details><summary>Hiệu ứng, nội dung và kiểu chữ trong giỏ</summary>
     <label><input type="checkbox" role="switch" checked={value.animation!==false} onChange={event=>patch({animation:event.target.checked})}/>Hiệu ứng bay và nảy vào giỏ</label>
-    {value.animation!==false&&<label className="builder-field">Thời gian bay vào giỏ (ms)<input type="number" min={400} max={1200} step={50} value={Math.max(400,Math.min(1200,Number(value.flyDuration)||750))} onChange={event=>patch({flyDuration:Number(event.target.value)})}/></label>}
+    {value.animation!==false&&<UnitNumber label={"Thời gian bay vào giỏ (ms)"} min={400} max={1200} step={50} value={Math.max(400,Math.min(1200,Number(value.flyDuration)||750))} onChange={event=>patch({flyDuration:Number(event.target.value)})}/>}
     {value.animation!==false&&<label><input type="checkbox" role="switch" checked={value.flySparkle!==false} onChange={event=>patch({flySparkle:event.target.checked})}/>Lấp lánh ở nút giỏ khi sản phẩm bay tới</label>}
     <label><input type="checkbox" role="switch" checked={value.popupAnimation!==false} onChange={event=>patch({popupAnimation:event.target.checked})}/>Mở giỏ hàng từ nút giỏ hàng</label>
-    <label className="builder-field">Thời gian mở giỏ (ms)<input type="number" min={200} max={700} step={20} value={Math.max(200,Math.min(700,Number(value.popupDuration)||420))} onChange={event=>patch({popupDuration:Number(event.target.value)})}/></label>
+    <UnitNumber label={"Thời gian mở giỏ (ms)"} min={200} max={700} step={20} value={Math.max(200,Math.min(700,Number(value.popupDuration)||420))} onChange={event=>patch({popupDuration:Number(event.target.value)})}/>
     <label><input type="checkbox" role="switch" checked={value.backgroundScroll!==false} onChange={event=>patch({backgroundScroll:event.target.checked})}/>Cho phép cuộn nền khi mở giỏ</label>
     <ColorField label="Màu nhấn giỏ hàng" value={value.accent||'#b8446d'} onChange={accent=>patch({accent})}/>
     {Object.entries(CART_COPY).filter(([key])=>!['label','buyNow','choose','volume','quantity','add','chooseHelp'].includes(key)).map(([key,fallback])=>copy(key,fallback))}

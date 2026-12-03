@@ -1,5 +1,6 @@
 import { TRANSFORM_OPTIONS } from "../../lib/typography";
-import { useContext, useId, useLayoutEffect, useMemo, useRef } from "react";
+import { useContext, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { BUILT_IN_TYPE_PRESETS, pickTypeStyle, getTypeClipboard, setTypeClipboard, subscribeTypeClipboard, useTypePresets } from "./typography-tools";
 import { CompactInspectorContext } from "./inspector-context";
 import { useBrandTypographyMode } from "./brand-typography-context";
 import { toSafeHexColor } from "./ui.helpers";
@@ -93,12 +94,101 @@ export function NumberStepField({ label, value, onChange, min, max, step = 1, su
   );
 }
 
+/** Ô số dùng chung cho mọi bảng chỉnh: nhãn gọn phía trên, đơn vị (px, ms, %) nằm trong ô.
+    Giữ nguyên props của <input type="number"> nên thay thẳng cho ô cũ; tên đầy đủ vẫn đọc được qua aria-label. */
+export function UnitNumber({ label, className = "", hint, ...input }) {
+  const id = useId();
+  const text = typeof label === "string" ? label : "";
+  const match = text.match(/^(.*?)\s*\((px|ms|%|s|em|vh|vw)\)\s*$/);
+  const shortLabel = match ? match[1] : label;
+  const unit = match ? match[2] : "";
+  return (
+    <div className={`builder-field builder-number ${className}`.trim()}>
+      <label htmlFor={id}>{shortLabel}</label>
+      <div className="builder-number-box">
+        <input id={id} type="number" inputMode="decimal" aria-label={text || undefined} {...input} />
+        {unit && <span aria-hidden="true">{unit}</span>}
+      </div>
+      {hint && <small className="builder-number-hint">{hint}</small>}
+    </div>
+  );
+}
+
+/** Thanh công cụ kiểu chữ: bộ kiểu có sẵn / tự lưu, sao chép và dán kiểu giữa các phần. */
+function TypographyTools({ style, onChange, typographyMode }) {
+  const presetApi = useTypePresets();
+  const clipboard = useSyncExternalStore(subscribeTypeClipboard, getTypeClipboard, getTypeClipboard);
+  const [naming, setNaming] = useState(false);
+  const [name, setName] = useState("");
+  const [notice, setNotice] = useState("");
+  const selectId = useId();
+  const custom = presetApi?.presets || [];
+  const flash = (text) => { setNotice(text); setTimeout(() => setNotice(""), 1800); };
+  const apply = (preset) => {
+    const next = { ...preset.style };
+    if (typographyMode === "brand") delete next.fontFamily;
+    else if (preset.role && !next.fontFamily && presetApi?.fonts) next.fontFamily = toBareFontFamily(presetApi.fonts[preset.role]);
+    onChange(next);
+    flash(`Đã áp “${preset.name}”`);
+  };
+  const current = pickTypeStyle(style);
+  return (
+    <div className="builder-type-tools">
+      <div className="builder-field">
+        <label htmlFor={selectId}>Kiểu có sẵn</label>
+        <select id={selectId} value="" onChange={(event) => {
+          const id = event.target.value;
+          const preset = [...custom, ...BUILT_IN_TYPE_PRESETS].find((item) => item.id === id);
+          if (preset) apply(preset);
+        }}>
+          <option value="">Chọn để áp nhanh…</option>
+          {custom.length > 0 && <optgroup label="Bộ kiểu của tôi">{custom.map((preset) => <option key={preset.id} value={preset.id}>{preset.name}</option>)}</optgroup>}
+          <optgroup label="Có sẵn">{BUILT_IN_TYPE_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{preset.name} · {preset.style.fontSize}/{preset.style.mobileFontSize}px</option>)}</optgroup>
+        </select>
+      </div>
+      <div className="builder-type-actions">
+        <button type="button" onClick={() => { setTypeClipboard(current); flash("Đã sao chép kiểu chữ"); }}>Sao chép kiểu</button>
+        <button type="button" disabled={!clipboard} onClick={() => { const next = { ...clipboard }; if (typographyMode === "brand") delete next.fontFamily; onChange(next); flash("Đã dán kiểu chữ"); }}>Dán kiểu</button>
+        {presetApi && <button type="button" aria-expanded={naming} onClick={() => setNaming((open) => !open)}>Lưu thành bộ kiểu</button>}
+      </div>
+      {naming && presetApi && (
+        <form className="builder-type-save" onSubmit={(event) => {
+          event.preventDefault();
+          const trimmed = name.trim().slice(0, 40);
+          if (!trimmed) return;
+          presetApi.save({ id: `custom-${Date.now().toString(36)}`, name: trimmed, style: current });
+          setName(""); setNaming(false); flash(`Đã lưu “${trimmed}” — bấm Lưu tất cả để giữ lại`);
+        }}>
+          <input aria-label="Tên bộ kiểu" placeholder="Ví dụ: Tiêu đề sản phẩm" value={name} maxLength={40} onChange={(event) => setName(event.target.value)} />
+          <button type="submit" disabled={!name.trim()}>Lưu</button>
+        </form>
+      )}
+      {custom.length > 0 && presetApi && (
+        <details className="builder-type-mine">
+          <summary>Bộ kiểu của tôi ({custom.length})</summary>
+          <ul>
+            {custom.map((preset) => (
+              <li key={preset.id}>
+                <span style={{ fontWeight: preset.style.fontWeight, fontStyle: preset.style.italic ? "italic" : undefined, textTransform: preset.style.textTransform || undefined }}>{preset.name}</span>
+                <small>{preset.style.fontSize ? `${preset.style.fontSize}px` : "Mặc định"}</small>
+                <button type="button" aria-label={`Xóa bộ kiểu ${preset.name}`} onClick={() => presetApi.remove(preset.id)}>Xóa</button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <p className="builder-type-notice" role="status" aria-live="polite">{notice}</p>
+    </div>
+  );
+}
+
 export function TypographyControls({ style, onChange }) {
   const s = style || {};
   const typographyMode = useBrandTypographyMode();
   const weightId = useId();
   return (
     <div className="builder-type-panel">
+      <TypographyTools style={s} onChange={onChange} typographyMode={typographyMode} />
       {typographyMode === "brand" ? (
         <p className="builder-help">Font: đang dùng <strong>Font chữ toàn site</strong> (Navbar › Font chữ toàn site). Chọn “Tùy chỉnh từng phần” ở đó nếu muốn đặt font riêng cho chữ này.</p>
       ) : (

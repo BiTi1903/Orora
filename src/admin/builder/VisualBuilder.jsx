@@ -51,6 +51,7 @@ import { DEFAULT_RETURN_POLICY } from "../../lib/return-policy";
 import { editedSectionPayload, changedValues, mergeSavedValues } from "./save-sections";
 import { applyBrandTypography, brandTypography } from "../../lib/brand-typography";
 import { BrandTypographyContext } from "./brand-typography-context";
+import { TypePresetContext } from "./typography-tools";
 import PreviewFrame from "./PreviewFrame";
 import { PREVIEW_PRODUCTS } from "./preview-products";
 import { DEFAULT_TICKER } from "./defaults";
@@ -479,6 +480,23 @@ export default function VisualBuilder({
   const typographySurfaces = navbar?.navStyles?.surfaces;
   const typed = (value, scope = []) => applyBrandTypography(value, typographySurfaces, { scope });
   const typographyMode = brandTypography(typographySurfaces).mode;
+  const savedTypePresets = typographySurfaces?.typePresets;
+  // Bộ kiểu tự lưu nằm trong navStyles.surfaces.typePresets: sửa ở bất kỳ phần nào cũng đánh dấu Navbar cần lưu.
+  const typePresetApi = useMemo(() => {
+    const presets = Array.isArray(savedTypePresets) ? savedTypePresets.filter((item) => item && item.id && item.name && item.style) : [];
+    const write = (next) => {
+      setEditVersion((value) => value + 1);
+      dirtySections.current.add("navbar");
+      setNavbar((current) => ({ ...current, navStyles: { ...current.navStyles, surfaces: { ...current.navStyles?.surfaces, typePresets: next(Array.isArray(current.navStyles?.surfaces?.typePresets) ? current.navStyles.surfaces.typePresets : []) } } }));
+    };
+    return {
+      presets,
+      fonts: brandTypography(typographySurfaces),
+      save: (preset) => write((list) => [...list.filter((item) => item.id !== preset.id), preset].slice(-12)),
+      remove: (id) => write((list) => list.filter((item) => item.id !== id)),
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedTypePresets, typographySurfaces]);
 
   const save = async () => {
     if (loading || loadError || saving) return;
@@ -592,6 +610,7 @@ export default function VisualBuilder({
 
   return (
     <BrandTypographyContext.Provider value={typographyMode}>
+    <TypePresetContext.Provider value={typePresetApi}>
     <div ref={builderRoot} className="visual-builder">
       <div className="builder-toolbar">
         <div><strong>Chỉnh sửa giao diện</strong><span>Chọn một mục để chỉnh sửa và xem trước.</span></div>
@@ -1114,6 +1133,7 @@ export default function VisualBuilder({
         </aside>
       </div>
     </div>
+    </TypePresetContext.Provider>
     </BrandTypographyContext.Provider>
   );
 }
