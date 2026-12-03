@@ -21,7 +21,7 @@
 .review-page-item textarea, .review-page-name input { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid #ead2dc; border-radius: 12px; font: inherit; font-size: 15px; color: var(--plum, #3a1526); background: #fffafc; }
 .review-page-item textarea:focus, .review-page-name input:focus { outline: 2px solid rgba(184, 68, 109, .35); border-color: var(--rose, #b8446d); }
 .review-page-name { display: grid; gap: 6px; margin-bottom: 14px; font-weight: 600; color: var(--plum, #3a1526); }
-.review-page-submit { width: 100%; min-height: 52px; border: 0; border-radius: 999px; background: linear-gradient(135deg, var(--store-button-pink, #b53c77), var(--store-button-pink-dark, #a13269)); color: var(--store-button-text, #fff); font: 600 16px/1 var(--font-body); cursor: pointer; box-shadow: 0 10px 24px rgba(138, 42, 78, .22); }
+.review-page-submit { width: 100%; min-height: 52px; border: 0; border-radius: 999px; background: linear-gradient(135deg, var(--store-button-pink, #b53c77), var(--store-button-pink-dark, #a13269)); color: #fff; font: 600 16px/1 var(--font-body); cursor: pointer; box-shadow: 0 10px 24px rgba(138, 42, 78, .22); }
 .review-page-submit:disabled { opacity: .6; cursor: progress; }
 .review-page-message, .review-page-note p { margin: 0 0 12px; }
 .review-page-message.is-error, .review-page-note.is-error { color: #81294d; }

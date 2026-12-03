@@ -287,7 +287,7 @@
   font-size: 13.5px;
   font-weight: 600;
   letter-spacing: 0.06em;
-  color: var(--store-button-text, #fff);
+  color: #fff;
   background: linear-gradient(135deg, var(--store-button-pink), var(--store-button-pink-dark));
   box-shadow: 0 6px 16px rgba(138, 42, 78, 0.18);
   transition: transform 0.25s var(--ease), box-shadow 0.25s ease, filter 0.2s ease;

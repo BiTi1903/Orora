@@ -18,7 +18,7 @@ test('builder previews petals and icon changes and saves only their changed leav
   'hooks/useCategories.js':'export default function categories(){return {categories:[]}}',
   'lib/api.js':`export const getProduct=async()=>null;export const getHomeContent=async()=>({navStyles:{surfaces:{blur:18,petals:{enabled:true,color:'#123456',future:'keep'},buttonIcons:{heroPrimary:{kind:'external',future:'keep'}}}}});export const saveHomeContent=async patch=>window.__saved=patch;`,
  });
- await page.locator('.builder-sections').getByRole('button',{name:/Navbar/}).click();await page.getByRole('tab',{name:'Thiết lập mục',exact:true}).click();await page.getByText('Màu nút, hiệu ứng, cánh hoa và icon nút',{exact:true}).click();
+ await page.locator('.builder-sections').getByRole('button',{name:/Navbar/}).click();await page.getByRole('tab',{name:'Thiết lập mục',exact:true}).click();await page.getByText('Hiệu ứng, cánh hoa và icon nút',{exact:true}).click();
  const count=page.getByLabel('Số cánh hoa trên desktop',{exact:true});await reveal(count);await count.fill('18');await page.getByLabel('Số cánh hoa trên điện thoại',{exact:true}).fill('6');await page.getByLabel('Tốc độ rơi (1 = mặc định)',{exact:true}).fill('2');
  await expect(page.locator('.petal-settings-preview .petal:visible')).toHaveCount(page.viewportSize().width<=768?6:18);await expect(page.locator('.petal-settings-preview .petal').first()).toHaveCSS('animation-duration','10s');
  if(page.viewportSize().width===390)await page.locator('.petal-settings-preview').locator('xpath=ancestor::*[contains(@class,"builder-setting-group")][1]').screenshot({path:testInfo.outputPath('petal-controls.png')});

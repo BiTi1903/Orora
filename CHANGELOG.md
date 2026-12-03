@@ -1,25 +1,13 @@
-## 03/12/2026 — Nút chính toàn site: Hồng sữa, chữ mận, kính lỏng trong; chỉnh được trong Admin
+## 03/12/2026 — Hoàn tác màu nút Hồng sữa + kính trong, quay lại nút cũ
 
-- **Lý do**: Chủ shop muốn nút hồng nhẹ hơn. Sau khi xem bảng gợi ý màu và mẫu kính lỏng, chủ shop chọn **màu số 10 (Hồng sữa `#f3bfd4`) + kính trong**.
-- **Thay đổi chính**:
-  - **Màu mặc định** (`src/styles/global.css`): nút chính dùng nền Hồng sữa `#f3bfd4`, độ trong 40%, chữ mận `#3a1526`. Biến mới: `--store-button-solid`, `--store-button-text`, `--store-button-glass-blur`.
-  - **Hiệu ứng kính lỏng** (`src/styles/global.css`): khi bật kính (`html[data-button-glass]`), các nút chính có viền sáng, vệt bóng, bóng đổ cùng màu và làm mờ phía sau.
-    - Áp dụng cho: Đặt hàng, Mua trên website, Mua ngay, nút ở đầu trang dạng nút đặc, Thanh toán/nút chính giỏ hàng, Liên hệ tư vấn, gửi đánh giá, Tiếp tục thanh toán, đóng biên nhận, nút dính trang sản phẩm, đăng ký nhận tin, tra cứu đơn, nút lọc đang chọn.
-    - Nút dạng chữ ở đầu trang không bị áp.
-  - **Chữ trên nền nút** (13 file trong `src/styles/`): 27 chỗ chữ trắng cố định trên nền nút hồng đổi sang `var(--store-button-text, #fff)`. Nút đầu trang dạng đặc (`src/components/Hero.jsx`) và nút xem sản phẩm trên thẻ cũng theo màu chữ này.
-  - **Admin** › Trang chủ › Navbar › "Màu nút, hiệu ứng, cánh hoa và icon nút" (`src/admin/builder/SurfaceSettings.jsx`, `src/admin/builder/NavbarPanels.jsx`): nhóm mới **Màu nút chính (toàn site)** có xem trước ngay trên nền ảnh, áp vào cả khung Preview.
-    - Màu nền nút, màu chữ trên nút.
-    - Kiểu kính: trong / đặc vừa / đặc / không kính.
-    - Độ mờ phía sau kính.
-  - **Lưu cấu hình** (`src/lib/glass-surfaces.js`): khóa mới trong `navStyles.surfaces` là `buttonColor`, `buttonTextColor`, `buttonGlass`, `buttonGlassBlur`. Trang thật và Preview đọc qua `applyGlassSurfaces`.
-  - Khung nhắc chưa thanh toán: mặc định nút Tiếp tục thanh toán theo màu chữ nút chung (`src/styles/checkout.css`, `FormBuilderPanels.jsx`).
-- **Lưu ý**: Kính trong trên nền trắng rất nhạt. Nếu muốn nút nổi hơn, chọn "Kính đặc vừa" hoặc "Kính đặc" trong Admin. Chữ mận trên Hồng sữa có độ tương phản trên 10:1, dễ đọc.
-- **Kiểm tra**:
-  - `npm run check` đạt.
-  - Playwright (width-390, 1440) đạt 70/70, 2 bỏ qua: admin-consistency, petals-icons, button-press, presentation-polish, shopping, product-detail-mobile, cart-settings, unpaid-leave, form-builder.
-  - Cập nhật 2 kỳ vọng QA: tên nhóm Admin mới; chữ nút đầu trang dạng đặc là `rgb(58, 21, 38)`.
-  - Đã chụp ảnh kiểm tra nút thật với CSS mới.
-- **Database**: Không đổi cấu trúc. Chỉ thêm khóa tùy chọn trong `navStyles.surfaces`; khi chưa lưu thì dùng mặc định Hồng sữa + kính trong.
+- **Lý do**: Chủ shop xem trên web thật thấy nút Hồng sữa + kính trong không đẹp và yêu cầu trả lại bản cũ.
+- **Thay đổi chính**: Hoàn tác toàn bộ commit `a527ed7` bằng `git revert`. Nút chính trở lại màu `#b53c77` → `#a13269`, chữ trắng, không có lớp kính lỏng mới.
+  - Bỏ nhóm "Màu nút chính (toàn site)" trong Admin.
+  - Tên nhóm Admin trở lại "Hiệu ứng, cánh hoa và icon nút".
+  - Các file CSS, `Hero.jsx`, `glass-surfaces.js` và test QA trở về như trước commit đó.
+  - Mục CHANGELOG của lần đổi màu vẫn giữ để lưu lịch sử.
+- **Kiểm tra**: `npm run check` đạt trước khi deploy.
+- **Database**: Không đổi. Nếu đã lỡ lưu các khóa `buttonColor`, `buttonTextColor`, `buttonGlass`, `buttonGlassBlur` trong `navStyles.surfaces` thì trang không còn đọc các khóa này nữa.
 
 ## 03/12/2026 — Khung nhắc khi thoát lúc chưa thanh toán: chỉ 2 lựa chọn, thêm chỉnh khung trong Admin
 

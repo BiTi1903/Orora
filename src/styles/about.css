@@ -84,7 +84,7 @@
   place-items: center;
   width: 44px; height: 44px;
   font-size: 20px;
-  color: var(--store-button-text, #fff);
+  color: #fff;
   background: linear-gradient(135deg, var(--store-button-pink), var(--store-button-pink-dark));
   border-radius: 50%;
 }

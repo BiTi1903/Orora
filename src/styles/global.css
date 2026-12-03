@@ -14,12 +14,8 @@
   --rose-soft: #f7b8d0;
   --rose: #e2678f;
   --rose-deep: #b8446d;
-  /* Màu nút chính: chỉnh ở Admin › Giao diện › Kiểu nút (Màu nút chính). Mặc định Hồng sữa + chữ mận + kính trong. */
-  --store-button-solid: #f3bfd4;
-  --store-button-pink: color-mix(in srgb, #f3bfd4 40%, transparent);
-  --store-button-pink-dark: color-mix(in srgb, #dfafc3 40%, transparent);
-  --store-button-text: #3a1526;
-  --store-button-glass-blur: 12px;
+  --store-button-pink: #b53c77;
+  --store-button-pink-dark: #a13269;
   --plum: #3a1526;
   --plum-soft: rgba(58, 21, 38, 0.66);
   --line: rgba(184, 68, 109, 0.16);
@@ -175,19 +171,4 @@ button[aria-busy="true"]::before {
     margin-top:calc(var(--nav-height,64px) + 16px);
   }
   .product-route-skeleton-image { aspect-ratio:1 / 1; }
-}
-
-/* Nút kính lỏng: nền màu trong suốt (biến --store-button-pink), viền sáng, vệt bóng và làm mờ phía sau. */
-html[data-button-glass][data-orora-layout="classic"] .hero-btn-primary:not(:disabled),
-html[data-button-glass] :is(
-  .website-order-submit, .purchase-website, .buy-button, .hero-btn-primary.is-filled, .cart-checkout-btn, .cart-primary,
-  .product-contact-primary, .review-page-submit, .order-leave-primary, .order-received-close-btn, .product-desktop-sticky-cta,
-  .product-not-found-cta, .product-load-error button, .news-form-row button, .order-tracking-submit,
-  .collection-categories button[aria-pressed="true"], .product-need-options button[aria-pressed="true"]
-):not(:disabled) {
-  border: 1px solid color-mix(in srgb, #ffffff 55%, var(--store-button-solid));
-  box-shadow: inset 0 1px 0 #ffffffb8, inset 0 -1px 1px #ffffff47, inset 0 0 14px #ffffff3d,
-    0 6px 18px color-mix(in srgb, var(--store-button-solid) 38%, transparent);
-  backdrop-filter: blur(var(--store-button-glass-blur)) saturate(160%);
-  -webkit-backdrop-filter: blur(var(--store-button-glass-blur)) saturate(160%);
 }

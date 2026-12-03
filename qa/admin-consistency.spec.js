@@ -15,7 +15,7 @@ test('builder keeps saved navigation settings and saves only the edited leaf',as
  await page.getByRole('tab',{name:'Thiết lập mục',exact:true}).click();
  await page.locator('.inspector-group > summary').filter({hasText:'Thanh điều hướng dưới — mobile'}).click();
 
- await page.getByText('Màu nút, hiệu ứng, cánh hoa và icon nút',{exact:true}).click();
+ await page.getByText('Hiệu ứng, cánh hoa và icon nút',{exact:true}).click();
  await page.locator('.inspector-group > summary').filter({hasText:'Menu bên — mobile'}).click();
  await expect(page.getByLabel('Hiện điều hướng trên điện thoại')).not.toBeChecked();
  await expect(page.frameLocator('iframe').getByRole('button',{name:'Giỏ hàng',exact:true})).toHaveCount(0);
@@ -76,7 +76,7 @@ test('classic opens by default and pink switches hero order and phone card count
  await expect(frame.locator('.gallery-fixed-links')).toHaveCount(0);
  await page.getByRole('button',{name:'Đổi bố cục'}).click();
  await expect(action).toHaveAttribute('href','#shop');await expect(action).toContainText('Xem sản phẩm');
- await expect(cards).toHaveCount(1);await expect(action).toHaveCSS('color','rgb(58, 21, 38)');await expect(action).toHaveClass(/is-filled/);await expect(page.frameLocator('iframe').locator('.hero-actions a').nth(1)).toHaveCSS('color','rgb(146, 54, 85)');
+ await expect(cards).toHaveCount(1);await expect(action).toHaveCSS('color','rgb(255, 255, 255)');await expect(action).toHaveClass(/is-filled/);await expect(page.frameLocator('iframe').locator('.hero-actions a').nth(1)).toHaveCSS('color','rgb(146, 54, 85)');
  await expect(collection).toHaveCSS('background-image',originalGradient);
  await expect(action.locator('[data-button-icon]')).toHaveCount(0);
  const positions=await frame.locator('.hero').evaluate(hero=>{

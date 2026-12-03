@@ -44,7 +44,7 @@
 @media(min-width:769px) {
  :where(html:not([data-orora-layout="classic"])) .gallery-fixed-links .buy-button {
   width:min(100%,var(--view-width)); justify-self:end;
-  color:var(--view-fg,var(--store-button-text,#fff)); background-color:var(--view-bg,var(--store-button-pink));
+  color:var(--view-fg,#fff); background-color:var(--view-bg,var(--store-button-pink));
   font-size:var(--view-size,13px); border-radius:var(--view-radius,var(--shop-button-radius,26px));
  }
  :where(html:not([data-orora-layout="classic"])) .gallery-slide .product-card-actions:not(:has(.buy-button)) { width:auto; grid-template-columns:auto; }
