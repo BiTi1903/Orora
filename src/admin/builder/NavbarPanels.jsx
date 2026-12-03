@@ -4,7 +4,7 @@ import CartSettings from "./CartSettings";
 import MobileNavSettings from "./MobileNavSettings";
 import SurfaceSettings from "./SurfaceSettings";
 import LanguageSwitcherSettings from "./LanguageSwitcherSettings";
-import { SettingGroup, SelectField, StyleTypographyBlock, ColorField } from "./ui";
+import { UnitNumber, SettingGroup, SelectField, StyleTypographyBlock, ColorField } from "./ui";
 import { BUILDER_COLOR_DEFAULTS } from "../controls/color-defaults";
 import { SPACE_OPTIONS } from "./options";
 import { FONT_OPTIONS } from "../../lib/typography";
@@ -179,10 +179,7 @@ export function NavbarSectionSettings({ navbar, onChange, includeCart = true, in
             ["blur", "Độ mờ nền (px)", 24, 0, 32],
             ["radius", "Bo góc (px)", 24, 0, 32],
           ].map(([key, label, fallback, min, max]) => (
-            <label key={key}>
-              {label}
-              <input
-                type="number"
+            <UnitNumber key={key} label={label}
                 min={min}
                 max={max}
                 value={navbar.navStyles?.drawer?.[key] ?? fallback}
@@ -193,9 +190,7 @@ export function NavbarSectionSettings({ navbar, onChange, includeCart = true, in
                       drawer: { ...navbar.navStyles?.drawer, [key]: Number(e.target.value) },
                     },
                   })
-                }
-              />
-            </label>
+                }/>
           ))}
           <StyleTypographyBlock
             title="Chữ menu bên"

@@ -1,4 +1,4 @@
-import { SettingGroup, StyleTypographyBlock, ColorField } from "./ui";
+import { UnitNumber, SettingGroup, StyleTypographyBlock, ColorField } from "./ui";
 
 export default function LanguageSwitcherSettings({ navbar, onChange }) {
   const langSettings = navbar.navStyles?.languageSwitcher || {};
@@ -101,16 +101,11 @@ export default function LanguageSwitcherSettings({ navbar, onChange }) {
           fallback="#ffffff"
           onChange={(activeColor) => updateLangSettings({ activeColor })}
         />
-        <label>
-          Bo góc khung (px)
-          <input
-            type="number"
+        <UnitNumber label={"Bo góc khung (px)"}
             min={0}
             max={28}
             value={langSettings.radius ?? 20}
-            onChange={(e) => updateLangSettings({ radius: Number(e.target.value) })}
-          />
-        </label>
+            onChange={(e) => updateLangSettings({ radius: Number(e.target.value) })}/>
       </SettingGroup>
 
       <StyleTypographyBlock

@@ -3,7 +3,7 @@ import PurchaseOptionsSettings from "./PurchaseOptionsSettings";
 import InformationTabsSettings from "./InformationTabsSettings";
 import RecentlyViewedSettings from "./RecentlyViewedSettings";
 import TrustStripSettings from "./TrustStripSettings";
-import { ColorField } from "./ui";
+import { UnitNumber, ColorField } from "./ui";
 import ProductContactSettings from "./ProductContactSettings";
 import ProductRelatedSettings from "./ProductRelatedPanels";
 import ProductImageSettings from "./ProductImagePanels";
@@ -112,26 +112,16 @@ export function ProductDetailSettings({ selected, data, productDetail, onChange,
           />
           {channel === "website" && (
             <>
-              <label className="builder-field">
-                Độ đục kính lỏng (%)
-                <input
-                  type="number"
+              <UnitNumber label={"Độ đục kính lỏng (%)"}
                   min={45}
                   max={95}
                   value={value.quickBuyOpacity ?? 74}
-                  onChange={(e) => onStyleChange({ quickBuyOpacity: Number(e.target.value) })}
-                />
-              </label>
-              <label className="builder-field">
-                Độ mờ nền kính (px)
-                <input
-                  type="number"
+                  onChange={(e) => onStyleChange({ quickBuyOpacity: Number(e.target.value) })}/>
+              <UnitNumber label={"Độ mờ nền kính (px)"}
                   min={6}
                   max={32}
                   value={value.quickBuyBlur ?? 20}
-                  onChange={(e) => onStyleChange({ quickBuyBlur: Number(e.target.value) })}
-                />
-              </label>
+                  onChange={(e) => onStyleChange({ quickBuyBlur: Number(e.target.value) })}/>
             </>
           )}
         </SettingGroup>

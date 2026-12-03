@@ -99,7 +99,7 @@ export function NumberStepField({ label, value, onChange, min, max, step = 1, su
 export function UnitNumber({ label, className = "", hint, ...input }) {
   const id = useId();
   const text = typeof label === "string" ? label : "";
-  const match = text.match(/^(.*?)\s*\((px|ms|%|s|em|vh|vw)\)\s*$/);
+  const match = text.match(/^(.*?)\s*\((px|ms|%|s|em|vh|vw|giây|phút)\)\s*$/);
   const shortLabel = match ? match[1] : label;
   const unit = match ? match[2] : "";
   return (

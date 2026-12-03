@@ -8,10 +8,7 @@ import CartSettings from './CartSettings';
 
 function NumberList({fields,value,onChange}){
  return fields.map(([key,label,fallback,min,max])=>(
-  <label className="builder-field" key={key}>
-   {label}
-   <input type="number" min={min} max={max} value={value[key]??fallback} onChange={event=>onChange({[key]:Number(event.target.value)})}/>
-  </label>
+  <UnitNumber key={key} label={label} min={min} max={max} value={value[key]??fallback} onChange={event=>onChange({[key]:Number(event.target.value)})}/>
  ));
 }
 

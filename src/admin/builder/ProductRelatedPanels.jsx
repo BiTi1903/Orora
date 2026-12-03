@@ -1,4 +1,4 @@
-import { ColorField, SettingGroup, SelectField, StyleTypographyBlock } from "./ui";
+import { UnitNumber, ColorField, SettingGroup, SelectField, StyleTypographyBlock } from "./ui";
 import { CollectionSettings } from "./CollectionPanels";
 import { SPACE_OPTIONS } from "./options";
 import { PRODUCT_DETAIL_COLOR_DEFAULTS } from "../controls/color-defaults";
@@ -32,10 +32,8 @@ export default function ProductRelatedSettings({ selected, data, productDetail, 
         </SettingGroup>
 
         <SettingGroup title="Đổi màu chữ cuối">
-          <div className="builder-field">
-            <label>Số chữ cuối cùng đổi màu (0 = không đổi)</label>
-            <input
-              type="number"
+          <UnitNumber
+              label="Số chữ cuối cùng đổi màu (0 = không đổi)"
               min={0}
               max={total}
               value={style.accentCount ?? 0}
@@ -44,11 +42,8 @@ export default function ProductRelatedSettings({ selected, data, productDetail, 
                   accentCount: Math.min(total, Math.max(0, Number(e.target.value) || 0)),
                 })
               }
-            />
-            <small className="builder-help">
-              Tiêu đề hiện có {total} ký tự (tính cả dấu cách, không tính xuống dòng).
-            </small>
-          </div>
+              hint={`Tiêu đề hiện có ${total} ký tự (tính cả dấu cách, không tính xuống dòng).`}
+          />
           <ColorField
             label="Màu của các chữ đó"
             value={style.accentColor}

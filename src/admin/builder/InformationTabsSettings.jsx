@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { ColorField, StyleTypographyBlock } from "./ui";
+import { UnitNumber, ColorField, StyleTypographyBlock } from "./ui";
 import { PRODUCT_CONTENT_GROUPS } from "../../lib/product-content";
 import { informationTabSettings } from "../../lib/product-information";
 
@@ -185,26 +185,16 @@ export default function InformationTabsSettings({ value = {}, onChange, openSect
             </select>
           </label>
           <div className="builder-field-row">
-            <label className="builder-field">
-              Bo góc ảnh (px)
-              <input
-                type="number"
+            <UnitNumber label={"Bo góc ảnh (px)"}
                 min={0}
                 max={36}
                 value={config.imageRadius}
-                onChange={(e) => onChange({ imageRadius: Number(e.target.value) })}
-              />
-            </label>
-            <label className="builder-field">
-              Viền ảnh (px)
-              <input
-                type="number"
+                onChange={(e) => onChange({ imageRadius: Number(e.target.value) })}/>
+            <UnitNumber label={"Viền ảnh (px)"}
                 min={0}
                 max={6}
                 value={config.imageBorderWidth}
-                onChange={(e) => onChange({ imageBorderWidth: Number(e.target.value) })}
-              />
-            </label>
+                onChange={(e) => onChange({ imageBorderWidth: Number(e.target.value) })}/>
           </div>
           <div className="builder-field-row">
             <label className="builder-field">
@@ -219,16 +209,11 @@ export default function InformationTabsSettings({ value = {}, onChange, openSect
                 <option value="elevated">Nổi bật</option>
               </select>
             </label>
-            <label className="builder-field">
-              Cách khối (px)
-              <input
-                type="number"
+            <UnitNumber label={"Cách khối (px)"}
                 min={0}
                 max={64}
                 value={config.blockGap}
-                onChange={(e) => onChange({ blockGap: Number(e.target.value) })}
-              />
-            </label>
+                onChange={(e) => onChange({ blockGap: Number(e.target.value) })}/>
           </div>
           <ColorField
             label="Màu viền khung ảnh"
@@ -296,26 +281,16 @@ export default function InformationTabsSettings({ value = {}, onChange, openSect
                 onChange={(captionBg) => onChange({ captionBg: captionBg || "transparent" })}
               />
               <div className="builder-field-row">
-                <label className="builder-field">
-                  Viền (px)
-                  <input
-                    type="number"
+                <UnitNumber label={"Viền (px)"}
                     min={0}
                     max={4}
                     value={config.captionBorderWidth}
-                    onChange={(e) => onChange({ captionBorderWidth: Number(e.target.value) })}
-                  />
-                </label>
-                <label className="builder-field">
-                  Bo góc (px)
-                  <input
-                    type="number"
+                    onChange={(e) => onChange({ captionBorderWidth: Number(e.target.value) })}/>
+                <UnitNumber label={"Bo góc (px)"}
                     min={0}
                     max={28}
                     value={config.captionRadius}
-                    onChange={(e) => onChange({ captionRadius: Number(e.target.value) })}
-                  />
-                </label>
+                    onChange={(e) => onChange({ captionRadius: Number(e.target.value) })}/>
               </div>
               <ColorField
                 label="Màu viền chú thích"
@@ -324,26 +299,16 @@ export default function InformationTabsSettings({ value = {}, onChange, openSect
                 onChange={(captionBorderColor) => onChange({ captionBorderColor })}
               />
               <div className="builder-field-row">
-                <label className="builder-field">
-                  Đệm ngang (px)
-                  <input
-                    type="number"
+                <UnitNumber label={"Đệm ngang (px)"}
                     min={0}
                     max={36}
                     value={config.captionPaddingX}
-                    onChange={(e) => onChange({ captionPaddingX: Number(e.target.value) })}
-                  />
-                </label>
-                <label className="builder-field">
-                  Đệm dọc (px)
-                  <input
-                    type="number"
+                    onChange={(e) => onChange({ captionPaddingX: Number(e.target.value) })}/>
+                <UnitNumber label={"Đệm dọc (px)"}
                     min={0}
                     max={36}
                     value={config.captionPaddingY}
-                    onChange={(e) => onChange({ captionPaddingY: Number(e.target.value) })}
-                  />
-                </label>
+                    onChange={(e) => onChange({ captionPaddingY: Number(e.target.value) })}/>
               </div>
             </>
           )}

@@ -3,7 +3,7 @@ import CheckoutSettings from "./CheckoutSettings";
 import { InspectorGroup } from "./Inspector";
 import { useId } from "react";
 import { purchaseChannelLabels } from "../../lib/commerce";
-import { SettingGroup, StyleTypographyBlock, ColorField } from "./ui";
+import { UnitNumber, SettingGroup, StyleTypographyBlock, ColorField } from "./ui";
 import { PURCHASE_BUTTON_COLOR_DEFAULTS } from "../controls/color-defaults";
 export default function PurchaseOptionsSettings({ value = {}, onChange, initialGroup = "subtotal", includeCheckoutForm = false }) {
   const id = useId();
@@ -20,16 +20,11 @@ export default function PurchaseOptionsSettings({ value = {}, onChange, initialG
             ["quickBuyBlur", "Độ mờ kính sau nền (px)", 20, 6, 32],
             ["subtotalRadius", "Bo góc khung kính (px)", 22, 12, 32],
           ].map(([key, label, fallback, min, max]) => (
-            <label className="builder-field" key={key}>
-              {label}
-              <input
-                type="number"
+            <UnitNumber key={key} label={label}
                 min={min}
                 max={max}
                 value={value[key] ?? fallback}
-                onChange={(event) => onChange({ [key]: Number(event.target.value) })}
-              />
-            </label>
+                onChange={(event) => onChange({ [key]: Number(event.target.value) })}/>
           ))}
           <ColorField
             label="Màu nền kính Mua ngay"

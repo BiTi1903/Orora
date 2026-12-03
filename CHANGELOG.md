@@ -1,3 +1,21 @@
+## 03/12/2026 — Admin: chuyển nốt các ô số còn lại trong Chỉnh sửa giao diện sang kiểu mới
+
+- **Lý do**: Chủ shop yêu cầu chuyển nốt các ô số còn kiểu cũ (nhãn tách riêng hoặc viết nhiều dòng) sang ô số dùng chung.
+- **Thay đổi chính**:
+  - Thay 31 ô số còn lại bằng `UnitNumber`. Giờ trong `src/admin/builder/` không còn ô `<input type="number">` viết tay nào ngoài `ui.jsx`. Các file đã sửa:
+    - `HeroGlassSettings.jsx`: dải thẻ kính điện thoại; vị trí ngang/dọc của thẻ thêm.
+    - `InformationTabsSettings.jsx`: ảnh, khoảng cách khối, khung chú thích.
+    - `LanguageSwitcherSettings.jsx`, `NavbarPanels.jsx` (menu điện thoại), `NewsletterPanels.jsx`, `PhilosophyPanels.jsx`.
+    - `ProductDetailPanels.jsx`, `ProductRelatedPanels.jsx` (dòng đếm ký tự chuyển thành gợi ý dưới ô), `PurchaseOptionsSettings.jsx`.
+    - `MobileDetailSettings.jsx`, `FormBuilderPanels.jsx` (`NumberList`), `src/admin/CollectionCarouselSettings.jsx`.
+  - `UnitNumber` (`src/admin/builder/ui.jsx`) nhận thêm đơn vị "giây" và "phút".
+  - Giới hạn min/max, cách tính giá trị và tên đầy đủ cho trình đọc màn hình giữ nguyên.
+- **Ngoài phạm vi**: Các ô số ở trang nhập liệu không thuộc Chỉnh sửa giao diện vẫn giữ nguyên: tồn kho, lọc đơn/khách hàng, cài đặt Chat AI, nhắc giỏ hàng.
+- **Kiểm tra**:
+  - `npm run check` đạt (362 test, lint, build, bundle).
+  - Playwright (width-390, 1440), 24 file spec Admin và liên quan: 169 đạt, 13 bỏ qua, 0 lỗi.
+- **Database**: Không đổi.
+
 ## 03/12/2026 — Admin: gom ô số về một kiểu, sao chép/dán kiểu chữ, bộ kiểu có sẵn và bộ kiểu tự lưu
 
 - **Lý do**: Chủ shop yêu cầu làm cả 3 đề xuất sau lần làm lại bộ chỉnh chữ:

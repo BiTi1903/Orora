@@ -1,4 +1,4 @@
-import { SettingGroup, StyleTypographyBlock } from "./ui";
+import { UnitNumber, SettingGroup, StyleTypographyBlock } from "./ui";
 
 export function PhilosophySettings({ selected, philosophy, onChange, onStyleChange }) {
   const styles = philosophy.philosophyStyles || {};
@@ -23,15 +23,11 @@ export function PhilosophySettings({ selected, philosophy, onChange, onStyleChan
             onChange={(e) => onChange({ philosophyBody: e.target.value })}
           />
         </div>
-        <div className="builder-field">
-          <label>Số chữ cuối đổi màu (0 = tắt)</label>
-          <input
-            type="number"
+        <UnitNumber label={"Số chữ cuối đổi màu (0 = tắt)"}
+           
             min="0"
             value={philosophy.philosophyAccentCount ?? 4}
-            onChange={(e) => onChange({ philosophyAccentCount: Number(e.target.value) || 0 })}
-          />
-        </div>
+            onChange={(e) => onChange({ philosophyAccentCount: Number(e.target.value) || 0 })}/>
         <small className="builder-help">
           Hiệu ứng sáng dần khi cuộn giữ nguyên. Những chữ cuối dùng màu nhấn.
         </small>
