@@ -17,11 +17,11 @@ function toPickerHex(value, fallback = "#b8446d") {
 }
 
 /** Chọn màu: bảng màu + ô nhập mã + nút trả về mặc định (giá trị rỗng). */
-export function ColorField({ label, value, onChange, fallback = "#b8446d", allowReset = true, className = "" }) {
+export function ColorField({ label, value, onChange, fallback = "#b8446d", allowReset = true, className = "", placeholder }) {
   const id = useId();
   const lower = String(label || "").toLocaleLowerCase("vi-VN");
   return (
-    <div className={`admin-field admin-color-field ${className}`.trim()}>
+    <div className={`admin-field admin-color-field${value ? "" : " is-empty"} ${className}`.trim()}>
       <label htmlFor={id}>{label}</label>
       <div className="admin-color-control">
         <input
@@ -33,7 +33,7 @@ export function ColorField({ label, value, onChange, fallback = "#b8446d", allow
         <input
           id={id}
           value={value || ""}
-          placeholder={fallback}
+          placeholder={placeholder || fallback}
           maxLength={80}
           onChange={(event) => onChange(event.target.value)}
         />

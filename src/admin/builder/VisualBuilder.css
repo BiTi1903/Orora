@@ -1014,3 +1014,101 @@
   .storefront-effect-preview { transition: translate var(--shop-effect-duration) ease; }
   .storefront-effect-preview:hover { translate: 0 var(--shop-button-lift); }
 }
+
+/* ===== Inspector 2.0 — bộ chỉnh gọn, đều nhịp như theme editor cao cấp =====
+   Một thang chữ (nhãn 12.5px, ô nhập 14px), một nhịp khoảng cách 12px, ô cao 38px. */
+.visual-builder, .builder-shell, .admin-main { --insp-gap: 12px; --insp-h: 38px; --insp-label: 12.5px; --insp-input: 14px; }
+.builder-setting-content { display: grid; gap: var(--insp-gap, 12px); min-width: 0; }
+.builder-setting-content .builder-field,
+.builder-type-panel .builder-field { display: grid; gap: 6px; min-width: 0; margin: 0; }
+.builder-setting-content .builder-field > label,
+.builder-setting-content .builder-field-label,
+.builder-setting-content .builder-field > span:first-child:not(.builder-number-box),
+.compact-setting-group .builder-field label,
+.builder-type-panel .builder-field > label,
+.builder-type-panel .builder-field-label { font-size: var(--insp-label, 12.5px) !important; font-weight: 600; line-height: 1.4; color: var(--ad-ink-soft); letter-spacing: 0; text-transform: none; }
+.builder-setting-content .builder-field :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]), select),
+.compact-setting-group .builder-field :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]), select) { min-height: var(--insp-h, 38px); font-size: var(--insp-input, 14px); padding: 7px 10px; border-radius: var(--ad-r-sm); }
+.builder-setting-content > label { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; color: var(--ad-ink-soft); }
+.builder-field-row { gap: 10px; }
+
+/* Nhóm cài đặt: thẻ trắng, tiêu đề rõ, nhãn "Nâng cao" nhỏ thay cho tiền tố dài. */
+.compact-setting-group > summary h3 { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.builder-group-badge { flex: 0 0 auto; padding: 2px 8px; border-radius: 999px; background: #f4eef1; color: #7a5a69; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; }
+.builder-setting-group > h3 { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ad-primary-strong); margin: 4px 0 2px; }
+
+/* Ô số có đơn vị. */
+.builder-number-box { position: relative; display: flex; align-items: center; min-width: 0; }
+.builder-number-box input { width: 100%; min-width: 0; padding-right: 30px !important; font-variant-numeric: tabular-nums; }
+.builder-number-box > span { position: absolute; right: 10px; color: var(--ad-muted); font-size: 12px; pointer-events: none; }
+.builder-number-box input::placeholder { color: #a093a0; }
+.builder-number-hint { color: var(--ad-muted); font-size: 11px; }
+
+/* Bảng chữ: font → cỡ → đậm → màu → căn → kiểu. */
+.builder-type-panel { display: grid; gap: var(--insp-gap, 12px); min-width: 0; }
+.builder-segmented { display: grid; grid-template-columns: repeat(4, 1fr); padding: 3px; gap: 3px; border: 1px solid var(--ad-line); border-radius: 10px; background: #f6f2f4; }
+.builder-segmented button { display: grid; place-items: center; height: 32px; border: 0; border-radius: 7px; background: transparent; color: #6f5d67; cursor: pointer; }
+.builder-segmented button:hover { background: #fff; }
+.builder-segmented button.active { background: #fff; color: var(--ad-primary-strong); box-shadow: 0 1px 3px rgba(40, 20, 30, .14); }
+.builder-segmented button:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: 1px; }
+.builder-type-style-row { align-items: end; }
+.builder-type-panel .builder-toggle { min-height: var(--insp-h, 38px); justify-content: center; }
+.builder-type-panel .builder-toggle.active { border-color: var(--ad-primary); background: var(--ad-primary-soft); color: var(--ad-primary-strong); }
+.builder-type-panel > .builder-advanced-controls { margin: 0; }
+
+/* Thanh trượt chiều rộng. */
+.builder-range label { display: grid; gap: 6px; }
+.builder-range-row { display: flex; align-items: center; gap: 10px; }
+.builder-range-row input[type="range"] { flex: 1; accent-color: var(--ad-primary); }
+.builder-range-row output { min-width: 44px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ad-ink-soft); }
+
+/* Khoảng cách dạng hộp (như Webflow/Figma): ngoài = margin, trong = padding. */
+.builder-spacing-box { display: grid; gap: 8px; min-width: 0; }
+.builder-spacing-head { font-size: var(--insp-label, 12.5px); font-weight: 600; color: var(--ad-ink-soft); }
+.builder-box { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; grid-template-areas: "title title title" ". top ." "left inner right" ". bottom ."; align-items: center; justify-items: center; gap: 4px; padding: 6px; border-radius: 10px; min-width: 0; }
+.builder-box--margin { border: 1px dashed #d8c3ce; background: #fbf7f9; }
+.builder-box--padding { width: 100%; border: 1px solid #e6d3dc; background: #fff; }
+.builder-box-title { grid-area: title; justify-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 700; color: #806676; }
+.builder-box-tools { display: inline-flex; gap: 4px; }
+.builder-box-tools button { padding: 2px 7px; border: 1px solid var(--ad-line); border-radius: 999px; background: #fff; color: #6f5d67; font: 600 10.5px/1.5 inherit; cursor: pointer; }
+.builder-box-tools button:hover:not(:disabled) { border-color: var(--ad-primary-line); color: var(--ad-primary-strong); }
+.builder-box-tools button:disabled { opacity: .45; cursor: default; }
+.builder-box-input { width: 48px; height: 30px; padding: 2px 4px; border: 1px solid transparent; border-radius: 6px; background: transparent; text-align: center; font: 600 12.5px/1 inherit; color: var(--ad-ink); font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.builder-box-input::-webkit-outer-spin-button, .builder-box-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.builder-box-input:hover { border-color: var(--ad-line); background: #fff; }
+.builder-box-input:focus { outline: none; border-color: var(--ad-primary); background: #fff; box-shadow: 0 0 0 3px rgba(184, 68, 109, .14); }
+.builder-box-input::placeholder { color: #b8a8b1; }
+.builder-box-input.is-top { grid-area: top; }
+.builder-box-input.is-right { grid-area: right; }
+.builder-box-input.is-bottom { grid-area: bottom; }
+.builder-box-input.is-left { grid-area: left; }
+.builder-box-inner { grid-area: inner; width: 100%; min-width: 0; display: grid; place-items: center; }
+.builder-box-content { display: grid; place-items: center; width: 100%; min-height: 30px; padding: 4px; border-radius: 6px; background: #f1e7ec; color: #8a7280; font-size: 10.5px; font-weight: 600; }
+
+/* Danh sách mục bên trái: gọn, công tắc dạng iOS thay cho chip chữ. */
+.builder-section-text small:empty { display: none; }
+.builder-section-visibility { flex: 0 0 auto !important; gap: 0 !important; width: 40px; min-height: 24px !important; height: 24px; padding: 0 !important; margin-right: 8px !important; border: 0 !important; border-radius: 999px !important; background: #ddd3d8 !important; position: relative; }
+.builder-section-visibility .builder-visibility-dot { position: absolute; top: 3px; left: 3px; width: 18px !important; height: 18px !important; flex: none !important; border-radius: 50%; background: #fff !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform .18s ease; }
+.builder-section-visibility[aria-checked="true"] { background: var(--ad-primary) !important; }
+.builder-section-visibility[aria-checked="true"] .builder-visibility-dot { transform: translateX(16px); }
+.builder-section-visibility .builder-visibility-label { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .builder-section-visibility .builder-visibility-dot { transition: none; } }
+/* Sửa chi tiết hộp khoảng cách và nhãn bọc ô chọn. */
+.builder-type-panel label.builder-field,
+.builder-setting-content label.builder-field { font-size: var(--insp-label, 12.5px) !important; font-weight: 600; color: var(--ad-ink-soft); line-height: 1.4; }
+.builder-type-panel label.builder-field select { font-size: var(--insp-input, 14px); font-weight: 400; }
+.builder-type-panel .builder-advanced-controls[open] { display: grid; gap: var(--insp-gap, 12px); }
+.builder-box { grid-template-columns: 42px minmax(0, 1fr) 42px; gap: 2px; padding: 6px 4px; }
+.builder-box-title { padding: 0 4px 2px; white-space: nowrap; }
+.builder-box-tools button { padding: 1px 6px; font-size: 10px; }
+.builder-spacing-box .builder-box-input,
+.builder-setting-content .builder-spacing-box .builder-box-input,
+.compact-setting-group .builder-spacing-box .builder-box-input { width: 40px !important; min-width: 0 !important; height: 28px !important; min-height: 28px !important; padding: 0 2px !important; border: 1px solid transparent !important; border-radius: 6px !important; background: transparent !important; box-shadow: none; text-align: center; font-size: 12.5px !important; font-weight: 600; }
+.builder-spacing-box .builder-box-input:hover { border-color: var(--ad-line) !important; background: #fff !important; }
+.builder-spacing-box .builder-box-input:focus { border-color: var(--ad-primary) !important; background: #fff !important; box-shadow: 0 0 0 3px rgba(184, 68, 109, .14); }
+.builder-box-content { min-height: 26px; font-size: 10px; }
+.builder-type-panel .builder-advanced-controls[open] > :not(summary) + :not(summary) { margin-top: var(--insp-gap, 12px); }
+.builder-box-tools button,
+.builder-setting-content .builder-box-tools button { min-height: 0 !important; height: 20px; min-width: 0; padding: 0 7px !important; border-radius: 999px !important; font-size: 10px !important; line-height: 18px !important; }
+.builder-spacing-box > .builder-help { margin: 0; }
+.admin-color-field.is-empty input[type="color"] { opacity: .35; }

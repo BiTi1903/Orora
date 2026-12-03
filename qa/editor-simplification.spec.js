@@ -16,7 +16,7 @@ test('contextual search and breadcrumb lead to basic controls with advanced styl
  await page.locator('.builder-search-results').getByRole('button',{name:'Hero · Tiêu đề lớn',exact:true}).click();
  await expect(page.getByRole('navigation',{name:'Vị trí đang chỉnh'})).toContainText('Hero');
  await page.screenshot({path:testInfo.outputPath('builder-basic-controls.png'),fullPage:true});
- const fontNote=page.getByText('Font: đang dùng',{exact:false});await expect(fontNote).toBeHidden();await reveal(fontNote);await expect(fontNote).toBeVisible();await expect(page.getByLabel('Font',{exact:true})).toHaveCount(0);
+ const fontNote=page.getByText('Font: đang dùng',{exact:false});await reveal(fontNote);await expect(fontNote).toBeVisible();await expect(page.getByLabel('Font',{exact:true})).toHaveCount(0);
  await page.getByLabel('Chữ hoa / thường').selectOption('uppercase');
  await page.getByRole('button',{name:'💾 Lưu tất cả',exact:true}).click();await expect.poll(()=>page.evaluate(()=>window.__saved?.heroStyles?.title?.textTransform)).toBe('uppercase');await fit(page);
 });

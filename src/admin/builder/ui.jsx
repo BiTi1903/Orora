@@ -6,11 +6,7 @@ import { toSafeHexColor } from "./ui.helpers";
 import { ColorField as SharedColorField } from "../controls/fields";
 import {
   FONT_OPTIONS,
-  SIZE_OPTIONS,
   WEIGHT_OPTIONS,
-  LETTER_OPTIONS,
-  LINE_OPTIONS,
-  SPACE_OPTIONS,
   toFullFontFamily,
   toBareFontFamily,
 } from "./options";
@@ -55,161 +51,113 @@ export function StyleTypographyBlock({ style = {}, onStyleChange, title = "Kiể
   );
 }
 
+const WEIGHT_NAMES = { 300: "Mảnh", 400: "Thường", 500: "Vừa", 600: "Đậm vừa", 700: "Đậm", 800: "Rất đậm" };
+const ALIGN_OPTIONS = [
+  ["left", "Căn trái", "M4 6h16M4 10h10M4 14h16M4 18h10"],
+  ["center", "Căn giữa", "M4 6h16M7 10h10M4 14h16M7 18h10"],
+  ["right", "Căn phải", "M4 6h16M10 10h10M4 14h16M10 18h10"],
+  ["justify", "Căn đều", "M4 6h16M4 10h16M4 14h16M4 18h16"],
+];
+
+/** Ô số có đơn vị (px, %) — gõ trực tiếp, để trống là dùng mặc định. */
+export function NumberStepField({ label, value, onChange, min, max, step = 1, suffix = "px", placeholder = "Mặc định", hint }) {
+  const id = useId();
+  const shown = value === "" || value === null || value === undefined || Number.isNaN(Number(value)) ? "" : value;
+  return (
+    <div className="builder-field builder-number">
+      <label htmlFor={id}>{label}</label>
+      <div className="builder-number-box">
+        <input
+          id={id}
+          type="number"
+          inputMode="decimal"
+          min={min}
+          max={max}
+          step={step}
+          value={shown}
+          placeholder={placeholder}
+          onChange={(event) => {
+            const raw = event.target.value;
+            if (raw === "") return onChange("");
+            let next = Number(raw);
+            if (!Number.isFinite(next)) return;
+            if (min !== undefined) next = Math.max(min, next);
+            if (max !== undefined) next = Math.min(max, next);
+            onChange(next);
+          }}
+        />
+        {suffix && <span aria-hidden="true">{suffix}</span>}
+      </div>
+      {hint && <small className="builder-number-hint">{hint}</small>}
+    </div>
+  );
+}
+
 export function TypographyControls({ style, onChange }) {
   const s = style || {};
   const typographyMode = useBrandTypographyMode();
+  const weightId = useId();
   return (
-    <>
+    <div className="builder-type-panel">
+      {typographyMode === "brand" ? (
+        <p className="builder-help">Font: đang dùng <strong>Font chữ toàn site</strong> (Navbar › Font chữ toàn site). Chọn “Tùy chỉnh từng phần” ở đó nếu muốn đặt font riêng cho chữ này.</p>
+      ) : (
+        <SelectField label="Font" value={s.fontFamily} options={FONT_OPTIONS} onChange={(value) => onChange({ fontFamily: value })} />
+      )}
+      <div className="builder-field-row">
+        <NumberStepField label="Cỡ chữ máy tính" value={s.fontSize} min={8} max={200} onChange={(value) => onChange({ fontSize: value })} />
+        <NumberStepField label="Cỡ chữ điện thoại" value={Number(s.mobileFontSize) > 0 ? s.mobileFontSize : ""} min={8} max={120} placeholder="Tự động" onChange={(value) => onChange({ mobileFontSize: value === "" ? 0 : value })} />
+      </div>
+      <div className="builder-field">
+        <label htmlFor={weightId}>Độ đậm</label>
+        <select id={weightId} value={s.fontWeight ?? ""} onChange={(event) => onChange({ fontWeight: event.target.value === "" ? "" : Number(event.target.value) })}>
+          <option value="">Mặc định</option>
+          {WEIGHT_OPTIONS.map((weight) => <option key={weight} value={weight}>{weight} · {WEIGHT_NAMES[weight] || ""}</option>)}
+        </select>
+      </div>
       <ColorField label="Màu chữ" value={s.color} onChange={(color) => onChange({ color })} />
-      <details className="builder-advanced-controls">
-        <summary>Nâng cao · Kiểu chữ và khoảng cách</summary>
+      <div className="builder-field">
+        <span className="builder-field-label" id={`${weightId}-align`}>Căn chữ</span>
+        <div className="builder-segmented" role="group" aria-labelledby={`${weightId}-align`}>
+          {ALIGN_OPTIONS.map(([value, label, path]) => (
+            <button key={value} type="button" className={s.textAlign === value ? "active" : ""} onClick={() => onChange({ textAlign: value })} title={label} aria-label={label} aria-pressed={s.textAlign === value}>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d={path} /></svg>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="builder-field-row builder-type-style-row">
         <label className="builder-field">
           Chữ hoa / thường
           <select value={s.textTransform || ""} onChange={(e) => onChange({ textTransform: e.target.value })}>
-            {TRANSFORM_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
+            {TRANSFORM_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
         </label>
-        {typographyMode === "brand" ? (
-          <p className="builder-help">Font: đang dùng <strong>Font chữ toàn site</strong> (Navbar › Font chữ toàn site). Chọn “Tùy chỉnh từng phần” ở đó nếu muốn đặt font riêng cho chữ này.</p>
-        ) : (
-          <SelectField
-            label="Font"
-            value={s.fontFamily}
-            options={FONT_OPTIONS}
-            onChange={(value) => onChange({ fontFamily: value })}
-          />
-        )}
-
-        <SelectField
-          label="Cỡ chữ mobile (0 = tự động)"
-          value={s.mobileFontSize ?? 0}
-          options={[0, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32, 36, 40, 44, 48, 56, 64]}
-          suffix="px"
-          onChange={(value) => onChange({ mobileFontSize: Number(value) })}
-        />
-        <div className="builder-field-row">
-          <SelectField
-            label="Cỡ chữ desktop"
-            value={s.fontSize}
-            options={SIZE_OPTIONS}
-            suffix="px"
-            onChange={(value) =>
-              onChange({
-                fontSize: Number(value),
-              })
-            }
-          />
-
-          <SelectField
-            label="Độ đậm"
-            value={s.fontWeight}
-            options={WEIGHT_OPTIONS}
-            onChange={(value) =>
-              onChange({
-                fontWeight: Number(value),
-              })
-            }
-          />
-        </div>
-
-        <details className="builder-advanced-controls">
-          <summary>Giãn chữ và giãn dòng</summary>
-          <div className="builder-field-row">
-            <SelectField
-              label="Giãn chữ"
-              value={s.letterSpacing}
-              options={LETTER_OPTIONS}
-              suffix="px"
-              onChange={(value) =>
-                onChange({
-                  letterSpacing: Number(value),
-                })
-              }
-            />
-
-            <SelectField
-              label="Giãn dòng"
-              value={s.lineHeight}
-              options={LINE_OPTIONS}
-              onChange={(value) =>
-                onChange({
-                  lineHeight: Number(value),
-                })
-              }
-            />
-          </div>
-        </details>
-
         <div className="builder-field">
-          <label>Căn lề</label>
-
-          <div className="builder-align">
-            {[
-              ["left", "≡", "Căn trái"],
-              ["center", "≡", "Căn giữa"],
-              ["right", "≡", "Căn phải"],
-              ["justify", "☰", "Căn đều"],
-            ].map(([value, icon, label]) => (
-              <button
-                key={value}
-                type="button"
-                className={s.textAlign === value ? "active" : ""}
-                onClick={() =>
-                  onChange({
-                    textAlign: value,
-                  })
-                }
-                title={label}
-                aria-label={label}
-                aria-pressed={s.textAlign === value}
-              >
-                {icon}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="builder-field">
-          <label>Kiểu chữ</label>
-
-          <button
-            type="button"
-            aria-pressed={Boolean(s.italic)}
-            className={`builder-toggle ${s.italic ? "active" : ""}`}
-            onClick={() =>
-              onChange({
-                italic: !s.italic,
-              })
-            }
-          >
+          <span className="builder-field-label">Kiểu chữ</span>
+          <button type="button" aria-pressed={Boolean(s.italic)} className={`builder-toggle ${s.italic ? "active" : ""}`} onClick={() => onChange({ italic: !s.italic })}>
             <i>I</i> In nghiêng
           </button>
         </div>
-
-        <details className="builder-advanced-controls">
-          <summary>Khoảng cách và độ rộng</summary>
-          <SettingGroup title="Khoảng cách" collapsible={false}>
-            <SpacingControls style={s} onChange={onChange} />
-
-            <SelectField
-              label="Chiều rộng tối đa"
-              value={s.maxWidth}
-              options={[30, 40, 50, 60, 70, 80, 90, 100]}
-              suffix="%"
-              onChange={(value) =>
-                onChange({
-                  maxWidth: Number(value),
-                })
-              }
-            />
-          </SettingGroup>
-        </details>
+      </div>
+      <details className="builder-advanced-controls">
+        <summary>Giãn chữ, giãn dòng và khoảng cách</summary>
+        <div className="builder-field-row">
+          <NumberStepField label="Giãn chữ" value={s.letterSpacing} min={-5} max={20} step={0.1} onChange={(value) => onChange({ letterSpacing: value })} />
+          <NumberStepField label="Giãn dòng" value={s.lineHeight} min={0.8} max={3} step={0.05} suffix="" onChange={(value) => onChange({ lineHeight: value })} />
+        </div>
+        <SpacingControls style={s} onChange={onChange} />
+        <div className="builder-field builder-range">
+          <label>
+            Chiều rộng tối đa
+            <span className="builder-range-row">
+              <input type="range" min={30} max={100} step={5} value={Number(s.maxWidth) || 100} onChange={(event) => onChange({ maxWidth: Number(event.target.value) })} />
+              <output>{Number(s.maxWidth) || 100}%</output>
+            </span>
+          </label>
+        </div>
       </details>
-    </>
+    </div>
   );
 }
 
@@ -236,7 +184,8 @@ export function SettingGroup({ title, children, collapsible = true }) {
         data-compact-setting
       >
         <summary>
-          <h3>{advanced ? `Nâng cao · ${title}` : `Cơ bản · ${title}`}</h3>
+          <h3>{title}</h3>
+          {advanced && <span className="builder-group-badge">Nâng cao</span>}
         </summary>
         <div className="builder-setting-content">{content}</div>
       </details>
@@ -280,36 +229,64 @@ export function SelectField({ label, value, options, suffix = "", onChange }) {
   );
 }
 
+const SIDES = [
+  ["Top", "trên"],
+  ["Right", "phải"],
+  ["Bottom", "dưới"],
+  ["Left", "trái"],
+];
+
+/** Khoảng cách dạng hộp: ô ngoài là margin, ô trong là padding — gõ số px cho từng cạnh. */
 export function SpacingControls({ style = {}, onChange, kinds = ["margin", "padding"] }) {
-  return kinds.map((kind) => (
-    <fieldset className="builder-spacing" key={kind}>
-      <legend>{kind === "margin" ? "Margin · Khoảng cách ngoài" : "Padding · Khoảng đệm trong"}</legend>
-      <div className="builder-field-row">
-        {[
-          ["Top", "trên"],
-          ["Right", "phải"],
-          ["Bottom", "dưới"],
-          ["Left", "trái"],
-        ].map(([side, label]) => (
-          <SelectField
-            key={side}
-            label={`${kind === "margin" ? "Margin" : "Padding"} ${label}`}
-            value={style[kind + side] ?? ""}
-            options={[
-              "",
-              ...(kind === "margin" ? [-80, -64, -48, -32, -24, -16, -12, -8, -4] : []),
-              ...SPACE_OPTIONS,
-            ]}
-            suffix="px"
-            onChange={(value) => onChange({ [kind + side]: value === "" ? "" : Number(value) })}
-          />
-        ))}
-      </div>
-    </fieldset>
-  ));
+  const sideInputs = (kind) =>
+    SIDES.map(([side, label]) => {
+      const key = kind + side;
+      const value = style[key];
+      return (
+        <input
+          key={side}
+          className={`builder-box-input is-${side.toLowerCase()}`}
+          type="number"
+          inputMode="numeric"
+          min={kind === "margin" ? -200 : 0}
+          max={400}
+          aria-label={`${kind === "margin" ? "Margin" : "Padding"} ${label}`}
+          title={`${kind === "margin" ? "Khoảng cách ngoài" : "Đệm trong"} — cạnh ${label} (px)`}
+          placeholder="–"
+          value={value === "" || value === null || value === undefined ? "" : value}
+          onChange={(event) => onChange({ [key]: event.target.value === "" ? "" : Number(event.target.value) })}
+        />
+      );
+    });
+  const tools = (kind) => {
+    const top = style[kind + "Top"];
+    return (
+      <span className="builder-box-tools">
+        <button type="button" disabled={top === "" || top === undefined || top === null} onClick={() => onChange(Object.fromEntries(SIDES.map(([side]) => [kind + side, Number(top)])))} title="Dùng số cạnh trên cho cả 4 cạnh" aria-label={`${kind === "margin" ? "Khoảng cách ngoài" : "Đệm trong"}: đều 4 cạnh`}>Đều</button>
+        <button type="button" onClick={() => onChange(Object.fromEntries(SIDES.map(([side]) => [kind + side, ""])))} aria-label={`${kind === "margin" ? "Khoảng cách ngoài" : "Đệm trong"}: đặt lại`} title="Xóa số, dùng mặc định">Xóa</button>
+      </span>
+    );
+  };
+  const box = (kind, inner) => (
+    <div className={`builder-box builder-box--${kind}`} role="group" aria-label={kind === "margin" ? "Margin · Khoảng cách ngoài" : "Padding · Khoảng đệm trong"}>
+      <span className="builder-box-title">{kind === "margin" ? "Khoảng cách ngoài" : "Đệm trong"}{tools(kind)}</span>
+      {sideInputs(kind)}
+      <div className="builder-box-inner">{inner}</div>
+    </div>
+  );
+  const hasMargin = kinds.includes("margin"), hasPadding = kinds.includes("padding");
+  const content = <span className="builder-box-content">Nội dung</span>;
+  const padding = hasPadding ? box("padding", content) : content;
+  return (
+    <div className="builder-spacing-box">
+      <div className="builder-spacing-head">Khoảng cách (px)</div>
+      {hasMargin ? box("margin", padding) : padding}
+      <p className="builder-help">Ô ngoài: cách các phần xung quanh. Ô trong: đệm bên trong khung. Để trống là dùng mặc định.</p>
+    </div>
+  );
 }
 
 /** Visual Builder dùng chung ColorField của admin (bảng màu + mã màu + nút mặc định). */
 export function ColorField({ label, value, onChange, fallback }) {
-  return <SharedColorField label={label} value={value} onChange={onChange} fallback={fallback || toSafeHexColor(value)} />;
+  return <SharedColorField label={label} value={value} onChange={onChange} fallback={fallback || toSafeHexColor(value)} placeholder={value ? undefined : "Mặc định (theo giao diện)"} />;
 }

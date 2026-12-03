@@ -721,7 +721,7 @@ export default function VisualBuilder({
                           ? "Đang ẩn trên website"
                           : activeSection === section.key
                             ? "Đang chỉnh sửa"
-                            : "Bấm để chỉnh sửa"}
+                            : ""}
                     </small>
                   </span>
 

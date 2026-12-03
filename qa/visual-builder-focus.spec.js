@@ -28,7 +28,7 @@ test('save state remains dirty after failure and when new edits arrive during ac
 test('element picker reaches price styles and full-size preview stays inside its viewport',async({page},testInfo)=>{
  await builder(page);await page.locator('.builder-sections').getByRole('button',{name:/Chi tiết SP/}).click();
  await page.getByLabel('Chọn thành phần cần sửa',{exact:true}).selectOption('pdPrice');await expect(page.locator('[data-compact-setting][open]')).toHaveCount(1);
- await reveal(page.getByLabel('Cỡ chữ desktop',{exact:true}));await page.getByLabel('Cỡ chữ desktop',{exact:true}).selectOption('18');
+ await reveal(page.getByLabel('Cỡ chữ máy tính',{exact:true}));await page.getByLabel('Cỡ chữ máy tính',{exact:true}).fill('18');
  await builderPane(page,'Xem trước');
  const price=page.frameLocator('iframe').locator('[data-builder-key="pdPrice"]');
  await page.getByRole('button',{name:'Desktop',exact:true}).click();

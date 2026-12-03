@@ -1,3 +1,42 @@
+## 03/12/2026 — Làm lại bộ chỉnh chữ, khoảng cách và danh sách mục trong Admin (Chỉnh sửa giao diện)
+
+- **Lý do**: Chủ shop thấy Admin còn khó chỉnh và muốn bố cục như các trang quản trị cao cấp. Khi xem lại thì thấy:
+  - Font, cỡ chữ, độ đậm và căn lề bị giấu trong "Nâng cao", có chỗ phải mở tới 3 lớp.
+  - Khoảng cách là 8 ô thả xuống, chữ bị cắt thành "Mặc địnł".
+  - Cỡ chữ của các nhãn không đều.
+  - 4 nút căn lề cùng một biểu tượng.
+  - Mỗi mục bên trái đều lặp dòng "Bấm để chỉnh sửa" và chip "Đang hiện".
+  - Ô màu chưa đặt vẫn hiện `#000000`.
+- **Thay đổi chính** (bộ chỉnh dùng chung nên áp cho mọi phần trong "Chỉnh sửa giao diện"):
+  - **Bảng chữ** (`src/admin/builder/ui.jsx` › `TypographyControls`): hiện sẵn, không phải mở thêm, theo thứ tự:
+    - Font.
+    - Cỡ chữ máy tính và Cỡ chữ điện thoại: ô gõ số trực tiếp có đơn vị px; để trống là mặc định hoặc tự động.
+    - Độ đậm, có tên dễ hiểu (400 · Thường, 700 · Đậm…).
+    - Màu chữ.
+    - Căn chữ: 4 nút có biểu tượng riêng.
+    - Chữ hoa / thường và In nghiêng.
+    - Phần mở thêm chỉ còn: giãn chữ, giãn dòng (ô gõ số), khoảng cách và chiều rộng tối đa (thanh kéo).
+  - **Khoảng cách dạng hộp** (`SpacingControls`), giống Webflow/Figma:
+    - Ô ngoài là khoảng cách ngoài (margin), ô trong là đệm trong (padding); gõ số px ngay trên từng cạnh.
+    - Mỗi hộp có nút "Đều" (lấy số cạnh trên cho cả 4 cạnh) và nút "Xóa".
+  - **Ô số mới** `NumberStepField`: có đơn vị, giới hạn min/max, để trống là mặc định.
+  - **Ô màu** (`src/admin/controls/fields.jsx`): khi chưa đặt màu thì ghi "Mặc định (theo giao diện)" và làm mờ ô mẫu, thay vì hiện `#000000`.
+  - **Nhóm cài đặt**: bỏ tiền tố "Cơ bản ·"; nhóm nâng cao có nhãn nhỏ "Nâng cao".
+  - **Danh sách mục bên trái** (`src/admin/builder/VisualBuilder.jsx`):
+    - Bỏ dòng "Bấm để chỉnh sửa"; chỉ ghi chú khi đang chỉnh hoặc đang ẩn.
+    - Nút ẩn/hiện thành công tắc gạt. Tên cho trình đọc màn hình vẫn là "Đang hiện" / "Đang ẩn".
+  - **Nhịp giao diện bảng chỉnh** (`src/admin/builder/VisualBuilder.css`):
+    - Nhãn 12.5px, ô nhập 14px, ô cao 38px, khoảng cách 12px thống nhất.
+    - Nút căn chữ dạng nhóm phân đoạn.
+- **Kiểm tra**:
+  - `npm run check` đạt (362 test, lint, build, bundle).
+  - Playwright (width-390, 1440), 22 file spec liên quan Admin: builder-spacing, visual-builder-focus, cart-settings, admin-appearance, admin-confirm, admin-consistency, admin-navigation, builder-stability, editor-simplification, form-builder, glass-surfaces, petals-icons, presentation-polish, editor-checkout, product-information-tabs, review-card-style, ui-efficiency, responsive-cleanup, mobile-polish, popup-motion, translation-admin, hero-stability, chat-liquid.
+  - Kết quả: tất cả đạt, trừ 1 lần lỗi của `ui-efficiency` (chữ chạy, không liên quan) khi chạy chung lúc máy nặng; chạy riêng 5 lần đều đạt.
+  - Cập nhật test theo nhãn mới: "Cỡ chữ máy tính" thay "Cỡ chữ desktop"; ô khoảng cách là ô số; ghi chú font hiện sẵn.
+  - Test mới: gõ cỡ chữ máy tính/điện thoại, căn giữa, "Đều 4 cạnh", "Xóa", xem trước và lưu đúng giá trị.
+  - Đã chụp ảnh kiểm tra bảng chỉnh ở 1440px và 390px.
+- **Database**: Không đổi. Vẫn lưu đúng các khóa cũ (`fontSize`, `mobileFontSize`, `fontWeight`, `textAlign`, `letterSpacing`, `lineHeight`, `margin*`, `padding*`, `maxWidth`). Giá trị đã lưu trước đây hiển thị lại đúng trong ô mới.
+
 ## 03/12/2026 — Nút giỏ hàng trên đầu trang điện thoại; form đặt hàng cuộn mượt hơn trên iPhone
 
 - **Lý do**: Chủ shop báo trang chủ trên điện thoại không có giỏ hàng, và form đặt hàng kéo lên xuống hơi giật.

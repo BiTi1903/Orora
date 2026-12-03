@@ -9,7 +9,7 @@ async function builder(page, home = {}, products = []){await mount(page,`import 
 test('all eight spacing controls retain drafts, render in preview and save only changed leaves',async({page},testInfo)=>{
  await builder(page);const side=page.getByLabel('Padding phải',{exact:true});await reveal(side);await expect(side).toHaveValue('17');await expect(page.getByLabel('Margin trái',{exact:true})).toHaveValue('7');
  const values={'Margin trên':4,'Margin phải':-8,'Margin dưới':8,'Margin trái':16,'Padding trên':12,'Padding phải':24,'Padding dưới':16,'Padding trái':12};
- for(const [name,value] of Object.entries(values))await page.getByLabel(name,{exact:true}).selectOption(String(value));
+ for(const [name,value] of Object.entries(values))await page.getByLabel(name,{exact:true}).fill(String(value));
  const title=page.frameLocator('iframe').locator('[data-builder-key=title]');await expect(title).toHaveCSS('padding-right','24px');await expect(title).toHaveCSS('padding-left','12px');await expect(title).toHaveCSS('margin-right','-8px');await expect(title).toHaveCSS('margin-left','16px');
  await page.locator('.builder-sections').getByRole('button',{name:/Navbar/}).click();await page.locator('.builder-sections').getByRole('button',{name:/Hero/}).click();await expect(side).toHaveValue('24');
  await page.getByRole('button',{name:'💾 Lưu tất cả',exact:true}).click();await expect.poll(()=>page.evaluate(()=>window.__saved)).toEqual({heroStyles:{title:{marginTop:4,marginRight:-8,marginBottom:8,marginLeft:16,paddingTop:12,paddingRight:24,paddingBottom:16,paddingLeft:12}}});await fit(page);
@@ -46,4 +46,18 @@ test('product detail separates the gallery from the purchase card and saves its 
  await expect(preview.locator('.product-detail-gallery + .product-detail-info')).toHaveCSS('border-top-width','1px');
  await page.getByRole('button',{name:'💾 Lưu tất cả',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>window.__saved)).toEqual({productDetailStyles:{lookbook:{title:'Lookbook sản phẩm',itemOverrides:{'sp-1':{clip:{title:'Chất sản phẩm'}}}}}});
+});
+
+test('typography and spacing are typed directly: sizes, align, equal sides and reset',async({page})=>{
+ await builder(page);
+ const desktop=page.getByLabel('Cỡ chữ máy tính',{exact:true});await reveal(desktop);await desktop.fill('40');
+ await page.getByLabel('Cỡ chữ điện thoại',{exact:true}).fill('28');
+ await page.getByRole('button',{name:'Căn giữa',exact:true}).click();await expect(page.getByRole('button',{name:'Căn giữa',exact:true})).toHaveAttribute('aria-pressed','true');
+ const top=page.getByLabel('Padding trên',{exact:true});await reveal(top);await top.fill('10');
+ await page.getByRole('button',{name:'Đệm trong: đều 4 cạnh',exact:true}).click();
+ for(const side of ['phải','dưới','trái'])await expect(page.getByLabel(`Padding ${side}`,{exact:true})).toHaveValue('10');
+ const title=page.frameLocator('iframe').locator('[data-builder-key=title]');await expect(title).toHaveCSS('padding-bottom','10px');await expect(title).toHaveCSS('text-align','center');
+ await page.getByRole('button',{name:'Khoảng cách ngoài: đặt lại',exact:true}).click();await expect(page.getByLabel('Margin trái',{exact:true})).toHaveValue('');
+ await page.getByRole('button',{name:'💾 Lưu tất cả',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>window.__saved?.heroStyles?.title)).toMatchObject({fontSize:40,mobileFontSize:28,textAlign:'center',paddingTop:10,paddingRight:10,paddingBottom:10,paddingLeft:10,marginLeft:''});
 });

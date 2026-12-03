@@ -26,7 +26,7 @@ test('navbar cart settings preview typography and shape independently and keep s
  await expect(preview.getByRole('button')).toHaveCSS('border-radius','24px');
  await page.getByLabel('Màu nền nút navbar',{exact:true}).fill('#123456');await expect(preview.getByRole('button')).toHaveCSS('background-color','rgb(18, 52, 86)');
  const text=page.locator('.builder-setting-group').filter({has:page.getByRole('heading',{name:'Chữ nút giỏ hàng navbar',exact:true})}).last();
- await reveal(text.getByLabel('Cỡ chữ desktop',{exact:true}));await text.getByLabel('Cỡ chữ desktop',{exact:true}).selectOption('18');await expect(preview.getByRole('button')).toHaveCSS('font-size','18px');
+ await reveal(text.getByLabel('Cỡ chữ máy tính',{exact:true}));await text.getByLabel('Cỡ chữ máy tính',{exact:true}).fill('18');await expect(preview.getByRole('button')).toHaveCSS('font-size','18px');
  await page.getByLabel('Hiện số lượng trên nút',{exact:true}).uncheck();await expect(preview.getByRole('button')).toHaveText('Túi đồ');
  await page.getByText('Nội dung và kích thước popup chọn dung tích',{exact:true}).click();await page.getByLabel('Chiều rộng popup desktop (px)',{exact:true}).fill('400');await page.getByLabel('Chiều rộng popup mobile (px)',{exact:true}).fill('280');
  const popup=page.getByLabel('Xem trước popup chọn dung tích',{exact:true});const width=(await popup.boundingBox()).width;expect(width).toBeLessThanOrEqual(page.viewportSize().width<=768?281:401);
