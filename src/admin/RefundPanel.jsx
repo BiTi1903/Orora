@@ -21,7 +21,10 @@ export default function RefundPanel({ order, busy, onRefund }) {
     setOpen(true);
   };
   const set = (key) => (event) => setForm((value) => ({ ...value, [key]: event.target.type === "checkbox" ? event.target.checked : event.target.value }));
-  const amount = Number(String(form?.amount || "").replace(/\D/g, ""));
+  // Chỉ nhận số nguyên đồng, cho phép dấu chấm/khoảng trắng ngăn cách hàng nghìn (vd. 500.000). Không đoán phần thập phân.
+  const rawAmount = String(form?.amount || "").trim();
+  const wellFormed = /^\d+$|^\d{1,3}([.\s]\d{3})+$/.test(rawAmount);
+  const amount = wellFormed ? Number(rawAmount.replace(/\D/g, "")) : NaN;
   const invalid = !form || !Number.isSafeInteger(amount) || amount <= 0 || amount > remaining;
   const submit = async (event) => {
     event.preventDefault();
@@ -32,6 +35,7 @@ export default function RefundPanel({ order, busy, onRefund }) {
     if (ok) { setOpen(false); setForm(null); }
   };
 
+  if (order.paymentStatus === "paid" && total == null && !refunds.length) return <div className="refund-panel"><div className="refund-panel-head"><strong>Hoàn tiền</strong></div><p className="admin-muted">Đơn chưa có tổng tiền (vd. phí giao hàng chưa báo). Cập nhật tổng tiền đơn trước khi ghi nhận hoàn tiền.</p></div>;
   if (!canRefund && !refunds.length) return null;
   return (
     <div className="refund-panel">
@@ -69,7 +73,7 @@ export default function RefundPanel({ order, busy, onRefund }) {
             <textarea value={form.note} maxLength={500} rows={2} onChange={set("note")} placeholder="VD: Khách trả 1 sản phẩm lỗi vỏ hộp" />
           </label>
           {order.customer?.email && <label className="admin-check"><input type="checkbox" checked={form.notifyCustomer} onChange={set("notifyCustomer")} />Gửi email thông báo hoàn tiền cho khách</label>}
-          {invalid && form.amount !== "" && <p className="admin-error" role="alert">Số tiền phải lớn hơn 0 và không vượt {formatVnd(remaining)}.</p>}
+          {invalid && form.amount !== "" && <p className="admin-error" role="alert">{wellFormed ? `Số tiền phải lớn hơn 0 và không vượt ${formatVnd(remaining)}.` : "Nhập số tiền nguyên (đồng), vd. 500000 hoặc 500.000 — không dùng phần thập phân."}</p>}
           <div className="admin-actions">
             <button type="submit" className="admin-btn danger" disabled={busy || invalid}>Ghi nhận hoàn tiền</button>
             <button type="button" className="admin-btn" disabled={busy} onClick={() => { setOpen(false); setForm(null); }}>Hủy</button>

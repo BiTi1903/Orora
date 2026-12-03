@@ -153,6 +153,10 @@ const PRODUCT_DETAIL_FIELD_MAP = {
   pdReviewTitle: { styleKey: "reviewTitle", textKey: "text", label: "Đánh giá — Tiêu đề", sample: "Đánh giá sản phẩm" },
   pdReviewName: { styleKey: "reviewName", label: "Đánh giá — Tên hiển thị", sample: "Đánh giá — Tên hiển thị" },
   pdReviewBody: { styleKey: "reviewBody", label: "Đánh giá — Nội dung", sample: "Đánh giá — Nội dung" },
+  pdReviewVerifiedBadge: { styleKey: "reviewVerifiedBadge", textKey: "text", label: "Đánh giá — Nhãn khách đã mua", sample: "✓ Đã mua hàng" },
+  pdReviewSummary: { styleKey: "reviewSummary", textKey: "text", label: "Đánh giá — Chữ cạnh số đánh giá", sample: "đánh giá đã mua hàng" },
+  pdReviewReply: { styleKey: "reviewReply", textKey: "text", label: "Đánh giá — Phản hồi của ORORA", sample: "Phản hồi từ ORORA" },
+  pdReviewVariant: { styleKey: "reviewVariant", textKey: "text", label: "Đánh giá — Nhãn phân loại", sample: "Phân loại:" },
 
   /* ---- 7. Mục "Sản phẩm khác" cột bên trang chi tiết ---- */
   relTitle: {

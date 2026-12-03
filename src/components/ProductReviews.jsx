@@ -6,9 +6,16 @@ export default function ProductReviews({product, preview = false, verifiedOnly =
   const home = useHomeContent();
   const published = verifiedOnly ? [] : publishedProductReviews(product);
   // Đánh giá thật từ khách đã mua (đã duyệt) luôn đứng trước, tách khỏi nội dung minh họa.
-  const verified = Array.isArray(product?.verifiedReviews) ? product.verifiedReviews : [];
-  const summary = product?.reviewSummary?.count > 0 ? product.reviewSummary : null;
-  const reviews = preview && !published.length && !verified.length
+  const realVerified = Array.isArray(product?.verifiedReviews) ? product.verifiedReviews : [];
+  // Trong Builder: luôn có 1 thẻ "đã mua" mẫu để chọn và chỉnh nhãn, điểm trung bình, phản hồi.
+  const verified = realVerified.length || !preview ? realVerified : [{id: "verified-preview", name: "Anh N.", rating: 5, text: "Đánh giá mẫu từ khách đã mua (chỉ hiện trong bản xem trước).", variantLabel: "180 ml", reply: "Cảm ơn bạn đã tin dùng ORORA!"}];
+  const summary = product?.reviewSummary?.count > 0 ? product.reviewSummary : preview ? {count: 1, average: 5} : null;
+  const label = (styleKey, fallback) => styles[styleKey]?.text?.trim() || fallback;
+  const verifiedBadge = textProps("pdReviewVerifiedBadge", "reviewVerifiedBadge");
+  const summaryProps = textProps("pdReviewSummary", "reviewSummary");
+  const replyProps = textProps("pdReviewReply", "reviewReply");
+  const variantProps = textProps("pdReviewVariant", "reviewVariant");
+  const reviews = preview && !published.length && !realVerified.length
     ? [{id: "preview", name: "Khách hàng mẫu", rating: 5, text: "Nội dung mẫu để xem trước kiểu chữ và khung đánh giá."}]
     : published;
   const title = styles.reviewTitle?.text?.trim() || "Đánh giá sản phẩm";
@@ -32,21 +39,22 @@ export default function ProductReviews({product, preview = false, verifiedOnly =
       {summary ? <div className="product-review-summary" aria-label={`${summary.average}/5 sao từ ${summary.count} đánh giá`}>
         <strong>{summary.average.toLocaleString("vi-VN")}</strong>
         <span className="product-review-stars" aria-hidden="true">{"★".repeat(Math.round(summary.average))}<span>{"☆".repeat(5 - Math.round(summary.average))}</span></span>
-        <small>{summary.count} đánh giá đã mua hàng</small>
-      </div> : reviews.length > 0 && <span {...badge} className={`product-demo-badge ${badge.className || ""}`}>Nội dung minh họa</span>}
+        <small {...summaryProps}>{summary.count} {label("reviewSummary", "đánh giá đã mua hàng")}</small>
+      </div> : null}
+      {reviews.length > 0 && !realVerified.length && <span {...badge} className={`product-demo-badge ${badge.className || ""}`}>Nội dung minh họa</span>}
     </div>
     {verified.length > 0 && <div className="product-reviews-grid product-reviews-verified">{verified.map((review) => (
       <article style={reviewCardStyle({...home.testimonialsStyles?.card, ...styles.reviewCard})} className="product-review-card is-verified" key={review.id}>
         <div className="product-review-top">
           <strong {...textProps("pdReviewName", "reviewName")}>{review.name}</strong>
-          <span className="product-verified-badge">✓ Đã mua hàng</span>
+          <span {...verifiedBadge} className={`product-verified-badge ${verifiedBadge.className || ""}`}>{label("reviewVerifiedBadge", "✓ Đã mua hàng")}</span>
         </div>
         <div {...stars} className={`product-review-stars ${stars.className || ""}`} role="img" aria-label={`${review.rating}/5 sao`}>
           {"★".repeat(review.rating)}<span aria-hidden="true">{"☆".repeat(5 - review.rating)}</span>
         </div>
         <p {...textProps("pdReviewBody", "reviewBody")}>{review.text}</p>
-        {review.variantLabel && <small className="product-review-meta">Phân loại: {review.variantLabel}</small>}
-        {review.reply && <div className="product-review-reply"><strong>Phản hồi từ ORORA</strong><p>{review.reply}</p></div>}
+        {review.variantLabel && <small {...variantProps} className={`product-review-meta ${variantProps.className || ""}`}>{label("reviewVariant", "Phân loại:")} {review.variantLabel}</small>}
+        {review.reply && <div {...replyProps} className={`product-review-reply ${replyProps.className || ""}`}><strong>{label("reviewReply", "Phản hồi từ ORORA")}</strong><p>{review.reply}</p></div>}
       </article>
     ))}</div>}
     {!reviews.length ? (verified.length ? null : <p {...empty} className={`product-review-empty ${empty.className || ""}`}>

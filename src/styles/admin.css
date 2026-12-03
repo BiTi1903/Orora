@@ -1227,7 +1227,8 @@
 .admin-review-text { margin: 0; white-space: pre-line; line-height: 1.6; }
 .admin-review-reply { padding: 10px 12px; border-left: 3px solid var(--ad-primary, #b8446d); border-radius: 0 10px 10px 0; background: #fdf4f7; }
 .admin-review-reply p { margin: 2px 0 0; }
-.admin-review-settings { display: grid; gap: 12px; max-width: 620px; }
+.admin-review-settings { display: grid; gap: 12px; max-width: 1120px; }
+.admin-review-settings > :not(details) { max-width: 620px; }
 .admin-review-settings .admin-field { display: grid; gap: 4px; }
 .admin-review-settings input[type=number] { max-width: 140px; }
 
@@ -1244,3 +1245,8 @@
 .sales-kpis span { color: var(--a-muted, #6f5a63); font-size: 12.5px; }
 .sales-kpis strong { font-size: 20px; }
 .sales-kpis small { color: var(--a-muted, #6f5a63); font-size: 12px; }
+.review-copy-editor { display: grid; gap: 16px; }
+.review-copy-fields { display: grid; gap: 4px; min-width: 0; }
+.review-copy-preview { min-width: 0; }
+.review-copy-preview h3 { margin: 0 0 8px; }
+@media (min-width: 1100px) { .review-copy-editor { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .review-copy-preview { position: sticky; top: 16px; } }

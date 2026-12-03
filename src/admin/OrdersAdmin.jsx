@@ -414,7 +414,7 @@ export default function OrdersAdmin({ onOpenEmailTemplates, initialMailDraft, re
             {selected.paymentMethod==="bank_transfer" && selected.paymentStatus!=="paid" && !selected.payos?.qrCode && selected.paymentLinkState!=="pending" && <p>Đơn dùng VietQR tĩnh. Kiểm tra sao kê trước khi xác nhận thanh toán.</p>}
             {selected.payos?.exception && <p role="status">Cần đối soát PayOS · {selected.payos.exception.amount?.toLocaleString("vi-VN")} ₫ · {selected.payos.exception.reference}{selected.payos.exception.type === "inventory_shortage" ? " · Đã nhận tiền nhưng chưa trừ được kho: cập nhật Kiểm Hàng rồi chuyển đơn sang Đang giao." : ""}</p>}
             <label className="admin-check"><input type="checkbox" checked={selected.paymentStatus === "paid"} disabled={busy || detail.loading || selected.status === "completed" || selected.status === "cancelled" || (selected.paymentStatus === "paid" && selected.inventory?.state === "deducted")} onChange={(event) => update(selected, { paymentStatus: event.target.checked ? "paid" : "unpaid" })} />Đã thanh toán</label>
-            <RefundPanel order={selected} busy={busy || detail.loading} onRefund={async (form) => {
+            <RefundPanel key={selected.id} order={selected} busy={busy || detail.loading} onRefund={async (form) => {
               let ok = false;
               await perform(async () => {
                 const result = await orderRequest({ action: "refundOrder", id: selected.id, ...form });

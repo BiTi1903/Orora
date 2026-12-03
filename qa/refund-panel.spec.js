@@ -27,3 +27,17 @@ test('refund panel records a partial refund with a note and blocks amounts above
  await expect(page.locator('.refund-history')).toContainText('Khách trả 1 sản phẩm');
  await expect(page.getByText('Đã hoàn 200.000 đ / 500.000 đ')).toBeVisible();
 });
+
+test('refund amount rejects decimals instead of inflating them, and explains when the order has no total',async({page})=>{
+ await mount(page,`import ConfirmProvider from '/src/admin/ConfirmDialog.jsx';import Panel from '/src/admin/RefundPanel.jsx';
+ ${render(`R.createElement(ConfirmProvider,null,R.createElement('main',{className:'admin-main'},R.createElement(Panel,{order:${JSON.stringify({...order,totalAmount:6000000})},busy:false,onRefund:async()=>true}),R.createElement(Panel,{order:${JSON.stringify({...order,id:'o2',totalAmount:null})},busy:false,onRefund:async()=>true})))`)}`);
+ await expect(page.getByText('Đơn chưa có tổng tiền')).toBeVisible();
+ await page.getByRole('button',{name:'Hoàn tiền…'}).click();
+ const amount=page.getByLabel(/Số tiền hoàn/);
+ await amount.fill('500.000,5');
+ await expect(page.getByRole('alert')).toContainText('không dùng phần thập phân');
+ await expect(page.getByRole('button',{name:'Ghi nhận hoàn tiền'})).toBeDisabled();
+ await amount.fill('500.000');
+ await expect(page.getByText('= 500.000 đ · hoàn một phần')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Ghi nhận hoàn tiền'})).toBeEnabled();
+});

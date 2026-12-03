@@ -83,7 +83,8 @@ export default function OrderForm({ product, cartItems, home, onClose, selection
   const draftState = useRef({});
   useEffect(() => { draftState.current = { isMulti, normalizedItems, activeProduct, variantId, quantity, cartReminder }; });
   useEffect(() => { saveDraftRef.current = () => {
-    const form = lastForm.current;
+    // Đóng bằng Esc khi con trỏ còn trong ô email: chưa có sự kiện blur nên lấy form đang mở.
+    const form = lastForm.current || document.querySelector("form.website-order");
     const { isMulti: multi, normalizedItems: list, activeProduct: item, variantId: vId, quantity: qty, cartReminder: enabled } = draftState.current;
     if (!enabled || !form || !item) return;
     const email = String(form.elements?.namedItem("email")?.value || "").trim().toLowerCase();

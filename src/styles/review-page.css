@@ -28,3 +28,5 @@
 .review-page-note { padding: 22px; border-radius: 18px; background: #fff; border: 1px solid #f0d6e1; text-align: center; }
 .review-page-note a { color: var(--rose-deep, #a13269); font-weight: 600; }
 @media (max-width: 600px) { .review-page { padding-top: 96px; } .review-stars-input label { font-size: 34px; } }
+.review-page.is-preview { width: 100%; padding: 24px 16px; border: 1px dashed #ead2dc; border-radius: 18px; background: #fffafb; pointer-events: none; }
+.review-page.is-preview h1 { font-size: 30px; }

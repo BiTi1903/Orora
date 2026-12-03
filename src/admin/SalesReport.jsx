@@ -12,7 +12,8 @@ const csvCell = (value) => {
 
 // Doanh thu theo sản phẩm, nguồn khách, mã ưu đãi và tỷ lệ chuyển đổi trong khoảng ngày đang chọn.
 export default function SalesReport({ days }) {
-  const [state, setState] = useState({ loading: true });
+  // Mỗi kết quả gắn với khoảng ngày của nó: đổi khoảng thì hiện "đang tổng hợp" thay vì số liệu cũ.
+  const [result, setResult] = useState({ days: null });
   useEffect(() => {
     let alive = true;
     const controller = new AbortController();
@@ -23,14 +24,15 @@ export default function SalesReport({ days }) {
         const response = await fetch(`/api/analytics?days=${days}&sales=1`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal, cache: "no-store" });
         const result = await response.json().catch(() => ({}));
         if (!response.ok || !result.sales) throw Error(result.message || "Chưa tải được báo cáo bán hàng.");
-        if (alive) setState({ loading: false, sales: result.sales });
+        if (alive) setResult({ days, sales: result.sales });
       } catch (cause) {
-        if (alive && cause.name !== "AbortError") setState({ loading: false, error: cause.message });
+        if (alive && cause.name !== "AbortError") setResult({ days, error: cause.message });
       }
     })();
     return () => { alive = false; controller.abort(); };
   }, [days]);
 
+  const state = result.days === days ? result : { loading: true };
   if (state.loading) return <section className="admin-card sales-report" aria-busy="true"><h2>Báo cáo bán hàng</h2><p className="admin-muted" role="status">Đang tổng hợp đơn hàng {days} ngày…</p></section>;
   if (state.error) return <section className="admin-card sales-report"><h2>Báo cáo bán hàng</h2><p className="admin-error" role="alert">{state.error}</p></section>;
   const { totals, products, sources, promotions } = state.sales;

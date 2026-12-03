@@ -856,7 +856,7 @@ function ProductDetail({
               >
                 <span className="product-rating-summary-stars" aria-hidden="true">★</span>
                 <strong>{avg}</strong>
-                <span className="product-rating-summary-count">({reviews.length} đánh giá đã mua)</span>
+                <span className="product-rating-summary-count">({reviews.length} {ps.reviewSummary?.text?.trim() || "đánh giá đã mua hàng"})</span>
               </a>
             );
           })()}

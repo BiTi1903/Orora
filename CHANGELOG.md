@@ -1,3 +1,27 @@
+## 03/12/2026 — Sửa 8 điểm sau khi rà soát giao diện, admin
+
+- **Lý do**: Rà soát (code review) các tính năng hoàn tiền, đánh giá, nhắc giỏ hàng, báo cáo doanh thu tìm ra 8 điểm cần sửa.
+- **Thay đổi chính**:
+  - **Hoàn tiền**:
+    - `src/admin/OrdersAdmin.jsx`: khung Hoàn tiền gắn theo từng đơn (`key`), chuyển đơn khác thì form đóng, không mang số tiền của đơn trước.
+    - `src/admin/RefundPanel.jsx`: chỉ nhận số nguyên đồng (vd. 500000 hoặc 500.000); nhập "500.000,5" báo lỗi thay vì hiểu thành 5.000.005đ. Đơn đã thanh toán nhưng chưa có tổng tiền hiện dòng giải thích thay vì ẩn khung.
+  - **Đánh giá**:
+    - `src/admin/ReviewsAdmin.jsx`, `src/styles/admin.css`, `src/styles/review-page.css`: xóa trống một ô chữ rồi lưu thì trở về chữ mặc định (xóa hẳn giá trị đã lưu). Thêm khung **Xem trước** trang gửi đánh giá, cập nhật ngay khi gõ (2 cột trên máy tính, khung xem trước đi theo khi cuộn).
+    - `src/lib/review-copy.js`, `src/components/ReviewPage.jsx`: toàn bộ chữ trên trang `/danh-gia` chỉnh được trong admin (nhãn 1–5 sao, gợi ý chọn sao, ghi chú chờ duyệt/đã duyệt, các câu báo lỗi, link, chữ nút khi đang gửi).
+    - `src/components/ReviewPage.jsx`: không tải lại đơn khi nội dung admin cập nhật, nên không xóa phần khách đang viết.
+    - `src/components/ProductReviews.jsx`, `src/components/ProductDetail.jsx`, `src/admin/builder/registry.js`: các nhãn "✓ Đã mua hàng", chữ cạnh số đánh giá, "Phản hồi từ ORORA", "Phân loại:" chỉnh được chữ và kiểu trong Builder (chọn trên bản xem trước). Builder luôn có 1 thẻ "đã mua" mẫu để chỉnh.
+  - **Nhắc giỏ hàng**: `src/components/OrderForm.jsx`: đóng form bằng Esc ngay sau khi gõ email vẫn lưu giỏ nháp.
+  - **Báo cáo**: `src/admin/SalesReport.jsx`: đổi khoảng ngày thì hiện "đang tổng hợp" thay vì số của khoảng cũ, nên CSV luôn đúng khoảng ngày.
+  - **Test**:
+    - `qa/refund-panel.spec.js`: từ chối số thập phân, ghi chú đơn chưa có tổng tiền.
+    - `qa/review-page.spec.js`: chữ admin áp lên trang; cài đặt đến muộn không xóa nhận xét, không tải lại đơn.
+- **Kiểm tra đã chạy**:
+  - `npm run check` đạt (354 unit test, lint, build).
+  - Playwright: refund-panel, review-page, admin-appearance, checkout-policy, cart-restore: 84/84 đạt.
+  - Chụp màn hình khung xem trước ở Admin › Đánh giá và kiểm tra lưu ô trống tạo `deleteField`.
+  - Chưa chạy lại toàn bộ bộ test trình duyệt (theo yêu cầu); CI sẽ chạy đủ.
+- **Ảnh hưởng database**: `settings/home.reviewPageText` có thể có thêm khóa mới; ô để trống bị xóa khỏi tài liệu. `productDetailStyles` có thể có thêm `reviewVerifiedBadge`, `reviewSummary`, `reviewReply`, `reviewVariant`.
+
 ## 02/12/2026 — Sửa CI kiểm tra trình duyệt
 
 - **Lý do**: CI job `browser` đỏ vì 4 bài test cũ chưa cập nhật theo các thay đổi giao diện có chủ đích.

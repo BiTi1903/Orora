@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { orderRequest } from "./order-api";
 import { getHomeContent, saveHomeContent, explainError } from "../lib/api";
-import { REVIEW_PAGE_COPY, REVIEW_PAGE_FIELDS } from "../lib/review-copy";
+import { deleteField } from "firebase/firestore";
+import { REVIEW_PAGE_COPY, REVIEW_PAGE_FIELDS, reviewPageCopy } from "../lib/review-copy";
+import "../styles/review-page.css";
 import { useConfirm } from "./confirm-context";
 
 const TABS = [["pending", "Chờ duyệt"], ["approved", "Đang hiển thị"], ["rejected", "Đã từ chối"]];
@@ -31,6 +33,26 @@ function ReviewCard({ review, busy, onModerate }) {
   </article>;
 }
 
+// Xem trước trang /danh-gia với chữ đang soạn (chưa lưu cũng thấy ngay).
+function ReviewPagePreview({ text }) {
+  const copy = reviewPageCopy({ reviewPageText: text });
+  return <div className="review-page is-preview" aria-label="Xem trước trang gửi đánh giá">
+    <p className="review-page-eyebrow">{copy.eyebrow}</p>
+    <h1>{copy.title}<span> · OR-0001</span></h1>
+    <p className="review-page-intro">{copy.intro}</p>
+    <ul className="review-page-items"><li className="review-page-item">
+      <div className="review-page-product"><span className="review-page-thumb" aria-hidden="true" /><div><strong>Sản phẩm mẫu</strong><small>180 ml</small></div></div>
+      <div className="review-stars-input" aria-hidden="true">{[1, 2, 3, 4, 5].map((star) => <label key={star} className={star <= 4 ? "is-on" : ""}><span>★</span></label>)}<small>{copy.star4}</small></div>
+      <textarea rows={2} readOnly tabIndex={-1} placeholder={copy.textPlaceholder} />
+      <small className="review-page-muted">{copy.pendingNote}</small>
+    </li></ul>
+    <label className="review-page-name">{copy.nameLabel}<input readOnly tabIndex={-1} value="Anh N." /></label>
+    <p className="review-page-message is-error">{copy.errorShort}</p>
+    <button type="button" className="review-page-submit" tabIndex={-1}>{copy.submit}</button>
+    <div className="review-page-note"><p>{copy.thanks}</p><a href="#review-preview" onClick={(event) => event.preventDefault()}>{copy.continueLink}</a></div>
+  </div>;
+}
+
 function InviteSettings() {
   const [home, setHome] = useState(null);
   const [form, setForm] = useState(null);
@@ -48,7 +70,11 @@ function InviteSettings() {
     const days = Math.max(1, Math.min(30, Number(form.delayDays) || 5));
     setSaving(true); setNotice(null);
     try {
-      const text = Object.fromEntries(Object.entries(form.text).filter(([, value]) => typeof value === "string" && value.trim()).map(([key, value]) => [key, value.trim()]));
+      // Ô để trống = dùng chữ mặc định: xóa hẳn khóa đã lưu (lưu kiểu gộp sẽ giữ lại giá trị cũ nếu chỉ bỏ qua).
+      const text = Object.fromEntries(REVIEW_PAGE_FIELDS.map(([key]) => {
+        const value = typeof form.text[key] === "string" ? form.text[key].trim() : "";
+        return [key, value || deleteField()];
+      }));
       await saveHomeContent({ reviewInvites: { enabled: form.enabled, delayDays: days }, reviewPageText: text });
       setHome((value) => ({ ...value, reviewInvites: { enabled: form.enabled, delayDays: days } }));
       setNotice({ text: "Đã lưu cài đặt đánh giá." });
@@ -62,10 +88,13 @@ function InviteSettings() {
     </label>
     <p className="admin-muted">Mỗi đơn chỉ nhận một email mời. Chỉ áp dụng cho đơn được đánh dấu Hoàn tất từ khi bật tính năng này (đơn cũ không bị gửi hàng loạt). Nội dung email chỉnh ở Email › Thư tự động › Mời đánh giá.</p>
     <details className="admin-uid"><summary>Chữ trên trang gửi đánh giá</summary>
+      <div className="review-copy-editor"><div className="review-copy-fields">
       {REVIEW_PAGE_FIELDS.map(([key, label, limit]) => <label key={key} className="admin-field">{label}
         {limit > 120 ? <textarea rows={2} maxLength={limit} value={form.text[key] || ""} placeholder={REVIEW_PAGE_COPY[key]} onChange={(event) => setForm({ ...form, text: { ...form.text, [key]: event.target.value } })} />
           : <input maxLength={limit} value={form.text[key] || ""} placeholder={REVIEW_PAGE_COPY[key]} onChange={(event) => setForm({ ...form, text: { ...form.text, [key]: event.target.value } })} />}
       </label>)}
+      <p className="admin-muted">Để trống một ô để dùng chữ mặc định. Font chữ theo font mặc định của website.</p>
+      </div><div className="review-copy-preview"><h3>Xem trước</h3><ReviewPagePreview text={form.text} /></div></div>
     </details>
     {notice && <p className={notice.error ? "admin-error" : "admin-success"} role={notice.error ? "alert" : "status"}>{notice.text}</p>}
     <button type="button" className="admin-btn primary" disabled={saving || !home} onClick={save}>{saving ? "Đang lưu…" : "Lưu cài đặt"}</button>
