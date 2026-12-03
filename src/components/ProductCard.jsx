@@ -5,11 +5,12 @@ import '../styles/product-card-actions.css';
 import { formatProductPrice } from "../lib/commerce";
 import { mobileImageVars, imageFrameMetrics, imageFrameBorderStyle } from "../lib/image-layout";
 import { memo, useEffect, useRef } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { flushSync } from "react-dom";
 import { splitColor, toCss } from "../lib/typography";
 import ProductSlideshow from "./ProductSlideshow";
 import { cdnSrc, CARD, responsiveImage } from "../lib/image-cdn";
-import { prepareProductDetail } from "../lib/product-navigation";
+import { prepareProductDetail, navigateWithImage } from "../lib/product-navigation";
 import { useLocale, translatePhrase } from "../lib/i18n";
 
 function ProductCard({
@@ -38,6 +39,7 @@ function ProductCard({
   const locale = useLocale();
   const tr = (val) => (!preview && locale !== "vi" ? translatePhrase(val, locale) : val);
   const location = useLocation();
+  const navigate = useNavigate();
   const catalogState = location.pathname === "/" ? { catalogSearch: location.search } : undefined;
   const mobile=styles.mobileActions||{};
   const desktop=styles.desktopActions||{},desktopPrice=desktop.price||{};
@@ -58,6 +60,17 @@ function ProductCard({
   const nameStyle = nameColor
     ? { ...nameRest, "--pc-name": nameColor }
     : nameRest;
+
+  // Điện thoại: vệt sáng quét qua ảnh một lần khi thẻ hiện ra trên màn hình.
+  useEffect(() => {
+    const el = frameRef.current;
+    if (preview || !el || typeof IntersectionObserver === "undefined" || window.matchMedia("(hover: hover)").matches) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) { el.setAttribute("data-sheen-in", ""); observer.disconnect(); }
+    }, { threshold: 0.6 });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [preview]);
 
   const handleEnter = () => {
     if (preview) return;
@@ -82,8 +95,8 @@ function ProductCard({
       if (!r.width || !r.height) return;
       const x = (pointerRef.current.x - r.left) / r.width;
       const y = (pointerRef.current.y - r.top) / r.height;
-      target.style.setProperty("--ry", `${(x - 0.5) * 2.5}deg`);
-      target.style.setProperty("--rx", `${(0.5 - y) * 2.5}deg`);
+      target.style.setProperty("--tx", ((x - 0.5) * 2).toFixed(3));
+      target.style.setProperty("--ty", ((0.5 - y) * 2).toFixed(3));
       target.style.setProperty("--mx", `${x * 100}%`);
       target.style.setProperty("--my", `${y * 100}%`);
     });
@@ -98,8 +111,8 @@ function ProductCard({
     rectRef.current = null;
     const el = frameRef.current;
     if (!el) return;
-    el.style.setProperty("--rx", "0deg");
-    el.style.setProperty("--ry", "0deg");
+    el.style.setProperty("--tx", "0");
+    el.style.setProperty("--ty", "0");
   };
 
   const select = (key) => (e) => {
@@ -113,7 +126,12 @@ function ProductCard({
     preview && selectedElement === key ? "builder-selected" : "";
 
   const prepare = () => { if (!preview) prepareProductDetail(image); };
-  const intentProps = { onPointerEnter: event => { if (event.pointerType === "mouse") prepare(); }, onFocus: prepare, onClick: prepare };
+  const openDetail = (event) => {
+    if (preview) return;
+    const img = frameRef.current?.querySelector("img");
+    if (!navigateWithImage(event, { image, img, go: () => flushSync(() => navigate(`/product/${slug}`, { state: catalogState })) })) prepare();
+  };
+  const intentProps = { onPointerEnter: event => { if (event.pointerType === "mouse") prepare(); }, onFocus: prepare, onClick: openDetail };
   const ImageWrap = preview ? "div" : Link;
   const imageProps = preview
     ? {}

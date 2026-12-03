@@ -166,6 +166,8 @@ export default function OrderForm({ product, cartItems, home, onClose, selection
       };
     if (code.trim() && !applied) {setPromoMessage('Hãy áp dụng mã hoặc xóa mã trước khi đặt hàng.');return;}
     if(data.get("marketingConsent")==="on") payload.marketingConsent=true;
+    const giftMessage=String(data.get("giftMessage")||"").trim();
+    if(data.get("giftWrap")==="on"||giftMessage) payload.gift={wrap:data.get("giftWrap")==="on",message:giftMessage.slice(0,200)};
     const source = currentTrafficSource();
     if (source) payload.source = source;
     if (applied) Object.assign(payload,{promotionCode:applied.code,expectedDiscount:applied.discount});

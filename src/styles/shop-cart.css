@@ -109,3 +109,13 @@ body:has(dialog[open]:not(.shop-cart)) .desktop-cart { visibility:hidden; }
 .cart-selection.is-preview { position:relative; inset:auto; max-width:100%; max-height:none; margin:12px auto; box-shadow:0 16px 40px rgba(24,14,20,.1); }
 .cart-selection-preview { min-width:0; }
 @media(max-width:768px) { .cart-selection.orora-modal { width:min(var(--cart-selection-mobileWidth,380px),calc(100% - 24px)); } }
+
+/* Thanh miễn phí giao hàng */
+.cart-free-ship { display: grid; gap: 6px; margin: 0 0 8px; }
+.cart-free-ship p { margin: 0; font-size: 13px; line-height: 1.4; }
+.cart-free-ship.is-reached p { font-weight: 600; color: var(--free-ship-bar, #b53c77); }
+.cart-free-ship-track { position: relative; height: 8px; overflow: hidden; border-radius: 999px; background: var(--free-ship-track, #f6dde8); }
+.cart-free-ship-track > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--free-ship-bar, #b53c77) 70%, #fff), var(--free-ship-bar, #b53c77)); transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.cart-free-ship.is-reached .cart-free-ship-track > span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .55) 50%, transparent 70%); background-size: 250% 100%; animation: orora-free-ship-glow 2.4s ease-in-out infinite; }
+@keyframes orora-free-ship-glow { 0% { background-position: 120% 0; } 60%, 100% { background-position: -40% 0; } }
+@media (prefers-reduced-motion: reduce) { .cart-free-ship-track > span { transition: none; } .cart-free-ship.is-reached .cart-free-ship-track > span::after { animation: none; } }

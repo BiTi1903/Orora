@@ -15,3 +15,6 @@ export function mergeCartRows(current,incoming){
  for(const row of incoming){const found=rows.find(r=>r.id===row.id&&r.variantId===row.variantId);if(found)found.quantity=Math.max(found.quantity,row.quantity);else if(rows.length<100)rows.push({...row});}
  return rows.map(r=>({...r}));
 }
+
+// Chữ thanh miễn phí giao hàng trong giỏ (sửa trong Admin › Form giỏ hàng). {{amount}} = số tiền còn thiếu.
+export const FREE_SHIP_COPY={freeShipRemaining:'Mua thêm {{amount}} để được miễn phí giao hàng',freeShipReached:'Tuyệt! Đơn đã đạt mức miễn phí giao hàng 🎉',freeShipLabel:'Tiến độ miễn phí giao hàng'};

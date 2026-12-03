@@ -271,6 +271,15 @@ export function OrderFormBuilderSettings({selected,productDetail,onChange}){
     {labelField('noteFieldLabel','Nhãn ô nhập ghi chú')}
     {labelField('notePlaceholder','Chữ gợi ý ô ghi chú')}
    </SettingGroup>
+   <SettingGroup title="Gói quà & thiệp lời nhắn">
+    <label className="admin-check"><input type="checkbox" role="switch" checked={value.giftEnabled!==false} onChange={event=>patch({giftEnabled:event.target.checked})}/>Cho khách chọn gói quà và ghi lời nhắn</label>
+    {labelField('giftLabel','Nhãn mở phần gói quà')}
+    {labelField('giftWrapLabel','Chữ ô chọn gói quà')}
+    {labelField('giftMessageLabel','Nhãn ô lời nhắn')}
+    {labelField('giftMessagePlaceholder','Chữ gợi ý ô lời nhắn')}
+    {labelField('giftHint','Dòng giải thích dưới ô')}
+    <p className="builder-help">Miễn phí, không cộng vào tiền đơn. Đơn có gói quà hiện nhãn 🎁 và lời nhắn trong Admin › Đơn hàng.</p>
+   </SettingGroup>
    <StyleTypographyBlock title="Kiểu chữ thẻ thanh toán & ghi chú" style={value.paymentOptionStyle||{}} onStyleChange={next=>patch({paymentOptionStyle:{...value.paymentOptionStyle,...next}})}/>
   </>;
  }

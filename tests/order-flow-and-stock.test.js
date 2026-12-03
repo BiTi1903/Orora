@@ -597,3 +597,23 @@ test("inventory warning includes a low-stock product beyond the first 200 record
  const res=makeRes();await inventoryHandler(makeReq({method:"GET",query:{lowStock:"1"}}),res);
  assert.equal(res.statusCode,200);assert.ok(res.body.items.some(item=>item.id==="z-last"&&item.available===0));
 });
+
+test("gift wrap and card message are saved on the order and validated", async () => {
+  const { db, placeHandler } = await seedOrderEnv();
+  const base = { productId: "p1", quantity: 1, name: "Nguyen A", phone: "0901234567", email: "a@example.com", address: "123 Le Loi, TP.HCM", paymentMethod: "cod", consent: true };
+  const ok = makeRes();
+  await placeHandler(makeReq({ auth: false, body: { ...base, requestId: "22222222-2222-4222-8222-222222222222", gift: { wrap: true, message: "  Chúc mừng sinh nhật  " } } }), ok);
+  assert.equal(ok.statusCode, 201);
+  const orders = await db.collection("orders").get();
+  const saved = orders.docs.map((doc) => doc.data()).find((item) => item.gift);
+  assert.deepEqual(saved.gift, { wrap: true, message: "Chúc mừng sinh nhật" });
+  assert.equal(saved.subtotal, 200000);
+  const long = makeRes();
+  await placeHandler(makeReq({ auth: false, body: { ...base, requestId: "33333333-3333-4333-8333-333333333333", gift: { wrap: false, message: "x".repeat(201) } } }), long);
+  assert.equal(long.statusCode, 400);
+  const none = makeRes();
+  await placeHandler(makeReq({ auth: false, body: { ...base, requestId: "44444444-4444-4444-8444-444444444444", gift: { wrap: false, message: "" } } }), none);
+  assert.equal(none.statusCode, 201);
+  const plain = (await db.collection("orders").get()).docs.map((doc) => doc.data()).filter((item) => !item.gift);
+  assert.equal(plain.length, 1);
+});

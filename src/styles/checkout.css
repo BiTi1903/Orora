@@ -98,6 +98,8 @@
   box-shadow: 0 24px 64px rgba(24, 14, 20, .18);
   overscroll-behavior: contain;
   contain: layout style;
+  /* Khi tự cuộn tới một ô (phím Tab, báo lỗi), chừa chỗ để thanh Tổng thanh toán dính ở đáy không che ô đó. */
+  scroll-padding-bottom: 112px;
 }
 .order-form-modal .orora-modal-heading {
   padding: 16px var(--checkout-formPadding, 22px);
@@ -650,3 +652,7 @@
 .order-leave-actions .order-leave-primary { border-color: transparent; background: var(--leave-continue-bg, var(--store-button-pink, #b53c77)); color: var(--leave-continue-text, #fff); }
 .order-leave-actions .order-leave-cancel { border-color: var(--leave-cancel-border, #e7cdd8); background: var(--leave-cancel-bg, #fff); color: var(--leave-cancel-text, #81294d); }
 .order-leave-actions button:disabled { opacity: .6; cursor: progress; }
+/* Gói quà & thiệp lời nhắn */
+.checkout-form .checkout-gift-wrap .checkout-gift-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.checkout-form .checkout-gift-wrap .checkout-gift-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--store-button-pink, #b53c77); }
+.checkout-form .checkout-gift-wrap .order-help { display: block; margin-top: 6px; }

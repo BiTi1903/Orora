@@ -1,4 +1,4 @@
-import {CART_COPY} from '../../lib/cart-copy';
+import {CART_COPY,FREE_SHIP_COPY} from '../../lib/cart-copy';
 import {CART_BUTTON_FIELDS,CART_SELECTION_FIELDS} from '../../lib/cart-presentation';
 import {toCss} from '../../lib/typography';
 import CartButton from '../../components/CartButton';
@@ -65,9 +65,23 @@ export default function CartSettings({navbar,onChange}){
    </details>
    <div data-admin-preview className="cart-selection-preview"><CartSelectionDialog preview settings={value} options={previewOptions}/></div>
   </SettingGroup>
+  <SettingGroup title="Thanh miễn phí giao hàng trong giỏ">
+   <label><input type="checkbox" role="switch" checked={value.freeShipBar!==false} onChange={event=>patch({freeShipBar:event.target.checked})}/>Hiện thanh tiến độ (tắt thì chỉ hiện dòng chữ)</label>
+   <label><input type="checkbox" role="switch" checked={value.freeShipCelebrate!==false} onChange={event=>patch({freeShipCelebrate:event.target.checked})}/>Bung cánh hoa khi vừa đạt miễn phí giao hàng</label>
+   {[['freeShipRemaining','Chữ khi chưa đạt (dùng {{amount}} cho số tiền còn thiếu)'],['freeShipReached','Chữ khi đã đạt']].map(([key,label])=><label className="builder-field" key={key}>{label}<input value={value.copy?.[key]??FREE_SHIP_COPY[key]} onChange={event=>patch({copy:{...value.copy,[key]:event.target.value}})}/></label>)}
+   <ColorField label="Màu thanh" value={value.freeShipBarColor||'#b53c77'} onChange={freeShipBarColor=>patch({freeShipBarColor})}/>
+   <ColorField label="Màu nền thanh" value={value.freeShipTrackColor||'#f6dde8'} onChange={freeShipTrackColor=>patch({freeShipTrackColor})}/>
+   <div data-admin-preview className="cart-free-ship" style={{'--free-ship-bar':value.freeShipBarColor||undefined,'--free-ship-track':value.freeShipTrackColor||undefined}}>
+    <p>{(value.copy?.freeShipRemaining??FREE_SHIP_COPY.freeShipRemaining).replace(/\{\{amount\}\}/g,'120.000 đ')}</p>
+    <div className="cart-free-ship-track"><span style={{width:'70%'}}/></div>
+   </div>
+   <small className="builder-help">Mức miễn phí giao hàng chỉnh ở Admin › Giao hàng. Thanh chỉ hiện khi đã đặt mức miễn phí.</small>
+  </SettingGroup>
   <SettingGroup title="Giỏ hàng — popup và nội dung chung">
    <details><summary>Hiệu ứng, nội dung và kiểu chữ trong giỏ</summary>
     <label><input type="checkbox" role="switch" checked={value.animation!==false} onChange={event=>patch({animation:event.target.checked})}/>Hiệu ứng bay và nảy vào giỏ</label>
+    {value.animation!==false&&<label className="builder-field">Thời gian bay vào giỏ (ms)<input type="number" min={400} max={1200} step={50} value={Math.max(400,Math.min(1200,Number(value.flyDuration)||750))} onChange={event=>patch({flyDuration:Number(event.target.value)})}/></label>}
+    {value.animation!==false&&<label><input type="checkbox" role="switch" checked={value.flySparkle!==false} onChange={event=>patch({flySparkle:event.target.checked})}/>Lấp lánh ở nút giỏ khi sản phẩm bay tới</label>}
     <label><input type="checkbox" role="switch" checked={value.popupAnimation!==false} onChange={event=>patch({popupAnimation:event.target.checked})}/>Mở giỏ hàng từ nút giỏ hàng</label>
     <label className="builder-field">Thời gian mở giỏ (ms)<input type="number" min={200} max={700} step={20} value={Math.max(200,Math.min(700,Number(value.popupDuration)||420))} onChange={event=>patch({popupDuration:Number(event.target.value)})}/></label>
     <label><input type="checkbox" role="switch" checked={value.backgroundScroll!==false} onChange={event=>patch({backgroundScroll:event.target.checked})}/>Cho phép cuộn nền khi mở giỏ</label>

@@ -76,11 +76,12 @@
    NGHIÊNG 3D NHẸ
 ===================================================== */
 .gallery-item .gallery-image.tilt {
-  --rx: 0deg;
-  --ry: 0deg;
+  --tx: 0;
+  --ty: 0;
   --mx: 50%;
   --my: 50%;
-  transform: perspective(1200px) rotateX(var(--rx)) rotateY(var(--ry));
+  /* Độ nghiêng tối đa chỉnh trong Admin (--card-tilt-max). */
+  transform: perspective(1000px) rotateX(calc(var(--ty) * var(--card-tilt-max, 1.25deg))) rotateY(calc(var(--tx) * var(--card-tilt-max, 1.25deg)));
   transition: transform 0.35s ease-out, box-shadow 0.4s ease;
   will-change: transform;
 }
@@ -224,4 +225,27 @@
 
 @media (max-width: 768px) {
   .collection .gallery-image { --pc-object-fit: var(--mobile-image-fit, cover); }
+}
+
+/* Vệt sáng trên ảnh sản phẩm: máy tính chạy theo chuột; điện thoại quét một lần khi thẻ hiện ra. */
+html[data-premium-sheen] .gallery-item .gallery-image.tilt::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(circle at var(--mx) var(--my), rgb(255 255 255 / var(--card-sheen, .35)) 0, rgb(255 255 255 / 0) 42%),
+    linear-gradient(115deg, rgb(255 255 255 / 0) 30%, rgb(255 255 255 / calc(var(--card-sheen, .35) * .55)) 48%, rgb(255 255 255 / 0) 62%);
+  background-size: 100% 100%, 260% 100%; background-position: 0 0, 120% 0; background-repeat: no-repeat;
+  opacity: 0; transition: opacity .35s ease; mix-blend-mode: soft-light;
+}
+@media (hover: hover) {
+  html[data-premium-sheen] .gallery-item:hover .gallery-image.tilt::after { opacity: 1; }
+}
+@media (hover: none) {
+  html[data-premium-sheen] .gallery-item .gallery-image.tilt[data-sheen-in]::after { animation: orora-card-sheen 1.4s ease-out .15s 1 both; }
+}
+@keyframes orora-card-sheen {
+  0% { opacity: 0; background-position: 0 0, 120% 0; }
+  25% { opacity: 1; }
+  100% { opacity: 0; background-position: 0 0, -40% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-premium-sheen] .gallery-item .gallery-image.tilt::after { display: none; }
 }

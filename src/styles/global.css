@@ -172,3 +172,5 @@ button[aria-busy="true"]::before {
   }
   .product-route-skeleton-image { aspect-ratio:1 / 1; }
 }
+.orora-burst-piece { position: fixed; z-index: 2147483000; pointer-events: none; border-radius: 50%; will-change: transform, opacity; }
+.orora-burst-piece.is-petal { border-radius: 80% 0 80% 0; }

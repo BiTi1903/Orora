@@ -249,8 +249,8 @@ test('detail builder exposes review styling without publishing sample reviews', 
  )}`, base);
  const reviews = page.locator('#product-reviews');
  await expect(reviews.getByRole('heading',{name:'Khách nói gì'})).toHaveAttribute('data-builder-key','pdReviewTitle');
- await expect(reviews.locator('[data-builder-key="pdReviewName"]')).toHaveText('Khách hàng mẫu');
- await expect(reviews.locator('.product-review-card')).toHaveCSS('border-radius','12px');
+ await expect(reviews.locator('.product-review-card:not(.is-verified) [data-builder-key="pdReviewName"]')).toHaveText('Khách hàng mẫu');
+ await expect(reviews.locator('.product-review-card:not(.is-verified)')).toHaveCSS('border-radius','12px');
  await detail(page);
  await expect(page.locator('#product-reviews')).toContainText('Chưa có đánh giá từ khách hàng.');
 });

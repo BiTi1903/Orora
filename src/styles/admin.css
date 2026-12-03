@@ -1250,3 +1250,14 @@
 .review-copy-preview { min-width: 0; }
 .review-copy-preview h3 { margin: 0 0 8px; }
 @media (min-width: 1100px) { .review-copy-editor { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .review-copy-preview { position: sticky; top: 16px; } }
+.order-gift-note { padding: 8px 10px; border-radius: 10px; background: #fff4f8; border: 1px dashed #e7b9cc; }
+
+.builder-premium-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px; border-radius: 14px; background: #fff7fa; border: 1px solid #f1dce5; }
+.builder-premium-card { --tx: 0; --ty: 0; --mx: 50%; --my: 50%; position: relative; overflow: hidden; display: grid; place-items: end center; width: 120px; height: 140px; padding: 8px; border-radius: 14px; font-size: 11px; color: #3a1526;
+  background: linear-gradient(160deg, #f8d6e3, #e7b2c8 55%, #c9839f); box-shadow: 0 8px 18px rgb(58 21 38 / .14);
+  transform: perspective(600px) rotateX(calc(var(--ty) * var(--card-tilt-max))) rotateY(calc(var(--tx) * var(--card-tilt-max))); transition: transform .3s ease-out; }
+.builder-premium-card.has-sheen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--mx) var(--my), rgb(255 255 255 / var(--card-sheen)) 0, rgb(255 255 255 / 0) 45%); mix-blend-mode: soft-light; opacity: 0; transition: opacity .3s; }
+.builder-premium-card.has-sheen:hover::after { opacity: 1; }
+.builder-premium-cta { position: relative; overflow: hidden; display: inline-flex; align-items: center; min-height: 42px; padding: 10px 20px; border-radius: 999px; background: var(--store-button-pink, #b53c77); color: #fff; font-weight: 600; font-size: 13px; }
+.builder-premium-cta.has-shimmer::after { content: ""; position: absolute; inset: -2px; pointer-events: none; background: linear-gradient(105deg, rgb(255 255 255 / 0) 35%, rgb(255 255 255 / var(--cta-shimmer-strength)) 50%, rgb(255 255 255 / 0) 65%); background-size: 300% 100%; background-repeat: no-repeat; animation: orora-cta-shimmer var(--cta-shimmer-cycle) ease-in-out .5s infinite; }
+@keyframes orora-cta-shimmer { 0% { background-position: 130% 0; } 18%, 100% { background-position: -30% 0; } }

@@ -467,6 +467,7 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
             <p>{selected.customer.email ? <a href={`mailto:${selected.customer.email}`}>{selected.customer.email}</a> : "Đơn cũ chưa có email"}</p>
             <p className="order-preserve-text">{selected.customer.address}</p>
             {selected.customer.note && <p className="order-preserve-text">Ghi chú: {selected.customer.note}</p>}
+            {selected.gift && <p className="order-preserve-text order-gift-note"><strong>🎁 {selected.gift.wrap ? "Khách muốn gói quà" : "Có lời nhắn thiệp"}</strong>{selected.gift.message ? <><br />Lời nhắn trên thiệp: “{selected.gift.message}”</> : null}</p>}
             <div className="admin-actions" style={{ marginTop: 10 }}>
               {selected.customer.phone && <a className="admin-btn" href={`tel:${selected.customer.phone}`}>Gọi khách</a>}
               {selected.customer.phone && <button type="button" className="admin-btn" onClick={() => { navigator.clipboard?.writeText(selected.customer.phone).then(() => setNotice({ text: `Đã sao chép SĐT ${selected.customer.phone}.` })).catch(() => {}); }}>Chép SĐT</button>}

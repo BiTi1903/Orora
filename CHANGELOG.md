@@ -1,3 +1,29 @@
+## 03/12/2026 — 6 hiệu ứng cao cấp: ảnh chuyển mượt, thẻ nghiêng + vệt sáng, bay vào giỏ, thanh miễn phí giao hàng, gói quà, ánh nhũ nút Đặt hàng
+
+- **Lý do**: Chủ shop chọn làm các gợi ý 1, 2, 3, 4, 5, 7 để trang có cảm giác cao cấp hơn. Màu nút giữ nguyên.
+- **Thay đổi chính**:
+  - **(1) Ảnh sản phẩm chuyển mượt sang trang chi tiết** (`src/lib/product-navigation.js`, `src/components/ProductCard.jsx`, `src/styles/product-detail.css`): dùng View Transition của trình duyệt. Trình duyệt chưa hỗ trợ thì mở trang như cũ.
+  - **(2) Thẻ sản phẩm nghiêng theo chuột + vệt sáng** (`src/components/ProductCard.jsx`, `src/styles/product.css`). Trên điện thoại không dùng cảm biến nghiêng; thay vào đó vệt sáng chạy qua một lần khi thẻ hiện ra.
+  - **(3) Bay vào giỏ** (`src/components/ShopCart.jsx`, `src/lib/burst.js`, `src/styles/global.css`): đường bay cong hơn, icon giỏ nảy, có lấp lánh nhỏ.
+  - **(4) Thanh tiến độ miễn phí giao hàng trong giỏ** (`src/components/FreeShipProgress.jsx`, `src/lib/cart-copy.js`, `src/styles/shop-cart.css`): khi đạt mức miễn phí thì bung cánh hoa một lần.
+  - **(5) Gói quà & thiệp lời nhắn khi đặt hàng** (`src/components/OrderFormFields.jsx`, `src/components/OrderForm.jsx`, `src/lib/checkout-presentation.js`, `server/orders.js`, `src/admin/OrdersAdmin.jsx`): khách tích "Gói quà giúp tôi" và ghi lời nhắn (tối đa 200 ký tự, máy chủ kiểm tra lại). Admin đơn hàng hiện "🎁 Khách muốn gói quà" và lời nhắn. Không tính phí.
+  - **(7) Ánh nhũ chạy qua nút Đặt hàng / Mua trên website / nút dính trang sản phẩm** (`src/styles/product-detail.css`).
+  - **Admin** (có xem trước, lưu cấu hình, trang thật đọc qua `applyGlassSurfaces` / cài đặt giỏ / `purchaseOptions`):
+    - Trang chủ › Navbar › "Hiệu ứng, cánh hoa và icon nút" › nhóm **Hiệu ứng cao cấp**: bật/tắt vệt sáng, chuyển ảnh, ánh nhũ; chỉnh độ nghiêng, độ sáng, chu kỳ và độ mạnh ánh nhũ (`src/admin/builder/SurfaceSettings.jsx`, `src/lib/glass-surfaces.js`).
+    - Form giỏ hàng: thời gian bay, bật lấp lánh; nhóm **Thanh miễn phí giao hàng trong giỏ** với bật/tắt, chữ, màu thanh (`src/admin/builder/CartSettings.jsx`).
+    - Form đặt hàng › Phương thức thanh toán & Ghi chú › **Gói quà & thiệp lời nhắn**: bật/tắt và sửa chữ (`src/admin/builder/FormBuilderPanels.jsx`).
+  - Tất cả hiệu ứng tắt khi người dùng bật giảm chuyển động.
+  - **Sửa lỗi có sẵn**: thanh dính cuối form đặt hàng che ô đang được cuộn tới. Thêm `scroll-padding-bottom` (`src/styles/checkout.css`).
+  - **QA**: thêm `qa/premium-effects.spec.js`; sửa locator đánh giá trong `qa/editor-checkout.spec.js` (lỗi có sẵn từ thay đổi xem trước đánh giá); thêm test gói quà trong `tests/order-flow-and-stock.test.js`.
+- **Kiểm tra**:
+  - `npm run check` đạt; `npm test` 362 đạt.
+  - Playwright (width-390, 1440) đạt 156 test liên quan, gồm premium-effects 12/12.
+  - Đã chụp ảnh và GIF xem trước gửi chủ shop duyệt.
+- **Database**: Không đổi cấu trúc. Đơn hàng có thể có thêm trường tùy chọn `gift` (`wrap`, `message`). Thêm khóa cấu hình tùy chọn:
+  - `navStyles.surfaces`: `sheen`, `viewTransition`, `ctaShimmer`, `tiltStrength`, `sheenStrength`, `shimmerInterval`, `shimmerStrength`.
+  - `navStyles.cart`: `flyDuration`, `flySparkle`, `freeShipBar`, `freeShipCelebrate`, `freeShipBarColor`, `freeShipTrackColor`, `copy.freeShipRemaining`, `copy.freeShipReached`.
+  - `purchaseOptions`: `giftEnabled` và các chữ `gift*` trong `formLabels`.
+
 ## 03/12/2026 — Hoàn tác màu nút Hồng sữa + kính trong, quay lại nút cũ
 
 - **Lý do**: Chủ shop xem trên web thật thấy nút Hồng sữa + kính trong không đẹp và yêu cầu trả lại bản cũ.

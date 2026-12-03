@@ -587,6 +587,10 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
       if (delivery) Object.assign(customer, delivery);
       customer.email = customer.email.toLowerCase();
       customer.phone = customer.phone.replace(/[\s().-]/g, "");
+      // Gói quà và thiệp lời nhắn (miễn phí, không ảnh hưởng tiền đơn).
+      const giftMessage = typeof body.gift?.message === "string" ? [...body.gift.message].filter((ch) => ch === "\n" || ch.charCodeAt(0) >= 32).join("").trim() : "";
+      if (giftMessage.length > 200) return res.status(400).json({ message: "Lời nhắn trên thiệp tối đa 200 ký tự." });
+      const gift = body.gift && typeof body.gift === "object" && (body.gift.wrap === true || giftMessage) ? { wrap: body.gift.wrap === true, message: giftMessage } : null;
       const isMulti = Array.isArray(body.items);
       const rawItems = isMulti
         ? body.items
@@ -745,6 +749,7 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
         for (const entry of qtyByStockTarget.values()) {
           reservationPlans.push(await prepareOrderInventoryReservation(tx, db, entry.productId, entry.quantity, stockSnaps.get(entry.productId), entry.variantId, entry.variantSnap));
         }
+        if (gift) record.gift = gift;
         if (body.marketingConsent === true) {
           const ref = db.collection("newsletterSubscribers").doc(hash(customer.email));
           const previous = await tx.get(ref);
