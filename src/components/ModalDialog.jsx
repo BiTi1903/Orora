@@ -46,6 +46,8 @@ export default function ModalDialog({ title, children, onClose, className = "", 
       duration: motionDuration, easing: POPUP_OPEN_EASING, fill: 'both'
     });
     motionRef.current=animation;
+    // Drop the leftover transform once open: a transformed scroll box makes iOS Safari scroll and sticky bars jitter.
+    animation.finished.then(()=>{if(motionRef.current===animation&&animation.playbackRate>0)animation.cancel();}).catch(()=>{});
     return () => { animation.cancel(); motionRef.current=null; };
   }, [motionSource, motionDuration]);
   useLayoutEffect(()=>{
@@ -55,9 +57,10 @@ export default function ModalDialog({ title, children, onClose, className = "", 
     const dialog=ref.current;
     const current=getComputedStyle(dialog);
     const frame={transform:current.transform,opacity:current.opacity,offset:1};
-    const elapsed=Number(animation.currentTime)||0;
+    const settled=animation.playState==='idle';
+    const elapsed=settled?motionDuration:(Number(animation.currentTime)||0);
     if(elapsed<=0){dialog.style.visibility='hidden';motionClosedRef.current?.();return;}
-    const origin=animation.playState==='finished'&&motionSource
+    const origin=(settled||animation.playState==='finished')&&motionSource
       ?popupMotionKeyframes(motionSource,dialog.getBoundingClientRect())[0]
       :animation.effect.getKeyframes()[0];
     animation.pause();

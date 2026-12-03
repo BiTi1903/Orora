@@ -559,3 +559,12 @@ html[data-orora-layout="pink"] .nav-dropdown-panel {
 html[data-orora-layout="pink"] .nav-dropdown-panel a:is(:hover,:focus-visible) {
   background: var(--blush); color: var(--rose-deep);
 }
+
+/* Narrow phones: keep search, language, cart and menu on one row without clipping. */
+@media (max-width: 370px) {
+  .navbar { padding-inline: 14px; }
+  .navbar-actions { gap: 5px; }
+  .navbar-search-toggle, .menu { width: 34px; height: 34px; }
+  .desktop-cart.is-in-navbar.is-mobile-launcher { width: min(var(--cart-mobile-size, 38px), 34px); height: min(var(--cart-mobile-size, 38px), 34px); }
+  .navbar-lang-btn { padding: 3px 5px; }
+}

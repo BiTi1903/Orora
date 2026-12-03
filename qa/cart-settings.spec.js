@@ -51,3 +51,14 @@ test('builder saves only the changed cart fields and the live navbar and popup c
  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('orora-cart-add',{detail:{id:'1'}})));const selection=page.getByRole('dialog',{name:'Chọn dung tích',exact:true});await expect(selection).toBeVisible();expect((await selection.boundingBox()).width).toBeCloseTo(page.viewportSize().width>768?400:Math.min(360,page.viewportSize().width-24),0);await page.keyboard.press('Escape');
  await page.evaluate(()=>window.dispatchEvent(new Event('orora-cart-open')));await expect(page.getByRole('dialog',{name:'Giỏ hàng',exact:true})).toBeVisible();
 });
+
+test('phone navbar cart button is previewed and saved from Admin',async({page})=>{
+ await mount(page,`import Settings from '/src/admin/builder/CartSettings.jsx';function Fixture(){const [navbar,setNavbar]=R.useState({navStyles:{mobile:{enabled:false},cart:{copy:{label:'Giỏ cũ'},text:{color:'#112233'},navbarButton:{radius:10},selectionPopup:{width:360},futureSetting:'keep'}}});window.__navbar=navbar;return R.createElement('main',{className:'admin-main'},R.createElement(Settings,{navbar,onChange:patch=>setNavbar(old=>({...old,...patch}))}))};${render('R.createElement(Fixture)')}`,mocks);
+ const preview=page.getByLabel('Xem trước nút giỏ hàng điện thoại',{exact:true});const button=preview.getByRole('button');
+ await expect(button).toBeVisible();await expect(button).toHaveAttribute('data-cart-badge','2');
+ await page.getByLabel('Kích thước nút (px)',{exact:true}).fill('44');await expect(button).toHaveCSS('width','44px');
+ await page.getByLabel('Màu ô số lượng',{exact:true}).fill('#123456');
+ expect(await button.evaluate(el=>getComputedStyle(el,'::after').backgroundColor)).toBe('rgb(18, 52, 86)');
+ await page.getByLabel('Hiện nút giỏ trên đầu trang điện thoại',{exact:true}).uncheck();await expect(preview.getByRole('button')).toHaveCount(0);
+ const saved=await page.evaluate(()=>window.__navbar.navStyles.cart.navbarButton);expect(saved).toMatchObject({mobile:false,mobileSize:44,badgeColor:'#123456',radius:10});
+});

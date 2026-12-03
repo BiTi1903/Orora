@@ -33,7 +33,16 @@ export default function CartSettings({navbar,onChange}){
     <ColorField label="Màu viền nút navbar" value={button.borderColor||'#efd7e1'} onChange={borderColor=>patchButton({borderColor})}/>
     <StyleTypographyBlock title="Chữ nút giỏ hàng navbar" style={button.text||value.text||{}} onStyleChange={next=>patchButton({text:{...(button.text||value.text),...next}})}/>
    </details>
-   <div data-admin-preview className="cart-button-preview" aria-label="Xem trước nút giỏ hàng navbar"><CartButton settings={value} count={2} inNavbar preview onClick={event=>event.preventDefault()}/></div>
+   <div data-admin-preview className="cart-button-preview" aria-label="Xem trước nút giỏ hàng navbar"><CartButton settings={value} count={2} inNavbar preview mobileLauncher={false} onClick={event=>event.preventDefault()}/></div>
+  </SettingGroup>
+  <SettingGroup title="Giỏ hàng trên đầu trang — điện thoại">
+   <p className="builder-help">Nút tròn có icon và số lượng, nằm cạnh nút tìm kiếm. Tự ẩn khi đang bật thanh điều hướng dưới (vì thanh đó đã có giỏ).</p>
+   <label><input type="checkbox" role="switch" checked={button.mobile!==false} onChange={event=>patchButton({mobile:event.target.checked})}/>Hiện nút giỏ trên đầu trang điện thoại</label>
+   <label className="builder-field">Kích thước nút (px)<input type="number" min={32} max={52} value={button.mobileSize??38} onChange={event=>patchButton({mobileSize:Number(event.target.value)})}/></label>
+   <ColorField label="Màu nền nút" value={button.mobileBackground||'#ffffff'} onChange={mobileBackground=>patchButton({mobileBackground})}/>
+   <ColorField label="Màu icon" value={button.mobileColor||'#3a1526'} onChange={mobileColor=>patchButton({mobileColor})}/>
+   <ColorField label="Màu ô số lượng" value={button.badgeColor||'#b53c77'} onChange={badgeColor=>patchButton({badgeColor})}/>
+   <div data-admin-preview className="cart-button-preview" aria-label="Xem trước nút giỏ hàng điện thoại">{button.mobile!==false?<CartButton settings={value} count={2} inNavbar preview mobilePreview onClick={event=>event.preventDefault()}/>:<span className="builder-help">Đang tắt</span>}</div>
   </SettingGroup>
   <SettingGroup title="Nút Mua ngay trong giỏ hàng">
    {copy('buyNow','Chữ nút Mua ngay')}

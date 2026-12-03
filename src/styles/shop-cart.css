@@ -92,6 +92,17 @@ body:has(dialog[open]:not(.shop-cart)) .desktop-cart { visibility:hidden; }
 
 .desktop-cart.is-in-navbar .orora-button-icon:not([data-icon-size]) > svg { width:var(--cart-button-iconSize,20px); height:var(--cart-button-iconSize,20px); flex-shrink:0; }
 .desktop-cart.is-in-navbar > span { min-width:0; overflow-wrap:anywhere; text-align:inherit; }
+/* Phone: round cart icon in the top navbar while the bottom navigation is off. */
+.desktop-cart.is-mobile-launcher[data-cart-badge]::after { content:attr(data-cart-badge); display:none; position:absolute; top:-4px; right:-4px; min-width:18px; height:18px; padding:0 5px; place-items:center; border-radius:999px; background:var(--cart-badge-bg,#b53c77); color:#fff; font-size:10px; font-weight:700; line-height:1; box-shadow:0 0 0 2px #fff; pointer-events:none; }
+@media(max-width:768px) {
+ html:not(.has-mobile-shop-nav) .navbar-cart-slot:has(> .is-mobile-launcher) { display:inline-flex; }
+ html:not(.has-mobile-shop-nav) .desktop-cart.is-in-navbar.is-mobile-launcher { display:inline-flex!important; }
+}
+@media(max-width:768px) { .desktop-cart.is-in-navbar.is-mobile-launcher { position:relative; width:var(--cart-mobile-size,38px); height:var(--cart-mobile-size,38px); min-height:0; max-width:none; padding:0; justify-content:center; border-radius:999px; background:var(--cart-mobile-bg,rgba(255,255,255,.72)); border:1px solid color-mix(in srgb,var(--rose-deep,#b8446d) 20%,transparent); color:var(--cart-mobile-color,var(--plum,#3a1526)); } }
+.desktop-cart.is-mobile-preview { position:relative; width:var(--cart-mobile-size,38px); height:var(--cart-mobile-size,38px); min-height:0; max-width:none; padding:0; justify-content:center; border-radius:999px; background:var(--cart-mobile-bg,rgba(255,255,255,.72)); border:1px solid color-mix(in srgb,var(--rose-deep,#b8446d) 20%,transparent); color:var(--cart-mobile-color,var(--plum,#3a1526)); }
+@media(max-width:768px) { .desktop-cart.is-mobile-launcher > span:not(.orora-button-icon) { display:none; } .desktop-cart.is-mobile-launcher[data-cart-badge]::after { display:grid; } }
+.desktop-cart.is-mobile-preview > span:not(.orora-button-icon) { display:none; }
+.desktop-cart.is-mobile-preview[data-cart-badge]::after { display:grid; }
 .cart-button-preview { display:flex; justify-content:center; padding:16px 0; }
 .cart-button-preview .desktop-cart { display:flex!important; visibility:visible!important; }
 .cart-selection.orora-modal { width:min(var(--cart-selection-width,380px),calc(100% - 24px)); max-width:calc(100% - 24px); height:fit-content; min-height:0; border:1px solid var(--cart-selection-border,#ebe4e8); border-radius:var(--cart-selection-radius,20px); background:var(--cart-selection-bg,#ffffff); box-shadow:0 28px 70px rgba(24,14,20,.2); font-size:13px; }

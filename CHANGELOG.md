@@ -1,3 +1,21 @@
+## 03/12/2026 — Nút giỏ hàng trên đầu trang điện thoại; form đặt hàng cuộn mượt hơn trên iPhone
+
+- **Lý do**: Chủ shop báo trang chủ trên điện thoại không có giỏ hàng, và form đặt hàng kéo lên xuống hơi giật.
+- **Nguyên nhân giỏ hàng**: Từ 28/11 thanh điều hướng dưới tắt theo mặc định (cấu hình hiện tại không bật `showBottomBar`). Nút giỏ duy nhất trên điện thoại nằm trên thanh đó, còn nút giỏ trên đầu trang bị ẩn ở điện thoại. Đã xác minh trên web thật: không có thanh dưới, nút giỏ bị ẩn.
+- **Thay đổi chính**:
+  - **Nút giỏ tròn trên đầu trang điện thoại** (`src/components/CartButton.jsx`, `src/styles/shop-cart.css`): có icon và ô số lượng, nằm cạnh nút tìm kiếm, bấm mở giỏ như máy tính. Tự ẩn khi bật thanh điều hướng dưới để không bị 2 nút giỏ. Hiệu ứng bay vào giỏ bay tới nút này.
+  - Màn hình hẹp (≤370px): thu nhỏ khoảng cách và các nút đầu trang để logo, tìm kiếm, ngôn ngữ, giỏ, menu nằm vừa một hàng (`src/styles/navbar.css`). Đã đo ở 320/360/390px: không tràn ngang.
+  - **Admin** › Form giỏ hàng › nhóm mới **Giỏ hàng trên đầu trang — điện thoại** (`src/admin/builder/CartSettings.jsx`): bật/tắt, kích thước nút, màu nền, màu icon, màu ô số lượng, có xem trước.
+  - **Form đặt hàng cuộn mượt hơn**:
+    - `src/components/ModalDialog.jsx`: sau khi khung bật lên xong thì bỏ phần biến đổi (transform) còn giữ lại trên khung. Khung cuộn còn transform làm Safari iPhone cuộn nặng và thanh Đặt hàng dính đáy bị rung. Hiệu ứng thu nhỏ khi đóng vẫn giữ.
+    - Ánh nhũ nút Đặt hàng chuyển sang chỉ dùng `transform` để chạy trên GPU, không vẽ lại nút khi đang cuộn (`src/styles/product-detail.css`, xem trước trong `src/styles/admin.css`).
+- **Giới hạn**: Môi trường kiểm tra chỉ có Chromium, không có Safari/iPhone thật. Trên Chromium giả lập điện thoại chậm (CPU chậm 6 lần), cuộn form đạt 60 khung hình/giây cả trước và sau khi sửa. Vì vậy chưa tái hiện được chỗ giật; hai chỗ sửa trên nhắm vào nguyên nhân thường gặp trên iPhone và cần chủ shop xác nhận lại trên máy thật.
+- **Kiểm tra**:
+  - `npm run check` đạt (362 test).
+  - Playwright (width-390, 1440): navbar-cart, premium-effects, cart, cart-toggle, cart-settings, cart-restore, editor-checkout, checkout-policy, order-receipt, unpaid-leave, shopping, product-detail-mobile, admin-consistency, petals-icons, presentation-polish, button-press, form-builder. Tổng 152 đạt, 6 bỏ qua.
+  - Test mới: nút giỏ tròn hiện trên điện thoại và mở được giỏ, ẩn khi có thanh dưới (`qa/navbar-cart.spec.js`); chỉnh nút giỏ điện thoại trong Admin (`qa/cart-settings.spec.js`); khung bật lên không còn transform sau khi mở và vẫn đóng có hiệu ứng (`qa/premium-effects.spec.js`).
+- **Database**: Không đổi cấu trúc. Thêm khóa tùy chọn trong `navStyles.cart.navbarButton`: `mobile`, `mobileSize`, `mobileBackground`, `mobileColor`, `badgeColor`. Chưa lưu thì nút vẫn hiện với mặc định.
+
 ## 03/12/2026 — 6 hiệu ứng cao cấp: ảnh chuyển mượt, thẻ nghiêng + vệt sáng, bay vào giỏ, thanh miễn phí giao hàng, gói quà, ánh nhũ nút Đặt hàng
 
 - **Lý do**: Chủ shop chọn làm các gợi ý 1, 2, 3, 4, 5, 7 để trang có cảm giác cao cấp hơn. Màu nút giữ nguyên.

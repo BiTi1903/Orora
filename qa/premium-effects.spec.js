@@ -46,3 +46,14 @@ test('premium effects follow admin switches on product cards and the order butto
  await expect(html).not.toHaveAttribute('data-premium-sheen','');await expect(html).not.toHaveAttribute('data-cta-shimmer','');
  expect(await cta.evaluate(el=>getComputedStyle(el,'::after').content)).toBe('none');
 });
+
+test('opened popup drops its leftover transform so phone scrolling stays smooth, and still animates closed',async({page})=>{
+ await mount(page,`import '/src/styles/global.css';import Modal from '/src/components/ModalDialog.jsx';
+ function Fixture(){const [open,setOpen]=R.useState(true),[closing,setClosing]=R.useState(false);return open?R.createElement(Modal,{title:'Thử',onClose:()=>setClosing(true),motionSource:{x:20,y:20,width:40,height:40},motionDuration:200,motionClosing:closing,onMotionClosed:()=>setOpen(false)},R.createElement('div',{style:{height:1600}},'Nội dung')):R.createElement('p',null,'Đã đóng');}
+ ${render('R.createElement(Fixture)')}`);
+ const dialog=page.getByRole('dialog',{name:'Thử'});await expect(dialog).toBeVisible();
+ await expect.poll(()=>dialog.evaluate(el=>el.getAnimations().length)).toBe(0);
+ await expect(dialog).toHaveCSS('transform','none');
+ await page.keyboard.press('Escape');
+ await expect(page.getByText('Đã đóng')).toBeVisible();
+});
