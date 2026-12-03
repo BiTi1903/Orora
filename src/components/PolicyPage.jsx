@@ -8,7 +8,7 @@ import { footerCopy } from "../lib/footer-copy";
 import { policyCopy, policyFrameStyle, policyTextStyle } from "../lib/policy-page";
 import "../styles/order-tracking.css";
 
-export default function PolicyPage({preview} = {}) {
+export default function PolicyPage({preview, selectedElement, onSelect} = {}) {
   const locale = useLocale();
   const tr = (text) => translatePhrase(text, preview ? "vi" : locale);
   const saved = useHomeContent();
@@ -22,6 +22,12 @@ export default function PolicyPage({preview} = {}) {
   const custom = home?.policyPageContent || {};
   const copy = policyCopy(custom);
   const ts = (key) => policyTextStyle(custom, key);
+  // Xem trước trong Admin: bấm vào chữ/khung để mở đúng ô chỉnh.
+  const mark = (key, base = "") => preview && onSelect ? {
+    "data-builder-key": key,
+    className: `${base}${selectedElement === key ? " builder-selected" : ""}`.trim() || undefined,
+    onClick: (event) => { event.preventDefault(); event.stopPropagation(); onSelect(key); },
+  } : (base ? { className: base } : {});
   const h2 = ts("cardHeading");
   const body = ts("body");
   const returnsText = typeof custom.returnsText === "string" && custom.returnsText.trim()
@@ -38,18 +44,18 @@ export default function PolicyPage({preview} = {}) {
     <section className="policy-page" style={policyFrameStyle(custom)}>
       {!preview && <Link to="/" className="order-tracking-back">{tr("← Về trang chủ")}</Link>}
       <header className="policy-header">
-        {copy.eyebrow.trim() && <p className="product-eyebrow" style={ts("eyebrow")}>{tr(copy.eyebrow)}</p>}
-        <h1 className="page-heading" style={ts("heading")}>{tr(copy.heading)}</h1>
-        {copy.lead.trim() && <p className="policy-lead" style={{whiteSpace:"pre-line",...ts("lead")}}>{tr(copy.lead)}</p>}
+        {copy.eyebrow.trim() && <p {...mark("polEyebrow","product-eyebrow")} style={ts("eyebrow")}>{tr(copy.eyebrow)}</p>}
+        <h1 {...mark("polHeading","page-heading")} style={ts("heading")}>{tr(copy.heading)}</h1>
+        {copy.lead.trim() && <p {...mark("polLead","policy-lead")} style={{whiteSpace:"pre-line",...ts("lead")}}>{tr(copy.lead)}</p>}
       </header>
 
       <div className="policy-cards">
         {items.some((item) => item.kind !== "returns") && (
-          <section className="policy-card" aria-labelledby="policy-commitments">
-            <h2 id="policy-commitments" style={h2}>{tr(copy.commitmentsHeading)}</h2>
+          <section {...mark("polFrame","policy-card")} aria-labelledby="policy-commitments">
+            <h2 id="policy-commitments" {...mark("polCommitmentsHeading")} style={h2}>{tr(copy.commitmentsHeading)}</h2>
             <ul className="policy-list" style={body}>
               {items.filter((item) => item.kind !== "returns").map((item, index) => (
-                <li key={item.id || index}>
+                <li key={item.id || index} {...mark(`polItem-${item.id || index}`)}>
                   {item.title && <strong>{item.title}: </strong>}
                   <span>{policyDescription(item,home.shippingSettings)}</span>
                 </li>
@@ -58,17 +64,17 @@ export default function PolicyPage({preview} = {}) {
           </section>
         )}
 
-        <section id="doi-tra" className="policy-card" aria-labelledby="policy-return">
-          <h2 id="policy-return" style={h2}>{tr(copy.returnsHeading)}</h2>
-          <p style={{ whiteSpace: "pre-line", ...body }}>{returnsText}</p>
+        <section id="doi-tra" {...mark("polFrame","policy-card")} aria-labelledby="policy-return">
+          <h2 id="policy-return" {...mark("polReturnsHeading")} style={h2}>{tr(copy.returnsHeading)}</h2>
+          <p {...mark("polReturnsText")} style={{ whiteSpace: "pre-line", ...body }}>{returnsText}</p>
         </section>
 
-        <section id="thanh-toan" className="policy-card" aria-labelledby="policy-payment">
-          <h2 id="policy-payment" style={h2}>{tr(copy.paymentHeading)}</h2>
+        <section id="thanh-toan" {...mark("polFrame","policy-card")} aria-labelledby="policy-payment">
+          <h2 id="policy-payment" {...mark("polPaymentHeading")} style={h2}>{tr(copy.paymentHeading)}</h2>
           {paymentText ? (
-            <p style={{ whiteSpace: "pre-line", ...body }}>{paymentText}</p>
+            <p {...mark("polPaymentText")} style={{ whiteSpace: "pre-line", ...body }}>{paymentText}</p>
           ) : (
-            <p style={body}>
+            <p {...mark("polPaymentText")} style={body}>
               {!preview && sectionIsEnabled(home, "ordertracking") ? (
                 <>Mỗi đơn hàng trên website đều được cấp mã đơn riêng để tra cứu tại trang <Link to="/tra-cuu-don-hang">{tr("Tra cứu đơn hàng")}</Link>. </>
               ) : (
@@ -80,14 +86,14 @@ export default function PolicyPage({preview} = {}) {
           {!paymentText && shippingOffer(home.shippingSettings) && <p style={body}>{shippingOffer(home.shippingSettings)}</p>}
         </section>
 
-        <section id="bao-mat" className="policy-card" aria-labelledby="policy-privacy">
-          <h2 id="policy-privacy" style={h2}>{tr(copy.privacyHeading)}</h2>
-          <p style={{ whiteSpace: "pre-line", ...body }}>{privacyText}</p>
-          {copy.qrNote.trim() && <p style={body}>{tr(copy.qrNote)}</p>}
+        <section id="bao-mat" {...mark("polFrame","policy-card")} aria-labelledby="policy-privacy">
+          <h2 id="policy-privacy" {...mark("polPrivacyHeading")} style={h2}>{tr(copy.privacyHeading)}</h2>
+          <p {...mark("polPrivacyText")} style={{ whiteSpace: "pre-line", ...body }}>{privacyText}</p>
+          {copy.qrNote.trim() && <p {...mark("polQrNote")} style={body}>{tr(copy.qrNote)}</p>}
         </section>
 
-        <section className="policy-card policy-contact-card" aria-labelledby="policy-contact">
-          <h2 id="policy-contact" style={h2}>{tr(copy.contactHeading)}</h2>
+        <section {...mark("polContactFrame","policy-card policy-contact-card")} aria-labelledby="policy-contact">
+          <h2 id="policy-contact" {...mark("polContactHeading")} style={h2}>{tr(copy.contactHeading)}</h2>
           <p style={body}>
             {[
               footer.footerPhone && `Điện thoại / Zalo: ${footer.footerPhone}`,

@@ -55,3 +55,29 @@ test('receipt asks COD orders to confirm and bank-transfer orders to contact',as
  await expect(ck.getByRole('link',{name:'Liên hệ qua Zalo'})).toBeVisible();
  await expect(ck.getByText('Xác nhận')).toHaveCount(0);
 });
+
+test('clicking policy text in the preview opens the matching field',async({page})=>{
+ await editor(page);
+ await page.locator('.builder-section-item').filter({hasText:'Cam kết & chính sách'}).click();
+ await builderPane(page,'Xem trước');
+ const view=await preview(page);
+ await view.getByRole('heading',{name:'Điều khoản, Chính sách đổi trả & Bảo mật'}).click();
+ await expect(page.getByLabel('Tiêu đề trang',{exact:true})).toBeFocused();
+ await builderPane(page,'Xem trước');
+ await view.getByRole('heading',{name:'3. Chính sách bảo mật thông tin'}).click();
+ await expect(page.getByLabel('Tiêu đề mục 3',{exact:true})).toBeFocused();
+ await expect(page.locator('[data-policy-style="cardHeading"] > .builder-setting-group')).toHaveClass(/is-policy-target/);
+ await builderPane(page,'Xem trước');
+ await view.locator('.product-assurances').dispatchEvent('click');
+ await expect(page.locator('.is-policy-target [data-policy-target="polAssurance"]')).toHaveCount(1);
+});
+
+test('typed \\n and real line breaks show as new lines everywhere on the storefront',async({page})=>{
+ await mount(page,`import '/src/styles/global.css';import {installLineBreaks} from '/src/lib/line-breaks.js';installLineBreaks();function T(){const [t,set]=R.useState('Dòng một\\\\nDòng hai');return R.createElement('div',null,R.createElement('h2',{id:'a'},t),R.createElement('p',{id:'b'},'Thật\\nxuống'),R.createElement('button',{onClick:()=>set('Mới\\\\nhai')},'đổi'),R.createElement('textarea',{id:'c',defaultValue:'giữ\\\\nnguyên'}))};${render('R.createElement(T)')}`);
+ await expect(page.locator('#a')).toHaveText('Dòng một\nDòng hai');
+ expect((await page.locator('#a').boundingBox()).height).toBeGreaterThan(40);
+ expect((await page.locator('#b').evaluate(el=>el.getClientRects().length&&el.offsetHeight))).toBeGreaterThan(30);
+ await page.getByRole('button',{name:'đổi'}).click();
+ await expect(page.locator('#a')).toHaveText('Mới\nhai');
+ await expect(page.locator('#c')).toHaveValue('giữ\\nnguyên');
+});

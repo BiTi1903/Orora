@@ -4,7 +4,7 @@ import useHomeContent from "../../hooks/useHomeContent";
 import { POLICY_PAGE_COPY } from "../../lib/policy-page";
 import { ColorField as BuilderColorField, SettingGroup, StyleTypographyBlock, UnitNumber } from "./ui";
 import { policyUsesShippingText, shippingOffer, shippingPolicy } from "../../lib/shipping";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SloganAppearanceEditor, SloganTypographyEditor } from "../ProductSloganDesign";
 import { ColorField, NumberField } from "../controls";
 import { ORDER_TRACKING_COLOR_DEFAULTS } from "../controls/color-defaults";
@@ -367,11 +367,11 @@ export function ProductSloganBuilderPanel({ slogan, styles, onChangeSlogan, onCh
   );
 }
 
-export function PoliciesPreview({ policies = [], pageContent = {}, showAssurances = true }) {
+export function PoliciesPreview({ policies = [], pageContent = {}, showAssurances = true, selectedElement, onSelect }) {
   const home = useHomeContent();
   return <div data-admin-preview>
-    {showAssurances && <ProductAssurances policies={policies} shippingSettings={home.shippingSettings} pageContent={pageContent}/>}
-    <PolicyPage preview={{productPolicies:policies, policyPageContent:pageContent}}/>
+    {showAssurances && <ProductAssurances policies={policies} shippingSettings={home.shippingSettings} pageContent={pageContent} selectedElement={selectedElement} onSelect={onSelect}/>}
+    <PolicyPage preview={{productPolicies:policies, policyPageContent:pageContent}} selectedElement={selectedElement} onSelect={onSelect}/>
   </div>;
 }
 
@@ -394,8 +394,33 @@ const POLICY_STYLE_KEYS = [
   ["body", "Kiểu chữ: nội dung trong khung"],
 ];
 
-export function PoliciesBuilderPanel({ policies, pageContent, onChangePolicies, onChangePageContent }) {
+const POLICY_TARGET_STYLE = { polEyebrow: "eyebrow", polHeading: "heading", polLead: "lead" };
+const policyStyleFor = (target = "") => POLICY_TARGET_STYLE[target] || (/Heading$/.test(target) ? "cardHeading" : /^pol(ReturnsText|PaymentText|PrivacyText|QrNote|Item-)/.test(target) ? "body" : "");
+const policyTarget = (key) => `pol${key[0].toUpperCase()}${key.slice(1)}`;
+
+export function PoliciesBuilderPanel({ policies, pageContent, onChangePolicies, onChangePageContent, selected, selectionVersion }) {
   const home = useHomeContent();
+  const rootRef = useRef(null);
+  // Bấm vào chữ/khung ở bản xem trước → mở nhóm, cuộn tới và sáng ô chỉnh tương ứng (kèm bảng kiểu chữ của nó).
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof selected !== "string" || !selected.startsWith("pol")) return undefined;
+    const found = [...root.querySelectorAll("[data-policy-target]")].find((node) => node.dataset.policyTarget.split(" ").includes(selected));
+    if (!found) return undefined;
+    const style = policyStyleFor(selected);
+    const styleNode = style ? root.querySelector(`[data-policy-style="${style}"]`) : null;
+    // Khối bọc dùng display: contents (giữ lưới 2 cột) nên làm sáng và cuộn tới nhóm chứa nó.
+    const boxOf = (node) => node?.classList.contains("policy-target-block") ? node.closest(".builder-setting-group") || node.firstElementChild || node : node;
+    const lit = [boxOf(found), styleNode && boxOf(styleNode)].filter(Boolean);
+    for (const node of lit) {
+      for (let parent = node.parentElement; parent && parent !== root; parent = parent.parentElement) if (parent.tagName === "DETAILS") parent.open = true;
+      node.classList.add("is-policy-target");
+    }
+    lit[0].scrollIntoView?.({ block: "center", behavior: "smooth" });
+    found.querySelector("input:not([type=checkbox]),textarea,select")?.focus({ preventScroll: true });
+    const timer = window.setTimeout(() => lit.forEach((node) => node.classList.remove("is-policy-target")), 1800);
+    return () => { window.clearTimeout(timer); lit.forEach((node) => node.classList.remove("is-policy-target")); };
+  }, [selected, selectionVersion]);
   const list = Array.isArray(policies) ? policies : [];
   const content = { returnsText: "", paymentText: "", privacyText: "", ...(pageContent || {}) };
   const patch = (id, next) => onChangePolicies(list.map((item) => (item.id === id ? { ...item, ...next } : item)));
@@ -408,18 +433,18 @@ export function PoliciesBuilderPanel({ policies, pageContent, onChangePolicies, 
   const assurance = content.assurance || {};
 
   return (
-    <div className="builder-inspector">
+    <div className="builder-inspector" ref={rootRef}>
       <header className="inspector-heading">
         <small>THIẾT LẬP DÙNG CHUNG</small>
         <h2>Cam kết &amp; Chính sách</h2>
-        <p>Chỉnh các cam kết cạnh nút mua hàng và toàn bộ chữ, kiểu chữ, khung của trang /chinh-sach.</p>
+        <p>Bấm vào chữ hoặc khung ở bản xem trước để mở đúng ô chỉnh. Chỉnh các cam kết cạnh nút mua hàng và toàn bộ chữ, kiểu chữ, khung của trang /chinh-sach.</p>
       </header>
       <div className="admin-form">
         <SettingGroup title="Danh sách cam kết">
           {list.map((item, index) => {
             const auto = policyUsesShippingText(item);
             return (
-              <div className="product-content-section" key={item.id || index}>
+              <div className="product-content-section" key={item.id || index} data-policy-target={`polItem-${item.id || index}`}>
                 <div className="product-editor-heading">
                   <strong>Cam kết {index + 1}</strong>
                   <button type="button" className="admin-btn danger" onClick={() => onChangePolicies(list.filter((entry) => entry.id !== item.id))}>Xóa</button>
@@ -468,6 +493,7 @@ export function PoliciesBuilderPanel({ policies, pageContent, onChangePolicies, 
         </SettingGroup>
 
         <SettingGroup title="Khung cam kết cạnh nút mua">
+          <div data-policy-target="polAssurance" className="policy-target-block">
           <BuilderColorField label="Màu nền" value={assurance.background || ""} onChange={(value) => setNested("assurance", { background: value })} />
           <BuilderColorField label="Màu viền" value={assurance.borderColor || ""} onChange={(value) => setNested("assurance", { borderColor: value })} />
           <BuilderColorField label="Màu biểu tượng" value={assurance.iconColor || ""} onChange={(value) => setNested("assurance", { iconColor: value })} />
@@ -476,11 +502,12 @@ export function PoliciesBuilderPanel({ policies, pageContent, onChangePolicies, 
             <UnitNumber label="Đệm hai bên (px)" min={0} max={40} value={assurance.padding ?? ""} placeholder="20" onChange={(e) => setNested("assurance", { padding: e.target.value === "" ? "" : Number(e.target.value) })} />
           </>
           <p className="builder-number-hint">Cỡ chữ tên và nội dung cam kết chỉnh trong mục Chi tiết sản phẩm › Cam kết.</p>
+          </div>
         </SettingGroup>
 
         <SettingGroup title="Chữ trên trang /chinh-sach">
           {POLICY_COPY_FIELDS.map(([key, label, multiline, hint]) => (
-            <div className="admin-field" key={key}>
+            <div className="admin-field" key={key} data-policy-target={policyTarget(key)}>
               <label>
                 {label}
                 {multiline ? (
@@ -492,19 +519,19 @@ export function PoliciesBuilderPanel({ policies, pageContent, onChangePolicies, 
               {hint && <small className="builder-number-hint">{hint}</small>}
             </div>
           ))}
-          <div className="admin-field">
+          <div className="admin-field" data-policy-target="polReturnsText">
             <label>
               Nội dung mục 1 · Kiểm hàng &amp; đổi trả
               <textarea rows={4} value={content.returnsText} onChange={(e) => setContent({ returnsText: e.target.value })} placeholder="Để trống để dùng mặc định…" />
             </label>
           </div>
-          <div className="admin-field">
+          <div className="admin-field" data-policy-target="polPaymentText">
             <label>
               Nội dung mục 2 · Đặt hàng, thanh toán &amp; vận chuyển
               <textarea rows={4} value={content.paymentText} onChange={(e) => setContent({ paymentText: e.target.value })} placeholder="Để trống để dùng mặc định…" />
             </label>
           </div>
-          <div className="admin-field">
+          <div className="admin-field" data-policy-target="polPrivacyText">
             <label>
               Nội dung mục 3 · Bảo mật thông tin
               <textarea rows={4} value={content.privacyText} onChange={(e) => setContent({ privacyText: e.target.value })} placeholder="Để trống để dùng mặc định…" />
@@ -513,10 +540,11 @@ export function PoliciesBuilderPanel({ policies, pageContent, onChangePolicies, 
         </SettingGroup>
 
         {POLICY_STYLE_KEYS.map(([key, title]) => (
-          <StyleTypographyBlock key={key} title={title} style={content.styles?.[key] || {}} onStyleChange={(next) => setStyle(key, next)} />
+          <div key={key} data-policy-style={key} className="policy-target-block"><StyleTypographyBlock title={title} style={content.styles?.[key] || {}} onStyleChange={(next) => setStyle(key, next)} /></div>
         ))}
 
         <SettingGroup title="Khung trên trang /chinh-sach">
+          <div data-policy-target="polFrame polContactFrame" className="policy-target-block">
           <BuilderColorField label="Nền khung" value={frame.background || ""} onChange={(value) => setNested("frame", { background: value })} />
           <BuilderColorField label="Viền khung" value={frame.borderColor || ""} onChange={(value) => setNested("frame", { borderColor: value })} />
           <BuilderColorField label="Nền khung Liên hệ" value={frame.contactBackground || ""} onChange={(value) => setNested("frame", { contactBackground: value })} />
@@ -525,6 +553,7 @@ export function PoliciesBuilderPanel({ policies, pageContent, onChangePolicies, 
             <UnitNumber label="Bo góc (px)" min={0} max={40} value={frame.radius ?? ""} placeholder="16" onChange={(e) => setNested("frame", { radius: e.target.value === "" ? "" : Number(e.target.value) })} />
             <UnitNumber label="Đệm trong (px)" min={10} max={48} value={frame.padding ?? ""} placeholder="20" onChange={(e) => setNested("frame", { padding: e.target.value === "" ? "" : Number(e.target.value) })} />
           </>
+          </div>
         </SettingGroup>
       </div>
     </div>

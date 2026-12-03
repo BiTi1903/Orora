@@ -174,3 +174,9 @@ button[aria-busy="true"]::before {
 }
 .orora-burst-piece { position: fixed; z-index: 2147483000; pointer-events: none; border-radius: 50%; will-change: transform, opacity; }
 .orora-burst-piece.is-petal { border-radius: 80% 0 80% 0; }
+
+/* Xuống dòng ở mọi chữ: dấu xuống dòng (Enter hoặc "\n" admin gõ) hiện thành dòng mới.
+   :where() không có độ ưu tiên nên quy tắc riêng (vd. nowrap trên nút) vẫn thắng. */
+:where(p, h1, h2, h3, h4, h5, h6, li, dd, dt, small, figcaption, blockquote, label, strong, em, b, i, span, a, button, td, th, summary, legend, caption) {
+  white-space: pre-line;
+}

@@ -3,6 +3,7 @@ import {ButtonIconProvider} from "../../components/ButtonIcon";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {installButtonPressFeedback} from "../../lib/button-press";
+import {installLineBreaks} from "../../lib/line-breaks";
 import {applyGlassSurfaces,watchGlassTabs} from "../../lib/glass-surfaces";
 import "../../styles/mobile-glass.css";
 
@@ -81,7 +82,8 @@ export default function PreviewFrame({ device, children, surfaces, zoom="fit", s
     const clear=applyGlassSurfaces(frameDocument.documentElement, JSON.parse(surfaceKey));
     const stopTabs=watchGlassTabs(frameDocument);
     const stopPress=installButtonPressFeedback(frameDocument,JSON.parse(surfaceKey));
-    return()=>{stopPress();stopTabs();clear();};
+    const stopBreaks=installLineBreaks(frameDocument);
+    return()=>{stopBreaks();stopPress();stopTabs();clear();};
   }, [frameDocument, surfaceKey]);
 
   useEffect(()=>{

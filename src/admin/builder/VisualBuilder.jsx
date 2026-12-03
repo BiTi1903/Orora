@@ -900,6 +900,8 @@ export default function VisualBuilder({
                 showAssurances={isEnabled("policies")}
                 policies={discovery.productPolicies}
                 pageContent={discovery.policyPageContent}
+                selectedElement={selected}
+                onSelect={selectElement}
               />
             ) : activeSection === "categories" ? (
               <Collection
@@ -1076,6 +1078,8 @@ export default function VisualBuilder({
             <PoliciesBuilderPanel
               policies={discovery.productPolicies}
               pageContent={discovery.policyPageContent}
+              selected={selected}
+              selectionVersion={selectionVersion}
               onChangePolicies={(nextPolicies) => {
                 setEditVersion((value) => value + 1);
                 dirtySections.current.add("policies");

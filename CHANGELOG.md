@@ -1,3 +1,23 @@
+## 03/12/2026 — Bấm vào bản xem trước Cam kết & Chính sách để chỉnh; xuống dòng bằng "\n" ở mọi chữ
+
+- **Lý do**: Chủ shop báo:
+  - Phần Cam kết & Chính sách chưa bấm vào bản xem trước để chỉnh được như các mục khác.
+  - Yêu cầu mọi chỗ trên web đều tự xuống dòng khi nhập "\n".
+- **Thay đổi chính**:
+  - **Bấm để chỉnh**:
+    - Trong bản xem trước, bấm được vào: dòng nhỏ, tiêu đề, đoạn giới thiệu, tiêu đề từng khung, nội dung mục 1/2/3, ghi chú QR, từng cam kết, khung trang, khung Liên hệ, và khung cam kết cạnh nút mua (`PolicyPage.jsx`, `ProductAssurances.jsx`).
+    - Bấm xong, bảng bên phải mở đúng nhóm, cuộn tới, đặt con trỏ vào ô chữ và làm sáng cả bảng kiểu chữ tương ứng (`SharedBuilderPanels.jsx`, `VisualBuilder.jsx`, `VisualBuilder.css`).
+    - Trên điện thoại, Admin tự chuyển sang "Chỉnh sửa".
+  - **Xuống dòng ở mọi chữ**:
+    - `src/lib/line-breaks.js` mới: theo dõi trang thật (`src/main.jsx`) và khung xem trước Admin (`PreviewFrame.jsx`), đổi "\n" gõ tay thành dấu xuống dòng thật.
+    - Không đổi chữ trong ô nhập, textarea, code và giao diện Admin.
+    - `src/styles/global.css` thêm `white-space: pre-line` (độ ưu tiên 0 qua `:where`) cho các thẻ chữ, nên Enter trong ô nhiều dòng cũng hiện thành dòng mới. Quy tắc riêng như `nowrap` trên nút vẫn được giữ.
+- **Kiểm tra**:
+  - `npm run check` đạt (362 test, lint, build, bundle).
+  - Toàn bộ Playwright (width-390, 1440): 378 đạt, 19 bỏ qua. Một lỗi duy nhất là test mới viết chưa chặt; đã sửa và chạy lại `qa/policy-receipt-copy.spec.js` 2 lần mỗi khổ: 20/20 đạt.
+  - Test mới: bấm tiêu đề trong bản xem trước thì ô "Tiêu đề trang" / "Tiêu đề mục 3" được chọn và bảng kiểu chữ sáng lên; "\n" hiện thành 2 dòng, kể cả khi chữ đổi sau đó; textarea giữ nguyên.
+- **Database**: Không đổi.
+
 ## 03/12/2026 — Cam kết & Chính sách sửa được thật; phiếu đơn chuyển khoản dùng chữ "Liên hệ…"
 
 - **Lý do**: Chủ shop báo:
