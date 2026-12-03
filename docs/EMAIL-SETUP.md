@@ -168,7 +168,7 @@ Gửi riêng dùng chung một loại mẫu: mẫu tĩnh dùng cho email khách 
 
 ### Danh sách mẫu chung và nội dung tự động có thể chỉnh trực tiếp
 
-**Mẫu Thư** hiển thị một danh sách chung, bỏ hàng tab theo loại. Loại chỉ là tùy chọn trong form lưu mẫu. Chọn mẫu từ các phần tự động sẽ tìm trong các bản đã lưu của danh sách này; có ô tìm tên/tiêu đề, không thêm hàng mẫu ảo đang dùng vào cửa sổ chọn.
+**Mẫu thư** không còn màn riêng. Thư tự động (đã nhận đơn, đã thanh toán, nhắc thanh toán, đang giao, cảm ơn, hủy, nhắc giỏ, mời đánh giá, hoàn tiền, chào mừng đăng ký) được sửa trực tiếp tại **Đơn hàng › Thư tự động**: bấm vào loại nào thì mở nội dung loại đó để sửa và lưu.
 
 Khi mở trang quản trị ở bản mới, API được xác thực sẽ lưu một lần hai mẫu tự động hiện có (chào mừng và xác nhận đơn) vào kho, lấy đúng nội dung đang cấu hình; nếu chưa có cấu hình thì lấy mẫu mặc định. Mẫu được liên kết sẵn hoặc bản có ID mặc định đã tồn tại không bị ghi đè. Dấu mốc `newsletterSettings/libraryDefaultsSeed` ngăn tạo trùng và ngăn phục hồi mẫu mà admin chủ động xóa sau đó. Không đổi cấu hình tự động hoặc lịch sử trong bước này.
 
@@ -185,7 +185,7 @@ Khi mở trang quản trị ở bản mới, API được xác thực sẽ lưu 
 
 Mở **Xem chi tiết** để xử lý đơn, ghi nhận thanh toán hoặc xem **Email của đơn**. Danh sách chỉ hiển thị trạng thái, không sửa bằng checkbox trên dòng. Nút **Gửi email cho khách** mở cửa sổ soạn và khóa đúng đơn/người nhận; gửi ở đây không thay đổi mẫu tự động. Dùng lại thư từ lịch sử sẽ yêu cầu chọn đơn trước khi gửi. Thao tác Hoàn tất, trừ/hoàn kho, xác nhận gửi thêm và bảo vệ lần gửi chưa rõ kết quả giữ nguyên.
 
-**Email** gồm **Người đăng ký**, **Gửi thư**, **Đã gửi**, **Thư Đăng Ký**, **Mẫu Thư**. Phần gửi người đăng ký, lịch sử và cấu hình thư đăng ký tự động ở các màn riêng. Bản đang soạn giữ riêng theo loại. Chọn mẫu chép vào ô tiêu đề/nội dung; sửa nội dung tách liên kết mẫu gốc. **Gửi thử tới email của bạn** được thu gọn, chỉ gửi tới email thử được nhập; không gửi tới danh sách khách hoặc ghi trạng thái gửi thật cho đơn.
+**Email** gồm **Danh sách email** (hai nguồn: *Đăng ký nhận tin* và *Người đặt hàng* gộp theo email từ đơn hàng, kèm số đơn, đơn gần nhất và trạng thái nhận tin), **Gửi thư** và **Đã gửi**. Trong **Gửi thư**, ô **Loại thư** cho chọn *Thư tự viết* hoặc một mẫu gửi riêng đã lưu rồi sửa trực tiếp. Gửi email riêng trong chi tiết đơn cũng có ô **Loại thư** (đã nhận đơn, đang giao, cảm ơn…) nạp nội dung đã lưu của loại đó. Đã bỏ nút chọn/nạp mẫu, gửi thử và tùy chọn tra cứu đơn trong khung xem trước (khung xem trước theo cấu hình cửa hàng). Thư quảng cáo chỉ gửi cho email đang nhận tin.
 
 **Mẫu Thư** là kho chung: tạo/sửa, chọn loại hoặc thêm loại riêng dùng cho gửi riêng. Chọn loại ở cột phải mới hiện các mẫu. Chọn mẫu xác nhận tự động đưa sang **Đơn hàng → Thư tự động**, vẫn cần bấm lưu để áp dụng. Mẫu có biến đơn dùng để gửi riêng được mở trong cửa sổ chọn đơn. Lịch sử giữ bản nội dung lúc gửi, không thay đổi theo lần sửa mẫu.
 

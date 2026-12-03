@@ -1,3 +1,30 @@
+## 03/12/2026 — Gọn lại Email: bỏ Thư Đăng Ký/Mẫu Thư/gửi thử, chọn theo loại thư, thêm email người đặt hàng
+
+- **Lý do**: Chủ shop thấy Email Studio chưa hợp lý: tab Thư Đăng Ký, Mẫu Thư và gửi thử trùng với Đơn hàng › Thư tự động; nút chọn mẫu/nạp mẫu thừa; khung xem trước có tùy chọn tra cứu đơn không cần; danh sách email chỉ có người đăng ký, thiếu email người đặt đơn.
+- **Thay đổi chính**:
+  - **Admin › Email** (`src/admin/NewsletterAdmin.jsx`, `src/admin/AdminApp.jsx`): chỉ còn 3 mục **Danh sách email**, **Gửi thư**, **Đã gửi**.
+    - Danh sách email có 2 nguồn: *Đăng ký nhận tin* (như cũ) và *Người đặt hàng*. Nguồn Người đặt hàng gộp theo email từ đơn: tên khách, số đơn (số đã hủy), đơn gần nhất và trạng thái nhận tin. Có tìm kiếm, tải lại và tải thêm đơn cũ hơn.
+    - Gửi thư có ô **Loại thư**: Thư tự viết hoặc một mẫu gửi riêng đã lưu (không chứa biến đơn hàng). Chọn là mở nội dung để sửa trực tiếp.
+    - Bỏ cửa sổ chọn mẫu. Nút trong xem trước lịch sử đổi thành "Dùng nội dung này".
+  - **Đơn hàng › Thư tự động** (`src/admin/OrderEmails.jsx`): thêm loại **Chào mừng đăng ký**, lưu qua `saveWelcome` như trước. Bấm loại nào thì sửa luôn loại đó.
+    - Gửi email riêng trong chi tiết đơn có ô **Loại thư** (đã nhận đơn, đang giao, cảm ơn, hủy, hoàn tiền…). Ô này nạp nội dung đã lưu của loại đó; có thêm "Nội dung đang soạn" khi chép từ thư cũ.
+  - **Trình soạn thư** (`src/admin/MailWriter.jsx`):
+    - Bỏ nút "Chọn mẫu từ Mẫu Thư", "Nạp mẫu chuẩn ORORA", "Mẫu: …" và "Hoàn tác nạp mẫu".
+    - Bỏ phần "Gửi thử tới email của bạn".
+    - Bỏ ô "Tra cứu đơn trong bản xem trước". Khung xem trước theo cấu hình cửa hàng.
+    - Các chỉnh khung, màu, chữ và xem trước giữ nguyên.
+  - **Đã xóa**: `src/admin/MailTemplateLibrary.jsx` và `src/admin/MailTemplatePicker.jsx` (không còn dùng). Đã xóa 2 kiểm tra QA tương ứng trong `qa/admin-confirm.spec.js`.
+  - **API** (`server/newsletter-admin.js`): `GET /api/newsletter?buyers=1[&cursor=<id đơn>]` chỉ dành cho Admin. Mỗi trang đọc 300 đơn mới nhất và gộp theo email (chữ thường). Kèm trạng thái trong `newsletterSubscribers` nếu có.
+  - **Tài liệu**: `docs/EMAIL-SETUP.md` cập nhật mô tả màn Email và Thư tự động.
+- **Lưu ý**: Thư quảng cáo (Gửi thư) vẫn chỉ gửi tới email đang nhận tin. Người đặt hàng chưa đồng ý nhận tin chỉ hiển thị trong danh sách. Thư về đơn hàng gửi trong chi tiết đơn.
+- **Kiểm tra**:
+  - `npm run check` đạt (unit + lint + build + bundle).
+  - Thêm unit test cho danh sách người đặt hàng: gộp email hoa/thường, đếm đơn hủy, bỏ đơn không email, trạng thái nhận tin.
+  - Playwright `qa/admin-confirm.spec.js` (width-390, 1440) 12/12 đạt, gồm kiểm tra mới: sửa thư Chào mừng trong Thư tự động, lưu `saveWelcome`, không còn nút chọn/nạp mẫu, gửi thử, tra cứu đơn.
+  - `qa/admin-appearance.spec.js` (email workflows, 390/1440) đạt với 3 mục Email.
+  - Chưa chạy toàn bộ bộ Playwright theo yêu cầu chạy một phần.
+- **Database**: Không đổi cấu trúc. API mới chỉ đọc `orders` và `newsletterSubscribers`. Mẫu thư cũ trong `newsletterTemplates` được giữ nguyên.
+
 ## 03/12/2026 — Nhắc khi thoát màn hình thanh toán, hủy/tự hủy đơn chưa thanh toán (hoàn kho), lịch chạy tin cậy hơn
 
 - **Lý do**:

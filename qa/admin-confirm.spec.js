@@ -144,54 +144,26 @@ test('mail writer previews frame edits and saves them with the welcome template'
   await expect.poll(() => page.evaluate(() => window.savedMail?.design.background)).toBe('#123456');
 });
 
-test('template library finds and duplicates an order template with a personalized preview', async ({page}) => {
+test('order automation edits the welcome mail directly without template pickers or test sends', async ({ page }) => {
   await mount(page, `
-    import Library from '/src/admin/MailTemplateLibrary.jsx';
     import ConfirmProvider from '/src/admin/ConfirmDialog.jsx';
-    const item = {id:'existing',name:'Đơn mới',kind:'order_auto',subject:'Đơn {{orderCode}}',text:'Chào {{customerName}}'};
-    const request = async body => {
+    import OrderEmails from '/src/admin/OrderEmails.jsx';
+    ${render("R.createElement(ConfirmProvider,null,R.createElement(OrderEmails))")}`, {
+    'hooks/useHomeContent.js': 'export default function useHomeContent(){return {}}',
+    'admin/newsletter-api.js': `export const newsletterRequest = async (body) => {
+      if (body?.action === 'ensureDefaultTemplates') return {};
       if (body) { window.saved = body; return {message:'Đã lưu'}; }
-      return {templates:[item], types:[]};
-    };
-    ${render('R.createElement(ConfirmProvider,null,R.createElement(Library,{request}))')}`);
-  await page.getByRole('button',{name:'Đơn mới',exact:true}).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button',{name:'Văn bản thuần'}).click();
-  await expect(dialog).toContainText('Chào Nguyễn Minh Anh');
-  await dialog.getByRole('button',{name:'Đóng'}).click();
-  const viewport = page.viewportSize();
-  if (viewport && viewport.width >= 1024) {
-    const mainBox = await page.locator('.mail-studio-card .mail-writer-main').boundingBox();
-    const previewBox = await page.locator('.mail-studio-card .mail-editor-preview').boundingBox();
-    expect(previewBox.x).toBeGreaterThan(mainBox.x + 200);
-  }
-  await page.getByRole('button',{name:'Nhân bản'}).click();
-  await expect(page.getByLabel('Tên mẫu thư')).toHaveValue('Đơn mới (bản sao)');
-  await page.getByRole('button',{name:'Lưu mẫu thư',exact:true}).click();
-  await expect.poll(() => page.evaluate(() => window.saved?.id)).toMatch(/^[a-f0-9-]{36}$/);
-});
-
-test('order studio opens both preview blocks and keeps edited labels when reopened', async ({page}) => {
-  await mount(page, `
-    import Library from '/src/admin/MailTemplateLibrary.jsx';
-    import ConfirmProvider from '/src/admin/ConfirmDialog.jsx';
-    let item = {id:'builtin-order-shipping',name:'Mẫu vận chuyển',kind:'private',subject:'Đang giao',text:'Xin chào'};
-    const request = async body => {
-      if (body) { item = {...item,...body}; return {message:'Đã lưu'}; }
-      return {templates:[item],types:[]};
-    };
-    ${render('R.createElement(ConfirmProvider,null,R.createElement(Library,{request}))')}`);
-  await page.getByRole('button',{name:'Chỉnh sửa',exact:true}).click();
-  const frame = page.frameLocator('.mail-studio-card iframe');
-  await frame.getByText('Thông tin giao nhận',{exact:true}).click();
-  await page.getByLabel('Nhãn người nhận',{exact:true}).fill('Giao cho');
-  await expect(frame.getByText('Giao cho',{exact:true})).toBeVisible();
-  await frame.getByText('Chi tiết đơn hàng',{exact:true}).click();
-  await page.getByLabel('Tên cột sản phẩm').fill('Mặt hàng');
-  await expect(frame.getByText('Mặt hàng',{exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Lưu thay đổi mẫu',exact:true}).click();
-  await page.getByRole('button',{name:'+ Tạo mẫu trắng mới'}).click();
-  await page.getByRole('button',{name:'Chỉnh sửa',exact:true}).click();
-  await expect(frame.getByText('Giao cho',{exact:true})).toBeVisible();
-  await expect(frame.getByText('Mặt hàng',{exact:true})).toBeVisible();
+      return {orderAutomations:{received:{subject:'Đã nhận đơn',text:'Cảm ơn'}},welcome:{subject:'Chào mừng bạn',text:'Nội dung chào mừng'}};
+    };`,
+  });
+  await expect(page.getByLabel('Tiêu đề thư', {exact:true})).toHaveValue('Đã nhận đơn');
+  await expect(page.getByText('Gửi thử tới email của bạn')).toHaveCount(0);
+  await expect(page.getByRole('button', {name:/Nạp mẫu|Chọn mẫu/})).toHaveCount(0);
+  await expect(page.getByText('Tra cứu đơn trong bản xem trước')).toHaveCount(0);
+  await page.getByRole('tab', {name:'Chào mừng đăng ký'}).click();
+  await expect(page.getByLabel('Tiêu đề thư', {exact:true})).toHaveValue('Chào mừng bạn');
+  await page.getByLabel('Tiêu đề thư', {exact:true}).fill('Chào mừng đến ORORA');
+  await page.getByRole('button', {name:'Lưu làm thư đăng ký tự động'}).click();
+  await expect.poll(() => page.evaluate(() => window.saved?.action)).toBe('saveWelcome');
+  expect(await page.evaluate(() => window.saved.subject)).toBe('Chào mừng đến ORORA');
 });

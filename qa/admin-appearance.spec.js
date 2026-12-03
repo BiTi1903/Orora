@@ -24,7 +24,7 @@ async function admin(page){
   'hooks/useProducts.js':`import {products} from '/qa/admin-appearance-data.js';export default function content(){return {products,loading:false}}`,
   'hooks/useCategories.js':'export default function categories(){return {categories:[{id:"care",name:"Chăm sóc"}],loading:false}}',
   'admin/useOrderNotifications.js':'export default function notifications(){return {snapshot:{pendingCount:1},refresh(){},dismiss(){}}}',
-  'admin/newsletter-api.js':`export const newsletterRequest=async()=>({contacts:[{id:'contact-1',email:'reader@example.test',status:'active'}],campaigns:[],welcome:{subject:'Chào mừng',text:'Nội dung thư minh họa'},orderTemplate:{subject:'Xác nhận đơn hàng',text:'Nội dung xác nhận minh họa'},templates:[],types:[],nextCursor:null});`,
+  'admin/newsletter-api.js':`export const newsletterRequest=async()=>({contacts:[{id:'contact-1',email:'reader@example.test',status:'active'}],campaigns:[],welcome:{subject:'Chào mừng',text:'Nội dung thư minh họa'},orderTemplate:{subject:'Xác nhận đơn hàng',text:'Nội dung xác nhận minh họa'},templates:[],types:[],buyers:[],nextCursor:null});`,
  });
  await expect(page.locator('.admin-shell')).toBeVisible();
  return errors;
@@ -88,7 +88,7 @@ test('product editor and chat details keep coherent fields and compact choice co
 
 test('email workflows, order details and radio choices share the theme without writes',async({page},testInfo)=>{
  test.setTimeout(90000);const errors=await admin(page);
- await adminNav(page,'Email');const emailTabs=page.getByRole('navigation',{name:'Các mục email marketing'});await expect(emailTabs).toBeVisible();await expect(emailTabs.getByRole('button')).toHaveCount(5);
+ await adminNav(page,'Email');const emailTabs=page.getByRole('navigation',{name:'Các mục email marketing'});await expect(emailTabs).toBeVisible();await expect(emailTabs.getByRole('button')).toHaveCount(3);
  for(const button of await emailTabs.getByRole('button').all()){await button.click();await audit(page);}
  await shot(page,testInfo,'email-templates');
  await adminNav(page,'Đơn hàng');await page.getByRole('button',{name:'Xem đơn OW_DEMO',exact:true}).click();

@@ -21,6 +21,8 @@ const publicContact = (doc) => ({
   id: doc.id, email: doc.data().email, status: doc.data().status,
   mailStatus: doc.data().mailStatus || "", outlook: doc.data().outlook || null, createdAt: millis(doc.data().createdAt),
 });
+const BUYER_PAGE = 300;
+const subscriberId = (email) => createHash("sha256").update(email).digest("hex");
 const validId = (value) => typeof value === "string" && /^[a-zA-Z0-9_-]{1,100}$/.test(value);
 
 export function createNewsletterAdminHandler({ getDb, verifyToken, sendMail, lookupUser, checkOutlook, env = process.env }) {
@@ -79,6 +81,33 @@ export function createNewsletterAdminHandler({ getDb, verifyToken, sendMail, loo
         if (cursor) query = query.startAfter(cursor);
         const [page, typeList] = await Promise.all([query.get(), db.collection("newsletterTemplateTypes").get()]);
         return reply(200, { types: typeList.docs.map((doc) => ({ id: doc.id, name: doc.data().name })), templates: page.docs.map((doc) => ({ id: doc.id, ...doc.data(), kind: normalizeTemplateKind(doc.data().kind), revision: doc.data().revision || 1, createdAt: millis(doc.data().createdAt), updatedAt: millis(doc.data().updatedAt) })), nextCursor: page.docs.length === 50 ? page.docs.at(-1).id : null });
+      }
+      // Danh sách email người đã đặt hàng (gộp theo email), kèm trạng thái nhận tin nếu có.
+      if (req.method === "GET" && req.query?.buyers === "1") {
+        const orders = db.collection("orders");
+        const cursor = req.query.cursor;
+        let query = orders.orderBy("createdAt", "desc").limit(BUYER_PAGE);
+        if (cursor) {
+          if (!validId(cursor)) return reply(400, { message: "Trang không hợp lệ." });
+          const last = await orders.doc(cursor).get();
+          if (!last.exists) return reply(400, { message: "Không tìm thấy mốc danh sách. Hãy tải lại." });
+          query = query.startAfter(last);
+        }
+        const page = await query.get();
+        const byEmail = new Map();
+        for (const doc of page.docs) {
+          const order = doc.data();
+          const email = String(order.customer?.email || "").trim().toLowerCase();
+          if (!email) continue;
+          const item = byEmail.get(email) || { id: subscriberId(email), email, name: String(order.customer?.name || "").slice(0, 120), orders: 0, cancelled: 0, lastOrderAt: millis(order.createdAt), lastOrderCode: order.code || doc.id };
+          item.orders += 1;
+          if (order.status === "cancelled") item.cancelled += 1;
+          byEmail.set(email, item);
+        }
+        const buyers = [...byEmail.values()];
+        const people = await Promise.all(buyers.map((item) => contacts.doc(item.id).get()));
+        buyers.forEach((item, index) => { item.subscription = people[index].exists ? people[index].data().status || "" : ""; });
+        return reply(200, { buyers, nextCursor: page.docs.length === BUYER_PAGE ? page.docs.at(-1).id : null });
       }
       if (req.method === "GET" && req.query?.campaignHistory === "1") {
         let query = campaigns.orderBy("createdAt", "desc").limit(50);

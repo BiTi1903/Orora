@@ -5,15 +5,12 @@ import OutlookCheck from "./OutlookCheck";
 import CampaignOutlookStatus from "./CampaignOutlookStatus";
 import { hasOrderTokens } from "../lib/template-kinds";
 import MailWriter from "./MailWriter";
-import MailTemplateLibrary from "./MailTemplateLibrary";
 import MailPreviewDialog from "./MailPreviewDialog";
-import MailTemplatePicker from "./MailTemplatePicker";
 import { mailActorLabel, groupMailTemplates, templateReference } from "../lib/mail-templates";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { newsletterRequest as request } from "./newsletter-api";
 import { ensureNewsletterTemplatesOnce, fetchNewsletterCached, getAdminCache } from "./admin-cache";
 import useDraftGuard from "../hooks/useDraftGuard";
-import { sameMailDesign } from "../lib/mail-design";
 
 const AUDIENCES = {all:"Tất cả người nhận tin",buyers:"Đã từng đặt hàng",nonbuyers:"Chưa từng đặt hàng",product:"Đã đặt sản phẩm cụ thể"};
 const EMPTY = { subject: "", text: "" };
@@ -39,19 +36,25 @@ function ContactActions({ label, disabled, onApply }) {
   );
 }
 
-export default function NewsletterAdmin({ initialView = "contacts", viewRequest, onOpenOrderMail, onOpenExport }) {
+const viewName = (value) => value === "compose" ? "write" : ["write", "history"].includes(value) ? value : "contacts";
+
+export default function NewsletterAdmin({ initialView = "contacts", viewRequest, onOpenExport }) {
   const confirm = useConfirm();
   const cached = getAdminCache("newsletter");
   const [outlookCampaign, setOutlookCampaign] = useState(null);
   const [preview, setPreview] = useState(null);
-  const [picker, setPicker] = useState(null);
-  const [view, setView] = useState(initialView === "compose" ? "write" : ["orders", "orderSend", "orderHistory", "export"].includes(initialView) ? "contacts" : initialView);
+  const [view, setView] = useState(viewName(initialView));
   const [lastViewRequest, setLastViewRequest] = useState(viewRequest);
   if (viewRequest !== lastViewRequest) {
     setLastViewRequest(viewRequest);
-    setView(viewRequest?.view || "contacts");
+    setView(viewName(viewRequest?.view));
   }
-  const [writerMode, setWriterMode] = useState(initialView === "welcome" ? "welcome_auto" : "private");
+  const writerMode = "private";
+  const [templates, setTemplates] = useState(null);
+  const [writerType, setWriterType] = useState("");
+  const [listSource, setListSource] = useState("subscribers");
+  const [buyers, setBuyers] = useState(null);
+  const [buyerCursor, setBuyerCursor] = useState(null);
   const [writerDrafts, setWriterDrafts] = useState({});
   const [deliveryMode,setDeliveryMode] = useState("manual");
   const [scheduleTime,setScheduleTime] = useState("");
@@ -60,8 +63,6 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
   const catalog=useProducts({enabled:view==="write" && recipientMode==="product",raw:true});
   const [recipientIds, setRecipientIds] = useState([]);
   const [recipientSearch, setRecipientSearch] = useState("");
-  const [welcome, setWelcome] = useState(() => cached?.welcome || EMPTY);
-  const [savedWelcome, setSavedWelcome] = useState(() => cached?.welcome || EMPTY);
   const [contacts, setContacts] = useState(() => cached?.contacts || []);
   const [selectedContacts, setSelectedContacts] = useState([]);
   const [contactFilter, setContactFilter] = useState("all");
@@ -76,12 +77,9 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
   const stop = useRef(false);
   const alive = useRef(true);
 
-  const welcomeDraft = writerDrafts.welcome_auto;
   const hasUnsavedDrafts = sending
-    || Boolean(writerDrafts.private?.subject?.trim() || writerDrafts.private?.text?.trim())
-    || (ready && welcomeDraft && (welcomeDraft.subject !== savedWelcome.subject || welcomeDraft.text !== savedWelcome.text || !sameMailDesign(welcomeDraft.design, savedWelcome.design)))
-    || (ready && (welcome.subject !== savedWelcome.subject || welcome.text !== savedWelcome.text || !sameMailDesign(welcome.design, savedWelcome.design)));
-  useDraftGuard({ writerDrafts, welcome }, { enabled: ready, busy: sending, dirty: hasUnsavedDrafts });
+    || Boolean(writerDrafts.private?.subject?.trim() || writerDrafts.private?.text?.trim());
+  useDraftGuard({ writerDrafts }, { enabled: ready, busy: sending, dirty: hasUnsavedDrafts });
 
   const load = useCallback(async ({ force = false } = {}) => {
     const data = await fetchNewsletterCached({ force: force || Boolean(getAdminCache("newsletter")) });
@@ -91,8 +89,6 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
     setCursor(data.nextCursor);
     setWorkerSeen(data.workerLastSeen);
     setCampaigns(data.campaigns);
-    setWelcome(data.welcome);
-    setSavedWelcome(data.welcome);
     setReady(true);
     ensureNewsletterTemplatesOnce();
   }, []);
@@ -172,19 +168,54 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
   };
 
   const campaignTemplates = groupMailTemplates(campaigns);
-  const currentMessage = writerDrafts[writerMode] || (writerMode === "welcome_auto" ? welcome : EMPTY) || EMPTY;
-  const applyTemplate = (item) => {
-    if (item.kind === "order_auto" || hasOrderTokens(item)) {
-      const draft = { purpose: item.kind === "order_auto" ? "automation" : "send", design: item.design, subject: item.subject, text: item.text, templateKind: item.kind, ...(templateReference(item) ? { templateRef: templateReference(item) } : {}) };
-      if (onOpenOrderMail) onOpenOrderMail(draft);
-      else setNotice({ text: "Mẫu này dùng khi gửi email trong chi tiết đơn hàng." });
-      setPicker(null); setPreview(null); return;
-    }
-    const mode = item.kind === "private" ? (picker ? writerMode : "private") : item.kind;
-    setWriterDrafts((drafts) => ({ ...drafts, [mode]: { design: item.design, subject: item.subject, text: item.text, templateKind: item.kind, ...(templateReference(item) ? { templateRef: templateReference(item) } : {}) } }));
-    setWriterMode(mode); setView(mode === "welcome_auto" ? "welcome" : "write"); setPicker(null); setPreview(null);
-    setNotice({ text: "Đã chọn mẫu. Kiểm tra người nhận và nội dung trước khi lưu hoặc gửi." });
+  const currentMessage = writerDrafts.private || EMPTY;
+  const openMessage = (item) => {
+    setWriterDrafts((drafts) => ({ ...drafts, private: { design: item.design, subject: item.subject, text: item.text, templateKind: "private", ...(templateReference(item) ? { templateRef: templateReference(item) } : {}) } }));
+    setView("write"); setPreview(null);
+    setNotice({ text: "Đã mở nội dung để sửa. Kiểm tra người nhận và nội dung trước khi gửi." });
   };
+  const typeOptions = [{ value: "", label: "Thư tự viết" }, ...(templates || []).map((item) => ({ value: item.id, label: item.name || item.subject }))];
+  const chooseType = (id) => {
+    setWriterType(id);
+    if (!id) { setWriterDrafts((drafts) => ({ ...drafts, private: EMPTY })); return; }
+    const item = templates?.find((entry) => entry.id === id);
+    if (item) setWriterDrafts((drafts) => ({ ...drafts, private: { design: item.design, subject: item.subject, text: item.text, templateKind: "private", ...(templateReference(item) ? { templateRef: templateReference(item) } : {}) } }));
+  };
+
+  // Nạp các mẫu thư gửi riêng đã có để chọn theo loại trong mục Gửi thư.
+  useEffect(() => {
+    if (view !== "write" || templates) return;
+    let active = true;
+    (async () => {
+      const items = []; let next; const seen = new Set();
+      do {
+        const page = await request(null, { templates: "1", ...(next ? { cursor: next } : {}) });
+        items.push(...page.templates.filter((item) => item.kind === "private" && !hasOrderTokens(item)));
+        next = page.nextCursor; if (next && seen.has(next)) break; if (next) seen.add(next);
+      } while (next);
+      if (active) setTemplates(items.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "vi")));
+    })().catch(() => { if (active) setTemplates([]); });
+    return () => { active = false; };
+  }, [view, templates]);
+
+  const loadBuyers = async (next) => {
+    const page = await request(null, { buyers: "1", ...(next ? { cursor: next } : {}) });
+    if (!alive.current) return;
+    setBuyers((items) => {
+      const merged = new Map((next ? items || [] : []).map((item) => [item.email, item]));
+      for (const item of page.buyers) {
+        const prev = merged.get(item.email);
+        merged.set(item.email, prev ? { ...prev, orders: prev.orders + item.orders, cancelled: prev.cancelled + item.cancelled } : item);
+      }
+      return [...merged.values()];
+    });
+    setBuyerCursor(page.nextCursor);
+  };
+  useEffect(() => {
+    if (view !== "contacts" || listSource !== "buyers" || buyers) return;
+    loadBuyers().catch((error) => { if (alive.current) setNotice({ error: true, text: error.message }); });
+  }, [view, listSource, buyers]);
+  const visibleBuyers = (buyers || []).filter((item) => item.email.includes(emailSearch.trim().toLowerCase()));
 
   const activeContacts = contacts.filter((item) => item.status === "active");
   const eligibleIds = recipientIds.filter((id) => activeContacts.some((item) => item.id === id));
@@ -226,18 +257,12 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
       {!ready ? <p className="admin-muted">Cần kết nối API email để tải dữ liệu. Nếu có lỗi, kiểm tra cấu hình rồi bấm Tải lại.</p> : (
         <>
           <nav className="admin-section-tabs" aria-label="Các mục email marketing">
-            {[["contacts", "Người đăng ký"], ["write", "Gửi thư"], ["history", "Đã gửi"], ["welcome", "Thư Đăng Ký"], ["templates", "Mẫu Thư"]].map(([key, label]) => <button type="button" key={key} aria-current={view === key ? "page" : undefined} onClick={() => { setView(key); if (key === "write") setWriterMode("private"); if (key === "welcome") setWriterMode("welcome_auto"); }}>{label}</button>)}
+            {[["contacts", "Danh sách email"], ["write", "Gửi thư"], ["history", "Đã gửi"]].map(([key, label]) => <button type="button" key={key} aria-current={view === key ? "page" : undefined} onClick={() => setView(key)}>{label}</button>)}
           </nav>
 
-          {view === "templates" && <MailTemplateLibrary request={request} active onUse={applyTemplate} />}
-          {(view === "write" || view === "welcome") && <div className="admin-email-panel">
-          <MailWriter key={writerMode} title={writerMode === "private" ? "Gửi thư cho người đăng ký" : "Thư Đăng Ký tự động"} allowedModes={[writerMode]} mode={writerMode} onModeChange={setWriterMode} value={currentMessage} onChange={(message) => setWriterDrafts((drafts) => ({ ...drafts, [writerMode]: message }))} onChooseTemplate={() => setPicker(writerMode)} request={request} disabled={busy} onApply={async (_mode, message) => {
-            const result = await request({ action: "saveWelcome", ...message });
-            setWelcome({ ...message });
-            setSavedWelcome({ ...message });
-            setWriterDrafts((drafts) => { const next = { ...drafts }; delete next.welcome_auto; return next; });
-            return result;
-          }} onSendPrivate={sendCampaign} privateSendLabel={recipientMode === "selected" ? `Gửi tới ${eligibleIds.length} email đã chọn` : "Kiểm tra nhóm và gửi"} privateSendDisabled={recipientMode === "selected" && !eligibleIds.length} privateRecipients={
+          {view === "write" && <div className="admin-email-panel">
+          <p className="admin-context-note">Thư tự động (xác nhận đơn, đang giao, cảm ơn, chào mừng đăng ký…) được sửa tại Đơn hàng › Thư tự động.</p>
+          <MailWriter key={writerMode} title="Gửi thư cho người đăng ký" allowedModes={[writerMode]} mode={writerMode} value={currentMessage} onChange={(message) => setWriterDrafts((drafts) => ({ ...drafts, [writerMode]: message }))} typeOptions={typeOptions} typeValue={writerType} onTypeChange={chooseType} disabled={busy} onSendPrivate={sendCampaign} privateSendLabel={recipientMode === "selected" ? `Gửi tới ${eligibleIds.length} email đã chọn` : "Kiểm tra nhóm và gửi"} privateSendDisabled={recipientMode === "selected" && !eligibleIds.length} privateRecipients={
             <fieldset className="newsletter-recipient-picker" disabled={busy}>
               <legend>Người nhận thư</legend>
               <label className="admin-field">Thời điểm gửi<select value={deliveryMode} onChange={e=>setDeliveryMode(e.target.value)}><option value="background">Gửi nền ở đợt gần nhất</option><option value="scheduled">Hẹn giờ gửi nền</option><option value="manual">Gửi ngay trong tab này</option></select></label>
@@ -276,6 +301,34 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
             <p className="admin-muted">Thư bị lỗi hoặc chưa rõ kết quả không được tự gửi lại. “Hoàn tất” nghĩa là đã quét xong danh sách, không bảo đảm mọi thư gửi thành công.</p>
           </div>}
           {view === "contacts" && <div className="admin-card">
+            <div className="order-status-tabs" role="tablist" aria-label="Nguồn email" style={{ marginBottom: 12 }}>
+              {[["subscribers", `Đăng ký nhận tin (${contacts.length}${cursor ? "+" : ""})`], ["buyers", `Người đặt hàng${buyers ? ` (${buyers.length}${buyerCursor ? "+" : ""})` : ""}`]].map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={listSource === key} aria-pressed={listSource === key} onClick={() => { setListSource(key); setSelectedContacts([]); }}>{label}</button>)}
+            </div>
+            {listSource === "buyers" ? <>
+              <h2>Email người đặt hàng <TranslationHelp label="email người đặt hàng">Lấy từ các đơn hàng trên website, gộp theo email. Thư quảng cáo chỉ gửi được cho người đã đồng ý nhận tin (cột Nhận tin là Hoạt động); thư về đơn hàng gửi trong chi tiết từng đơn.</TranslationHelp></h2>
+              <div className="admin-order-filter-bar">
+                <div className="admin-field">
+                  <label htmlFor="newsletter-buyer-search">Tìm kiếm email</label>
+                  <input id="newsletter-buyer-search" type="search" placeholder="Nhập email cần tìm…" value={emailSearch} onChange={(event) => setEmailSearch(event.target.value)} />
+                </div>
+                <div className="admin-actions">
+                  <button type="button" className="admin-btn" disabled={busy} onClick={() => perform(() => loadBuyers())}>Tải lại</button>
+                  {buyerCursor && <button type="button" className="admin-btn" disabled={busy} onClick={() => perform(() => loadBuyers(buyerCursor))}>Tải thêm đơn cũ hơn</button>}
+                  {onOpenExport && <button type="button" className="admin-btn" disabled={busy} onClick={onOpenExport}>Xuất Excel / CSV</button>}
+                </div>
+              </div>
+              <p className="admin-muted" role="status">{buyers ? `Hiển thị ${visibleBuyers.length} email người đặt hàng` : "Đang tải email người đặt hàng…"}</p>
+              <div className="newsletter-contact-scroll" role="region" aria-label="Danh sách email người đặt hàng" tabIndex={0}><table className="admin-table newsletter-contact-table"><thead><tr>
+                <th>Email</th><th>Khách hàng</th><th>Số đơn</th><th>Đơn gần nhất</th><th>Nhận tin</th></tr></thead>
+                <tbody>{visibleBuyers.map((item) => <tr key={item.email}>
+                  <td>{item.email}</td>
+                  <td>{item.name || "—"}</td>
+                  <td>{item.orders}{item.cancelled ? <small className="admin-muted"> ({item.cancelled} đã hủy)</small> : null}</td>
+                  <td>{item.lastOrderCode}<br /><small className="admin-muted">{item.lastOrderAt ? new Date(item.lastOrderAt).toLocaleDateString("vi-VN") : ""}</small></td>
+                  <td>{item.subscription ? <span className={`newsletter-contact-status ${item.subscription}`}>{CONTACT_STATUS[item.subscription] || item.subscription}</span> : <span className="admin-muted">Chưa đăng ký</span>}</td>
+                </tr>)}</tbody></table></div>
+              {buyers && !visibleBuyers.length && <p className="admin-muted">Không có email phù hợp.</p>}
+            </> : <>
             <h2>Email đã đăng ký ({contacts.length} đã tải) <TranslationHelp label="quản lý email đăng ký">Chỉ địa chỉ ở trạng thái Hoạt động mới nhận thư chiến dịch. Địa chỉ Đã hủy đăng ký hoặc Bị trả lại tự động được bỏ qua để bảo vệ uy tín tên miền gửi thư.</TranslationHelp></h2>
             <div className="admin-order-filter-bar">
               <div className="admin-field">
@@ -323,12 +376,12 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
               setContacts((items) => [...new Map([...items, ...page.contacts].map((item) => [item.id, item])).values()]);
               setCursor(page.nextCursor);
             })}>Tải thêm email</button>}
+            </>}
           </div>}
         </>
       )}
       {outlookCampaign && <CampaignOutlookStatus campaign={outlookCampaign} request={request} onClose={() => setOutlookCampaign(null)} />}
-      {picker && <MailTemplatePicker request={request} kind={picker} includePrivate={writerMode !== "private"} onUse={applyTemplate} onClose={() => setPicker(null)} onManage={() => { setPicker(null); setView("templates"); }} />}
-      {preview && <MailPreviewDialog title={preview.title} message={preview.message} onClose={() => setPreview(null)}><button type="button" className="admin-btn" onClick={() => applyTemplate({ ...preview.message, kind: preview.kind })}>Dùng mẫu này</button></MailPreviewDialog>}
+      {preview && <MailPreviewDialog title={preview.title} message={preview.message} onClose={() => setPreview(null)}><button type="button" className="admin-btn" onClick={() => openMessage(preview.message)}>Dùng nội dung này</button></MailPreviewDialog>}
     </section>
   );
 }

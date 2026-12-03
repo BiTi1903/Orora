@@ -1,6 +1,5 @@
 import CampaignProducts from "./CampaignProducts";
 import { orderTrackingMail, trackingTemplate } from "../lib/order-tracking-mail.js";
-import { BUILTIN_MAIL_PRESETS, findMailPreset } from "../lib/mail-presets.js";
 import MailPreviewPane from "./MailPreviewPane";
 import MailBodyBlocks from "./MailBodyBlocks";
 import MailDesignFields from "./MailDesignFields";
@@ -8,7 +7,6 @@ import MailFormatToolbar from "./MailFormatToolbar";
 import MailOrderTokenBar from "./MailOrderTokenBar";
 import { useConfirm } from "./confirm-context";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { auth } from "../lib/firebaseAuth";
 import { SAMPLE_PREVIEW_ORDER, previewOrderVariables } from "./mail-order-preview";
 import { effectiveMailState } from "../lib/mail-state";
 import { renderBrandedEmailHtml, renderOrderEmailHtml, renderWelcomeEmailHtml } from "../lib/mail-html";
@@ -16,9 +14,7 @@ import { sectionIsEnabled } from "../lib/page-sections";
 import * as api from "../lib/api";
 import { orderRequest, MAIL_STATES } from "./order-api";
 
-const ORDER_STAGE_PRESETS = BUILTIN_MAIL_PRESETS.filter((p) => p.stage !== "welcome");
-
-export default function MailWriter({ mode, onModeChange, value, onChange, onChooseTemplate, request, onApply, onSendPrivate, privateRecipients, privateSendLabel, privateSendDisabled, disabled, allowedModes = ["welcome_auto", "order_auto", "private"], title = "Viết Thư", initialOrderId = "", purpose = "combined", onSent }) {
+export default function MailWriter({ mode, onModeChange, value, onChange, typeOptions, typeValue = "", onTypeChange, onApply, onSendPrivate, privateRecipients, privateSendLabel, privateSendDisabled, disabled, allowedModes = ["welcome_auto", "order_auto", "private"], title = "Viết Thư", initialOrderId = "", purpose = "combined", onSent }) {
   const confirm = useConfirm();
   const fieldId = useId();
   const canSendOrder = mode === "order_auto" && purpose !== "automation";
@@ -27,12 +23,10 @@ export default function MailWriter({ mode, onModeChange, value, onChange, onChoo
   const [busyAction, setBusyAction] = useState("");
   const [localBusy, setLocalBusy] = useState(false);
   const [notice, setNotice] = useState(null);
-  const [testEmail, setTestEmail] = useState(() => auth?.currentUser?.email || "");
   const [orders, setOrders] = useState([]);
   const [cursor, setCursor] = useState(null);
   const [orderId, setOrderId] = useState(initialOrderId);
   const [orderError, setOrderError] = useState("");
-  const [previousDraft, setPreviousDraft] = useState(null);
   const [designSection, setDesignSection] = useState("");
   const attempt = useRef(null);
   const subjectRef = useRef(null);
@@ -46,8 +40,7 @@ export default function MailWriter({ mode, onModeChange, value, onChange, onChoo
 
   const [mailHome, setMailHome] = useState(null);
   const bankInfo = mailHome?.productDetailStyles?.purchaseOptions;
-  const [previewTracking, setPreviewTracking] = useState("current");
-  const trackingEnabled = previewTracking === "current" ? sectionIsEnabled(mailHome, "ordertracking") : previewTracking === "on";
+  const trackingEnabled = sectionIsEnabled(mailHome, "ordertracking");
   const tracking = orderTrackingMail(globalThis.location?.origin || "https://ororavn.com", selectedOrder?.code || "OW_1024C", trackingEnabled);
   useEffect(() => {
     if (mode !== "order_auto" || typeof api.getHomeContent !== "function") return;
@@ -114,17 +107,6 @@ export default function MailWriter({ mode, onModeChange, value, onChange, onChoo
     finally { setLocalBusy(false); setBusyAction(""); }
   };
 
-  const applyPreset = (preset) => {
-    if (!preset) return;
-    setPreviousDraft(value);
-    onChange({
-      subject: preset.subject,
-      text: preset.text,
-      design: { ...(value.design || {}), ...(preset.design || {}) },
-    });
-    setNotice({ text: `Đã nạp mẫu “${preset.name}”. Kiểm tra khung Xem trước bên phải trước khi lưu hoặc gửi.` });
-  };
-
   const insertToken = (token) => {
     const field = activeFieldRef.current === "subject" ? "subject" : "text";
     const el = field === "subject" ? subjectRef.current : textRef.current;
@@ -148,27 +130,7 @@ export default function MailWriter({ mode, onModeChange, value, onChange, onChoo
         <div className="mail-writer-main">
           {allowedModes.length > 1 && <div className="admin-field"><label htmlFor={`${fieldId}-writer-mode`}>Loại thư muốn viết</label><select id={`${fieldId}-writer-mode`} className="mail-template-select" value={mode} onChange={(event) => { onModeChange(event.target.value); setNotice(null); }}>{[["welcome_auto", "Thư Đăng Ký"], ["order_auto", "Thư Đơn Hàng"], ["private", "Gửi riêng"]].filter(([key]) => allowedModes.includes(key)).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>}
 
-          {(onChooseTemplate || mode === "welcome_auto" || mode === "order_auto") && (
-            <div className="mail-quick-presets-bar">
-              {onChooseTemplate && <button type="button" className="admin-btn" onClick={onChooseTemplate}>Chọn mẫu từ Mẫu Thư</button>}
-              {mode === "welcome_auto" && (
-                <button type="button" className="admin-btn" onClick={() => applyPreset(findMailPreset("welcome"))}>
-                  Nạp mẫu chuẩn ORORA
-                </button>
-              )}
-              {mode === "order_auto" && purpose === "automation" && (
-                <button type="button" className="admin-btn" onClick={() => applyPreset(findMailPreset("received"))}>
-                  Nạp mẫu chuẩn ORORA
-                </button>
-              )}
-              {mode === "order_auto" && purpose !== "automation" && ORDER_STAGE_PRESETS.map((preset) => (
-                <button key={preset.id} type="button" className="admin-btn" onClick={() => applyPreset(preset)}>
-                  Mẫu: {preset.badge}
-                </button>
-              ))}
-              {previousDraft && <button type="button" className="admin-btn" onClick={() => { onChange(previousDraft); setPreviousDraft(null); setNotice(null); }}>Hoàn tác nạp mẫu</button>}
-            </div>
-          )}
+          {typeOptions?.length > 0 && <div className="admin-field"><label htmlFor={`${fieldId}-writer-type`}>Loại thư</label><select id={`${fieldId}-writer-type`} className="mail-template-select" value={typeValue} onChange={(event) => { onTypeChange?.(event.target.value); setNotice(null); }}>{typeOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select><small className="admin-muted">Chọn loại để mở nội dung đã lưu của loại đó, rồi sửa trực tiếp bên dưới.</small></div>}
 
           <div className="admin-field"><label htmlFor={`${fieldId}-writer-subject`}>Tiêu đề thư</label><input ref={subjectRef} id={`${fieldId}-writer-subject`} required maxLength={200} value={value.subject} onFocus={() => { activeFieldRef.current = "subject"; }} onChange={(event) => onChange({ design: value.design, subject: event.target.value, text: value.text })} /></div>
           <div className="admin-field">
@@ -187,15 +149,7 @@ export default function MailWriter({ mode, onModeChange, value, onChange, onChoo
         </div>
         <MailPreviewPane html={previewHtml} subject={previewSubject} text={previewText}
           onSelectSection={setDesignSection}
-          title={mode === "order_auto" ? `Xem trước · ${selectedOrder?.code || "Đơn minh họa"}` : "Xem trước thư"}>
-            {mode === "order_auto" && <label>Tra cứu đơn trong bản xem trước
-              <select value={previewTracking} onChange={event => setPreviewTracking(event.target.value)}>
-                <option value="current">Theo cấu hình cửa hàng</option>
-                <option value="on">Bật tra cứu</option>
-                <option value="off">Tắt tra cứu</option>
-              </select>
-            </label>}
-        </MailPreviewPane>
+          title={mode === "order_auto" ? `Xem trước · ${selectedOrder?.code || "Đơn minh họa"}` : "Xem trước thư"} />
         <div className="mail-writer-side">
           {mode === "private" && privateRecipients}
           {lockedOrder && <div className="mail-recipient-summary"><span>Người nhận</span><strong>{(selectedOrder ? selectedOrder.customer.email || "Đơn chưa có email" : orderError ? "Chưa tải được người nhận" : "Đang tải người nhận…")}</strong><small>Đơn {selectedOrder?.code || "…"} · {selectedOrder?.customer.name}</small></div>}
@@ -237,10 +191,6 @@ export default function MailWriter({ mode, onModeChange, value, onChange, onChoo
             }}>{recovering ? "Cập nhật trạng thái gửi" : lockedOrder ? "Gửi email cho khách" : "Gửi cho đơn đã chọn"}</button>{!lockedOrder && <><button type="button" className="admin-btn" onClick={() => perform(async () => { const page = await orderRequest(); setOrders(page.orders); setCursor(page.nextCursor); setOrderError(""); })}>Tải lại đơn</button>{cursor && <button type="button" className="admin-btn" onClick={() => perform(async () => { const page = await orderRequest(null, { cursor }); setOrders((items) => [...new Map([...items, ...page.orders].map((item) => [item.id, item])).values()]); setCursor(page.nextCursor); })}>Tải thêm đơn</button>}</>}</div>
           </div>}
 
-          {request && <details className="writer-test"><summary>Gửi thử tới email của bạn</summary><form className="writer-block admin-form" aria-busy={localBusy && busyAction === "test"} onSubmit={(event) => {
-            event.preventDefault();
-            perform(() => request({ action: "sendTest", design: value.design, subject: value.subject, text: value.text, testEmail, mailType: mode === "order_auto" ? "order" : mode === "welcome_auto" ? "registration" : "private", ...(mode === "order_auto" && orderId ? { orderId } : {}) }), "test");
-          }}><div className="admin-field"><label htmlFor={`${fieldId}-writer-test-email`}>Email nhận thư thử</label><input id={`${fieldId}-writer-test-email`} type="email" required maxLength={254} value={testEmail} onChange={(event) => setTestEmail(event.target.value)} /></div><p className="admin-muted">Chỉ gửi tới email thử này.</p><button className="admin-btn" aria-busy={localBusy && busyAction === "test"} disabled={!valid}>Gửi thử</button></form></details>}
         </div>
       </div>
     </fieldset>

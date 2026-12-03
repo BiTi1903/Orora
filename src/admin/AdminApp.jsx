@@ -117,9 +117,6 @@ function AdminWorkspace({ user }) {
   // Trình chỉnh giao diện cần nhiều chỗ: trên máy tính có thể thu menu quản trị thành dải hẹp (nhớ trên thiết bị).
   const [sideCollapsed, setSideCollapsed] = useState(() => { try { return localStorage.getItem("orora.admin.sideCollapsed") === "1"; } catch { return false; } });
   const toggleSide = () => setSideCollapsed((value) => { const next = !value; try { localStorage.setItem("orora.admin.sideCollapsed", next ? "1" : "0"); } catch { /* Storage is optional. */ } return next; });
-  const [orderMailDraft, setOrderMailDraft] = useState(null);
-  const [orderMailVersion, setOrderMailVersion] = useState(0);
-  const [emailSection, setEmailSection] = useState({ view: "contacts" });
   const [storeSection, setStoreSection] = useState("links");
   const [storeVersion, setStoreVersion] = useState(0);
 
@@ -220,11 +217,9 @@ function AdminWorkspace({ user }) {
           refreshKey={notifications.revision}
           pendingRequest={pendingRequest}
           onOrderChanged={notifications.refresh}
-          key={`${user.uid}:${orderMailVersion}`}
-          initialMailDraft={orderMailDraft}
+          key={user.uid}
           canEditStore
           canUseNewsletter
-          onOpenEmailTemplates={() => { setEmailSection({ view: "templates" }); navigate("newsletter"); }}
         />
       );
     }
@@ -233,9 +228,6 @@ function AdminWorkspace({ user }) {
     if (tab === "newsletter") {
       return (
         <NewsletterAdmin
-          initialView={emailSection.view}
-          viewRequest={emailSection}
-          onOpenOrderMail={(draft) => { setPendingRequest(null); setOrderMailDraft(draft); setOrderMailVersion((value) => value + 1); navigate("orders"); }}
           onOpenExport={() => navigate("export")}
         />
       );

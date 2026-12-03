@@ -1,17 +1,21 @@
 import CartReminderSettings from "./CartReminderSettings";
 import { useEffect, useState } from "react";
 import { newsletterRequest as request } from "./newsletter-api";
-import { templateReference } from "../lib/mail-templates";
 import { ORDER_AUTOMATION_STAGES, findMailPreset } from "../lib/mail-presets";
 import MailWriter from "./MailWriter";
-import MailTemplatePicker from "./MailTemplatePicker";
+
+// Thư chào mừng người đăng ký nhận tin cũng là một thư tự động, nên sửa chung tại đây.
+const WELCOME_STAGE = { stage: "welcome", label: "Chào mừng đăng ký", hint: "Gửi tự động khi khách đăng ký nhận tin trên website (không chứa thông tin đơn hàng)." };
+const AUTOMATION_TABS = [...ORDER_AUTOMATION_STAGES, WELCOME_STAGE];
+// Loại thư có thể chọn khi gửi riêng cho một đơn: nạp nội dung đã lưu của loại đó.
+const SEND_TYPES = ORDER_AUTOMATION_STAGES.filter((item) => item.stage !== "cart_reminder");
 
 const FALLBACK_ORDER_DRAFT = {
   subject: "Cập nhật đơn hàng {{orderCode}} từ ORORA",
   text: "Chào {{customerName}},\n\nCảm ơn bạn đã đặt hàng tại ORORA.\n\nThân mến,\nORORA",
 };
 
-export default function OrderEmails({ initialDraft, initialOrderId = "", onManageTemplates, purpose = "automation", onSent, canUseNewsletter = true }) {
+export default function OrderEmails({ initialDraft, initialOrderId = "", purpose = "automation", onSent, canUseNewsletter = true }) {
   const isAutomation = purpose === "automation";
   const needsNewsletter = isAutomation || canUseNewsletter;
   const [stage, setStage] = useState("received");
@@ -21,7 +25,8 @@ export default function OrderEmails({ initialDraft, initialOrderId = "", onManag
       ? { design: initialDraft.design, subject: initialDraft.subject, text: initialDraft.text, ...(initialDraft.templateRef ? { templateRef: initialDraft.templateRef } : {}) }
       : needsNewsletter ? null : FALLBACK_ORDER_DRAFT,
   );
-  const [picker, setPicker] = useState(false);
+  const [welcome, setWelcome] = useState(null);
+  const [sendType, setSendType] = useState(initialDraft ? "custom" : "received");
   const [loading, setLoading] = useState(needsNewsletter);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
@@ -35,6 +40,7 @@ export default function OrderEmails({ initialDraft, initialOrderId = "", onManag
         if (alive) {
           const map = data.orderAutomations || { received: data.orderTemplate };
           setAutomations(map);
+          setWelcome(data.welcome || null);
           setDraft((current) => current || map.received || data.orderTemplate);
           setError("");
         }
@@ -43,34 +49,51 @@ export default function OrderEmails({ initialDraft, initialOrderId = "", onManag
     }
     load(); return () => { alive = false; };
   }, [version, needsNewsletter]);
-  const activeStageMeta = ORDER_AUTOMATION_STAGES.find((item) => item.stage === stage) || ORDER_AUTOMATION_STAGES[0];
-  const selectStage = (nextStage) => {
-    setStage(nextStage);
+  const activeStageMeta = AUTOMATION_TABS.find((item) => item.stage === stage) || AUTOMATION_TABS[0];
+  const isWelcome = isAutomation && stage === "welcome";
+  const savedFor = (nextStage) => {
+    if (nextStage === "welcome") return welcome || FALLBACK_ORDER_DRAFT;
     const saved = automations?.[nextStage];
     const preset = findMailPreset(nextStage);
-    const next = saved || (preset ? { design: preset.design, subject: preset.subject, text: preset.text } : FALLBACK_ORDER_DRAFT);
-    setDraft(next);
+    return saved || (preset ? { design: preset.design, subject: preset.subject, text: preset.text } : FALLBACK_ORDER_DRAFT);
+  };
+  const selectStage = (nextStage) => {
+    setStage(nextStage);
+    setDraft(savedFor(nextStage));
+  };
+  const typeOptions = isAutomation ? undefined : [
+    ...(initialDraft ? [{ value: "custom", label: "Nội dung đang soạn" }] : []),
+    ...(canUseNewsletter ? SEND_TYPES.map((item) => ({ value: item.stage, label: item.label })) : []),
+  ];
+  const chooseSendType = (value) => {
+    setSendType(value);
+    if (value === "custom") setDraft({ design: initialDraft.design, subject: initialDraft.subject, text: initialDraft.text, ...(initialDraft.templateRef ? { templateRef: initialDraft.templateRef } : {}) });
+    else setDraft(savedFor(value));
   };
   return <div className="admin-order-emails">
     {isAutomation && (
       <>
         <div className="order-status-tabs" role="tablist" aria-label="Các mẫu thư đơn hàng tự động" style={{ marginBottom: 12 }}>
-          {ORDER_AUTOMATION_STAGES.map((item) => (
+          {AUTOMATION_TABS.map((item) => (
             <button key={item.stage} type="button" role="tab" aria-selected={stage === item.stage} aria-pressed={stage === item.stage} onClick={() => selectStage(item.stage)}>
               {item.label}
             </button>
           ))}
         </div>
-        <p className="admin-context-note">{activeStageMeta.hint} Thay đổi tại đây chỉ áp dụng cho các lần gửi tiếp theo; gửi riêng cho khách trong chi tiết đơn hàng.</p>
+        <p className="admin-context-note">{activeStageMeta.hint} Bấm vào từng loại để sửa trực tiếp; thay đổi chỉ áp dụng cho các lần gửi tiếp theo.</p>
         {stage === "cart_reminder" && <CartReminderSettings />}
       </>
     )}
     {error && <p className="admin-error" role="alert">{error} <button type="button" className="admin-btn" onClick={() => setVersion((value) => value + 1)}>Tải lại</button></p>}
-    {loading ? <p>Đang tải mẫu thư đơn hàng…</p> : draft && <MailWriter key={isAutomation ? `auto-${stage}` : "send"} mode="order_auto" allowedModes={["order_auto"]} purpose={purpose} title={isAutomation ? `Thư tự động · ${activeStageMeta.label}` : null} initialOrderId={initialOrderId} value={draft} onChange={setDraft} onChooseTemplate={canUseNewsletter ? () => setPicker(true) : undefined} request={canUseNewsletter ? request : undefined} onApply={async (_mode, message) => {
+    {loading ? <p>Đang tải mẫu thư…</p> : draft && <MailWriter key={isAutomation ? `auto-${stage}` : "send"} mode={isWelcome ? "welcome_auto" : "order_auto"} allowedModes={[isWelcome ? "welcome_auto" : "order_auto"]} purpose={purpose} title={isAutomation ? `Thư tự động · ${activeStageMeta.label}` : null} initialOrderId={initialOrderId} value={draft} onChange={setDraft} typeOptions={typeOptions?.length ? typeOptions : undefined} typeValue={sendType} onTypeChange={chooseSendType} onApply={async (_mode, message) => {
+      if (isWelcome) {
+        const res = await request({ action: "saveWelcome", ...message });
+        setWelcome(message);
+        return res;
+      }
       const res = await request({ action: "saveOrderTemplate", ...(isAutomation ? { stage } : {}), ...message });
       if (isAutomation) setAutomations((prev) => ({ ...(prev || {}), [stage]: message }));
       return res;
     }} onSent={onSent} />}
-    {canUseNewsletter && picker && <MailTemplatePicker request={request} kind="order_auto" orderContext includePrivate onClose={() => setPicker(false)} onUse={(item) => { setDraft({ design: item.design, subject: item.subject, text: item.text, templateKind: item.kind, ...(templateReference(item) ? { templateRef: templateReference(item) } : {}) }); setPicker(false); }} onManage={onManageTemplates ? () => { setPicker(false); onManageTemplates(); } : undefined} />}
   </div>;
 }

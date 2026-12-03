@@ -41,3 +41,19 @@ test("Excel cells preserve user input as strings, including formula-like text an
   const cells = excelCells({ headers: ["Nội dung"], rows: [["=HYPERLINK(\"example\")"], ["Chào bạn"], [undefined]] });
   assert.equal(cells[1][0].type, String); assert.equal(cells[1][0].value, '=HYPERLINK("example")'); assert.equal(cells[2][0].value, "Chào bạn"); assert.equal(cells[3][0].value, "");
 });
+test("buyer email list groups orders by email and shows newsletter status", async () => {
+  const db = memoryDb();
+  const request = client(createNewsletterAdminHandler({ getDb: () => db, verifyToken: async () => ({ uid: "owner" }), env }));
+  const { createHash } = await import("node:crypto");
+  await db.collection("newsletterSubscribers").doc(createHash("sha256").update("a@example.com").digest("hex")).set({ email: "a@example.com", status: "active" });
+  await db.collection("orders").doc("o1").set({ code: "OW_1", customer: { email: "a@example.com", name: "An" }, status: "new", createdAt: new Date(1) });
+  await db.collection("orders").doc("o2").set({ code: "OW_2", customer: { email: "A@Example.com", name: "An" }, status: "cancelled", createdAt: new Date(3) });
+  await db.collection("orders").doc("o3").set({ code: "OW_3", customer: { email: "b@example.com", name: "Bình" }, status: "completed", createdAt: new Date(2) });
+  await db.collection("orders").doc("o4").set({ code: "OW_4", customer: { name: "Không email" }, status: "new", createdAt: new Date(4) });
+  const page = await request(null, { buyers: "1" });
+  assert.equal(page.nextCursor, null);
+  assert.deepEqual(page.buyers.map(({ email, orders, cancelled, lastOrderCode, subscription }) => ({ email, orders, cancelled, lastOrderCode, subscription })), [
+    { email: "a@example.com", orders: 2, cancelled: 1, lastOrderCode: "OW_2", subscription: "active" },
+    { email: "b@example.com", orders: 1, cancelled: 0, lastOrderCode: "OW_3", subscription: "" },
+  ]);
+});
