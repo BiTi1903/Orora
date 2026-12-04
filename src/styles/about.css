@@ -9,9 +9,20 @@
   display: flex;
   align-items: center;
   gap: 7%;
-  background: #fcfaf9;
+  background: linear-gradient(180deg, var(--bg) 0%, #fff7fa 100%);
   color: var(--plum);
   overflow: hidden;
+}
+
+.about::before {
+  content: "";
+  position: absolute;
+  width: 440px; height: 440px;
+  top: -140px; right: -140px;
+  border-radius: 50%;
+  background: rgba(247, 184, 208, 0.18);
+  filter: blur(76px);
+  pointer-events: none;
 }
 
 /* ẢNH */

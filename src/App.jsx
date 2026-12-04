@@ -136,16 +136,18 @@ function App() {
                 {visible("ticker") && <Marquee />}
               </div>
 
+              {visible("about") && <About />}
+
+              {visible("productneeds") && <ProductNeeds />}
               {visible("lookbook") && home.lookbook?.homePlacement === "beforeCollection" && <Lookbook />}
               {visible("collection") && <Collection />}
               {visible("lookbook") && (!home.lookbook?.homePlacement || !["beforeCollection", "beforeReviews"].includes(home.lookbook.homePlacement)) && <Lookbook />}
-              {visible("about") && <About />}
-              {visible("features") && <Features />}
-              {visible("productneeds") && <ProductNeeds />}
               {visible("philosophy") && <ScrollText />}
+
+              {visible("features") && <Features />}
               {visible("lookbook") && home.lookbook?.homePlacement === "beforeReviews" && <Lookbook />}
-              {visible("reviews") && <Testimonials />}
-              {visible("newsletter") && <Newsletter />}
+                 {visible("reviews") && <Testimonials />}
+   {visible("newsletter") && <Newsletter />}
               {visible("footer") && <Footer />}
 <CursorSparkle enabled={home.navStyles?.surfaces?.cursorSparkle === true} />
 {!home.loading && <Petals settings={home.navStyles?.surfaces?.petals} />}

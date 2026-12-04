@@ -6,7 +6,7 @@
   width: 100%;
   min-height: auto;
   padding: 72px 7% 96px;
-  background: #ffffff;
+  background: linear-gradient(180deg, #fff 0%, #fffafb 52%, #fff 100%);
   color: var(--plum);
   overflow: hidden;
 }

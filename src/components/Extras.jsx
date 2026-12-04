@@ -158,7 +158,7 @@ export function Features({
 
   return (
     <section
-      className={`ex-section ex-section--features ${preview ? "ex-section--preview" : ""}`}
+      className={`ex-section ${preview ? "ex-section--preview" : ""}`}
       id={preview ? undefined : "why"}
     >
       <LabelWrap>
@@ -249,7 +249,7 @@ export function Testimonials({
   return (
     <section
       style={{"--reviews-blush":ts.section?.background}}
-      className={`ex-section ex-section--reviews home-testimonials ${preview ? "ex-section--preview" : ""}`}
+      className={`ex-section home-testimonials ${preview ? "ex-section--preview" : ""}`}
     >
       <LabelWrap>
         <p

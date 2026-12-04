@@ -363,38 +363,32 @@ const DEFAULT_FOOTER = {
   footerCopyright: "© 2026 ORORA. Bảo lưu mọi quyền.",
   footerCompanyNumber: DEFAULT_COMPANY,
   footerStyles: {
-    surface: {
-      background: "#231019",
-      textColor: "#f6eef1",
-      accentColor: "#e8a2b8",
-      watermarkOpacity: 4,
-    },
     logo: {
       fontFamily: '"Cormorant Garamond", serif',
       fontSize: 34,
       fontWeight: 600,
       letterSpacing: 2,
-      color: "#f6eef1",
+      color: "#3a1526",
     },
     description: {
       fontSize: 14,
       lineHeight: 1.7,
-      color: "#d9cad1",
+      color: "#7d656f",
     },
     columnTitle: {
       fontSize: 13,
       fontWeight: 600,
       letterSpacing: 1,
-      color: "#e8a2b8",
+      color: "#3a1526",
     },
     link: {
       fontSize: 14,
       lineHeight: 1.8,
-      color: "#d9cad1",
+      color: "#7d656f",
     },
     copyright: {
       fontSize: 12,
-      color: "#b8a3ad",
+      color: "#9a7a88",
     },
   },
 };

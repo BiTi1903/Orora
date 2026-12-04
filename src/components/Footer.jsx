@@ -33,8 +33,6 @@ function LinkOrSpan({ href, children, className, sel, preview, selectedClass, se
   );
 }
 
-const LEGACY_LIGHT_FOOTER_COLORS = new Set(["#3a1526", "#7d656f", "#9a7a88", "#6e4e5c"]);
-
 function Footer({
   preview = false,
   previewData = null,
@@ -46,26 +44,7 @@ function Footer({
   const data = footerCopy(preview && previewData ? previewData : home || {});
   const { zalo } = contactLinks(data, "", data.productDetailStyles?.contactActions || {});
   const fs = data.footerStyles || {};
-  const surface = fs.surface || {};
-  const isCustomSurface = Boolean(surface.background && surface.background.toLowerCase() !== "#231019");
-  const css = (key) => {
-    const raw = fs[key];
-    if (!raw || typeof raw !== "object") return undefined;
-    const cleaned = !isCustomSurface && typeof raw.color === "string" && LEGACY_LIGHT_FOOTER_COLORS.has(raw.color.trim().toLowerCase())
-      ? { ...raw, color: undefined }
-      : raw;
-    return toCss(cleaned, { responsive: true });
-  };
-  const watermarkOpacity = Number.isFinite(Number(surface.watermarkOpacity))
-    ? Math.max(0, Math.min(20, Number(surface.watermarkOpacity))) / 100
-    : undefined;
-  const footerVars = {
-    ...(surface.background ? { "--ft-bg": surface.background } : {}),
-    ...(surface.textColor ? { "--ft-text": surface.textColor } : {}),
-    ...(surface.mutedColor ? { "--ft-muted": surface.mutedColor } : {}),
-    ...(surface.accentColor ? { "--ft-accent": surface.accentColor } : {}),
-    ...(watermarkOpacity !== undefined ? { "--ft-watermark-opacity": String(watermarkOpacity) } : {}),
-  };
+  const css = (key) => toCss(fs[key], { responsive: true });
 
   const footerLogo = data.footerLogo || "";
   const footerDescription =
@@ -109,7 +88,6 @@ function Footer({
     <footer
       className={`footer ${preview ? "footer--preview" : ""}`}
       id={preview ? undefined : "contact"}
-      style={Object.keys(footerVars).length ? footerVars : undefined}
     >
       <div className="footer-main">
         {/* BRAND */}
