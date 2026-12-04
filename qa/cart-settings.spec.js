@@ -9,7 +9,7 @@ test('volume selection is compact on first load and still adds the selected volu
  await mount(page,`import Cart from '/src/components/ShopCart.jsx';${render("R.createElement(R.Fragment,null,R.createElement('button',{onClick:()=>window.dispatchEvent(new CustomEvent('orora-cart-add',{detail:{id:'1'}}))},'Thêm thử'),R.createElement(Cart))")}`,{...mocks,'hooks/useProducts.js':`export default function products(){return {products:[{id:'1',name:'Gel',volumeOptions:[{id:'small',label:'180ml',price:'100000'},{id:'large',label:'220ml',price:'120000'}]}],loading:false}}`});
  await page.getByRole('button',{name:'Thêm thử',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'Chọn dung tích',exact:true});await expect(dialog).toBeVisible();
- const box=await dialog.boundingBox();expect(box.width).toBeLessThanOrEqual(361);expect(box.height).toBeLessThan(340);
+ const box=await dialog.boundingBox();expect(box.width).toBeCloseTo(page.viewportSize().width<=768?page.viewportSize().width:360,0);expect(box.height).toBeLessThan(340);
  await expect(dialog.locator('.product-volume-choices')).toHaveCSS('display','flex');
  await expect(dialog.getByRole('button',{name:'Thêm vào giỏ',exact:true})).toBeDisabled();
  await dialog.getByRole('radio',{name:/^220ml(?: ·|$)/}).check();await dialog.getByRole('button',{name:'Tăng số lượng',exact:true}).click();
@@ -48,7 +48,7 @@ test('builder saves only the changed cart fields and the live navbar and popup c
  const saved=await page.evaluate(()=>window.__saved.navStyles.cart);
  await mount(page,`import Nav from '/src/components/Navbar.jsx';import Cart from '/src/components/ShopCart.jsx';${render("R.createElement(R.Fragment,null,R.createElement(Nav),R.createElement(Cart))")}`,{...mocks,'hooks/useHomeContent.js':`export default function home(){return {loading:false,navLogo:'ORORA',navStyles:{cart:${JSON.stringify(saved)}}}}`,'hooks/useProducts.js':`export default function products(){return {products:[{id:'1',name:'Gel',volumeOptions:[{id:'a',label:'180ml'},{id:'b',label:'220ml'}]}],loading:false}}`});
  if(page.viewportSize().width>768){const button=page.locator('.navbar').getByRole('button',{name:'Túi ORORA',exact:true});await expect(button).toBeVisible();await expect(button).toHaveCSS('border-radius','24px');await expect(button).toHaveCSS('background-color','rgb(18, 52, 86)');}
- await page.evaluate(()=>window.dispatchEvent(new CustomEvent('orora-cart-add',{detail:{id:'1'}})));const selection=page.getByRole('dialog',{name:'Chọn dung tích',exact:true});await expect(selection).toBeVisible();expect((await selection.boundingBox()).width).toBeCloseTo(page.viewportSize().width>768?400:Math.min(360,page.viewportSize().width-24),0);await page.keyboard.press('Escape');
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('orora-cart-add',{detail:{id:'1'}})));const selection=page.getByRole('dialog',{name:'Chọn dung tích',exact:true});await expect(selection).toBeVisible();expect((await selection.boundingBox()).width).toBeCloseTo(page.viewportSize().width>768?400:page.viewportSize().width,0);await page.keyboard.press('Escape');
  await page.evaluate(()=>window.dispatchEvent(new Event('orora-cart-open')));await expect(page.getByRole('dialog',{name:'Giỏ hàng',exact:true})).toBeVisible();
 });
 

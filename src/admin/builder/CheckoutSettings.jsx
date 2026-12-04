@@ -2,7 +2,7 @@ import {CHECKOUT_COPY,CHECKOUT_FRAME_FIELDS} from '../../lib/checkout-presentati
 import OrderReceiptActions from '../../components/OrderReceiptActions';
 import OrderFormPreview from '../../components/OrderFormPreview';
 import { UnitNumber,ColorField,StyleTypographyBlock} from './ui';
-const LABELS={title:'Tiêu đề form đặt hàng',intro:'Lời hướng dẫn đầu form',recipientHeading:'Tiêu đề người nhận',addressHeading:'Tiêu đề địa chỉ',paymentHeading:'Tiêu đề thanh toán',noteLabel:'Nhãn mở ghi chú',summaryHeading:'Tiêu đề tóm tắt đơn'};
+const LABELS={discardTitle:"Hỏi khi đóng form",keepEditing:"Tiếp tục nhập",discardForm:"Xác nhận đóng form",title:'Tiêu đề form đặt hàng',intro:'Lời hướng dẫn đầu form',recipientHeading:'Tiêu đề người nhận',addressHeading:'Tiêu đề địa chỉ',paymentHeading:'Tiêu đề thanh toán',noteLabel:'Nhãn mở ghi chú',summaryHeading:'Tiêu đề tóm tắt đơn'};
 export default function CheckoutSettings({value={},onChange}){return <>
  <p className="builder-help">Form được chia theo thông tin người nhận, địa chỉ và thanh toán. Giá, phí và kiểm tra đơn vẫn theo dữ liệu hiện có.</p>
  {Object.entries(LABELS).map(([key,label])=><label className="builder-field" key={key}>{label}<input value={value.formLabels?.[key]??CHECKOUT_COPY[key]} onChange={event=>onChange({formLabels:{...value.formLabels,[key]:event.target.value}})}/></label>)}

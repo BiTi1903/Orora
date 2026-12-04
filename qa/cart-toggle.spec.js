@@ -7,8 +7,8 @@ for(const motion of [true,false])test(`cart trigger closes once without reopenin
  await trigger.click();await expect(cart).toHaveCount(1);
  if(motion)await cart.evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished));});
  await page.evaluate(()=>{window.__cartMotions=0;const animate=Element.prototype.animate;Element.prototype.animate=function(...args){if(this.matches('.shop-cart'))window.__cartMotions++;return animate.apply(this,args);};});
- await trigger.click();await expect(cart).toHaveCount(0);expect(await page.evaluate(()=>window.__cartMotions)).toBe(0);
+ await expect.poll(()=>cart.evaluate(el=>el.matches(':modal')&&document.body.style.overflow==='hidden')).toBe(true);await page.keyboard.press('Escape');await expect(cart).toHaveCount(0);expect(await page.evaluate(()=>window.__cartMotions)).toBe(0);
  await trigger.click();await expect(cart).toHaveCount(1);
  if(motion)await cart.evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished));});
- await page.locator('#outside').click();await expect(cart).toHaveCount(0);
+ await page.mouse.click(2,2);await expect(cart).toHaveCount(0);
 });

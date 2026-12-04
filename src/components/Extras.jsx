@@ -1,3 +1,4 @@
+import useVisiblePlayback from "../hooks/useVisiblePlayback";
 import {useFormFeedback} from "./useFormFeedback";
 import {reviewCardStyle} from '../lib/review-card-style';
 import {cdnSrc} from "../lib/image-cdn";
@@ -61,6 +62,8 @@ export function Marquee() {
 
   const words = Array.isArray(c.marqueeWords) ? c.marqueeWords : [];
 
+  const band = useRef(null);
+  const playing = useVisiblePlayback(band,Boolean(words.length && (!c.loading || c.shellReady)), {initiallyVisible:true, threshold:0});
   const ms = c.marqueeStyles || {};
   const textStyle = toCss(ms.text);
   const starStyle = toCss(ms.star);
@@ -78,11 +81,12 @@ export function Marquee() {
 
   return (
     <div
+      ref={band}
       className="marquee"
       style={bandStyle}
       aria-hidden="true"
     >
-      <div className="marquee-track">
+      <div className="marquee-track" style={{animationPlayState:playing ? "running" : "paused"}}>
         {row}
         {row}
         {row}

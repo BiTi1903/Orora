@@ -9,7 +9,7 @@ import { MAX_ORDER_QUANTITY, productVolumeOptions, selectedVolumeOption, volumeP
 import ModalDialog from "./ModalDialog";
 import useAddressOptions from "../hooks/useAddressOptions";
 import { shippingFeeFor } from "../lib/shipping";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { availablePaymentMethods, parseVndPrice } from "../lib/commerce";
 import { useLocale, translatePhrase } from "../lib/i18n";
 
@@ -18,16 +18,20 @@ export default function OrderForm({ product, cartItems, home, onClose, selection
   const dirty = useRef(false);
   const saveDraftRef = useRef(null);
   const leaveGuard = useRef(null);
-  const requestClose = useCallback(() => {
-    if (dirty.current && !window.confirm("Bỏ thông tin đặt hàng vừa nhập?")) return;
-    saveDraftRef.current?.();
-    dirty.current = false;
-    if (!motionSource || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      onClose?.();
-    } else {
-      setClosing(true);
-    }
-  }, [motionSource, onClose]);
+  const [discard,setDiscard]=useState(false);
+  const resumeFocus=useRef(null);
+  const receipt=useRef(null);
+  const finishClose=useCallback(()=>{
+    if(dirty.current)saveDraftRef.current?.();
+    dirty.current=false;
+    setClosing(true);
+  },[]);
+  const requestClose=useCallback(()=>{
+    if(dirty.current){
+      if(!discard)resumeFocus.current=document.activeElement;
+      setDiscard(true);
+    }else finishClose();
+  },[discard,finishClose]);
   const isMulti = Array.isArray(cartItems) && cartItems.length > 1;
   const activeProduct = product || cartItems?.[0]?.product;
   const startVariantId = initialVariantId || (!isMulti && cartItems?.[0]?.variantId) || "";
@@ -126,9 +130,15 @@ export default function OrderForm({ product, cartItems, home, onClose, selection
   const modalStyle = useMemo(() => ({ ...checkoutStyle(appearance), background: appearance.formBackground, borderColor: appearance.formBorderColor }), [appearance]);
   const titleStyle = useMemo(() => toCss(appearance.formTitleStyle || appearance.formHeadingStyle, { responsive: true }), [appearance]);
   // Nút ×/Esc của hộp thoại cũng đi qua màn nhắc "Đơn chưa thanh toán" (nếu đang chờ chuyển khoản).
-  if (result?.code) return <ModalDialog key="success" title={tr(appearance.receiptTitle?.trim() || CHECKOUT_RECEIPT_COPY.receiptTitle)} motionSource={motionSource} motionDuration={240} motionClosing={closing} onMotionClosed={onClose} onClose={() => { if (!leaveGuard.current?.()) requestClose(); }} className="order-success-modal" style={receiptModalStyle(appearance)} headingStyle={toCss(appearance.receiptTitleStyle, { responsive: true })}><OrderSuccessContent order={result} home={home} appearance={appearance} onClose={requestClose} leaveGuardRef={leaveGuard} /></ModalDialog>;
+  useLayoutEffect(()=>{
+    if(result?.code){
+      const dialog=receipt.current?.closest("dialog");
+      if(dialog){dialog.scrollTop=0;dialog.querySelector("h2")?.focus({preventScroll:true});}
+    }
+  },[result?.code]);
+  if (result?.code) return <ModalDialog panel="checkout" title={tr(appearance.receiptTitle?.trim() || CHECKOUT_RECEIPT_COPY.receiptTitle)} motionSource={motionSource} motionDuration={240} motionClosing={closing} onMotionClosed={onClose} onClose={() => { if (!leaveGuard.current?.()) requestClose(); }} className="order-success-modal" style={receiptModalStyle(appearance)} headingStyle={toCss(appearance.receiptTitleStyle, { responsive: true })}><div className="checkout-receipt-entry" ref={receipt}><OrderSuccessContent order={result} home={home} appearance={appearance} onClose={requestClose} leaveGuardRef={leaveGuard} /></div></ModalDialog>;
   if (!activeProduct) return null;
-  return <ModalDialog key="form" title={tr(appearance.formLabels?.title?.trim() || CHECKOUT_COPY.title)} motionSource={motionSource} motionDuration={240} motionClosing={closing} onMotionClosed={onClose} onClose={requestClose} closeDisabled={busy} className="order-form-modal" style={modalStyle} headingStyle={titleStyle}><OrderFormFields promo={{code,change:value=>{setCode(value);setQuote(null);setPromoMessage('');},apply:applyCode,checking,message:promoMessage,applied,
+  return <ModalDialog panel="checkout" title={tr(appearance.formLabels?.title?.trim() || CHECKOUT_COPY.title)} motionSource={motionSource} motionDuration={240} motionClosing={closing} onMotionClosed={onClose} onClose={requestClose} closeDisabled={busy} className="order-form-modal" style={modalStyle} headingStyle={titleStyle}>{discard&&<section className="order-leave-panel" role="alertdialog" aria-label={tr("Bỏ thông tin đặt hàng vừa nhập?")}><strong>{tr(appearance.formLabels?.discardTitle || CHECKOUT_COPY.discardTitle)}</strong><div className="order-leave-actions"><button type="button" autoFocus onClick={()=>{setDiscard(false);requestAnimationFrame(()=>resumeFocus.current?.focus());}}>{tr(appearance.formLabels?.keepEditing || CHECKOUT_COPY.keepEditing)}</button><button type="button" onClick={finishClose}>{tr(appearance.formLabels?.discardForm || CHECKOUT_COPY.discardForm)}</button></div></section>}<div inert={discard}><OrderFormFields promo={{code,change:value=>{setCode(value);setQuote(null);setPromoMessage('');},apply:applyCode,checking,message:promoMessage,applied,
     // Lượt dùng mã tính theo email: đổi email sau khi áp mã thì phải kiểm tra lại.
     cartReminder,
     emailCommitted:form=>{lastForm.current=form;saveDraftRef.current?.();},
@@ -192,5 +202,5 @@ export default function OrderForm({ product, cartItems, home, onClose, selection
       setResult({ ...orderedProduct, ...json, requestId: requestId.current, recipient });
     } catch (error) { setResult({ error: error.name === "AbortError" ? appearance.orderTimeoutLabel?.trim() || "Chưa nhận được phản hồi. Bạn có thể thử gửi lại với cùng thông tin hoặc tra cứu đơn hàng để kiểm tra." : error instanceof TypeError || error instanceof SyntaxError ? "Kết nối bị gián đoạn. Hãy thử gửi lại hoặc liên hệ ORORA." : error.message || "Chưa gửi được đơn. Vui lòng thử lại." }); }
     finally { window.clearTimeout(timeout); submitting.current = false; setBusy(false); }
-  }} /></ModalDialog>;
+  }} /></div></ModalDialog>;
 }

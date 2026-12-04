@@ -563,3 +563,5 @@ html[data-orora-layout="pink"] .hero .scroll {
 .hero .hero-media img[src="/hero.jpg"] { filter:grayscale(1) sepia(.45) hue-rotate(285deg) saturate(.85); }
 .hero .small-text,.hero .rotator-box em,.hero .description { color:#782c4b; }
 .hero .description,.hero .hero-rotator { text-shadow:0 1px 4px #fff; }
+
+.hero[data-offscreen] *, .hero[data-offscreen] *::before, .hero[data-offscreen] *::after { animation-play-state: paused !important; }

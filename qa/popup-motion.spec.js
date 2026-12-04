@@ -37,31 +37,20 @@ async function sample(cart,progress){
  },progress);
 }
 
-test('cart expands from its trigger in one continuous spring without a second acceleration',async({page})=>{
- const {cart,source}=await mountPausedCart(page);
- const first=await sample(cart,0);
- expect(first.animations).toBe(1);expect(first.cssScale).toBe('none');
- expect(Math.abs(first.x-source.x-source.width/2)).toBeLessThan(1);
- expect(Math.abs(first.y-source.y-source.height/2)).toBeLessThan(1);
- expect(first.scale).toBeCloseTo(Math.min(.4,Math.max(.05,source.width / await cart.evaluate(node=>node.offsetWidth))),3);
- const samples=[];
- for(let index=0;index<=50;index++)samples.push(await sample(cart,index/50));
- const scales=samples.map(frame=>frame.scale),peak=Math.max(...scales),peakIndex=scales.indexOf(peak);
- expect(peak).toBeCloseTo(1,4);
- for(let index=1;index<=peakIndex;index++)expect(scales[index]-scales[index-1]).toBeGreaterThanOrEqual(-.00001);
- for(let index=peakIndex+1;index<scales.length;index++)expect(scales[index]-scales[index-1]).toBeLessThanOrEqual(.00001);
- // The old animation nearly stopped at 62%, then abruptly accelerated again.
- const increments=scales.slice(1).map((value,index)=>value-scales[index]);
- const largestIncrement=Math.max(...increments.map(Math.abs));
- const before=scales[31]-scales[30],after=scales[32]-scales[31];
- expect(Math.abs(after-before)/largestIncrement).toBeLessThan(.1);
- const end=samples.at(-1);expect(end.scale).toBeCloseTo(1,4);
- expect(Math.abs(end.x-page.viewportSize().width/2)).toBeLessThan(1);
- expect(Math.abs(end.y-page.viewportSize().height/2)).toBeLessThan(1);
+test('cart slides in from the right or bottom edge without scaling',async({page})=>{
+ const {cart}=await mountPausedCart(page);
+ const mobile=page.viewportSize().width<=768;
+ const first=await sample(cart,0),mid=await sample(cart,.5),end=await sample(cart,1);
+ const axis=mobile?'y':'x',dimension=mobile?'height':'width';
+ const box=await cart.boundingBox();
+ expect(first.scale).toBe(1);
+ expect(first[axis]).toBeGreaterThan(mid[axis]);
+ expect(mid[axis]).toBeGreaterThan(end[axis]);
+ expect(end[axis]+box[dimension]/2).toBeCloseTo(page.viewportSize()[dimension],0);
 });
 
-for(const progress of [.38,1])test(`cart reverses the same motion back to its trigger when closed at ${progress}`,async({page})=>{
- const {cart,source}=await mountPausedCart(page);
+for(const progress of [.38,1])test(`cart reverses the same motion back to the screen edge when closed at ${progress}`,async({page})=>{
+ const {cart}=await mountPausedCart(page);
  await sample(cart,progress);
  if(progress===1)await cart.evaluate(dialog=>dialog.getAnimations()[0].finish());
  // Calling the real close control in-page also covers closing mid-animation.
@@ -75,9 +64,9 @@ for(const progress of [.38,1])test(`cart reverses the same motion back to its tr
   const box=dialog.getBoundingClientRect();
   return {x:box.x+box.width/2,y:box.y+box.height/2,scale:new DOMMatrixReadOnly(getComputedStyle(dialog).transform).a};
  });
- expect(Math.abs(returned.x-source.x-source.width/2)).toBeLessThan(1);
- expect(Math.abs(returned.y-source.y-source.height/2)).toBeLessThan(1);
- expect(returned.scale).toBeCloseTo(Math.min(.4,Math.max(.05,source.width / await cart.evaluate(node=>node.offsetWidth))),3);
+ expect(returned.scale).toBe(1);
+ const viewport=page.viewportSize();
+ expect(viewport.width<=768?returned.y:returned.x).toBeGreaterThan(viewport.width<=768?viewport.height:viewport.width);
  await cart.evaluate(dialog=>dialog.getAnimations()[0].finish());
  await expect(cart).toHaveCount(0);
 });
@@ -119,12 +108,11 @@ for(const progress of [.12,.38,.7])test(`closing a running cart at ${progress} k
  await expect(cart).toHaveCount(0);
 });
 
-test('cart opened without source still uses one reversible flight from its visible trigger',async({page})=>{
- const {cart,source}=await mountPausedCart(page,true);
+test('cart opened without source still uses one reversible slide from the screen edge',async({page})=>{
+ const {cart}=await mountPausedCart(page,true);
  const start=await sample(cart,0);
  expect(start.animations).toBe(1);expect(start.cssScale).toBe('none');
- expect(Math.abs(start.x-source.x-source.width/2)).toBeLessThan(1);
- expect(Math.abs(start.y-source.y-source.height/2)).toBeLessThan(1);
+ expect(start.scale).toBe(1);
  await sample(cart,.3);
  await cart.getByRole('button',{name:'Đóng cửa sổ',exact:true}).evaluate(button=>button.click());
  await expect(cart).toHaveCount(0);

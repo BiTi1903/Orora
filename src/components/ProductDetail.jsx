@@ -25,6 +25,7 @@ import ProductAssurances from "./ProductAssurances";
 import { LookbookView } from "./Lookbook";
 import { resolveProductLookbook } from "../lib/lookbook";
 import ProductReviews from "./ProductReviews";
+import GalleryImage from "./GalleryImage";
 import ProductImageLightbox from "./ProductImageLightbox";
 import RecentlyViewedProducts from "./RecentlyViewedProducts";
 import useProducts from "../hooks/useProducts";
@@ -111,7 +112,6 @@ function ProductDetail({
   const mobileBuyRef = useRef(null);
   const purchaseSectionRef = useRef(null);
   const imageBoxRef = useRef(null);
-  const zoomOriginRef = useRef({ x: 50, y: 50 });
   const lastTouchAtRef = useRef(0);
   const [orderProductId, setOrderProductId] = useState(null);
   const [orderSource, setOrderSource] = useState(null);
@@ -570,7 +570,7 @@ function ProductDetail({
             data-builder-key={preview ? "pdImage" : undefined}
             data-zooming={!preview && displaySrc ? String(zoomActive) : undefined}
             tabIndex={!preview && displaySrc ? 0 : undefined}
-            aria-label={!preview && displaySrc ? "Di chuột hoặc chạm vào ảnh để phóng to tại vị trí đó" : undefined}
+            aria-label={!preview && displaySrc ? "Di chuột để phóng to, chạm để mở ảnh toàn màn hình" : undefined}
             onClick={preview ? select("pdImage") : undefined}
             onMouseEnter={
               !preview && displaySrc
@@ -580,7 +580,6 @@ function ProductDetail({
                     if (rect.width && rect.height) {
                       const px = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
                       const py = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
-                      zoomOriginRef.current = { x: px, y: py };
                       event.currentTarget.style.setProperty("--zoom-x", `${px.toFixed(2)}%`);
                       event.currentTarget.style.setProperty("--zoom-y", `${py.toFixed(2)}%`);
                     }
@@ -597,7 +596,6 @@ function ProductDetail({
                     if (rect.width && rect.height) {
                       const px = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
                       const py = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
-                      zoomOriginRef.current = { x: px, y: py };
                       event.currentTarget.style.setProperty("--zoom-x", `${px.toFixed(2)}%`);
                       event.currentTarget.style.setProperty("--zoom-y", `${py.toFixed(2)}%`);
                     }
@@ -613,6 +611,7 @@ function ProductDetail({
             onKeyDown={
               !preview && displaySrc
                 ? (event) => {
+                    if(event.target !== event.currentTarget)return;
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
                       setZoomHiRes(true);
@@ -634,12 +633,12 @@ function ProductDetail({
             onTouchStart={!preview && displaySrc ? (event) => {
               lastTouchAtRef.current = Date.now();
               const t = event.touches?.[0];
+              if (event.target.closest("button") || event.touches.length !== 1) { swipeStartRef.current = null; return; }
+              setZoomActive(false);
               if (t) {
                 swipeStartRef.current = {
                   x: t.clientX,
                   y: t.clientY,
-                  startZoomX: zoomOriginRef.current.x,
-                  startZoomY: zoomOriginRef.current.y,
                   moved: false,
                 };
               }
@@ -652,17 +651,8 @@ function ProductDetail({
               const dx = t.clientX - start.x;
               const dy = t.clientY - start.y;
               if (Math.hypot(dx, dy) > 10) start.moved = true;
-              if (zoomActive) {
-                const rect = event.currentTarget.getBoundingClientRect();
-                if (rect.width && rect.height) {
-                  const nextX = Math.max(0, Math.min(100, start.startZoomX - (dx / rect.width) * 100));
-                  const nextY = Math.max(0, Math.min(100, start.startZoomY - (dy / rect.height) * 100));
-                  zoomOriginRef.current = { x: nextX, y: nextY };
-                  event.currentTarget.style.setProperty("--zoom-x", `${nextX.toFixed(2)}%`);
-                  event.currentTarget.style.setProperty("--zoom-y", `${nextY.toFixed(2)}%`);
-                }
-              }
             } : undefined}
+            onTouchCancel={() => { swipeStartRef.current = null; }}
             onTouchEnd={!preview && displaySrc ? (event) => {
               lastTouchAtRef.current = Date.now();
               const start = swipeStartRef.current;
@@ -676,22 +666,14 @@ function ProductDetail({
                 return;
               }
               if (!start.moved && Math.hypot(dx, dy) < 10) {
-                const rect = event.currentTarget.getBoundingClientRect();
-                if (rect.width && rect.height) {
-                  const px = Math.max(0, Math.min(100, ((t.clientX - rect.left) / rect.width) * 100));
-                  const py = Math.max(0, Math.min(100, ((t.clientY - rect.top) / rect.height) * 100));
-                  zoomOriginRef.current = { x: px, y: py };
-                  event.currentTarget.style.setProperty("--zoom-x", `${px.toFixed(2)}%`);
-                  event.currentTarget.style.setProperty("--zoom-y", `${py.toFixed(2)}%`);
-                }
-                setZoomHiRes(true);
-                setZoomActive((current) => !current);
+                setZoomActive(false);
+                setLightboxOpen(true);
               }
             } : undefined}
           >
             {displaySrc ? (
-              <img
-                key={displaySrc}
+              <GalleryImage
+                key={product.id || product.slug}
                 src={zoomHiRes ? cdnSrc(displaySrc, { w: 1600, q: "auto:best" }) : productMainImage(displaySrc, window.innerWidth)}
                 loading="eager"
                 fetchPriority="high"

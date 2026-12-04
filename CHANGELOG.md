@@ -1,4 +1,4 @@
-## 04/12/2026 — Admin đợt 4: trang Khách hàng gộp, Email gọn lại, Đơn hàng không trùng thông tin
+## 05/12/2026 — Admin đợt 4: trang Khách hàng gộp, Email gọn lại, Đơn hàng không trùng thông tin
 
 - **Lý do**: Chủ shop rà lại Admin và thấy nhiều phần trùng nhau. Danh sách khách nằm ở 3 nơi (Đơn hàng › Khách hàng, Email › Đăng ký nhận tin, Email › Người đặt hàng). Bảng và chi tiết đơn lặp cùng một thông tin. Yêu cầu thiết kế lại theo cách các trang thương mại lớn làm (Shopify: một danh sách Khách hàng; Klaviyo: trạng thái đồng ý nhận email gắn với từng người).
 - **Trang Khách hàng mới** (menu nhóm Khách hàng, đứng trước Email):
@@ -30,6 +30,26 @@
   - Chưa thử trên dữ liệu thật của web (không đặt đơn thật).
 - **Ảnh hưởng database**: Không đổi cấu trúc dữ liệu, không ghi thêm. Trang Khách hàng chỉ đọc `newsletterSubscribers` và `orders` (mỗi loại tối đa 5.000 bản ghi, chỉ lấy các trường cần, báo khi danh sách bị cắt). `manageContacts` không còn bật lại nhận tin cho email đã hủy hoặc bị trả lại.
 - **Trang thật đọc cấu hình**: Đây là công cụ nội bộ Admin, dùng giao diện chung của Admin, không có nội dung hiển thị ra web cần chỉnh.
+
+## 05/12/2026 — Chuyển ảnh sản phẩm, giỏ hàng và form đặt hàng
+
+- Gallery giữ ảnh trước cho đến khi ảnh đã chọn tải xong, rồi chuyển trong 180 ms. Trên điện thoại, chạm mở ảnh toàn màn hình, vuốt ngang đổi ảnh và vuốt dọc để đọc tiếp. Đồng bộ góc bo của thẻ thông tin với gallery ở bố cục mới.
+- ShopCart dùng ngăn kéo cạnh phải trên desktop và bảng trượt từ đáy trên mobile, khóa cuộn nền và tải trước form. Giỏ đợi form sẵn sàng trước khi đóng để chuyển sang đặt hàng. Thu gọn nút xóa trên từng dòng và bỏ lớp mờ trong giỏ.
+- ModalDialog đồng bộ lớp nền và chuyển động của khung. Form chọn dung tích và đặt hàng mở từ đáy trên mobile. OrderForm chuyển sang biên lai trong cùng hộp thoại và hiển thị lời nhắc nội bộ khi khách đang nhập dở. Nội dung lời nhắc chỉnh được trong admin.
+- Kiểm tra bằng Chromium ở 390 và 1440 px cho gallery, giỏ, form, biên lai và nhắc chuyển khoản. 372 unit test đạt, build và kiểm tra dung lượng bundle đạt. Lint còn 3 cảnh báo. Chưa thử bàn phím ảo và cử chỉ trên thiết bị thật. Không thay đổi database.
+
+## 05/12/2026 — Khung hình đầu của Hero, dải chữ và xử lý cuộn
+
+- Hero và Marquee khởi động hiệu ứng ngay khi trang đang hiển thị và người dùng cho phép chuyển động. Observer dùng ngưỡng 0 cho hai khối; carousel và slideshow tiếp tục dùng ngưỡng 15%. Hero desktop gộp tọa độ chuột và đo khung tối đa một lần mỗi frame có chuyển động chuột.
+- Hook thanh công cụ chỉ đăng ký sự kiện cuộn trên Safari mobile. Android tiếp tục theo dõi resize, focus và zoom.
+- 372 unit test đạt, lint, build và kiểm tra bundle đạt. Chromium ở 390/1440 px: 32 ca đạt, 6 ca dành cho mobile bỏ qua ở desktop. Đã kiểm tra trước callback observer, khi còn 10 px Hero, sau khi khuất và khi quay lại. 20 sự kiện chuột đồng bộ cho 0 lần đọc rect trực tiếp và 1 lần ở frame kế tiếp. Chưa đo trên điện thoại thật. Không đổi database.
+
+## 04/12/2026 — Giảm công việc khi cuộn trên Home và chi tiết sản phẩm
+
+- Thẻ nội dung trên mobile dùng nền hồng nhạt và viền thay cho blur nền. Giảm số lớp kính nổi chồng nhau. Đốm nền dùng radial-gradient tĩnh; ảnh sản phẩm bỏ will-change thường trực.
+- Navbar dùng chiều cao đo sẵn; trên Home, menu dưới dùng chung một lịch đo cho hiển thị và chọn mục. Lưu vị trí section khi bố cục thay đổi. ChatHint dùng IntersectionObserver cho va chạm; thanh tab tự theo dõi DOM cục bộ cả ở preview.
+- Hero desktop dịch ảnh bằng transform; card hiện theo nhóm một lần. Hero và ticker tạm dừng khi khuất. Cô lập bố cục các khối sâu và cho trình duyệt trì hoãn render footer ngoài màn hình.
+- 372 unit test, lint, build và kiểm tra bundle đạt. Chromium 390/1440 px đã kiểm tra thanh điều hướng, carousel, tab, gợi ý chat, hero/ticker dừng và chạy lại. Trong fixture cuộn 1.500 px qua 75 bước, không đọc lại bounding rect của các section sau khi bố cục ổn định, mục Sản phẩm được chọn đúng ở 390 px. Chưa đo FPS/VRAM trên điện thoại thật. Không thay đổi database.
 
 ## 04/12/2026 — Admin đợt 3: gộp Email, "Giao diện web", xử lý nhiều đơn + in phiếu giao hàng, menu điện thoại dạng ngăn kéo, phí ship mặc định, Tìm nhanh Ctrl+K
 

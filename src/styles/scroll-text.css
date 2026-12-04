@@ -15,8 +15,7 @@
   left: 50%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: rgba(247, 184, 208, 0.28);
-  filter: blur(80px);
+  background: radial-gradient(ellipse closest-side, rgba(247, 184, 208, 0.28), transparent);
   pointer-events: none;
 }
 

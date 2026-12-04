@@ -179,3 +179,25 @@ button[aria-busy="true"]::before {
 :where(p, h1, h2, h3, h4, h5, h6, li, dd, dt, small, figcaption, blockquote, label, strong, em, b, i, span, a, button, td, th, summary, legend, caption) {
   white-space: pre-line;
 }
+
+dialog.orora-modal[open]::backdrop {
+  opacity:1;
+  transition:opacity var(--backdrop-duration,240ms) ease;
+}
+@starting-style { dialog.orora-modal[open]::backdrop { opacity:0; } }
+dialog.orora-modal[data-motion-closing]::backdrop { opacity:0; }
+@media(prefers-reduced-motion:reduce) { dialog.orora-modal[open]::backdrop { transition:none; } }
+@media(max-width:768px) {
+  dialog.orora-modal[data-panel][open]:not(.is-preview) {
+    inset:auto 0 calc(100% - var(--modal-viewport-top,0px) - var(--modal-viewport-height,100dvh));
+    margin:0;
+    width:100%;
+    max-width:none;
+    height:auto;
+    max-height:calc(var(--modal-viewport-height,100dvh) - max(10px,env(safe-area-inset-top)));
+    box-sizing:border-box;
+    border-radius:22px 22px 0 0;
+    padding-bottom:env(safe-area-inset-bottom);
+    overscroll-behavior:contain;
+  }
+}

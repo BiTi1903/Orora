@@ -1,7 +1,7 @@
 import { useLayoutEffect, useId, useRef } from "react";
 import { POPUP_OPEN_EASING, POPUP_CLOSE_EASING, popupCloseDuration, popupMotionKeyframes } from "../lib/popup-motion";
 const locks = new WeakMap();
-export default function ModalDialog({ title, children, onClose, className = "", closeDisabled = false, hideCloseButton = false, closeLabel="Đóng cửa sổ", style, headingStyle, headerStyle, closeButtonStyle, initialFocusRef, allowBackgroundScroll=false, outsideClickIgnoreSelector, motionSource, motionDuration=420, motionClosing=false, onMotionClosed }) {
+export default function ModalDialog({ title, children, onClose, className = "", closeDisabled = false, hideCloseButton = false, closeLabel="Đóng cửa sổ", style, headingStyle, headerStyle, closeButtonStyle, initialFocusRef, allowBackgroundScroll=false, outsideClickIgnoreSelector, panel, motionEnabled=true, motionSource, motionDuration=420, motionClosing=false, onMotionClosed }) {
   const closeRef=useRef(onClose);useLayoutEffect(()=>{closeRef.current=()=>{if(!closeDisabled)onClose();};});
   const motionRef=useRef(null),motionClosedRef=useRef(onMotionClosed);
   useLayoutEffect(()=>{motionClosedRef.current=onMotionClosed;});
@@ -40,16 +40,21 @@ export default function ModalDialog({ title, children, onClose, className = "", 
   }, []);
   useLayoutEffect(() => {
     const dialog = ref.current;
-    if (!motionSource || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const slide = panel && (panel === "cart" || window.matchMedia("(max-width:768px)").matches);
+    if (!motionEnabled || (!motionSource && !slide) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const box = dialog.getBoundingClientRect();
-    const animation = dialog.animate(popupMotionKeyframes(motionSource, box), {
+    const frames = slide ? [
+      { transform: window.matchMedia("(max-width:768px)").matches ? "translateY(100%)" : "translateX(100%)", opacity:1 },
+      { transform:"translate(0,0)", opacity:1 },
+    ] : popupMotionKeyframes(motionSource, box);
+    const animation = dialog.animate(frames, {
       duration: motionDuration, easing: POPUP_OPEN_EASING, fill: 'both'
     });
     motionRef.current=animation;
     // Drop the leftover transform once open: a transformed scroll box makes iOS Safari scroll and sticky bars jitter.
     animation.finished.then(()=>{if(motionRef.current===animation&&animation.playbackRate>0)animation.cancel();}).catch(()=>{});
     return () => { animation.cancel(); motionRef.current=null; };
-  }, [motionSource, motionDuration]);
+  }, [motionSource, motionDuration, panel, motionEnabled]);
   useLayoutEffect(()=>{
     if(!motionClosing)return;
     const animation=motionRef.current;
@@ -60,7 +65,7 @@ export default function ModalDialog({ title, children, onClose, className = "", 
     const settled=animation.playState==='idle';
     const elapsed=settled?motionDuration:(Number(animation.currentTime)||0);
     if(elapsed<=0){dialog.style.visibility='hidden';motionClosedRef.current?.();return;}
-    const origin=(settled||animation.playState==='finished')&&motionSource
+    const origin=!panel&&(settled||animation.playState==='finished')&&motionSource
       ?popupMotionKeyframes(motionSource,dialog.getBoundingClientRect())[0]
       :animation.effect.getKeyframes()[0];
     animation.pause();
@@ -70,6 +75,7 @@ export default function ModalDialog({ title, children, onClose, className = "", 
     ]);
     const closeDuration=popupCloseDuration(motionDuration);
     const duration=Math.max(120,Math.min(closeDuration,elapsed));
+    dialog.style.setProperty("--backdrop-duration",duration+"ms");
     animation.effect.updateTiming({duration,easing:POPUP_CLOSE_EASING});
     animation.currentTime=duration;
     animation.onfinish=()=>{
@@ -81,9 +87,9 @@ export default function ModalDialog({ title, children, onClose, className = "", 
     animation.playbackRate=-Math.abs(animation.playbackRate||1);
     animation.play();
     return()=>{animation.onfinish=null;};
-  },[motionClosing,motionSource,motionDuration]);
+  },[motionClosing,motionSource,motionDuration,panel]);
   const pointerDownOutsideRef=useRef(false);
-  return <>{allowBackgroundScroll&&<div className="orora-modeless-backdrop" aria-hidden="true"/>}<dialog ref={ref} className={`orora-modal ${className}${allowBackgroundScroll?' is-modeless':''}`} aria-labelledby={titleId} style={style} onClose={event=>{event.stopPropagation();if(!ref.current?.open)onClose();}} onCancel={(event) => {event.stopPropagation();event.preventDefault();if(!closeDisabled)onClose();}} onPointerDown={(event) => {
+  return <>{allowBackgroundScroll&&<div className="orora-modeless-backdrop" aria-hidden="true"/>}<dialog ref={ref} data-panel={panel} data-motion-closing={motionClosing || undefined} className={`orora-modal ${className}${allowBackgroundScroll?' is-modeless':''}`} aria-labelledby={titleId} style={{"--backdrop-duration":(motionEnabled ? motionDuration : 0)+"ms",...style}} onClose={event=>{event.stopPropagation();if(!ref.current?.open)onClose();}} onCancel={(event) => {event.stopPropagation();event.preventDefault();if(!closeDisabled)onClose();}} onPointerDown={(event) => {
     if (closeDisabled || event.target !== event.currentTarget) { pointerDownOutsideRef.current = false; return; }
     const box = event.currentTarget.getBoundingClientRect();
     pointerDownOutsideRef.current = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;

@@ -83,7 +83,6 @@
   /* Độ nghiêng tối đa chỉnh trong Admin (--card-tilt-max). */
   transform: perspective(1000px) rotateX(calc(var(--ty) * var(--card-tilt-max, 1.25deg))) rotateY(calc(var(--tx) * var(--card-tilt-max, 1.25deg)));
   transition: transform 0.35s ease-out, box-shadow 0.4s ease;
-  will-change: transform;
 }
 
 @media (hover: none) {

@@ -212,6 +212,7 @@ function Navbar({
   const tr = (val) => (!preview && locale !== "vi" ? translatePhrase(val, locale) : val);
   const location = useLocation();
   const navRef = useRef(null);
+  const navHeight = useRef(0);
   const drawerRef = useRef(null);
   const [menuPath, setMenuPath] = useState(null);
   const [previousPath, setPreviousPath] = useState(location.pathname);
@@ -281,6 +282,7 @@ function Navbar({
     if (!nav) return;
     const syncHeight = () => {
       const h = Math.ceil(nav.getBoundingClientRect().height);
+      navHeight.current = h;
       if (h > 0) document.documentElement.style.setProperty("--navbar-height", `${h}px`);
     };
     syncHeight();
@@ -298,18 +300,22 @@ function Navbar({
     // Đọc vị trí cuộn ban đầu ở khung hình kế tiếp (trình duyệt đã dàn trang xong), không đọc ngay lúc gắn:
     // đọc scrollY giữa lúc vừa đổi trang ép tính lại bố cục cả trang.
     let previous = null;
+    let frame = 0;
     const seed = requestAnimationFrame(() => { if (previous === null) previous = Math.max(0, window.scrollY); });
     function followScroll() {
+      frame = 0;
       const y = Math.max(0, window.scrollY);
       if (previous === null) previous = y;
-      if (y > nav.offsetHeight && Math.abs(y - previous) < 6) return;
-      nav.toggleAttribute("data-scroll-hidden", y > nav.offsetHeight && y > previous);
+      if (y > navHeight.current && Math.abs(y - previous) < 6) return;
+      nav.toggleAttribute("data-scroll-hidden", y > navHeight.current && y > previous);
       previous = y;
     }
-    window.addEventListener("scroll", followScroll, { passive: true });
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(followScroll); };
+    window.addEventListener("scroll", schedule, { passive: true });
     return () => {
       cancelAnimationFrame(seed);
-      window.removeEventListener("scroll", followScroll);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
       nav.removeAttribute("data-scroll-hidden");
     };
   }, [hideOnScroll, menuOpen, preview, location.pathname]);

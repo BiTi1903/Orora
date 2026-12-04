@@ -1,3 +1,4 @@
+import { watchGlassTabs } from "../lib/glass-surfaces";
 import { createPortal } from "react-dom";
 import { useEffect, useId, useRef, useState } from "react";
 import ProductImageLightbox from "./ProductImageLightbox";
@@ -216,6 +217,7 @@ export default function ProductInformation({
       style={containerVars}
     >
       <div
+        ref={watchGlassTabs}
         className="product-information-nav"
         data-tab-count={keys.length}
         role="tablist"
