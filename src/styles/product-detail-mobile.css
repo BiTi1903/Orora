@@ -64,3 +64,5 @@
  #root .product-detail .product-faq details { padding:var(--pd-mobile-faqItemPadding)!important; --slogan-gap:8px!important; }
  #root .product-detail .product-faq summary { font-size:var(--pd-mobile-faqQuestionSize)!important; line-height:1.5!important; min-height:24px; }
 }
+/* Bố cục mua sang trọng: dòng số thứ tự · tình trạng là chữ nhỏ, không khung viên thuốc. */
+#root .product-detail.is-luxury-purchase .product-detail-number { padding:0; margin-bottom:10px; background:none; border:0; }

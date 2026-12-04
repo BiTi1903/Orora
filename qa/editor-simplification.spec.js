@@ -42,7 +42,7 @@ test('cart and checkout edits live directly in visual builder and preserve unrel
  await page.getByLabel('Tên nút giỏ hàng',{exact:true}).fill('Túi mới');
  await page.locator('.builder-sections').getByRole('button',{name:/Chi tiết SP/}).click();
  await page.getByLabel('Chọn thành phần cần sửa',{exact:true}).selectOption('pdPurchaseOptions');
- await page.getByText('Nội dung các kênh mua hàng',{exact:true}).click();await page.getByLabel('Nút Mua ngay (kính lỏng)',{exact:true}).fill('Mua tại web');
+ await page.getByText('Nội dung các kênh mua hàng',{exact:true}).click();await page.getByLabel('Nút Mua ngay',{exact:true}).fill('Mua tại web');
  await page.locator('.builder-sections').getByRole('button',{name:/Navbar/}).click();
  await page.getByLabel('Chọn thành phần cần sửa',{exact:true}).selectOption('navLogo');await expect(page.getByLabel('Chữ logo',{exact:true})).toHaveValue('Logo mới');
  await page.getByLabel('Chọn thành phần cần sửa',{exact:true}).selectOption('navCart');await expect(page.getByLabel('Tên nút giỏ hàng',{exact:true})).toHaveValue('Túi mới');

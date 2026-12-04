@@ -2097,3 +2097,151 @@ html[data-cta-shimmer] :is(.purchase-website, .website-order-submit, .product-de
   html[data-cta-shimmer] :is(.purchase-website, .website-order-submit, .product-desktop-sticky-cta)::after { animation: none; display: none; }
   html[data-premium-sheen] .product-detail-image.is-interactive::after { display: none; }
 }
+
+/* =====================================================
+   KHỐI MUA "SANG – XỊN – MỊN" (purchase.layout ≠ "classic")
+   Một luồng dọc: số thứ tự · tình trạng → tên → giá → mô tả → đường kẻ
+   → dung tích → số lượng (căn hai đầu) → 2 nút song song → kênh phụ 3 cột đều.
+===================================================== */
+.is-luxury-purchase .product-purchase-content > .product-detail-number,
+.is-luxury-purchase .product-detail-shell .product-purchase-content > .product-detail-number,
+.is-luxury-purchase .product-detail-number {
+  padding: 0;
+  margin: 0 0 12px;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  font: 500 11.5px/1.4 var(--font-body);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--plum-soft);
+}
+.product-stock-inline { color: var(--plum-soft); }
+.product-stock-inline.is-low { color: #b7791f; }
+.product-stock-inline.is-out { color: var(--rose-deep); }
+.is-luxury-purchase .product-detail-description {
+  padding-bottom: 20px;
+  margin-bottom: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--plum) 10%, transparent);
+}
+.is-luxury-purchase .product-purchase-selection { margin: 20px 0 0; gap: 16px; }
+.is-luxury-purchase .product-quantity-row { justify-content: space-between; }
+.is-luxury-purchase .purchase-options { margin-top: 22px; }
+
+.purchase-cta-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 10px;
+  width: 100%;
+  margin: 0 0 26px;
+}
+.purchase-cta-pair > :only-child { grid-column: 1 / -1; }
+.purchase-cta-pair > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: var(--cta-height, 52px);
+  padding: 0 18px;
+  border-radius: var(--cta-radius, 14px);
+  font: 600 14px/1.2 var(--font-body);
+  letter-spacing: .02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.purchase-cta-pair > button > span:not(.orora-button-icon) { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+.purchase-cta-pair .purchase-cta-cart {
+  border: 1px solid color-mix(in srgb, var(--plum) 28%, transparent);
+  background: transparent;
+  color: var(--plum);
+  box-shadow: none;
+}
+.purchase-cta-pair .purchase-cta-cart:hover:not(:disabled) {
+  border-color: var(--plum);
+  background: color-mix(in srgb, var(--plum) 4%, transparent);
+}
+.purchase-cta-pair .purchase-cta-buy {
+  border: 1px solid transparent;
+  box-shadow: 0 8px 22px rgb(165 53 95 / 16%);
+}
+.purchase-cta-pair .purchase-cta-buy:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 28px rgb(165 53 95 / 22%); }
+.purchase-cta-pair > button:focus-visible { outline: 2px solid var(--rose-deep); outline-offset: 3px; }
+.purchase-cta-pair > button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Kênh phụ như dịch vụ concierge: 3 cột bằng nhau, cùng tông trầm, hover mới ánh màu nhấn */
+.is-luxury-purchase .product-detail-shell .purchase-channels-block > h2,
+.is-luxury-purchase .purchase-channels-block > h2 {
+  justify-content: center;
+  font-size: 11px;
+  letter-spacing: .14em;
+}
+.is-luxury-purchase .product-detail-shell .purchase-channels-block > h2::before,
+.is-luxury-purchase .purchase-channels-block > h2::before {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--rose-deep) 14%, var(--line));
+}
+.is-luxury-purchase .product-detail-shell .purchase-channels-row,
+.is-luxury-purchase .purchase-channels-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.is-luxury-purchase .purchase-channels-row > .purchase-social { display: contents; }
+.is-luxury-purchase .product-detail-shell .purchase-channels-row > .product-consultation,
+.is-luxury-purchase .purchase-channels-row > .product-consultation { order: -1; width: 100% !important; }
+.is-luxury-purchase .product-detail-shell .purchase-channels-row .product-consultation-toggle,
+.is-luxury-purchase .product-detail-shell .purchase-channels-row > .purchase-social a,
+.is-luxury-purchase .purchase-channels-row .product-consultation-toggle,
+.is-luxury-purchase .purchase-channels-row > .purchase-social a {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 10px !important;
+  border: 1px solid color-mix(in srgb, var(--plum) 14%, transparent);
+  border-radius: var(--cta-radius, 12px);
+  background: transparent;
+  color: var(--channel-color, var(--plum));
+  box-shadow: none;
+  font: 500 13px/1.2 var(--font-body);
+  gap: 7px;
+  transform: none;
+}
+.is-luxury-purchase .product-detail-shell .purchase-channels-row .product-consultation-toggle:hover,
+.is-luxury-purchase .product-detail-shell .purchase-channels-row > .purchase-social a:hover,
+.is-luxury-purchase .purchase-channels-row .product-consultation-toggle:hover,
+.is-luxury-purchase .purchase-channels-row > .purchase-social a:hover {
+  border-color: var(--channel-hover, var(--rose-deep));
+  color: var(--channel-hover, var(--rose-deep));
+  background: color-mix(in srgb, var(--channel-hover, var(--rose-deep)) 4%, transparent);
+  box-shadow: none;
+  transform: none;
+}
+@media (max-width: 380px) {
+  .purchase-cta-pair { grid-template-columns: minmax(0, 1fr); }
+  .is-luxury-purchase .purchase-channels-row > .purchase-social a,
+  .is-luxury-purchase .purchase-channels-row .product-consultation-toggle { font-size: 12px; padding-inline: 6px !important; }
+}
+/* Nút Mua ngay nền đặc (thắng quy tắc nút nhạt .product-detail-shell .purchase-website). */
+.product-detail .purchase-cta-pair .purchase-cta-buy,
+.product-detail-shell .purchase-cta-pair .purchase-cta-buy {
+  max-width: none;
+  min-height: var(--cta-height, 52px);
+  padding: 0 18px !important;
+  border-radius: var(--cta-radius, 14px);
+  background: var(--store-button-pink);
+  color: #fff;
+  border-color: transparent;
+  font-size: 14px;
+}
+.product-detail .purchase-cta-pair .purchase-cta-buy:hover:not(:disabled),
+.product-detail-shell .purchase-cta-pair .purchase-cta-buy:hover:not(:disabled) { background: var(--store-button-pink-dark, var(--rose-deep)); color: #fff; }
+.product-detail .purchase-cta-pair .purchase-cta-buy > span:not(.orora-button-icon) { flex: 0 1 auto; }
+@media (min-width: 769px) {
+  .is-luxury-purchase .product-detail-shell .product-purchase-content > .purchase-options { margin-top: 24px; }
+}

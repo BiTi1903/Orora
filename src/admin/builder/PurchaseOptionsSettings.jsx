@@ -10,7 +10,45 @@ export default function PurchaseOptionsSettings({ value = {}, onChange, initialG
   const labels = purchaseChannelLabels(value);
   return (
     <>
-      <InspectorGroup title="Khối Mua ngay kính lỏng" open={initialGroup === "subtotal"}>
+      <InspectorGroup title="Bố cục khối mua hàng" open={initialGroup === "subtotal"}>
+        <SettingGroup title="Kiểu bố cục">
+          <label className="builder-field">
+            Bố cục khối mua
+            <select value={value.layout === "classic" ? "classic" : "luxury"} onChange={(event) => onChange({ layout: event.target.value })}>
+              <option value="luxury">Sang trọng: 2 nút song song, kênh phụ 3 cột</option>
+              <option value="classic">Cổ điển: khung kính có tổng giá</option>
+            </select>
+          </label>
+          <small className="builder-help">
+            Trên điện thoại vẫn có thanh Mua ngay kính lỏng ghim cuối màn hình (chỉnh ở nhóm bên dưới).
+          </small>
+          {value.layout !== "classic" && <>
+            <label className="admin-check">
+              <input type="checkbox" role="switch" checked={value.ctaShowTotal !== false} onChange={(event) => onChange({ ctaShowTotal: event.target.checked })} />
+              Gộp tổng tiền vào nút Mua ngay khi mua từ 2 sản phẩm
+            </label>
+            <label className="admin-check">
+              <input type="checkbox" role="switch" checked={value.showStockText !== false} onChange={(event) => onChange({ showStockText: event.target.checked })} />
+              Hiện tình trạng hàng cạnh số thứ tự (VD: 02 · CÒN HÀNG)
+            </label>
+            {value.showStockText !== false && [
+              ["stockInLabel", "Chữ còn hàng", "Còn hàng"],
+              ["stockLowLabel", "Chữ sắp hết", "Còn ít"],
+              ["stockOutLabel", "Chữ hết hàng", "Hết hàng"],
+            ].map(([key, label, placeholder]) => (
+              <label className="builder-field" key={key}>
+                {label}
+                <input maxLength={40} value={value[key] || ""} placeholder={placeholder} onChange={(event) => onChange({ [key]: event.target.value })} />
+              </label>
+            ))}
+            <UnitNumber label="Chiều cao 2 nút mua (px)" min={40} max={64} value={value.ctaHeight ?? ""} placeholder="52" onChange={(event) => onChange({ ctaHeight: event.target.value === "" ? "" : Number(event.target.value) })} />
+            <UnitNumber label="Bo góc nút mua và kênh phụ (px)" min={0} max={32} value={value.ctaRadius ?? ""} placeholder="14" onChange={(event) => onChange({ ctaRadius: event.target.value === "" ? "" : Number(event.target.value) })} />
+            <ColorField label="Màu chữ kênh phụ (Tư vấn · Facebook · TikTok)" value={value.channelColor || ""} onChange={(color) => onChange({ channelColor: color })} />
+            <ColorField label="Màu nhấn khi rê chuột kênh phụ" value={value.channelHoverColor || ""} onChange={(color) => onChange({ channelHoverColor: color })} />
+          </>}
+        </SettingGroup>
+      </InspectorGroup>
+      <InspectorGroup title="Khối Mua ngay kính lỏng">
         <SettingGroup title="Hiệu ứng kính lỏng và hiển thị giá">
           <small className="builder-help">
             Mặc định đồng bộ chất liệu kính lỏng với thanh điều hướng dưới (MobileShopNav). Có thể tùy chỉnh riêng độ trong suốt, độ mờ nền, bo góc và màu khung bên dưới.
@@ -56,9 +94,9 @@ export default function PurchaseOptionsSettings({ value = {}, onChange, initialG
         <SettingGroup title="Nút chọn kênh mua hàng">
           <StoreSettingsLink>Chỉnh liên kết TikTok, Facebook và phương thức thanh toán.</StoreSettingsLink>
           {[
-            ["heading", "Tiêu đề", "Chọn cách mua hàng"],
+            ["heading", "Tiêu đề kênh phụ", value.layout === "classic" ? "Hoặc mua qua" : "Hỗ trợ tư vấn & đặt qua kênh khác"],
             ["addToCartLabel", "Nút Thêm vào giỏ", "Thêm vào giỏ"],
-            ["mobileBuyLabel", "Nút Mua ngay (kính lỏng)", "Mua ngay"],
+            ["mobileBuyLabel", "Nút Mua ngay", "Mua ngay"],
             ["tiktokLabel", "Nút TikTok", "Tiktok"],
             ["facebookLabel", "Nút Facebook", "Fb"],
           ].map(([key, label, placeholder]) => (

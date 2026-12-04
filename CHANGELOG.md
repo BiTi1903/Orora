@@ -1,3 +1,34 @@
+## 04/12/2026 — Trang sản phẩm: khối mua hàng bố cục "sang – xịn – mịn"
+
+- **Lý do**: Chủ shop gửi bố cục khối mua theo chuẩn các thương hiệu skincare cao cấp: một luồng dọc, không lặp giá, 2 nút song song có chữ, kênh phụ chia 3 cột đều cùng tông trầm.
+- **Thay đổi chính** (`src/components/ProductDetail.jsx`, `src/styles/product-detail.css`, `src/styles/product-detail-mobile.css`):
+  - Thêm cài đặt bố cục `productDetailStyles.purchaseOptions.layout`. Mặc định là "Sang trọng"; chọn "Cổ điển" để giữ khung kính có tổng giá như trước.
+  - **Dòng trên tên sản phẩm**: hiện "02 · CÒN HÀNG" (chữ nhỏ viết hoa, bỏ khung viên thuốc). Khi sắp hết hoặc hết hàng thì hiện "Còn ít" / "Hết hàng" ngay dòng này, thay cho nhãn riêng bên dưới.
+  - **Bố cục khối mua**:
+    - Có đường kẻ mảnh dưới mô tả.
+    - Hàng Số lượng căn hai đầu: nhãn bên trái, cụm − 1 + sát phải.
+  - **Hai nút ngay sau số lượng**:
+    - "Thêm vào giỏ": viền mảnh, có chữ, không chỉ còn biểu tượng.
+    - "Mua ngay": nền đặc. Từ 2 sản phẩm trở lên nút tự gộp tổng tiền, ví dụ "Mua ngay · 900.000 đ".
+    - Trên máy tính, khối 2 nút nằm ngay dưới số lượng, không bị đẩy xuống đáy cột.
+  - **Kênh phụ**:
+    - Tiêu đề mặc định đổi thành "Hỗ trợ tư vấn & đặt qua kênh khác", có đường kẻ hai bên.
+    - Tư vấn · Facebook · TikTok chia đều cột, cùng tông chữ trầm; rê chuột mới ánh màu nhấn.
+  - Trên điện thoại vẫn giữ thanh Mua ngay kính lỏng ghim cuối màn hình.
+  - Gom xử lý "Thêm vào giỏ" / "Mua ngay" thành một hàm dùng chung cho thanh điện thoại và khối máy tính.
+- **Admin** (`src/admin/builder/PurchaseOptionsSettings.jsx`), nhóm mới "Bố cục khối mua hàng":
+  - Chọn bố cục; công tắc gộp tổng tiền vào nút Mua ngay; công tắc hiện tình trạng hàng.
+  - Sửa chữ "Còn hàng / Còn ít / Hết hàng".
+  - Chỉnh chiều cao và bo góc 2 nút, màu chữ và màu nhấn của kênh phụ.
+  - Ô "Nút Mua ngay (kính lỏng)" đổi tên thành "Nút Mua ngay" vì áp dụng cho cả 2 khối. Tiêu đề kênh phụ hiện gợi ý theo bố cục đang chọn.
+- **Kiểm tra**:
+  - `npm run check` đạt (362 test, lint, build, bundle).
+  - Toàn bộ Playwright (width-390, 1440) sau khi thêm bố cục: 375 đạt, 19 bỏ qua, 4 lỗi. Cả 4 lỗi đều ở `qa/editor-checkout.spec.js`, do test còn kiểm tra khung kính cũ trên máy tính và nhãn tồn kho riêng; đã cập nhật test theo bố cục mới.
+  - Thêm 2 test: bố cục "Cổ điển" giữ khung kính và nhãn tồn kho; Admin đổi bố cục, chữ tồn kho và công tắc gộp tổng tiền.
+  - Chạy lại `editor-checkout`, `editor-simplification`, `product-detail-mobile`: 0 lỗi.
+  - Đã xem ảnh chụp khối mua ở 1440px và 390px.
+- **Database**: Không cần chuyển dữ liệu. `productDetailStyles.purchaseOptions` có thêm khóa tùy chọn: `layout`, `ctaShowTotal`, `showStockText`, `stockInLabel`, `stockLowLabel`, `stockOutLabel`, `ctaHeight`, `ctaRadius`, `channelColor`, `channelHoverColor`.
+
 ## 03/12/2026 — Bấm vào bản xem trước Cam kết & Chính sách để chỉnh; xuống dòng bằng "\n" ở mọi chữ
 
 - **Lý do**: Chủ shop báo:

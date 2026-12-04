@@ -425,6 +425,60 @@ function ProductDetail({
   };
 
   const websiteButtonStyle = { ...css("purchaseOptions"), background: purchase.websiteBackground };
+  // Bố cục khối mua: "luxury" (mặc định) = 2 nút song song có chữ; "classic" = khung kính lỏng cũ.
+  const luxuryPurchase = purchase.layout !== "classic";
+  const cartButtonEnabled = home.navStyles?.cart?.enabled !== false;
+  const addToCartText = tr(soldOut ? "Hết hàng" : (purchase.addToCartLabel?.trim() || "Thêm vào giỏ"));
+  const buyNowBase = tr(soldOut ? "Hết hàng" : (purchase.mobileBuyLabel?.trim() || (purchase.websiteLabel?.trim() && !["Đặt hàng trên website", "Đặt hàng ngay"].includes(purchase.websiteLabel.trim()) ? purchase.websiteLabel.trim() : "Mua ngay")));
+  const ctaQuantity = Number(choice.quantity) || 1;
+  // Giá đã có ở trên; nút Mua ngay chỉ gộp tổng tiền khi khách mua từ 2 sản phẩm.
+  const buyNowText = !soldOut && purchase.ctaShowTotal !== false && ctaQuantity > 1 && unitPrice !== null ? `${buyNowBase} · ${formatVnd(unitPrice * ctaQuantity)}` : buyNowBase;
+  const stockText = !luxuryPurchase || purchase.showStockText === false ? "" : stock === "out" ? (purchase.stockOutLabel?.trim() || "Hết hàng") : stock === "low" ? (purchase.stockLowLabel?.trim() || "Còn ít") : (purchase.stockInLabel?.trim() || "Còn hàng");
+  const addToCart = (event) => {
+    event.stopPropagation();
+    if (preview) { select("pdAddToCart")(event); return; }
+    window.dispatchEvent(new CustomEvent("orora-cart-confirm", {
+      detail: { product, variantId, quantity: Number(choice.quantity) || 1, source: event.currentTarget.getBoundingClientRect().toJSON() },
+    }));
+  };
+  const warmCheckout = () => { if (!preview) getAddressOptions().catch(() => {}); };
+  const buyNow = (event) => {
+    if (preview) { select("pdWebsiteText")(event); return; }
+    const btn = event.currentTarget;
+    animateButtonPress(btn, true, home.navStyles?.surfaces);
+    const pressEnabled = home.navStyles?.surfaces?.pressFeedback !== false && document.documentElement.dataset.buttonPress !== "off";
+    if (pressEnabled && !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+      const pulseColor = purchase.websiteBackground || getComputedStyle(btn).backgroundColor || "var(--rose-deep)";
+      btn.animate?.([
+        { boxShadow: `0 6px 18px color-mix(in srgb, ${pulseColor} 28%, transparent), 0 0 0 0 color-mix(in srgb, ${pulseColor} 45%, transparent)` },
+        { boxShadow: `0 10px 26px color-mix(in srgb, ${pulseColor} 38%, transparent), 0 0 0 12px color-mix(in srgb, ${pulseColor} 0%, transparent)` },
+      ], { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    }
+    setOrderSource(btn.getBoundingClientRect().toJSON());
+    setOrderProductId(product.id || product.slug);
+  };
+  const cartIcon = <ButtonIcon name="productCart" defaultSize={18} allowHidden={false}>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="9" cy="20" r="1.5" />
+      <circle cx="18" cy="20" r="1.5" />
+      <path d="M2.5 3.5h2.6l2.2 11.2a1.6 1.6 0 0 0 1.6 1.3h9.8a1.6 1.6 0 0 0 1.6-1.2L22 7.5H6.2" />
+    </svg>
+  </ButtonIcon>;
+  const addToCartStyle = {
+    ...(purchase.addToCartBackground ? { background: purchase.addToCartBackground } : {}),
+    ...(purchase.addToCartBorderColor ? { borderColor: purchase.addToCartBorderColor } : {}),
+    ...toCss(purchase.addToCartStyle, { responsive: true }),
+  };
+  const ctaPair = showMobileBuy && (
+    <div className="purchase-cta-pair" style={{
+      ...(purchase.ctaHeight != null && purchase.ctaHeight !== "" ? { "--cta-height": `${Math.max(40, Math.min(64, Number(purchase.ctaHeight)))}px` } : {}),
+      ...(purchase.ctaRadius != null && purchase.ctaRadius !== "" ? { "--cta-radius": `${Math.max(0, Math.min(32, Number(purchase.ctaRadius)))}px` } : {}),
+    }}>
+      {cartButtonEnabled && <button type="button" className={`purchase-cta-cart ${selectedClass("pdAddToCart")}`} data-builder-key={preview ? "pdAddToCart" : undefined} style={addToCartStyle} disabled={soldOut || choice.quantity === ""} onClick={addToCart}>{cartIcon}<span>{addToCartText}</span></button>}
+      <button type="button" className={`purchase-website purchase-cta-buy ${selectedClass("pdWebsiteText")}`} data-builder-key={preview ? "pdWebsiteText" : undefined} style={websiteButtonStyle} aria-haspopup="dialog" aria-expanded={!preview && acceptsWebsiteOrders && !soldOut && orderProductId === (product.id || product.slug)} disabled={soldOut}
+        onPointerEnter={warmCheckout} onFocus={warmCheckout} onClick={buyNow}><span aria-live="polite">{buyNowText}</span><ButtonIcon name="orderArrow" defaultSize={15}/></button>
+    </div>
+  );
   // Keep the live fixed bar outside the product content stacking contexts.
   const mobileBuyBar = showMobileBuy && (
     <div ref={mobileBuyRef} className={`product-mobile-buy ${preview ? "is-preview " : ""}${selectedClass("pdWebsiteText")}`} data-builder-key={preview ? "pdWebsiteText" : undefined} onClick={preview ? select("pdWebsiteText") : undefined} style={{
@@ -442,60 +496,28 @@ function ProductDetail({
         {choice.quantity !== "" && <small style={toCss(purchase.subtotalLabelStyle)}>{variant ? `${variant.label} · ` : ""}{choice.quantity} {tr("sản phẩm")}</small>}
       </div>
       <div className="product-mobile-buy-actions">
-        {home.navStyles?.cart?.enabled !== false && (
+        {cartButtonEnabled && (
           <button
             type="button"
             className={`product-buy-cart-btn ${selectedClass("pdAddToCart")}`}
             data-builder-key={preview ? "pdAddToCart" : undefined}
-            aria-label={tr(soldOut ? "Hết hàng" : (purchase.addToCartLabel?.trim() || "Thêm vào giỏ"))}
-            style={{
-              ...(purchase.addToCartBackground ? { background: purchase.addToCartBackground } : {}),
-              ...(purchase.addToCartBorderColor ? { borderColor: purchase.addToCartBorderColor } : {}),
-              ...toCss(purchase.addToCartStyle, { responsive: true }),
-            }}
+            aria-label={addToCartText}
+            style={addToCartStyle}
             disabled={soldOut || choice.quantity === ""}
-            onClick={(event) => {
-              event.stopPropagation();
-              if (preview) { select("pdAddToCart")(event); return; }
-              window.dispatchEvent(new CustomEvent("orora-cart-confirm", {
-                detail: { product, variantId, quantity: Number(choice.quantity) || 1, source: event.currentTarget.getBoundingClientRect().toJSON() },
-              }));
-            }}
+            onClick={addToCart}
           >
-            <ButtonIcon name="productCart" defaultSize={18} allowHidden={false}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="9" cy="20" r="1.5" />
-                <circle cx="18" cy="20" r="1.5" />
-                <path d="M2.5 3.5h2.6l2.2 11.2a1.6 1.6 0 0 0 1.6 1.3h9.8a1.6 1.6 0 0 0 1.6-1.2L22 7.5H6.2" />
-              </svg>
-            </ButtonIcon>
+            {cartIcon}
           </button>
         )}
         <button type="button" className="purchase-website product-mobile-buy-cta" style={websiteButtonStyle} aria-haspopup="dialog" aria-expanded={!preview && acceptsWebsiteOrders && !soldOut && orderProductId === (product.id || product.slug)} disabled={soldOut}
-          onPointerEnter={() => { if (!preview) getAddressOptions().catch(() => {}); }}
-          onFocus={() => { if (!preview) getAddressOptions().catch(() => {}); }}
-          onClick={(event) => {
-            if (preview) { select("pdWebsiteText")(event); return; }
-            const btn = event.currentTarget;
-            animateButtonPress(btn, true, home.navStyles?.surfaces);
-            const pressEnabled = home.navStyles?.surfaces?.pressFeedback !== false && document.documentElement.dataset.buttonPress !== "off";
-            if (pressEnabled && !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
-              const pulseColor = purchase.websiteBackground || getComputedStyle(btn).backgroundColor || "var(--rose-deep)";
-              btn.animate?.([
-                { boxShadow: `0 6px 18px color-mix(in srgb, ${pulseColor} 28%, transparent), 0 0 0 0 color-mix(in srgb, ${pulseColor} 45%, transparent)` },
-                { boxShadow: `0 10px 26px color-mix(in srgb, ${pulseColor} 38%, transparent), 0 0 0 12px color-mix(in srgb, ${pulseColor} 0%, transparent)` },
-              ], { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
-            }
-            setOrderSource(btn.getBoundingClientRect().toJSON());
-            setOrderProductId(product.id || product.slug);
-          }}><ButtonIcon name="orderNow" defaultSize={16}/><span>{tr(soldOut ? "Hết hàng" : (purchase.mobileBuyLabel?.trim() || (purchase.websiteLabel?.trim() && !["Đặt hàng trên website", "Đặt hàng ngay"].includes(purchase.websiteLabel.trim()) ? purchase.websiteLabel.trim() : "Mua ngay")))}</span><ButtonIcon name="orderArrow" defaultSize={15}/></button>
+          onPointerEnter={warmCheckout} onFocus={warmCheckout} onClick={buyNow}><ButtonIcon name="orderNow" defaultSize={16}/><span>{buyNowBase}</span><ButtonIcon name="orderArrow" defaultSize={15}/></button>
       </div>
     </div>
   );
 
   return (
     <article
-      className={`product-detail ${preview ? "product-detail--preview" : ""}`}
+      className={`product-detail ${preview ? "product-detail--preview" : ""}${luxuryPurchase ? " is-luxury-purchase" : ""}`}
       ref={pageRef}
       style={mobileDetailVars(ps.mobileLayout)}
     >
@@ -812,6 +834,7 @@ function ProductDetail({
             style={css("number")}
           >
             {productNumber(product)}
+            {stockText && <span className={`product-stock-inline is-${stock || "in"}`}>{productNumber(product) ? " · " : ""}{tr(stockText)}</span>}
           </p>}
 
           <h1
@@ -871,13 +894,13 @@ function ProductDetail({
             {product.shoppingGuide?.trim()&&<><br/>{renderLines(product.shoppingGuide)}</>}
           </p>}
 
-          {(stock === "out" || stock === "low") && <p className={`product-stock-badge is-${stock}`}>{tr(soldOut ? "Hết hàng" : "Còn ít")}</p>}
+          {!(stockText && visible("number")) && (stock === "out" || stock === "low") && <p className={`product-stock-badge is-${stock}`}>{tr(soldOut ? "Hết hàng" : "Còn ít")}</p>}
           <ProductPurchaseSelection showVolumePrice={false} product={product} options={options} variantId={variantId} quantity={choice.quantity} onVariantChange={(variantId) => changeSelection({ variantId })} onQuantityChange={(quantity) => changeSelection({ quantity })} disabled={soldOut} textProps={textProps} />
           <section ref={purchaseSectionRef} className={`purchase-options ${selectedClass("pdPurchaseOptions")}`} aria-label="Chọn kênh mua hàng" data-builder-key={preview ? "pdPurchaseOptions" : undefined} onClick={preview ? select("pdPurchaseOptions") : undefined}>
-            {!pinBuyBar && mobileBuyBar}
+            {!pinBuyBar && (luxuryPurchase ? ctaPair : mobileBuyBar)}
             {(preview || (!soldOut && (tiktokShop || facebookShop)) || (contactSettings.showTrigger === true && (showZalo || showCall || home.chatSettings?.enabled !== false || (!contact.zalo && contact.email && contactSettings.showZalo !== false)))) && (
-              <div className="purchase-channels-block">
-                <h2 {...textProps("pdPurchaseHeading", "purchaseHeading")}>{tr(purchase.heading?.trim() || "Hoặc mua qua")}</h2>
+              <div className="purchase-channels-block" style={{ ...(purchase.channelColor ? { "--channel-color": purchase.channelColor } : {}), ...(purchase.channelHoverColor ? { "--channel-hover": purchase.channelHoverColor } : {}) }}>
+                <h2 {...textProps("pdPurchaseHeading", "purchaseHeading")}>{tr(purchase.heading?.trim() || (luxuryPurchase ? "Hỗ trợ tư vấn & đặt qua kênh khác" : "Hoặc mua qua"))}</h2>
                 <div className="purchase-channels-row">
                   {!soldOut && showExternalChannels && (preview || tiktokShop || facebookShop) && (
                     <div className="purchase-social" aria-label="Đặt hàng trên mạng xã hội">

@@ -16,10 +16,15 @@ test('detail selects the catalog price by default, keeps totals compact and isol
  await detail(page);
  await expect(page.getByRole('radio',{name:'180ml',exact:true})).toBeChecked();await expect(page.locator('.product-detail-price')).toContainText('450.000');
  await expect(page.locator('.product-price-variant')).toHaveCount(0);
- await expect(page.locator('.product-mobile-buy-total')).toContainText('180ml');
  await expect(page.locator('.purchase-subtotal')).toHaveCount(0);
- if (page.viewportSize().width > 768) await expect(page.locator('.purchase-options .product-mobile-buy')).toBeVisible();
- const buyBar=page.locator('.product-mobile-buy');await expect(buyBar).toBeVisible();expect((await buyBar.boundingBox()).height).toBeLessThan(95);
+ if (page.viewportSize().width > 768) {
+  // Máy tính: bố cục sang trọng, 2 nút song song có chữ thay cho khung kính.
+  await expect(page.locator('.purchase-options .product-mobile-buy')).toHaveCount(0);
+  const pair=page.locator('.purchase-cta-pair');await expect(pair.getByRole('button',{name:'Thêm vào giỏ',exact:true})).toBeVisible();await expect(pair.getByRole('button',{name:'Mua ngay',exact:true})).toBeVisible();
+ } else {
+  await expect(page.locator('.product-mobile-buy-total')).toContainText('180ml');
+  const buyBar=page.locator('.product-mobile-buy');await expect(buyBar).toBeVisible();expect((await buyBar.boundingBox()).height).toBeLessThan(95);
+ }
  await page.locator('.product-volume-choice').filter({hasText:'220ml'}).click();await expect(page.getByRole('radio',{name:'220ml',exact:true})).toBeChecked();await expect(page.locator('.product-detail-price')).toContainText('600.000');
  const purchase = page.getByRole('button',{name:'Mua ngay',exact:true});
  if (page.viewportSize().width <= 768) await expect(purchase).toBeInViewport();
@@ -43,8 +48,10 @@ test('detail selects the catalog price by default, keeps totals compact and isol
  await page.screenshot({path:testInfo.outputPath('product-price.png')});
 });
 test('explicit cart volume and quantity take priority over the default catalog choice',async({page})=>{
- await detail(page,{cartSelection:{productId:'gel',variantId:'large',quantity:3}});await expect(page.getByRole('radio',{name:/^220ml(?: ·|$)/})).toBeChecked();await expect(page.getByRole('spinbutton')).toHaveValue('3');await expect(page.locator('.product-mobile-buy-total strong')).toContainText('1.800.000');
- await page.getByRole('button',{name:'Mua ngay',exact:true}).click();const dialog=page.getByRole('dialog');await dialog.getByRole('button',{name:'Thay đổi',exact:true}).click();await expect(dialog.getByRole('spinbutton')).toHaveValue('3');await expect(dialog.getByRole('radio',{name:/^220ml(?: ·|$)/})).toBeChecked();
+ await detail(page,{cartSelection:{productId:'gel',variantId:'large',quantity:3}});await expect(page.getByRole('radio',{name:/^220ml(?: ·|$)/})).toBeChecked();await expect(page.getByRole('spinbutton')).toHaveValue('3');
+ const wide=page.viewportSize().width>768;
+ if(wide)await expect(page.locator('.purchase-cta-buy')).toHaveText(/^Mua ngay · 1\.800\.000/);else await expect(page.locator('.product-mobile-buy-total strong')).toContainText('1.800.000');
+ await page.getByRole('button',{name:wide?/^Mua ngay · 1\.800\.000/:'Mua ngay',exact:!wide}).click();const dialog=page.getByRole('dialog');await dialog.getByRole('button',{name:'Thay đổi',exact:true}).click();await expect(dialog.getByRole('spinbutton')).toHaveValue('3');await expect(dialog.getByRole('radio',{name:/^220ml(?: ·|$)/})).toBeChecked();
 });
 test('inspector separates selected fields and section settings and keeps drafts while switching tabs',async({page},testInfo)=>{
  await mount(page,`import Builder from '/src/admin/builder/VisualBuilder.jsx';${render("R.createElement('main',{className:'admin-main'},R.createElement(Builder))")}`,{...base,'lib/api.js':`export const getProduct=async()=>null;export const getHomeContent=async()=>({navLogo:'ORORA',navStyles:{surfaces:{chatPanelWidth:310}}});export const saveHomeContent=async value=>window.__saved=value;`});
@@ -72,8 +79,18 @@ test('checkout appearance and content preview share the live presentation and pr
 test('known stock blocks orders', async ({ page }) => {
  await page.route('**/api/storefront/stock?**', route => route.fulfill({ json: { availability: { gel: 'out' } } }));
  await detail(page);
- await expect(page.locator('.product-stock-badge')).toHaveText('Hết hàng');
- await expect(page.locator('.product-mobile-buy .product-mobile-buy-cta')).toBeDisabled();
+ await expect(page.locator('.product-stock-inline')).toHaveText(/Hết hàng$/);
+ await expect(page.locator('.product-stock-badge')).toHaveCount(0);
+ await expect(page.locator('.purchase-cta-buy, .product-mobile-buy .product-mobile-buy-cta').first()).toBeDisabled();
+});
+
+test('classic purchase layout keeps the glass total box and the separate stock badge', async ({ page }) => {
+ await page.route('**/api/storefront/stock?**', route => route.fulfill({ json: { availability: { gel: 'low' } } }));
+ await detail(page,null,{'hooks/useHomeContent.js':`export default function home(){return {loading:false,productDetailStyles:{purchaseOptions:{layout:'classic'}},productPolicies:[]}}`});
+ await expect(page.locator('.product-stock-badge')).toHaveText('Còn ít');
+ await expect(page.locator('.product-stock-inline')).toHaveCount(0);
+ await expect(page.locator('.purchase-cta-pair')).toHaveCount(0);
+ await expect(page.locator('.product-mobile-buy')).toBeVisible();
 });
 
 for (const locale of ['vi', 'en', 'ja']) {
@@ -253,4 +270,13 @@ test('detail builder exposes review styling without publishing sample reviews', 
  await expect(reviews.locator('.product-review-card:not(.is-verified)')).toHaveCSS('border-radius','12px');
  await detail(page);
  await expect(page.locator('#product-reviews')).toContainText('Chưa có đánh giá từ khách hàng.');
+});
+
+test('purchase layout, stock words and channel colors are editable in admin', async ({ page }) => {
+ await mount(page,`import Settings from '/src/admin/builder/PurchaseOptionsSettings.jsx';function Fixture(){const [value,setValue]=R.useState({});window.__purchase=value;return R.createElement('main',{className:'admin-main'},R.createElement(Settings,{value,onChange:patch=>setValue(old=>({...old,...patch}))}))};${render('R.createElement(Fixture)')}`,base);
+ await page.getByLabel('Chữ còn hàng',{exact:true}).fill('Sẵn hàng');
+ await page.getByRole('switch',{name:'Gộp tổng tiền vào nút Mua ngay khi mua từ 2 sản phẩm'}).uncheck();
+ await page.getByRole('combobox',{name:/^Bố cục khối mua/}).selectOption('classic');
+ await expect(page.getByLabel('Chữ còn hàng',{exact:true})).toHaveCount(0);
+ expect(await page.evaluate(()=>window.__purchase)).toMatchObject({layout:'classic',stockInLabel:'Sẵn hàng',ctaShowTotal:false});
 });
