@@ -55,6 +55,77 @@
   - `settings/home` có thêm trường không bắt buộc `shippingSettings.defaultFee`.
   - Thêm document `settings/packingSlip`. Chỉ admin đọc/ghi được, theo luật hiện có (`settings/{docId}` ngoài `home`/`productCategories` chỉ cho admin). Không đổi `firestore.rules`.
   - Không đổi dữ liệu đơn hàng. Thao tác hàng loạt dùng lại API đổi trạng thái hiện có.
+## 04/12/2026 — Bỏ hiệu ứng kéo ảnh ngang khi mở sản phẩm, dùng chuyển trang mượt chuẩn editorial
+
+- **Lý do**: Hiệu ứng phóng/kéo ảnh sản phẩm ngang màn hình (`orora-product-image` View Transition) gây méo tỷ lệ ảnh và thiếu tinh tế; chủ shop yêu cầu bỏ và chuyển sang kiểu chuyển trang mượt gọn gàng như các website thương hiệu cao cấp.
+- **Thay đổi chính**:
+  - `src/lib/product-navigation.js`, `src/components/ProductCard.jsx`, `src/styles/product-detail.css`: Bỏ `navigateWithImage`, `imageTransitionActive` và quy tắc CSS `view-transition-name: orora-product-image`. Giữ nguyên cơ chế tải sẵn mã trang chi tiết và ảnh sản phẩm khi rảnh / lúc chạm (`prefetchProductDetail`, `prepareProductDetail`) để mở trang tức thì.
+  - `src/components/StorefrontRouter.jsx`, `src/styles/page-motion.css`: Toàn bộ luồng chuyển từ thẻ sản phẩm sang trang chi tiết đi qua hiệu ứng chuyển trang thống nhất (mờ dần + nổi nhẹ lên êm với đường cong `cubic-bezier(.22, 1, .36, 1)`, thanh điều hướng trên và thanh dưới đứng yên). Vẫn chỉnh được kiểu chuyển trang (*Nổi nhẹ lên* / *Mờ dần* / *Trượt ngang*), thời gian và bật/tắt trong **Admin › Thiết kế toàn trang › Chuyển trang và thanh tải**.
+  - `src/admin/builder/SurfaceSettings.jsx`: Gỡ công tắc thừa *"Ảnh sản phẩm chuyển mượt sang trang chi tiết"* và cập nhật dòng hướng dẫn trỏ xuống mục *Chuyển trang và thanh tải* ngay bên dưới.
+- **Kiểm tra**:
+  - `npm run check`: đạt (367/367 unit test qua, ESLint sạch, Vite build và giới hạn dung lượng gói đạt).
+- **Database**: không thay đổi cấu trúc, không ghi dữ liệu.
+
+## 04/12/2026 — Chat AI: đổi model OpenAI mặc định sang GPT-6 Luna (`gpt-6-luna`)
+
+- **Lý do**: Chủ shop yêu cầu chuyển model Chat AI sang GPT-6 Luna (`gpt-6-luna`).
+- **Thay đổi chính**:
+  - `server/chat.js`: Đổi model mặc định khi không đặt `OPENAI_CHAT_MODEL` từ `gpt-4.1-mini` sang `gpt-6-luna`; đặt `reasoning: { effort: "low" }` cho các model `gpt-6*` để phản hồi nhanh trong khung chat và tăng `max_output_tokens` lên `1600` (tránh cắt ngắn JSON vì token suy luận tính vào giới hạn output).
+  - `tests/chat.test.js`: Cập nhật kiểm thử model mặc định `gpt-6-luna`, `reasoning.effort = "low"` và `max_output_tokens = 1600`.
+- **Kiểm tra**:
+  - `npm run check`: đạt (367/367 unit test qua, ESLint sạch, Vite build và giới hạn dung lượng gói đạt).
+  - Giới hạn: chưa gọi API OpenAI thật trong môi trường test (dùng mock `fetchImpl`); nếu Vercel đang đặt biến môi trường `OPENAI_CHAT_MODEL`, cần cập nhật thành `gpt-6-luna` hoặc xóa biến để dùng mặc định.
+- **Database**: không thay đổi cấu trúc, không ghi dữ liệu.
+
+## 04/12/2026 — Chat AI: bỏ 3 câu hỏi gợi ý sau mỗi câu trả lời của trợ lý
+
+- **Lý do**: Chủ shop yêu cầu bỏ 3 nút câu hỏi gợi ý tiếp theo hiển thị bên dưới mỗi phản hồi trong khung Chat AI.
+- **Thay đổi chính**:
+  - `src/components/ChatPanel.jsx`: Bỏ khối `.orora-chat-followups` hiển thị 3 câu hỏi gợi ý sau mỗi tin nhắn của trợ lý AI.
+  - `src/lib/chat-appearance.js`: Bỏ nhóm chỉnh kiểu chữ `Câu hỏi tiếp theo` (`followups`) trong phần Kiểu chữ của Admin › Chat AI để không còn mục chỉnh thừa.
+  - Giữ nguyên cấu trúc phản hồi của API `server/chat.js` và 4 lựa chọn ban đầu (có thể xóa/sửa trong Admin › Chat AI › Câu hỏi gợi ý).
+- **Kiểm tra**:
+  - `npm run check`: đạt (367/367 unit test qua, ESLint sạch, Vite build và giới hạn dung lượng gói đạt).
+- **Database**: không thay đổi cấu trúc, không ghi dữ liệu.
+
+## 04/12/2026 — Email › Người đặt hàng: bỏ cột "Đơn gần nhất" và bấm vào mở nhanh đơn hàng theo email
+
+- **Lý do**: Chủ shop muốn bảng **Email › Người đặt hàng** gọn hơn (bỏ cột "Đơn gần nhất") và khi bấm vào một email/dòng thì chuyển thẳng sang mục **Đơn hàng** có sẵn địa chỉ email đó trong ô tìm kiếm để xem nhanh toàn bộ đơn của khách.
+- **Thay đổi chính**:
+  - `src/admin/NewsletterAdmin.jsx`, `src/styles/admin.css`: Bỏ cột **Đơn gần nhất** khỏi bảng **Người đặt hàng**; biến từng dòng và địa chỉ email thành nút bấm mở nhanh danh sách đơn hàng của email đó.
+  - `src/admin/AdminApp.jsx`, `src/admin/OrdersAdmin.jsx`: Truyền `onOpenOrdersByEmail` từ `AdminApp` sang `NewsletterAdmin`; khi mở **Đơn hàng** kèm `pendingRequest.search`, tự chuyển bộ lọc về **Tất cả trạng thái**, điền sẵn email vào ô tìm kiếm và gọi thêm `customerEmail` từ server để nạp đủ cả các đơn cũ hơn của email đó.
+- **Kiểm tra**:
+  - `npm run check`: đạt (367/367 unit test qua, ESLint sạch, Vite build và giới hạn dung lượng gói đạt).
+- **Database**: không thay đổi cấu trúc hay ghi dữ liệu; chỉ đọc thêm truy vấn đơn hàng theo `customerEmail` khi bấm chuyển từ bảng Người đặt hàng.
+
+## 04/12/2026 — Gỡ nút đồng bộ mẫu và khung quy tắc gửi tự động ở Thư tự động (giữ nguyên chuẩn 3 bước & xem trước theo loại thư)
+
+- **Lý do**: Chủ shop đã đồng bộ xong các mẫu thư đơn hàng sang chuẩn 3 bước (`1. Đã xác nhận` · `2. Đang giao hàng` · `3. Hoàn tất`) và yêu cầu gỡ nút đồng bộ cùng khung quy tắc gửi để giao diện gọn gàng.
+- **Thay đổi chính**:
+  - Gỡ nút **Đồng bộ mẫu này / Đồng bộ tất cả mẫu chuẩn** và khung **Quy tắc gửi tự động** khỏi `src/admin/OrderEmails.jsx`, CSS liên quan trong `src/styles/admin.css` và các action `saveOrderMailRules` / `syncDefaultOrderTemplates` trong `server/newsletter-admin.js`.
+  - Gỡ đọc `orderMailRules` khỏi `server/orders.js` (trở về luồng gửi chuẩn mặc định), xóa file `src/lib/order-mail-rules.js` và `tests/order-mail-rules.test.js`.
+  - Cập nhật câu mô tả ngắn trong `src/lib/mail-presets.js`. Giữ nguyên bộ 3 bước chuẩn (`1. Đã xác nhận` · `2. Đang giao hàng` · `3. Hoàn tất`), bước sáng đúng cho từng mẫu và bản xem trước theo loại thư (`sampleOrderForStage`).
+- **Kiểm tra**:
+  - `npm run check`: đạt (367/367 unit test qua, ESLint sạch, Vite build và giới hạn dung lượng gói đạt).
+- **Database**: không đổi cấu trúc, không ghi thêm dữ liệu (nếu trước đó có lưu `newsletterSettings/orderMailRules` thì hệ thống không đọc nữa).
+
+## 04/12/2026 — Chuẩn hóa 3 bước mẫu thư đơn hàng (1. Đã xác nhận · 2. Đang giao hàng · 3. Hoàn tất) và thêm quy tắc gửi tự động theo sự kiện & loại thanh toán
+
+- **Lý do**: Thanh tiến trình 3 bước trên các mẫu thư đơn hàng đang đặt tên và tô sáng lệch nhau (vd. mẫu Đang giao hàng hiển thị bước 3, mẫu Cảm ơn lại ghi 3 bước khác), bản xem trước trong form soạn thư chỉ dùng 1 đơn COD mẫu chung, và quản trị viên chưa có tùy chọn bật/tắt, chọn thời điểm gửi hoặc lọc loại thanh toán (COD / Chuyển khoản) cho từng mẫu thư tự động.
+- **Thay đổi chính**:
+  - **Đồng bộ thanh tiến trình 3 bước chuẩn** (`src/lib/mail-design.js`, `src/lib/mail-html.js`, `src/lib/mail-presets.js`):
+    - Chuẩn hóa toàn bộ mẫu thư đơn hàng và form chỉnh (`Khung và màu email › Mã đơn`) về cùng 3 bước: **`1. Đã xác nhận`** · **`2. Đang giao hàng`** · **`3. Hoàn tất`** (Hoàn tất chính là thư Cảm ơn sau khi nhận hàng).
+    - Sửa bước đang sáng (`orderActiveStep`): mẫu **1. Đã xác nhận đơn** & **Đã thanh toán (PayOS)** sáng bước `1`; mẫu **2. Đang giao hàng** sáng bước `2` (`✓ 1. Đã xác nhận` · `✓ 2. Đang giao hàng` · `3. Hoàn tất`); mẫu **3. Hoàn tất (Cảm ơn)** sáng đủ 3 bước (`✓` cả 3 bước); mẫu **Nhắc thanh toán** tắt thanh tiến trình mặc định vì đơn chưa thanh toán.
+    - Thêm nút **Đồng bộ mẫu này** và **Đồng bộ tất cả mẫu chuẩn** trong `Admin › Email / Đơn hàng › Thư tự động` (`OrderEmails.jsx`, `server/newsletter-admin.js` action `syncDefaultOrderTemplates`) để cập nhật nhanh các mẫu đã lưu cũ trong Firestore về chuẩn mới.
+  - **Xem trước đúng trạng thái từng mẫu trong form** (`src/admin/mail-order-preview.js`, `src/admin/MailWriter.jsx`):
+    - Thêm `sampleOrderForStage(stage)` để khung xem trước hiển thị đúng đơn minh họa theo loại thư đang chọn (Đã thanh toán, Chờ chuyển khoản có khung ngân hàng, Đang giao kèm mã vận đơn, Hoàn tất, Đã hủy, Đã hoàn tiền).
+  - **Quy tắc gửi tự động theo thời điểm & loại thanh toán** (`src/lib/order-mail-rules.js` mới, `src/admin/OrderEmails.jsx`, `server/newsletter-admin.js`, `server/orders.js`, `src/styles/admin.css`):
+    - Cho phép bật/tắt gửi tự động từng mẫu thư đơn hàng, chọn thời điểm gửi (vd. *Ngay khi khách đặt đơn* hoặc *Khi Admin chuyển sang Đã xác nhận*; hủy đơn chọn gửi tay hay gửi mọi lần hủy), chọn loại thanh toán áp dụng (*Tất cả*, *COD & Chuyển khoản thủ công*, *Chỉ COD*, *Chỉ Chuyển khoản*), và chỉnh số phút chờ gửi **Nhắc thanh toán** (`5–1440` phút).
+    - Server (`server/orders.js`) đọc `newsletterSettings/orderMailRules` để áp dụng thật trên các luồng: tạo đơn, fallback PayOS, webhook PayOS, nhắc thanh toán, tự hủy quá hạn, đổi trạng thái đơn và hoàn tiền.
+- **Kiểm tra**:
+  - `npm run check`: đạt (370/370 unit test qua, gồm bộ test mới `tests/order-mail-rules.test.js` và cập nhật `tests/mail-html.test.js`; ESLint sạch; Vite build và kiểm tra dung lượng gói đạt).
+  - Giới hạn: chưa chạy Playwright trực tiếp trên VM này do môi trường chưa cài sẵn binary Chromium của Playwright; đã đối chiếu `qa/admin-confirm.spec.js` giữ nguyên các nhãn và selector.
+- **Database**: Thêm tài liệu tùy chọn `newsletterSettings/orderMailRules` khi quản trị viên bấm lưu quy tắc gửi (chưa lưu thì dùng mặc định giữ nguyên hành vi cũ); không đổi cấu trúc bảng hiện có.
 
 ## 04/12/2026 — Bấm sản phẩm mở nhanh, hết giật; bỏ con trỏ "Xem" + nút hút chuột, cánh hoa rơi, 14 ngôi sao lấp lánh và chữ cực quang ở Hero
 

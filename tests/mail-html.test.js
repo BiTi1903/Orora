@@ -289,7 +289,7 @@ test("Email Studio supports inline formatting, per-section typography/colors, co
   });
   assert.ok(orderHtml.indexOf("Lời nhắn đặt lên đầu") < orderHtml.indexOf("Mã đơn hàng"));
   assert.match(orderHtml, /Danh sách món đã đặt/);
-  assert.doesNotMatch(orderHtml, /2\. Xác nhận &amp; đóng gói/);
+  assert.doesNotMatch(orderHtml, /2\. Đang giao hàng/);
   assert.doesNotMatch(orderHtml, /Thông tin giao nhận/);
 });
 
@@ -319,12 +319,17 @@ test("built-in templates include a campaign and omit unconfigured discounts", as
   const receivedPreset = findMailPreset("builtin-order-confirmation");
   const receivedMsg = renderOrderMessage(receivedPreset, sampleOrder, ENV, { bankInfo });
   assert.match(receivedMsg.html, /Đã tiếp nhận đơn hàng/);
+  assert.match(receivedMsg.html, /&#10003; 1\. Đã xác nhận/);
+  assert.doesNotMatch(receivedMsg.html, /&#10003; 2\. Đang giao hàng/);
   assert.doesNotMatch(receivedMsg.html, /img\.vietqr\.io/);
 
   const shippingPreset = findMailPreset("builtin-order-shipping");
   const shippingMsg = renderOrderMessage(shippingPreset, sampleOrder, ENV, { bankInfo });
   assert.match(shippingMsg.html, /Kiện hàng đang trên đường đến với bạn/);
-  assert.match(shippingMsg.html, /3\. Đang giao hàng/);
+  assert.match(shippingMsg.html, /&#10003; 1\. Đã xác nhận/);
+  assert.match(shippingMsg.html, /&#10003; 2\. Đang giao hàng/);
+  assert.doesNotMatch(shippingMsg.html, /&#10003; 3\. Hoàn tất/);
+  assert.match(shippingMsg.html, /3\. Hoàn tất/);
   assert.match(shippingMsg.html, /GHTK-STAGE9/);
   assert.doesNotMatch(shippingMsg.html, /img\.vietqr\.io/);
 
@@ -332,7 +337,9 @@ test("built-in templates include a campaign and omit unconfigured discounts", as
   const thankYouMsg = renderOrderMessage(thankYouPreset, sampleOrder, ENV, { bankInfo });
   assert.doesNotMatch(thankYouMsg.html, /ORORATHANK|ORORA10/);
   assert.ok(findMailPreset("builtin-campaign-catalog"));
-  assert.match(thankYouMsg.html, /3\. Đã nhận hàng/);
+  assert.match(thankYouMsg.html, /&#10003; 1\. Đã xác nhận/);
+  assert.match(thankYouMsg.html, /&#10003; 2\. Đang giao hàng/);
+  assert.match(thankYouMsg.html, /&#10003; 3\. Hoàn tất/);
   assert.ok(thankYouMsg.html.indexOf("Cảm ơn bạn đã tin chọn ORORA") < thankYouMsg.html.indexOf("Mã đơn hàng"));
   assert.doesNotMatch(thankYouMsg.html, /img\.vietqr\.io/);
 });

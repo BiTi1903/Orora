@@ -180,9 +180,9 @@ export const MAIL_COPY = {
   pillar2Desc: ["Ô giá trị 2 · Mô tả", "Nhận sớm thông tin ra mắt & ưu đãi riêng", 120],
   pillar3Title: ["Ô giá trị 3 · Tiêu đề", "Tận tâm", 40],
   pillar3Desc: ["Ô giá trị 3 · Mô tả", "Tư vấn 1-1 phù hợp với chu trình của bạn", 120],
-  orderStep1: ["Nhãn bước 1", "1. Đã tiếp nhận", 40],
-  orderStep2: ["Nhãn bước 2", "2. Xác nhận & đóng gói", 40],
-  orderStep3: ["Nhãn bước 3", "3. Giao hàng tận nơi", 40],
+  orderStep1: ["Nhãn bước 1", "1. Đã xác nhận", 40],
+  orderStep2: ["Nhãn bước 2", "2. Đang giao hàng", 40],
+  orderStep3: ["Nhãn bước 3", "3. Hoàn tất", 40],
   orderItemsHeading: ["Tiêu đề bảng sản phẩm", "Chi tiết đơn hàng", 60],
   orderDeliveryHeading: ["Tiêu đề khối giao nhận", "Thông tin giao nhận", 60],
   footerNote: ["Ghi chú chân thư", "", 260],
@@ -245,9 +245,9 @@ export const MAIL_OPTIONS = {
   orderActiveStep: [
     "Bước đơn hàng đang sáng",
     {
-      "1": "Bước 1 (Mới nhận đơn)",
-      "2": "Bước 2 (Đã xác nhận / Đóng gói)",
-      "3": "Bước 3 (Đang giao / Hoàn tất)",
+      "1": "Bước 1 (Đã xác nhận)",
+      "2": "Bước 2 (Đang giao hàng)",
+      "3": "Bước 3 (Hoàn tất / Cảm ơn)",
     },
   ],
 };

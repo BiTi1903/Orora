@@ -40,7 +40,7 @@ function ContactActions({ label, disabled, onApply }) {
 
 const viewName = (value) => value === "compose" ? "write" : ["write", "history"].includes(value) ? value : "contacts";
 
-export default function NewsletterAdmin({ initialView = "contacts", viewRequest, onOpenEmailTab, reviewCount }) {
+export default function NewsletterAdmin({ initialView = "contacts", viewRequest, onOpenEmailTab, onOpenOrdersByEmail, reviewCount }) {
   const confirm = useConfirm();
   const cached = getAdminCache("newsletter");
   const [outlookCampaign, setOutlookCampaign] = useState(null);
@@ -314,14 +314,20 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
                   
                 </div>
               </div>
-              <p className="admin-muted" role="status">{buyers ? `Hiển thị ${visibleBuyers.length} email người đặt hàng` : "Đang tải email người đặt hàng…"}</p>
+              <p className="admin-muted" role="status">{buyers ? `Hiển thị ${visibleBuyers.length} email người đặt hàng · Bấm vào một dòng để xem nhanh các đơn của email đó` : "Đang tải email người đặt hàng…"}</p>
               <div className="newsletter-contact-scroll" role="region" aria-label="Danh sách email người đặt hàng" tabIndex={0}><table className="admin-table newsletter-contact-table"><thead><tr>
-                <th>Email</th><th>Khách hàng</th><th>Số đơn</th><th>Đơn gần nhất</th><th>Nhận tin</th></tr></thead>
-                <tbody>{visibleBuyers.map((item) => <tr key={item.email}>
-                  <td>{item.email}</td>
+                <th>Email</th><th>Khách hàng</th><th>Số đơn</th><th>Nhận tin</th></tr></thead>
+                <tbody>{visibleBuyers.map((item) => <tr
+                  key={item.email}
+                  className={onOpenOrdersByEmail ? "newsletter-buyer-row" : undefined}
+                  title={onOpenOrdersByEmail ? `Xem các đơn hàng của ${item.email}` : undefined}
+                  onClick={onOpenOrdersByEmail ? () => onOpenOrdersByEmail(item.email) : undefined}
+                >
+                  <td>{onOpenOrdersByEmail
+                    ? <button type="button" className="newsletter-buyer-link" onClick={(event) => { event.stopPropagation(); onOpenOrdersByEmail(item.email); }}>{item.email}</button>
+                    : item.email}</td>
                   <td>{item.name || <span className="admin-muted">Chưa có tên</span>}</td>
                   <td>{item.orders}{item.cancelled ? <small className="admin-muted"> ({item.cancelled} đã hủy)</small> : null}</td>
-                  <td>{item.lastOrderCode}<br /><small className="admin-muted">{item.lastOrderAt ? new Date(item.lastOrderAt).toLocaleDateString("vi-VN") : ""}</small></td>
                   <td>{item.subscription ? <span className={`newsletter-contact-status ${item.subscription}`}>{CONTACT_STATUS[item.subscription] || item.subscription}</span> : <span className="admin-muted">Chưa đăng ký</span>}</td>
                 </tr>)}</tbody></table></div>
               {buyers && !visibleBuyers.length && <p className="admin-muted">Không có email phù hợp.</p>}

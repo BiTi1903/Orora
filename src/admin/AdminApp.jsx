@@ -338,6 +338,7 @@ function AdminWorkspace({ user }) {
           viewRequest={newsletterView}
           reviewCount={reviewCount}
           onOpenEmailTab={openEmailTab}
+          onOpenOrdersByEmail={(email) => { setPendingRequest({ allStatuses: true, search: email }); navigate("orders"); }}
         />
       );
     }

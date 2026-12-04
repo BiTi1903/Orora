@@ -4,7 +4,7 @@ export const CHAT_TEXT_GROUPS = [
  ['title','Tên trợ lý','.orora-chat-heading h2'], ['status','Dòng trạng thái','.orora-chat-heading p'],
  ['welcomeTitle','Tiêu đề lời chào','.orora-chat-welcome h3'], ['greeting','Nội dung lời chào','.orora-chat-welcome p'],
  ['assistant','Tin nhắn trợ lý','.is-assistant > p'], ['user','Tin nhắn khách','.is-user > p'],
- ['choices','Lựa chọn ban đầu','.orora-chat-starters button'], ['followups','Câu hỏi tiếp theo','.orora-chat-followups button'],
+ ['choices','Lựa chọn ban đầu','.orora-chat-starters button'],
  ['input','Ô nhập câu hỏi','.orora-chat-composer textarea'], ['placeholder','Chữ gợi ý ô nhập','.orora-chat-composer textarea::placeholder'],
  ['footer','Dòng thông tin cuối khung','.orora-chat-footer-note small'], ['handoff','Chữ Gặp ORORA','.orora-chat-footer-note a'],
  ['productName','Tên sản phẩm','.orora-chat-product strong'], ['productPrice','Giá sản phẩm','.orora-chat-product b'],

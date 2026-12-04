@@ -2066,10 +2066,6 @@
 .product-rating-inline span[aria-hidden] { color: #e0a33a; letter-spacing: 1px; }
 .product-rating-inline:hover { color: var(--rose-deep, #a13269); }
 
-/* Ảnh thẻ sản phẩm chuyển mượt thành ảnh lớn (bật/tắt trong Admin › hiệu ứng). */
-html[data-view-transition] .product-detail-main-img { view-transition-name: orora-product-image; }
-::view-transition-group(orora-product-image) { animation-duration: .5s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .3s; }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

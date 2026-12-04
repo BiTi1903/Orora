@@ -37,8 +37,9 @@ test("AI receives only public store facts, real prices and current product conte
   const [request] = calls;
   assert.equal(request.url, "https://api.openai.com/v1/responses");
   assert.equal(request.options.headers.Authorization, "Bearer test-server-key");
-  assert.equal(request.body.model, "gpt-4.1-mini"); assert.equal(request.body.store, false);
-  assert.equal(request.body.text.format.strict, true); assert.equal(request.body.max_output_tokens, 1100);
+  assert.equal(request.body.model, "gpt-6-luna"); assert.equal(request.body.store, false);
+  assert.deepEqual(request.body.reasoning, { effort: "low" });
+  assert.equal(request.body.text.format.strict, true); assert.equal(request.body.max_output_tokens, 1600);
   const data = request.body.input[0].content;
   assert.match(data, /"currentProductId":"first-story"/);
   assert.match(data, /100 ml/); assert.match(data, /409\.000 đ/);

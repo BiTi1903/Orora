@@ -85,7 +85,7 @@ export default function OrderEmails({ initialDraft, initialOrderId = "", purpose
       </>
     )}
     {error && <p className="admin-error" role="alert">{error} <button type="button" className="admin-btn" onClick={() => setVersion((value) => value + 1)}>Tải lại</button></p>}
-    {loading ? <p>Đang tải mẫu thư…</p> : draft && <MailWriter key={isAutomation ? `auto-${stage}` : "send"} mode={isWelcome ? "welcome_auto" : "order_auto"} allowedModes={[isWelcome ? "welcome_auto" : "order_auto"]} purpose={purpose} title={isAutomation ? `Thư tự động · ${activeStageMeta.label}` : null} initialOrderId={initialOrderId} value={draft} onChange={setDraft} typeOptions={typeOptions?.length ? typeOptions : undefined} typeValue={sendType} onTypeChange={chooseSendType} onApply={async (_mode, message) => {
+    {loading ? <p>Đang tải mẫu thư…</p> : draft && <MailWriter key={isAutomation ? `auto-${stage}` : "send"} mode={isWelcome ? "welcome_auto" : "order_auto"} allowedModes={[isWelcome ? "welcome_auto" : "order_auto"]} purpose={purpose} previewStage={isAutomation ? stage : sendType} title={isAutomation ? `Thư tự động · ${activeStageMeta.label}` : null} initialOrderId={initialOrderId} value={draft} onChange={setDraft} typeOptions={typeOptions?.length ? typeOptions : undefined} typeValue={sendType} onTypeChange={chooseSendType} onApply={async (_mode, message) => {
       if (isWelcome) {
         const res = await request({ action: "saveWelcome", ...message });
         setWelcome(message);

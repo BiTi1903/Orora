@@ -3,9 +3,9 @@
 .top-progress > span { display:block; height:100%; transform:scaleX(.6); transform-origin:0 50%; border-radius:0 999px 999px 0; background:var(--top-progress-color,linear-gradient(90deg,#eea0bd,var(--rose-deep,#b8446d))); box-shadow:0 0 10px rgb(184 68 109 / .45); }
 @media (prefers-reduced-motion: reduce) { .top-progress.is-done > span { transform:scaleX(1); opacity:.5; } }
 
-/* Chuyển trang mượt (View Transitions API, chỉ trong lúc đổi trang; navbar và thanh dưới đứng yên). */
-:root[data-page-transitioning]::view-transition-old(root) { animation:orora-page-fade-out var(--page-transition-duration,320ms) cubic-bezier(.4,0,1,1) both; }
-:root[data-page-transitioning]::view-transition-new(root) { animation:orora-page-fade-in var(--page-transition-duration,320ms) cubic-bezier(.2,.8,.2,1) both; }
+/* Chuyển trang mượt kiểu editorial (View Transitions API; navbar và thanh dưới đứng yên). */
+:root[data-page-transitioning]::view-transition-old(root) { animation:orora-page-fade-out calc(var(--page-transition-duration,320ms) * .72) cubic-bezier(.4,0,1,1) both; }
+:root[data-page-transitioning]::view-transition-new(root) { animation:orora-page-fade-in var(--page-transition-duration,320ms) cubic-bezier(.22,1,.36,1) both; }
 :root[data-page-transitioning][data-page-transition-style="rise"]::view-transition-old(root) { animation-name:orora-page-rise-out; }
 :root[data-page-transitioning][data-page-transition-style="rise"]::view-transition-new(root) { animation-name:orora-page-rise-in; }
 :root[data-page-transitioning][data-page-transition-style="slide"]::view-transition-old(root) { animation-name:orora-page-slide-out; }
@@ -19,10 +19,10 @@
 ::view-transition-new(orora-navbar), ::view-transition-new(orora-mobile-nav) { animation:none; }
 @keyframes orora-page-fade-out { to { opacity:0; } }
 @keyframes orora-page-fade-in { from { opacity:0; } }
-@keyframes orora-page-rise-out { to { opacity:0; transform:translateY(-8px); } }
-@keyframes orora-page-rise-in { from { opacity:0; transform:translateY(18px); } }
-@keyframes orora-page-slide-out { to { opacity:0; transform:translateX(-28px); } }
-@keyframes orora-page-slide-in { from { opacity:0; transform:translateX(36px); } }
-@keyframes orora-page-slide-out-back { to { opacity:0; transform:translateX(28px); } }
-@keyframes orora-page-slide-in-back { from { opacity:0; transform:translateX(-36px); } }
+@keyframes orora-page-rise-out { to { opacity:0; transform:translateY(-6px); } }
+@keyframes orora-page-rise-in { from { opacity:0; transform:translateY(12px); } }
+@keyframes orora-page-slide-out { to { opacity:0; transform:translateX(-24px); } }
+@keyframes orora-page-slide-in { from { opacity:0; transform:translateX(30px); } }
+@keyframes orora-page-slide-out-back { to { opacity:0; transform:translateX(24px); } }
+@keyframes orora-page-slide-in-back { from { opacity:0; transform:translateX(-30px); } }
 

@@ -7,14 +7,14 @@ import MailFormatToolbar from "./MailFormatToolbar";
 import MailOrderTokenBar from "./MailOrderTokenBar";
 import { useConfirm } from "./confirm-context";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { SAMPLE_PREVIEW_ORDER, previewOrderVariables } from "./mail-order-preview";
+import { sampleOrderForStage, previewOrderVariables } from "./mail-order-preview";
 import { effectiveMailState } from "../lib/mail-state";
 import { renderBrandedEmailHtml, renderOrderEmailHtml, renderWelcomeEmailHtml } from "../lib/mail-html";
 import { sectionIsEnabled } from "../lib/page-sections";
 import * as api from "../lib/api";
 import { orderRequest, MAIL_STATES } from "./order-api";
 
-export default function MailWriter({ mode, onModeChange, value, onChange, typeOptions, typeValue = "", onTypeChange, onApply, onSendPrivate, privateRecipients, privateSendLabel, privateSendDisabled, disabled, allowedModes = ["welcome_auto", "order_auto", "private"], title = "Viết Thư", initialOrderId = "", purpose = "combined", onSent }) {
+export default function MailWriter({ mode, onModeChange, value, onChange, typeOptions, typeValue = "", onTypeChange, onApply, onSendPrivate, privateRecipients, privateSendLabel, privateSendDisabled, disabled, allowedModes = ["welcome_auto", "order_auto", "private"], title = "Viết Thư", initialOrderId = "", purpose = "combined", previewStage = "", onSent }) {
   const confirm = useConfirm();
   const fieldId = useId();
   const canSendOrder = mode === "order_auto" && purpose !== "automation";
@@ -35,13 +35,14 @@ export default function MailWriter({ mode, onModeChange, value, onChange, typeOp
   const working = disabled || localBusy;
   const valid = Boolean(value.subject.trim() && value.text.trim());
   const selectedOrder = orders.find((order) => order.id === orderId);
+  const previewOrder = useMemo(() => selectedOrder || sampleOrderForStage(previewStage), [selectedOrder, previewStage]);
   const mailState = effectiveMailState(selectedOrder?.confirmationMail, checkedAt);
   const recovering = mailState === "stuck";
 
   const [mailHome, setMailHome] = useState(null);
   const bankInfo = mailHome?.productDetailStyles?.purchaseOptions;
   const trackingEnabled = sectionIsEnabled(mailHome, "ordertracking");
-  const tracking = orderTrackingMail(globalThis.location?.origin || "https://ororavn.com", selectedOrder?.code || "OW_1024C", trackingEnabled);
+  const tracking = orderTrackingMail(globalThis.location?.origin || "https://ororavn.com", previewOrder?.code || "OW_1024C", trackingEnabled);
   useEffect(() => {
     if (mode !== "order_auto" || typeof api.getHomeContent !== "function") return;
     let alive = true;
@@ -51,15 +52,15 @@ export default function MailWriter({ mode, onModeChange, value, onChange, typeOp
     return () => { alive = false; };
   }, [mode]);
 
-  const previewSubject = mode === "order_auto" ? previewOrderVariables(value.subject, selectedOrder, tracking) : value.subject;
-  const previewText = mode === "order_auto" ? previewOrderVariables(trackingTemplate(value.text, trackingEnabled), selectedOrder, tracking) : value.text;
+  const previewSubject = mode === "order_auto" ? previewOrderVariables(value.subject, previewOrder, tracking) : value.subject;
+  const previewText = mode === "order_auto" ? previewOrderVariables(trackingTemplate(value.text, trackingEnabled), previewOrder, tracking) : value.text;
   const previewHtml = useMemo(() => {
     const siteOrigin = typeof window !== "undefined" ? window.location.origin : "https://ororavn.com";
     if (mode === "order_auto") {
       return renderOrderEmailHtml({
         design: value.design, subject: previewSubject,
         text: previewText,
-        order: selectedOrder || SAMPLE_PREVIEW_ORDER,
+        order: previewOrder,
         siteOrigin,
         bankInfo, trackingEnabled, trackingUrl: tracking.url,
         interactivePreview: true,
@@ -84,7 +85,7 @@ export default function MailWriter({ mode, onModeChange, value, onChange, typeOp
       interactivePreview: true,
       selectedSection: designSection,
     });
-  }, [value.design, mode, previewSubject, previewText, selectedOrder, bankInfo, trackingEnabled, tracking.url, designSection]);
+  }, [value.design, mode, previewSubject, previewText, previewOrder, bankInfo, trackingEnabled, tracking.url, designSection]);
 
   useEffect(() => {
     if (!canSendOrder || selectedOrder?.confirmationMail?.state !== "sending") return;
