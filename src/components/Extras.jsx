@@ -63,7 +63,7 @@ export function Marquee() {
   const words = Array.isArray(c.marqueeWords) ? c.marqueeWords : [];
 
   const band = useRef(null);
-  const playing = useVisiblePlayback(band,Boolean(words.length && (!c.loading || c.shellReady)));
+  const playing = useVisiblePlayback(band,Boolean(words.length && (!c.loading || c.shellReady)), {initiallyVisible:true, threshold:0});
   const ms = c.marqueeStyles || {};
   const textStyle = toCss(ms.text);
   const starStyle = toCss(ms.star);

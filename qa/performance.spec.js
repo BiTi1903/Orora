@@ -143,13 +143,42 @@ test('hero and ticker pause offscreen and resume when revisited',async({page})=>
  });
  const hero=page.locator('.hero'),ticker=page.locator('.marquee-track');
  await expect(hero).not.toHaveAttribute('data-offscreen','true');
- await ticker.scrollIntoViewIfNeeded();
+ await hero.evaluate(el=>window.scrollTo({top:el.getBoundingClientRect().bottom+scrollY-10,behavior:'instant'}));
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ await expect(hero).not.toHaveAttribute('data-offscreen','true');
+ await page.locator('.marquee').scrollIntoViewIfNeeded();
  await expect(ticker).toHaveCSS('animation-play-state','running');
  await page.evaluate(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'instant'}));
  await expect(hero).toHaveAttribute('data-offscreen','true');
  await expect(ticker).toHaveCSS('animation-play-state','paused');
- await ticker.scrollIntoViewIfNeeded();
+ await page.locator('.marquee').scrollIntoViewIfNeeded();
  await expect(ticker).toHaveCSS('animation-play-state','running');
  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
  await expect(hero).not.toHaveAttribute('data-offscreen','true');
+});
+
+test('first-screen motion starts before visibility callbacks; hero batches pointer geometry',async({page})=>{
+ await page.addInitScript(()=>{
+  window.IntersectionObserver=class {observe(){} unobserve(){} disconnect(){}};
+ });
+ await mount(page,`import Hero from '/src/components/Hero.jsx';import {Marquee} from '/src/components/Extras.jsx';${render("R.createElement(R.Fragment,null,R.createElement(Hero),R.createElement(Marquee))")}`,{
+  'hooks/useHomeContent.js':"export default function home(){return {loading:false,heroTitle:'ORORA',marqueeWords:['ORORA']}}",
+ });
+ const hero=page.locator('.hero');
+ await expect(hero).toBeVisible();
+ await expect(hero).not.toHaveAttribute('data-offscreen','true');
+ await expect(page.locator('.marquee-track')).toHaveCSS('animation-play-state','running');
+ if(await page.evaluate(()=>matchMedia('(hover:hover)').matches)){
+  const counts=await hero.evaluate(async el=>{
+   const measure=el.getBoundingClientRect.bind(el);
+   let reads=0;
+   el.getBoundingClientRect=()=>{reads++;return measure();};
+   for(let i=0;i<20;i++)el.dispatchEvent(new MouseEvent('mousemove',{clientX:100+i,clientY:100}));
+   const immediate=reads;
+   await new Promise(requestAnimationFrame);
+   delete el.getBoundingClientRect;
+   return [immediate,reads];
+  });
+  expect(counts).toEqual([0,1]);
+ }
 });

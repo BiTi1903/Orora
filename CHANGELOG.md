@@ -1,3 +1,9 @@
+## 05/12/2026 — Khung hình đầu của Hero, dải chữ và xử lý cuộn
+
+- Hero và Marquee khởi động hiệu ứng ngay khi trang đang hiển thị và người dùng cho phép chuyển động. Observer dùng ngưỡng 0 cho hai khối; carousel và slideshow tiếp tục dùng ngưỡng 15%. Hero desktop gộp tọa độ chuột và đo khung tối đa một lần mỗi frame có chuyển động chuột.
+- Hook thanh công cụ chỉ đăng ký sự kiện cuộn trên Safari mobile. Android tiếp tục theo dõi resize, focus và zoom.
+- 372 unit test đạt, lint, build và kiểm tra bundle đạt. Chromium ở 390/1440 px: 32 ca đạt, 6 ca dành cho mobile bỏ qua ở desktop. Đã kiểm tra trước callback observer, khi còn 10 px Hero, sau khi khuất và khi quay lại. 20 sự kiện chuột đồng bộ cho 0 lần đọc rect trực tiếp và 1 lần ở frame kế tiếp. Chưa đo trên điện thoại thật. Không đổi database.
+
 ## 04/12/2026 — Giảm công việc khi cuộn trên Home và chi tiết sản phẩm
 
 - Thẻ nội dung trên mobile dùng nền hồng nhạt và viền thay cho blur nền. Giảm số lớp kính nổi chồng nhau. Đốm nền dùng radial-gradient tĩnh; ảnh sản phẩm bỏ will-change thường trực.

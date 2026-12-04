@@ -66,3 +66,20 @@ test('Safari toolbar fallback still follows scroll direction without large viewp
  await mockViewport(page,{safari:true,unsupportedUnits:true});await mount(page,visibilityFixture,visibilityModules);
  const nav=page.locator('.mobile-shop-nav');await expect(nav).toBeHidden();await page.evaluate(()=>window.scrollTo(0,300));await expect(nav).toBeVisible();await page.evaluate(()=>window.scrollTo(0,280));await expect(nav).toBeHidden();
 });
+
+test('Android toolbar hook listens for keyboard changes without scroll subscriptions',async({page})=>{
+ test.skip(page.viewportSize().width>768,'Mobile only');
+ await mockViewport(page,{safari:false});
+ await mount(page,`import useToolbar from '/src/hooks/useSafariToolbar.js';
+ const scrolls=[];for(const target of [window,visualViewport]){
+  const add=target.addEventListener.bind(target);
+  target.addEventListener=(type,...args)=>{if(type==='scroll')scrolls.push(type);return add(type,...args);};
+ }
+ window.toolbarScrolls=scrolls;
+ function Fixture(){const hidden=useToolbar();return R.createElement('input',{'aria-label':'Keyboard','data-hidden':String(hidden)});}
+ ${render('R.createElement(Fixture)')}`);
+ const field=page.getByRole('textbox');
+ await field.focus();
+ await expect(field).toHaveAttribute('data-hidden','true');
+ expect(await page.evaluate(()=>window.toolbarScrolls.length)).toBe(0);
+});

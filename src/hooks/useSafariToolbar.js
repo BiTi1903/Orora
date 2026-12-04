@@ -36,8 +36,12 @@ export default function useSafariToolbar(preview=false){
    };
    const schedule=()=>{if(frame===null)frame=requestAnimationFrame(()=>{frame=null;measure();});};
    measure();
-   window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);
-   viewport?.addEventListener('resize',schedule);viewport?.addEventListener('scroll',schedule);
+   if(toolbar){
+    window.addEventListener('scroll',schedule,{passive:true});
+    viewport?.addEventListener('scroll',schedule,{passive:true});
+   }
+   window.addEventListener('resize',schedule);
+   viewport?.addEventListener('resize',schedule);
    document.addEventListener('focusin',schedule);document.addEventListener('focusout',schedule);
    disconnect=()=>{cancelAnimationFrame(frame);window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);viewport?.removeEventListener('resize',schedule);viewport?.removeEventListener('scroll',schedule);document.removeEventListener('focusin',schedule);document.removeEventListener('focusout',schedule);};
   };
