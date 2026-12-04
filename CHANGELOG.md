@@ -1,3 +1,51 @@
+## 05/12/2026 — Giao diện cửa hàng: giỏ hàng, form đặt hàng, trang sản phẩm, chính sách, tra cứu bằng SĐT, footer, hiệu suất
+
+- **Lý do**: Chủ shop rà giao diện trên điện thoại và gửi danh sách lỗi: icon giỏ trên thanh đầu trang xấu, nút đổi ngôn ngữ chiếm chỗ (đã có trong menu 3 gạch), dấu × trong giỏ đè lên giá, giỏ trên điện thoại không đều màu, form đặt đơn phủ kín màn hình, ô tăng giảm số lượng rời rạc, khoảng trống cuối trang sản phẩm quá lớn, mũi tên ảnh phụ đè lên ảnh mờ, trang Điều khoản/Chính sách trình bày lệch, muốn tra cứu đơn bằng SĐT, muốn vệt sáng cho nút Xem và Đăng ký, footer thiếu icon mạng xã hội và liên hệ, và rà lại chỗ gây giật.
+- **Thanh đầu trang điện thoại** (`Navbar.jsx`, `navbar.css`, `button-icons.js`, `LanguageSwitcherSettings.jsx`):
+  - Icon giỏ đổi sang kiểu xe đẩy nét mảnh giống icon cạnh nút Mua ngay (áp dụng cho `navbarCart` và icon `cart` chung; Admin vẫn đổi được kiểu icon).
+  - Ẩn nút đổi ngôn ngữ trên thanh đầu trang điện thoại (vẫn có trong menu 3 gạch). Admin › Ngôn ngữ có ô "Hiện cả trên thanh đầu trang điện thoại" để bật lại.
+- **Giỏ hàng** (`ShopCart.jsx`, `CartFormPreview.jsx`, `shop-cart.css`, `mobile-glass.css`, `FormBuilderPanels.jsx`):
+  - Mỗi dòng chia ô lưới riêng: tên và nút × ở góc phải, dung tích, giá (kèm đơn giá × số lượng), rồi ô số lượng và nút Chi tiết. Nút × không còn đè lên giá.
+  - Cả giỏ dùng một màu nền (đầu, thân, chân giỏ). Bỏ lớp khung mờ (glass) và lớp làm mờ nền phía sau trên các hộp thoại cửa hàng (trừ hộp chi tiết tra cứu đơn), bỏ bóng/viền bóng của kiểu nút chung trên nút ×, nút tăng giảm số lượng. Mặc định màu nền trong Admin đổi thành trắng cho khớp với trang thật.
+  - Ô số lượng trong giỏ gọn lại: nút tròn 30 px sát ô số.
+- **Ô tăng giảm số lượng ở trang sản phẩm** (`purchase-selection.css`, `product-detail-mobile.css`, `ProductPurchaseSelection.jsx`, `ProductDetail.jsx`, `ProductDetailPanels.jsx`, `registry.js`): kiểu viên thuốc, 2 nút tròn sát số ở giữa. Admin › Chi tiết sản phẩm › bấm ô số lượng để chỉnh màu nền, viền, nền nút, màu dấu +/−, màu số, bo góc, chiều cao máy tính và điện thoại.
+- **Form đặt hàng trên điện thoại** (`checkout.css`, `checkout-presentation.js`): không còn phủ kín màn hình, chừa khoảng hở phía trên 48 px (Admin › Form đặt hàng › "Khoảng hở phía trên trên điện thoại", 0–160 px; tối đa 1/4 vùng nhìn thấy để khi bàn phím mở form vẫn đủ chỗ). Chiều cao không đổi theo ô đang nhập: bản thử đầu đổi chiều cao khi ô nhập có focus, nên lúc bấm "Áp dụng" mã quà thì form co lại và cú bấm trượt khỏi nút (2 bài kiểm thử mã ưu đãi bắt được lỗi này). Góc trên bo theo "Bo góc form".
+- **Hiệu ứng đóng/mở**:
+  - Ảnh lớn (lightbox) hiện dần khi mở thay vì bật đột ngột (`product-detail.css`). Chỉ đổi độ trong, không phóng to/thu nhỏ khung, để kích thước đúng ngay từ đầu.
+  - Vệt sáng thanh miễn phí ship trong giỏ và vệt sáng quét ảnh lớn khi mở trang sản phẩm chuyển từ `background-position` sang `transform`, nên chạy trên GPU và không phải vẽ lại liên tục.
+  - Sửa 2 bài kiểm thử còn giả định giỏ nằm giữa màn hình (`qa/responsive-cleanup.spec.js`, `qa/browser-adaptation.spec.js`): nay kiểm tra giỏ là bảng trượt từ đáy trên điện thoại, ngăn kéo cạnh phải trên máy tính, trượt xuống khi đóng, và nút × không đè lên giá.
+- **Trang chi tiết sản phẩm** (`ProductDetail.jsx`, `product-detail.css`, `MobileDetailSettings.jsx`, `StylePanels.jsx`, `ProductImagePanels.jsx`):
+  - Khoảng trống từ khối cuối tới chân trang giảm (điện thoại từ khoảng 170 px còn khoảng 77 px đến chữ đầu chân trang; máy tính từ 140 px còn khoảng 80 px). Chân trang đã tự chừa chỗ cho thanh Mua ngay dính dưới màn hình nên trang không đệm thêm. Admin › Chi tiết sản phẩm › "Khoảng trống cuối trang" chỉnh riêng máy tính và điện thoại.
+  - Mũi tên trái/phải của hàng ảnh phụ đứng hẳn ra ngoài, không đè lên ảnh phụ mờ. Admin › Ảnh phụ › "Khoảng cách mũi tên với ảnh mờ".
+- **Trang Điều khoản & Chính sách** (`PolicyPage.jsx`, `order-tracking.css`, `policy-page.js`, `SharedBuilderPanels.jsx`):
+  - Bỏ khoảng trống lớn và tiêu đề lệch giữa. Đầu trang thành một khung (dòng nhỏ, tiêu đề, giới thiệu).
+  - Máy tính: mục lục bám cột trái, tự sáng theo phần đang đọc. Điện thoại: mục lục thành hàng chip vuốt ngang.
+  - Mỗi mục một thẻ có biểu tượng. Cam kết hiện dạng dấu ✓. Nội dung tự tách đoạn theo dòng xuống. Ưu đãi giao hàng nổi bật trong ô màu nhẹ.
+  - Khung Liên hệ thành 3 ô có biểu tượng; SĐT và email bấm được.
+  - Admin thêm: tiêu đề mục lục (để trống để ẩn mục lục), nền khung đầu trang, nền ô biểu tượng; màu nhấn áp dụng cho biểu tượng. Các ô chữ, kiểu chữ, khung cũ giữ nguyên.
+- **Tra cứu đơn bằng số điện thoại** (`server/order-tracking.js`, `tests/order-tracking.test.js`): trang tra cứu đã có chế độ Số điện thoại (mặc định). Nhưng kiểu tra này cần chỉ mục ghép Firestore (`customer.phone` + `createdAt`). Nếu chỉ mục chưa triển khai, khách nhận lỗi "Danh sách đang cập nhật. Vui lòng tra cứu bằng mã đơn". Nay khi thiếu chỉ mục, máy chủ lấy đơn theo số điện thoại (tối đa 300), tự xếp mới nhất trước và phân trang như cũ. Vẫn chỉ trả bản tóm tắt, vẫn giữ giới hạn số lần tra.
+- **Vệt sáng cho nút Xem sản phẩm và Đăng ký nhận tin** (`global.css`, `glass-surfaces.js`, `SurfaceSettings.jsx`, `admin.css`): lướt qua theo cùng chu kỳ và độ sáng với nút Mua ngay, bắt đầu trễ hơn để không nhấp nháy cùng lúc. Admin › Hiệu ứng cao cấp có công tắc riêng và xem trước. Tự tắt khi máy bật giảm chuyển động.
+- **Footer** (`Footer.jsx`, `footer.css`, `FooterPanels.jsx`, `home-model.js`, `save-sections.js`):
+  - Logo đen cho Instagram, Facebook, TikTok, YouTube.
+  - Biểu tượng đen cho Zalo, điện thoại, email, địa chỉ.
+  - Bấm một mục liên hệ hoặc mạng xã hội trong Admin › Chân trang để bật/tắt từng nhóm, đổi màu, cỡ biểu tượng (lưu ở `footerIcons`). Link gọi điện bỏ dấu chấm trong số.
+- **Hiệu suất** (`navbar.css`, `shop-cart.css`, `product-detail.css`):
+  - Đo trên Chromium mô phỏng iPhone 13, giảm CPU 4 lần, cuộn trang chủ và trang sản phẩm: không có tác vụ dài, khung hình p95 khoảng 16,8 ms.
+  - Ngăn kéo menu khi đóng giữ lớp làm mờ nền 24 px ngoài màn hình; nay ẩn hẳn sau khi trượt ra.
+  - Hai vệt sáng chạy bằng `background-position` (thanh miễn phí ship, ảnh lớn trang sản phẩm) chuyển sang `transform`.
+  - Không còn hộp thoại nào dùng lớp làm mờ nền.
+  - Chưa đo được trên iPhone thật.
+- **Kiểm tra đã chạy**:
+  - `npx eslint src qa server tests --quiet`: không lỗi.
+  - `npm run check`: thoát mã 0, 376 unit test đạt (gồm unit test mới cho tra cứu bằng SĐT khi thiếu chỉ mục); lint, build, kiểm tra dung lượng bundle đạt.
+  - Playwright đầy đủ (width-390 và width-1440): 427 đạt, 23 bỏ qua (do thiết lập sẵn), 4 lỗi, đều ở width-390:
+    - 2 bài mã ưu đãi trong `qa/checkout-policy.spec.js` và 1 bài đóng form trong `qa/editor-checkout.spec.js`: do quy tắc đổi chiều cao form khi ô nhập có focus (đã bỏ, xem mục Form đặt hàng).
+    - 1 bài lightbox trong `qa/editor-checkout.spec.js`: đo khung đúng lúc hiệu ứng phóng nhẹ đang chạy (đã đổi sang chỉ hiện dần).
+    - Sau khi sửa, chạy lại `checkout-policy`, `editor-checkout`, `browser-adaptation`, `responsive-cleanup`, `policy-receipt-copy` ở cả 2 chiều rộng: 60 đạt, 8 bỏ qua.
+  - Chụp màn hình bằng dev server (chỉ đọc dữ liệu web thật qua GET, chặn mọi yêu cầu ghi) để xem lại giỏ, form đặt hàng, ô số lượng, ảnh phụ, cuối trang sản phẩm, trang chính sách, trang tra cứu, footer ở 390 và 1440 px. Không đặt đơn thật, không gửi tra cứu thật.
+- **Ảnh hưởng database**: Không đổi cấu trúc. Cấu hình trang chủ có thêm các trường tùy chọn: `footerIcons`, `productDetailStyles.quantityControl`, `productDetailStyles.pageBottom`, `productDetailStyles.thumbsLayout.arrowGap`, `productDetailStyles.purchaseOptions.mobileTopGap` (form đặt hàng), `policyPageContent.tocLabel`, `policyPageContent.frame.heroBackground`, `policyPageContent.frame.iconBackground`, `navStyles.languageSwitcher.mobileNavbar`, `navStyles.surfaces.secondaryShimmer`. Thiếu trường thì dùng mặc định. Tra cứu bằng SĐT khi thiếu chỉ mục đọc tối đa 300 đơn của đúng số đó.
+- **Chưa làm**: dòng "Đánh" trong yêu cầu bị cắt giữa chừng nên chưa rõ cần gì.
+
 ## 05/12/2026 — Admin đợt 4: trang Khách hàng gộp, Email gọn lại, Đơn hàng không trùng thông tin
 
 - **Lý do**: Chủ shop rà lại Admin và thấy nhiều phần trùng nhau. Danh sách khách nằm ở 3 nơi (Đơn hàng › Khách hàng, Email › Đăng ký nhận tin, Email › Người đặt hàng). Bảng và chi tiết đơn lặp cùng một thông tin. Yêu cầu thiết kế lại theo cách các trang thương mại lớn làm (Shopify: một danh sách Khách hàng; Klaviyo: trạng thái đồng ý nhận email gắn với từng người).

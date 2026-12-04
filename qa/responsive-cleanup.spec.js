@@ -27,7 +27,7 @@ test('builder uses one responsive layout at the tablet breakpoint',async({page})
  }
 });
 
-test('cart keeps viewport gutters and quantity inputs avoid iOS text zoom',async({page})=>{
+test('cart docks as a bottom sheet on phones, a right drawer on desktop, and quantity inputs avoid iOS text zoom',async({page})=>{
  await page.addInitScript(()=>localStorage.setItem('orora-cart-v1',JSON.stringify([{id:'1',variantId:'',quantity:1}])));
  await mount(page,`import Cart from '/src/components/ShopCart.jsx';${render("R.createElement(Cart)")}`,{
   ...mocks,
@@ -36,8 +36,12 @@ test('cart keeps viewport gutters and quantity inputs avoid iOS text zoom',async
  await page.evaluate(()=>window.dispatchEvent(new Event('orora-cart-open')));
  const cart=page.getByRole('dialog',{name:'Giỏ hàng',exact:true});await expect(cart).toBeVisible();
  await cart.evaluate(async dialog=>{await Promise.all(dialog.getAnimations().map(animation=>animation.finished));});
- const box=await cart.boundingBox(),width=page.viewportSize().width;
- expect(box.x).toBeGreaterThanOrEqual(11);expect(box.x+box.width).toBeLessThanOrEqual(width-11);
+ const box=await cart.boundingBox(),{width,height}=page.viewportSize();
+ expect(box.x).toBeGreaterThanOrEqual(0);expect(Math.abs(box.x+box.width-width)).toBeLessThan(1);
+ if(width<=768){expect(box.x).toBeLessThan(1);expect(Math.abs(box.y+box.height-height)).toBeLessThan(1);}
+ else{expect(box.width).toBeLessThan(width/2);expect(Math.abs(box.height-height)).toBeLessThan(1);}
+ const remove=await cart.locator('.cart-row-remove').boundingBox(),price=await cart.locator('.cart-line-price').boundingBox();
+ expect(remove.y+remove.height<=price.y+1||remove.x>=price.x+price.width-1).toBe(true);
  await expect(cart.getByRole('spinbutton')).toHaveCSS('font-size','16px');
  await cart.getByRole('spinbutton').fill('2');await expect(cart).toContainText('300.000');
  const contained=await cart.locator('.cart-row-actions').evaluate(el=>{const box=el.getBoundingClientRect();return [...el.children].every(child=>{const item=child.getBoundingClientRect();return item.left>=box.left-1&&item.right<=box.right+1;});});

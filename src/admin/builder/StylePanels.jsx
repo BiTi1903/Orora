@@ -4,7 +4,7 @@ import Inspector, { InspectorGroup } from "./Inspector";
 import { ColorField, SectionSurfaceControls } from "./ui";
 import HeroGlassSettings from "./HeroGlassSettings";
 import InformationTabsSettings from "./InformationTabsSettings";
-import MobileDetailSettings from "./MobileDetailSettings";
+import MobileDetailSettings, { PageBottomSettings } from "./MobileDetailSettings";
 import DesktopCardSettings from "./DesktopCardSettings";
 import MobileCardSettings from "./MobileCardSettings";
 import ReviewCardSettings from "./ReviewCardSettings";
@@ -224,6 +224,12 @@ export function StylePanel({
             />
           </InspectorGroup>
         )}
+        <InspectorGroup title="Khoảng trống cuối trang">
+          <PageBottomSettings
+            value={productDetail.pageBottom || {}}
+            onChange={(patch) => onChange({ pageBottom: { ...productDetail.pageBottom, ...patch } })}
+          />
+        </InspectorGroup>
         <InspectorGroup title="Bố cục và chữ trên điện thoại">
           <MobileDetailSettings
             value={productDetail.mobileLayout}

@@ -5,7 +5,7 @@ export const BUTTON_ICON_TARGETS=[
  ['facebook','Sản phẩm · Facebook'],['tiktok','Sản phẩm · TikTok'],['trackingSubmit','Tra cứu · Nút tìm đơn'],['trackingContact','Tra cứu · Nút liên hệ'],
 ];
 export const BUTTON_ICON_OPTIONS=[['default','Mặc định'],['none','Ẩn icon'],['arrow','Mũi tên phải'],['external','Mũi tên chéo'],['cart','Giỏ hàng'],['bag','Túi mua hàng'],['chat','Tư vấn'],['phone','Điện thoại'],['search','Tìm kiếm'],['heart','Trái tim'],['check','Dấu tích']];
-export const BUTTON_ICON_PATHS={arrow:'M4 12h16m-6-6 6 6-6 6',external:'M5 19 19 5M5 5h14v14',cart:'M3 3h2l3 12h10l3-9H6M9 20h.01M18 20h.01',bag:'M5 8h14l1 13H4ZM8 9V6a4 4 0 0 1 8 0v3',chat:'M21 11a9 9 0 0 1-9 9H4l-2 2V11a9.5 9.5 0 0 1 19 0ZM7 10h9M7 14h6',phone:'M6 3 3 6c0 8 7 15 15 15l3-3-6-4-2 2-5-5 2-2Z',search:'M21 21l-6-6M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0',heart:'M20 5a5 5 0 0 0-8 1 5 5 0 0 0-8-1c-5 5 1 10 8 16 7-6 13-11 8-16Z',check:'m4 12 5 5L20 6'};
+export const BUTTON_ICON_PATHS={arrow:'M4 12h16m-6-6 6 6-6 6',external:'M5 19 19 5M5 5h14v14',cart:'M10.5 20a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0M19.5 20a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0M2.5 3.5h2.6l2.2 11.2a1.6 1.6 0 0 0 1.6 1.3h9.8a1.6 1.6 0 0 0 1.6-1.2L22 7.5H6.2',bag:'M5 8h14l1 13H4ZM8 9V6a4 4 0 0 1 8 0v3',chat:'M21 11a9 9 0 0 1-9 9H4l-2 2V11a9.5 9.5 0 0 1 19 0ZM7 10h9M7 14h6',phone:'M6 3 3 6c0 8 7 15 15 15l3-3-6-4-2 2-5-5 2-2Z',search:'M21 21l-6-6M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0',heart:'M20 5a5 5 0 0 0-8 1 5 5 0 0 0-8-1c-5 5 1 10 8 16 7-6 13-11 8-16Z',check:'m4 12 5 5L20 6'};
 
 export const BUTTON_ICON_DEFAULTS={
   "heroPrimary": {
@@ -206,16 +206,15 @@ export const BUTTON_ICON_DEFAULTS={
       "viewBox": "0 0 24 24",
       "fill": "none",
       "stroke": "currentColor",
-      "strokeWidth": "1.7",
+      "strokeWidth": "1.8",
+      "strokeLinecap": "round",
+      "strokeLinejoin": "round",
       "aria-hidden": "true"
     },
     "shapes": [
-      {
-        "tag": "path",
-        "props": {
-          "d": "M3 3h2l3 12h10l3-9H6M9 20h.01M18 20h.01"
-        }
-      }
+      { "tag": "circle", "props": { "cx": "9", "cy": "20", "r": "1.5" } },
+      { "tag": "circle", "props": { "cx": "18", "cy": "20", "r": "1.5" } },
+      { "tag": "path", "props": { "d": "M2.5 3.5h2.6l2.2 11.2a1.6 1.6 0 0 0 1.6 1.3h9.8a1.6 1.6 0 0 0 1.6-1.2L22 7.5H6.2" } }
     ]
   },
   "trackingContact": {

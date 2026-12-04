@@ -309,7 +309,10 @@
  .mobile-overlay { z-index:1190; background:#32162640; }
  body:has(.mobile-drawer.is-open) .mobile-shop-nav:not(.is-preview) { visibility:hidden; pointer-events:none; }
 }
-@media(prefers-reduced-motion:reduce) { .mobile-drawer { transition:none; } }
+/* Ngăn kéo đóng: ẩn hẳn sau khi trượt ra để trình duyệt không phải giữ lớp làm mờ nền (backdrop-filter) ngoài màn hình khi cuộn. */
+.mobile-drawer:not(.is-open) { visibility:hidden; transition:transform .45s var(--ease), visibility 0s linear .45s; }
+.mobile-drawer.is-open { visibility:visible; }
+@media(prefers-reduced-motion:reduce) { .mobile-drawer { transition:none; } .mobile-drawer:not(.is-open) { transition:none; } }
 @media(max-width:768px) {
  .mobile-drawer { width:var(--drawer-screen-width,50vw); padding:16px 12px; }
  .mobile-drawer-header { gap:4px; padding-bottom:12px; margin-bottom:14px; }
@@ -567,4 +570,10 @@ html[data-orora-layout="pink"] .nav-dropdown-panel a:is(:hover,:focus-visible) {
   .navbar-search-toggle, .menu { width: 34px; height: 34px; }
   .desktop-cart.is-in-navbar.is-mobile-launcher { width: min(var(--cart-mobile-size, 38px), 34px); height: min(var(--cart-mobile-size, 38px), 34px); }
   .navbar-lang-btn { padding: 3px 5px; }
+}
+
+/* Điện thoại: nút ngôn ngữ đã có trong menu ☰ nên mặc định ẩn khỏi thanh trên cho gọn
+   (Admin › Navbar › Nút chuyển ngôn ngữ › "Hiện cả trên thanh đầu trang điện thoại"). */
+@media (max-width: 768px) {
+  .navbar-actions > .navbar-lang-switcher.is-phone-hidden { display: none; }
 }

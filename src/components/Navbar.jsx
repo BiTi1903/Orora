@@ -358,7 +358,7 @@ function Navbar({
 
         <div className="navbar-actions">
           {!preview && <NavbarQuickSearch />}
-          {showLanguages && <LanguageSwitcher settings={langSettings} preview={preview} className={selectedClass("navLang")} onSelect={select("navLang")} />}
+          {showLanguages && <LanguageSwitcher settings={langSettings} preview={preview} className={`${langSettings.mobileNavbar === true ? "" : "is-phone-hidden "}${selectedClass("navLang")}`} onSelect={select("navLang")} />}
           <span ref={preview?undefined:mountNavbarCartSlot} className="navbar-cart-slot" data-desktop-cart-slot={preview?undefined:""}>{preview&&<CartButton settings={styles.cart} inNavbar preview className={selectedClass("navCart")} onClick={select("navCart")}/>}</span>
           <button
             className={`menu${menuOpen ? " menu--open" : ""}`}

@@ -11,10 +11,11 @@ export const POLICY_PAGE_COPY = Object.freeze({
   privacyHeading: "3. Chính sách bảo mật thông tin",
   qrNote: "Mã QR chuyển khoản được tạo trên thiết bị từ thông tin tài khoản nhận, số tiền và nội dung thanh toán.",
   contactHeading: "Liên hệ hỗ trợ",
+  tocLabel: "Nội dung chính",
 });
 
 /** Dòng chữ đã lưu; ô tiêu đề để trống dùng mặc định. Dòng nhỏ, đoạn giới thiệu, ghi chú QR lưu "" nghĩa là ẩn. */
-const HIDEABLE = new Set(["eyebrow", "lead", "qrNote"]);
+const HIDEABLE = new Set(["eyebrow", "lead", "qrNote", "tocLabel"]);
 export function policyCopy(content = {}) {
   const c = content && typeof content === "object" ? content : {};
   const out = {};
@@ -38,6 +39,8 @@ export function policyFrameStyle(content = {}) {
     "--policy-card-padding": px(f.padding, 10, 48),
     "--policy-contact-bg": f.contactBackground,
     "--policy-accent": f.accent,
+    "--policy-hero-bg": f.heroBackground,
+    "--policy-icon-bg": f.iconBackground,
   });
 }
 

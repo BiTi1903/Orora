@@ -386,6 +386,7 @@ const POLICY_COPY_FIELDS = [
   ["privacyHeading", "Tiêu đề mục 3", false],
   ["qrNote", "Ghi chú mã QR (cuối mục 3)", true, "Để trống để ẩn"],
   ["contactHeading", "Tiêu đề khung Liên hệ", false],
+  ["tocLabel", "Tiêu đề mục lục (cột trái máy tính, hàng chip điện thoại)", false, "Để trống để ẩn mục lục"],
 ];
 const POLICY_STYLE_KEYS = [
   ["eyebrow", "Kiểu chữ: dòng nhỏ trên tiêu đề"],
@@ -549,7 +550,9 @@ export function PoliciesBuilderPanel({ policies, pageContent, onChangePolicies, 
           <BuilderColorField label="Nền khung" value={frame.background || ""} onChange={(value) => setNested("frame", { background: value })} />
           <BuilderColorField label="Viền khung" value={frame.borderColor || ""} onChange={(value) => setNested("frame", { borderColor: value })} />
           <BuilderColorField label="Nền khung Liên hệ" value={frame.contactBackground || ""} onChange={(value) => setNested("frame", { contactBackground: value })} />
-          <BuilderColorField label="Màu nhấn (dòng nhỏ, liên kết)" value={frame.accent || ""} onChange={(value) => setNested("frame", { accent: value })} />
+          <BuilderColorField label="Màu nhấn (dòng nhỏ, liên kết, biểu tượng)" value={frame.accent || ""} onChange={(value) => setNested("frame", { accent: value })} />
+          <BuilderColorField label="Nền khung đầu trang (tiêu đề + giới thiệu)" value={frame.heroBackground || ""} onChange={(value) => setNested("frame", { heroBackground: value })} />
+          <BuilderColorField label="Nền ô biểu tượng mỗi mục" value={frame.iconBackground || ""} onChange={(value) => setNested("frame", { iconBackground: value })} />
           <>
             <UnitNumber label="Bo góc (px)" min={0} max={40} value={frame.radius ?? ""} placeholder="16" onChange={(e) => setNested("frame", { radius: e.target.value === "" ? "" : Number(e.target.value) })} />
             <UnitNumber label="Đệm trong (px)" min={10} max={48} value={frame.padding ?? ""} placeholder="20" onChange={(e) => setNested("frame", { padding: e.target.value === "" ? "" : Number(e.target.value) })} />

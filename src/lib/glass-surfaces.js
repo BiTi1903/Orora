@@ -3,7 +3,7 @@ import {brandTypography} from './brand-typography';
 import {brandColorVariables} from './brand-colors';
 const FLAGS = ['header', 'chat', 'top', 'tabs', 'close', 'buttons', 'frames', 'rims'];
 // Hiệu ứng cao cấp (bật mặc định, tắt được trong Admin): vệt sáng ảnh, chuyển ảnh sang trang chi tiết, ánh nhũ nút Đặt hàng.
-export const PREMIUM_FLAGS = {sheen: 'premium-sheen', viewTransition: 'view-transition', ctaShimmer: 'cta-shimmer', pageTransition: 'page-transition', topProgress: 'top-progress'};
+export const PREMIUM_FLAGS = {sheen: 'premium-sheen', viewTransition: 'view-transition', ctaShimmer: 'cta-shimmer', secondaryShimmer: 'secondary-shimmer', pageTransition: 'page-transition', topProgress: 'top-progress'};
 // Kiểu chuyển trang (Admin › Chuyển trang): mờ dần, nổi lên, trượt ngang.
 export const PAGE_TRANSITION_STYLES = [['rise', 'Nổi nhẹ lên'], ['fade', 'Mờ dần'], ['slide', 'Trượt ngang']];
 export const pageTransitionStyle = (settings = {}) => PAGE_TRANSITION_STYLES.some(([key]) => key === settings.pageTransitionStyle) ? settings.pageTransitionStyle : 'rise';

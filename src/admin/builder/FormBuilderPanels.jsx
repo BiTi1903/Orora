@@ -127,8 +127,8 @@ export function CartFormSectionSettings({navbar,onChange}){
    <SettingGroup title="Khung hộp thoại">
     <label><input type="checkbox" role="switch" checked={cart.enabled!==false} onChange={event=>patch({enabled:event.target.checked})}/>Hiện giỏ hàng trên website</label>
     <NumberList fields={CART_MODAL_FIELDS.slice(0,3)} value={cart} onChange={patch}/>
-    <ColorField label="Màu nền hộp thoại" value={cart.modalBackground||'#fffafb'} onChange={modalBackground=>patch({modalBackground})}/>
-    <ColorField label="Màu nền thanh tiêu đề" value={cart.headerBackground||cart.modalBackground||'#fffafb'} onChange={headerBackground=>patch({headerBackground})}/>
+    <ColorField label="Màu nền hộp thoại" value={cart.modalBackground||'#ffffff'} onChange={modalBackground=>patch({modalBackground})}/>
+    <ColorField label="Màu nền thanh tiêu đề" value={cart.headerBackground||cart.modalBackground||'#ffffff'} onChange={headerBackground=>patch({headerBackground})}/>
     <ColorField label="Màu viền hộp thoại" value={cart.modalBorderColor||'#efd7e1'} onChange={modalBorderColor=>patch({modalBorderColor})}/>
     <ColorField label="Màu đường kẻ phân cách" value={cart.dividerColor||'#efd7e1'} onChange={dividerColor=>patch({dividerColor})}/>
     <ColorField label="Màu nhấn chung" value={cart.accent||'#b8446d'} onChange={accent=>patch({accent})}/>

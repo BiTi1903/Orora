@@ -321,15 +321,19 @@
   .checkout-item-price { font-size: 13.5px; padding: 4px 9px; }
 }
 @media (max-width:768px) {
-  .order-form-modal.orora-modal[open]:not(.checkout-preview) {
+  /* Gần full màn hình: chừa khoảng hở phía trên (admin chỉnh "Khoảng hở phía trên trên điện thoại")
+     để khách vẫn thấy trang phía sau và biết đây là form có thể đóng. */
+  dialog.order-form-modal.orora-modal[data-panel][open]:not(.checkout-preview, .is-preview) {
     width: 100%;
     max-width: none;
-    height: var(--modal-viewport-height, 100dvh);
-    max-height: var(--modal-viewport-height, 100dvh);
+    height: auto;
+    max-height: calc(var(--modal-viewport-height, 100dvh) - max(min(var(--checkout-mobileTopGap, 48px), calc(var(--modal-viewport-height, 100dvh) * .25)), calc(env(safe-area-inset-top) + 10px)));
     margin: 0;
     border: 0;
-    border-radius: 0;
+    border-radius: min(var(--checkout-formRadius, 20px), 28px) min(var(--checkout-formRadius, 20px), 28px) 0 0;
   }
+  /* Không đổi chiều cao theo ô đang nhập: form đổi cỡ đúng lúc bấm nút (ô nhập mất focus) làm cú bấm trượt khỏi nút.
+     Khoảng hở tối đa 1/4 vùng nhìn thấy để khi bàn phím mở form vẫn đủ chỗ. */
   .website-order input:not([type="checkbox"]):not([type="radio"]),
   .website-order textarea,
   .website-order select,

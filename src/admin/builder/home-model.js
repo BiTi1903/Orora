@@ -362,6 +362,7 @@ const DEFAULT_FOOTER = {
   footerYouTube: "#",
   footerCopyright: "© 2026 ORORA. Bảo lưu mọi quyền.",
   footerCompanyNumber: DEFAULT_COMPANY,
+  footerIcons: { social: true, contact: true, color: "#181316", size: 16 },
   footerStyles: {
     logo: {
       fontFamily: '"Cormorant Garamond", serif',
@@ -682,7 +683,7 @@ function createFooter(data = {}) {
   data.footerCompanyNumber=companyLabel(data.footerCompanyNumber);
   const result = { ...DEFAULT_FOOTER };
   for (const key of Object.keys(DEFAULT_FOOTER)) {
-    if (key === "footerStyles") continue;
+    if (key === "footerStyles" || key === "footerIcons") continue;
     if (data[key] != null) {
       result[key] = data[key];
     }
@@ -691,6 +692,7 @@ function createFooter(data = {}) {
     DEFAULT_FOOTER.footerStyles,
     data.footerStyles
   );
+  result.footerIcons = { ...DEFAULT_FOOTER.footerIcons, ...(data.footerIcons && typeof data.footerIcons === "object" ? data.footerIcons : {}) };
   return result;
 }
 
@@ -839,6 +841,7 @@ function buildHomePayload({ about, hero, collection, productDetail, features, re
     footerCopyright: footer.footerCopyright,
     footerCompanyNumber: footer.footerCompanyNumber,
     footerStyles: footer.footerStyles,
+    footerIcons: footer.footerIcons,
     marqueeWords: ticker.marqueeWords,
     marqueeStyles: {
       ...ticker.marqueeStyles,

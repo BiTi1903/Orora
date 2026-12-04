@@ -316,6 +316,17 @@ function ProductDetail({
 
   const css = (key) => toCss(ps[key], { responsive: true });
   const textProps = (key, styleKey) => ({ style: css(styleKey), className: selectedClass(key), "data-builder-key": preview ? key : undefined, onClick: preview ? select(key) : undefined });
+  // Ô tăng giảm số lượng (Admin › Chi tiết sản phẩm › Ô tăng giảm số lượng).
+  const qtySettings = ps.quantityControl || {};
+  const qtyPx = (value, min, max) => value == null || value === "" || !Number.isFinite(Number(value)) ? undefined : `${Math.max(min, Math.min(max, Number(value)))}px`;
+  const quantityProps = {
+    style: Object.fromEntries(Object.entries({
+      "--qty-bg": qtySettings.background, "--qty-border": qtySettings.borderColor, "--qty-button-bg": qtySettings.buttonBackground,
+      "--qty-color": qtySettings.buttonColor, "--qty-text": qtySettings.textColor, "--qty-radius": qtyPx(qtySettings.radius, 0, 30),
+      "--qty-height": qtyPx(qtySettings.height, 32, 56), "--qty-height-mobile": qtyPx(qtySettings.mobileHeight, 36, 56),
+    }).filter(([, value]) => value)),
+    className: selectedClass("pdQuantity"), "data-builder-key": preview ? "pdQuantity" : undefined, onClick: preview ? select("pdQuantity") : undefined,
+  };
 
   const mainImage = (product.image || "").trim();
   const secondaryImages = secondaryProductImages(product).filter((src) => typeof src === "string" && src.trim()).map((src) => src.trim());
@@ -389,6 +400,7 @@ function ProductDetail({
 
   const thumbsWrapStyle = {
     "--pd-arrow-color": thumbsLayout.arrowColor || "var(--rose-deep)",
+    "--pd-arrow-gap": `${Math.max(0, Math.min(32, Number(thumbsLayout.arrowGap ?? 10) || 0))}px`,
     marginTop: px(thumbsLayout.marginTop),
     marginRight: px(thumbsLayout.marginRight),
     marginBottom: px(thumbsLayout.marginBottom),
@@ -536,7 +548,11 @@ function ProductDetail({
     <article
       className={`product-detail ${preview ? "product-detail--preview" : ""}${luxuryPurchase ? " is-luxury-purchase" : ""}`}
       ref={pageRef}
-      style={mobileDetailVars(ps.mobileLayout)}
+      style={{
+        ...mobileDetailVars(ps.mobileLayout),
+        "--pd-footer-gap": `${Math.max(0, Math.min(160, Number(ps.pageBottom?.desktop ?? 24) || 0))}px`,
+        "--pd-footer-gap-mobile": `${Math.max(0, Math.min(120, Number(ps.pageBottom?.mobile ?? 16) || 0))}px`,
+      }}
     >
       <div className="product-detail-top">
         {preview ? (
@@ -894,7 +910,7 @@ function ProductDetail({
           </p>}
 
           {!(stockText && visible("number")) && (stock === "out" || stock === "low") && <p className={`product-stock-badge is-${stock}`}>{tr(soldOut ? "Hết hàng" : "Còn ít")}</p>}
-          <ProductPurchaseSelection showVolumePrice={false} product={product} options={options} variantId={variantId} quantity={choice.quantity} onVariantChange={(variantId) => changeSelection({ variantId })} onQuantityChange={(quantity) => changeSelection({ quantity })} disabled={soldOut} textProps={textProps} />
+          <ProductPurchaseSelection showVolumePrice={false} product={product} options={options} variantId={variantId} quantity={choice.quantity} onVariantChange={(variantId) => changeSelection({ variantId })} onQuantityChange={(quantity) => changeSelection({ quantity })} disabled={soldOut} textProps={textProps} quantityProps={quantityProps} />
           <section ref={purchaseSectionRef} className={`purchase-options ${selectedClass("pdPurchaseOptions")}`} aria-label="Chọn kênh mua hàng" data-builder-key={preview ? "pdPurchaseOptions" : undefined} onClick={preview ? select("pdPurchaseOptions") : undefined}>
             {!pinBuyBar && (luxuryPurchase ? ctaPair : mobileBuyBar)}
             {(preview || (!soldOut && (tiktokShop || facebookShop)) || (contactSettings.showTrigger === true && (showZalo || showCall || home.chatSettings?.enabled !== false || (!contact.zalo && contact.email && contactSettings.showZalo !== false)))) && (

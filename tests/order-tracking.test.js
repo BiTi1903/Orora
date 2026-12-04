@@ -104,3 +104,15 @@ test('full tracking projection includes trackingCode, promotion discount, and sa
   assert.equal(res.body.order.payos.checkoutUrl,'https://pay.payos.vn/web/7777');
   assert.equal(res.body.order.payos.secretInternal,undefined);
 });
+
+test('phone lookup still lists and pages orders when the Firestore composite index is missing',async()=>{
+  const {db}=await setup();
+  for(let i=0;i<23;i++)await db.collection('orders').doc(`noidx-${String(i).padStart(2,'0')}`).set({code:`OW_${String(i).padStart(4,'0')}N`,customer:{phone:'0901234567'},product:{name:'Sample'},status:'new',createdAt:new Date(Date.UTC(2026,10,1+i))});
+  const original=db.collection.bind(db);
+  const guarded={...db,runTransaction:db.runTransaction.bind(db),collection:name=>{const ref=original(name);if(name!=='orders')return ref;const wrap=q=>({...q,where:(...args)=>wrap(q.where(...args)),limit:n=>wrap(q.limit(n)),startAfter:c=>wrap(q.startAfter(c)),orderBy:()=>({limit:()=>({startAfter:()=>({get:async()=>{throw Object.assign(new Error('9 FAILED_PRECONDITION: The query requires an index.'),{code:9});}}),get:async()=>{throw Object.assign(new Error('9 FAILED_PRECONDITION: The query requires an index.'),{code:9});}})}),get:()=>q.get()});return wrap(ref);}};
+  const handler=createOrderTrackingHandler({getDb:()=>guarded,env,now:()=>Date.parse('2026-12-01T02:00:00Z')});
+  const call=async body=>{const res=response();await handler({method:'POST',headers,body},res);return res;};
+  const first=await call({phone:'0901234567'});assert.equal(first.statusCode,200);assert.equal(first.body.orders.length,20);assert.equal(first.body.orders[0].code,'OW_0022N');assert.ok(first.body.nextCursor);
+  const second=await call({phone:'0901234567',cursor:first.body.nextCursor});assert.equal(second.statusCode,200);assert.equal(second.body.orders.length,4);assert.equal(second.body.nextCursor,null);
+  assert.equal(new Set([...first.body.orders,...second.body.orders].map(order=>order.code)).size,24);
+});

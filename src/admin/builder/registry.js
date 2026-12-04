@@ -118,6 +118,7 @@ const PRODUCT_DETAIL_FIELD_MAP = {
   },
   pdSelectionLabel: { styleKey: "selectionLabel", label: "Dung tích / số lượng — Nhãn", sample: "Dung tích" },
   pdSelectionValue: { styleKey: "selectionValue", label: "Dung tích — Lựa chọn", sample: "100 ml" },
+  pdQuantity: { type: "pdQuantity", styleKey: "quantityControl", label: "Ô tăng giảm số lượng" },
 
   /* ---- 3. Kênh mua hàng & liên hệ ---- */
   pdPurchaseOptions: { type: "pdPurchaseOptions", styleKey: "purchaseOptions", label: "Thanh Mua ngay & Kênh mua" },

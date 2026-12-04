@@ -147,6 +147,16 @@ export default function ProductImageSettings({ selected, data, productDetail, on
           </small>
           <ColorField label="Màu mũi tên chuyển ảnh" value={layout.arrowColor} fallback="#92536c"
             onChange={(arrowColor) => onStyleChange({ arrowColor })} />
+          <SelectField
+            label="Khoảng cách mũi tên với ảnh mờ"
+            value={layout.arrowGap ?? 10}
+            options={[...new Set([4, 6, 8, 10, 12, 14, 16, 20, 24, Number(layout.arrowGap ?? 10)])].sort((a, b) => a - b)}
+            suffix="px"
+            onChange={(value) => onStyleChange({ arrowGap: Number(value) })}
+          />
+          <small className="builder-help" data-spacing="tight">
+            Mũi tên trái/phải nằm ngoài ảnh phụ mờ ở hai đầu; tăng số này để đẩy mũi tên ra xa hơn.
+          </small>
         </SettingGroup>
 
         <SettingGroup title="Kích thước & khoảng cách">

@@ -28,27 +28,32 @@
 .product-selection-help { margin: 7px 0 0; color: var(--plum-soft); font-size: 12px; }
 .product-quantity-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .product-quantity-row > label, .website-order .product-quantity-row > label:not([hidden]) { display: block; margin: 0; font-size: 13px; font-weight: 600; color: var(--plum); }
+/* Ô tăng giảm số lượng: viên thuốc gọn, 2 nút tròn ôm sát số ở giữa (Admin › Chi tiết sản phẩm › Ô tăng giảm số lượng). */
 .product-quantity-control {
-  display: inline-flex; align-items: stretch; height: 40px;
-  border: 1px solid color-mix(in srgb, var(--rose-deep) 18%, var(--line));
-  border-radius: 11px; overflow: hidden; background: #fff;
-  box-shadow: 0 2px 6px rgba(58, 21, 38, .03);
+  --qty-size: var(--qty-height, 40px);
+  display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+  height: var(--qty-size); padding: 3px; box-sizing: border-box;
+  border: 1px solid var(--qty-border, color-mix(in srgb, var(--rose-deep) 22%, var(--line)));
+  border-radius: var(--qty-radius, 999px); overflow: hidden; background: var(--qty-bg, #fff);
+  box-shadow: 0 1px 4px rgba(58, 21, 38, .04);
 }
 .product-quantity-control button {
-  width: 38px; flex-shrink: 0; padding: 0; border: 0;
-  background: #fff6f9; color: var(--rose-deep);
+  display: grid; place-items: center; flex-shrink: 0;
+  width: calc(var(--qty-size) - 8px); height: calc(var(--qty-size) - 8px); padding: 0; border: 0;
+  border-radius: max(6px, calc(var(--qty-radius, 999px) - 3px));
+  background: var(--qty-button-bg, #fff3f7); color: var(--qty-color, var(--rose-deep));
   font: 500 18px/1 var(--font-body); cursor: pointer;
-  transition: background .15s ease;
+  transition: background-color .15s ease, transform .12s ease;
 }
-.product-quantity-control button:hover:not(:disabled) { background: #ffeaf1; }
-.product-quantity-control button:disabled { opacity: .42; cursor: default; }
+.product-quantity-control button:hover:not(:disabled) { background: color-mix(in srgb, var(--qty-color, var(--rose-deep)) 14%, #fff); }
+.product-quantity-control button:active:not(:disabled) { transform: scale(.92); }
+.product-quantity-control button:disabled { opacity: .38; cursor: default; }
 .product-quantity-control input, .website-order .product-quantity-control input:not([type="checkbox"]) {
-  appearance: textfield; width: 48px; min-height: 0; height: 100%; padding: 5px;
-  border: 0; border-inline: 1px solid color-mix(in srgb, var(--rose-deep) 14%, var(--line));
-  border-radius: 0; text-align: center; color: var(--plum); background: #fff;
+  appearance: textfield; width: 34px; min-height: 0; height: 100%; padding: 0;
+  border: 0; border-radius: 0; text-align: center; color: var(--qty-text, var(--plum)); background: transparent;
   font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
 .product-quantity-control input::-webkit-inner-spin-button, .product-quantity-control input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .order-form-modal .product-purchase-selection { margin: 0 0 22px; }
 @media (max-width: 768px) { .product-quantity-control input, .website-order .product-quantity-control input:not([type="checkbox"]) { font-size: 16px; } }
-@media (max-width: 600px) { .product-volume-choice, .website-order label.product-volume-choice:not([hidden]) { min-height: 44px; } .product-quantity-control { height: 44px; } .product-quantity-control button { width: 40px; } }
+@media (max-width: 600px) { .product-volume-choice, .website-order label.product-volume-choice:not([hidden]) { min-height: 44px; } .product-quantity-control { --qty-size: var(--qty-height-mobile, 44px); } }

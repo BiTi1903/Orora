@@ -16,6 +16,21 @@ export function ProductDetailSettings({ selected, data, productDetail, onChange,
   if (!data || data.type === "pdEmpty") {
     return <div className="builder-empty">Chọn một thành phần trên preview.</div>;
   }
+  if (selected === "pdQuantity") {
+    const qty = productDetail.quantityControl || {};
+    const set = (patch) => onChange({ quantityControl: { ...qty, ...patch } });
+    return <SettingGroup title="Ô tăng giảm số lượng">
+      <ColorField label="Màu nền khung" value={qty.background} fallback="#ffffff" onChange={(background) => set({ background })} />
+      <ColorField label="Màu viền khung" value={qty.borderColor} fallback="#ead2dc" onChange={(borderColor) => set({ borderColor })} />
+      <ColorField label="Màu nền nút − / +" value={qty.buttonBackground} fallback="#fff3f7" onChange={(buttonBackground) => set({ buttonBackground })} />
+      <ColorField label="Màu dấu − / +" value={qty.buttonColor} fallback="#b8446d" onChange={(buttonColor) => set({ buttonColor })} />
+      <ColorField label="Màu số ở giữa" value={qty.textColor} fallback="#3a1526" onChange={(textColor) => set({ textColor })} />
+      <UnitNumber label="Bo góc (px)" min={0} max={30} value={qty.radius ?? 30} onChange={(event) => set({ radius: Number(event.target.value) })} />
+      <UnitNumber label="Chiều cao máy tính (px)" min={32} max={56} value={qty.height ?? 40} onChange={(event) => set({ height: Number(event.target.value) })} />
+      <UnitNumber label="Chiều cao điện thoại (px)" min={36} max={56} value={qty.mobileHeight ?? 44} onChange={(event) => set({ mobileHeight: Number(event.target.value) })} />
+      <p className="builder-help" data-spacing="flush">Áp dụng cho ô số lượng ở trang chi tiết của mọi sản phẩm. Kiểu chữ nhãn "Số lượng" chỉnh ở mục Dung tích / số lượng — Nhãn.</p>
+    </SettingGroup>;
+  }
   if (selected === "pdReviewSection") {
     return <>
       <SettingGroup title="Hiển thị đánh giá sản phẩm">

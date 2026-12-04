@@ -18,10 +18,12 @@ export default function SurfaceSettings({value={},onChange}){
    <label className="admin-check"><input type="checkbox" role="switch" checked={value.sheen!==false} onChange={e=>onChange({sheen:e.target.checked})}/>Vệt sáng trên ảnh sản phẩm</label>
    {fields([['tiltStrength','Độ nghiêng ảnh khi rê chuột (độ)',4,0,10,.5],['sheenStrength','Độ sáng vệt sáng (%)',35,0,70]])}
    <label className="admin-check"><input type="checkbox" role="switch" checked={value.ctaShimmer!==false} onChange={e=>onChange({ctaShimmer:e.target.checked})}/>Ánh nhũ chạy qua nút Đặt hàng</label>
-   {value.ctaShimmer!==false&&fields([['shimmerInterval','Ánh nhũ lặp lại sau (giây)',6,3,15],['shimmerStrength','Độ sáng ánh nhũ (%)',45,10,80]])}
+   <label className="admin-check"><input type="checkbox" role="switch" checked={value.secondaryShimmer!==false} onChange={e=>onChange({secondaryShimmer:e.target.checked})}/>Ánh sáng lướt qua nút Xem sản phẩm và nút Đăng ký nhận tin</label>
+   {(value.ctaShimmer!==false||value.secondaryShimmer!==false)&&fields([['shimmerInterval','Ánh sáng lặp lại sau (giây)',6,3,15],['shimmerStrength','Độ sáng ánh sáng lướt (%)',45,10,80]])}
    <div className="builder-premium-preview" data-premium-preview style={{'--card-tilt-max':`${value.tiltStrength??4}deg`,'--card-sheen':String((value.sheenStrength??35)/100),'--cta-shimmer-cycle':`${value.shimmerInterval??6}s`,'--cta-shimmer-strength':String((value.shimmerStrength??45)/100)}}>
     <div className={`builder-premium-card${value.sheen!==false?' has-sheen':''}`} onMouseMove={e=>{const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;e.currentTarget.style.setProperty('--tx',((x-.5)*2).toFixed(3));e.currentTarget.style.setProperty('--ty',((.5-y)*2).toFixed(3));e.currentTarget.style.setProperty('--mx',`${x*100}%`);e.currentTarget.style.setProperty('--my',`${y*100}%`);}} onMouseLeave={e=>{e.currentTarget.style.setProperty('--tx','0');e.currentTarget.style.setProperty('--ty','0');}}>Rê chuột thử</div>
     <span className={`builder-premium-cta${value.ctaShimmer!==false?' has-shimmer':''}`}>Đặt hàng ngay</span>
+    <span className={`builder-premium-cta is-secondary${value.secondaryShimmer!==false?' has-shimmer':''}`}>Xem sản phẩm</span>
    </div>
    <small className="builder-help">Điện thoại: vệt sáng quét một lần khi thẻ hiện ra (không nghiêng theo tay để tránh hỏi quyền cảm biến). Hiệu ứng chuyển trang khi mở sản phẩm chỉnh ở mục “Chuyển trang và thanh tải” ngay bên dưới. Mọi hiệu ứng tự tắt khi máy bật giảm chuyển động.</small>
   </SettingGroup>

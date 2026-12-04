@@ -137,3 +137,12 @@
   .footer-column a, .footer-column p { font-size: 13px; }
   .footer-license { flex-direction: column; align-items: flex-start; gap: 6px; font-size: 11px; }
 }
+/* Biểu tượng logo mạng xã hội và liên hệ (Admin › Chân trang › Biểu tượng): màu đen mặc định, cỡ chỉnh được. */
+.footer-column :is(a, span, p):has(> .footer-icon) { display: inline-flex; align-items: center; gap: 10px; }
+.footer-column p:has(> .footer-icon) { align-items: flex-start; }
+.footer-column p:has(> .footer-icon) > .footer-icon { margin-top: calc((1.7em - var(--footer-icon-size, 16px)) / 2); }
+.footer-icon { display: inline-grid; place-items: center; flex: 0 0 auto; width: var(--footer-icon-size, 16px); height: var(--footer-icon-size, 16px); color: var(--footer-icon-color, #181316); transition: transform .25s var(--ease); }
+.footer-icon svg { display: block; width: 100%; height: 100%; }
+.footer-column a:hover .footer-icon { transform: scale(1.08); }
+.footer-column a:has(> .footer-icon)::after { left: calc(var(--footer-icon-size, 16px) + 10px); }
+.footer-column a:has(> .footer-icon):hover::after { width: calc(100% - var(--footer-icon-size, 16px) - 10px); }

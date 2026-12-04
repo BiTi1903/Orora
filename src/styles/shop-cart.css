@@ -138,17 +138,34 @@ body:has(dialog[open]:not(.shop-cart)) .desktop-cart { visibility:hidden; }
 .cart-free-ship.is-reached p { font-weight: 600; color: var(--free-ship-bar, #b53c77); }
 .cart-free-ship-track { position: relative; height: 8px; overflow: hidden; border-radius: 999px; background: var(--free-ship-track, #f6dde8); }
 .cart-free-ship-track > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--free-ship-bar, #b53c77) 70%, #fff), var(--free-ship-bar, #b53c77)); transition: width .6s cubic-bezier(.2,.8,.2,1); }
-.cart-free-ship.is-reached .cart-free-ship-track > span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .55) 50%, transparent 70%); background-size: 250% 100%; animation: orora-free-ship-glow 2.4s ease-in-out infinite; }
-@keyframes orora-free-ship-glow { 0% { background-position: 120% 0; } 60%, 100% { background-position: -40% 0; } }
+/* Vệt sáng chạy bằng transform (GPU) thay vì background-position để không vẽ lại liên tục khi giỏ đang mở. */
+.cart-free-ship.is-reached .cart-free-ship-track > span::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .55) 50%, transparent); transform: translateX(-120%); animation: orora-free-ship-glow 2.4s ease-in-out infinite; }
+@keyframes orora-free-ship-glow { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(260%); } }
 @media (prefers-reduced-motion: reduce) { .cart-free-ship-track > span { transition: none; } .cart-free-ship.is-reached .cart-free-ship-track > span::after { animation: none; } }
 
 @media(min-width:769px) {
   dialog.shop-cart.orora-modal[open] { inset:0 0 0 auto; margin:0; height:100dvh; max-height:100dvh; box-sizing:border-box; border-radius:0; }
 }
+/* Một màu nền cho cả giỏ: đầu, thân và chân giỏ cùng màu (admin chỉnh ở "Nền khung giỏ"). */
+dialog.shop-cart.orora-modal { background:var(--cart-modal-bg,#ffffff); }
 html[data-glass-frames] #root dialog.shop-cart.orora-modal[open] { backdrop-filter:none; -webkit-backdrop-filter:none; }
-.shop-cart .cart-row { position:relative; }
-.shop-cart .cart-row-remove { font-size:20px; line-height:1; }
-@media(max-width:768px) {
-  .shop-cart .cart-row { padding:16px 44px 16px 0; }
-  .shop-cart .cart-row-actions .cart-row-remove { position:absolute; top:8px; right:0; width:44px; min-height:44px; padding:0; background:transparent; border:0; box-shadow:none; }
-}
+/* Dòng sản phẩm trong giỏ: tên + nút xóa nhỏ ở góc phải, dung tích, giá, rồi ô số lượng + Chi tiết.
+   Mỗi phần một ô lưới riêng nên nút xóa không bao giờ đè lên giá. */
+.shop-cart .cart-row { grid-template-columns:64px minmax(0,1fr); gap:12px; padding:14px 0; }
+.shop-cart .cart-row > :is(img,.cart-thumb-link,.cart-image-placeholder) { width:64px; height:72px; }
+.shop-cart .cart-row-body { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"name remove" "variant variant" "price price" "actions actions"; gap:2px 8px; }
+.shop-cart .cart-row-body > :is(strong,.cart-title-link) { grid-area:name; align-self:center; }
+.shop-cart .cart-row-body > p:not(.cart-line-price) { grid-area:variant; }
+.shop-cart .cart-row-body > p.cart-line-price { grid-area:price; grid-column:auto; grid-row:auto; margin-top:2px; text-align:left; }
+.shop-cart .cart-unit-price { display:inline; margin:0 0 0 6px; }
+.shop-cart .cart-row-body > .cart-row-remove { grid-area:remove; display:grid; place-items:center; width:32px; height:32px; min-height:32px; margin:-4px -6px 0 0; padding:0; border:0; border-radius:999px; background:transparent; box-shadow:none; color:#9b8a92; font-size:20px; line-height:1; }
+.shop-cart .cart-row-body > .cart-row-remove:hover:not(:disabled) { background:#f7eef2; color:var(--cart-accent,var(--rose-deep)); }
+.shop-cart .cart-row-actions { grid-area:actions; margin-top:8px; flex-wrap:nowrap; justify-content:space-between; }
+.shop-cart .cart-row-actions .cart-row-detail { min-height:34px; padding:6px 14px; border-radius:999px; }
+@media(max-width:768px) { .shop-cart .cart-row-body > .cart-row-remove { width:40px; height:40px; min-height:40px; margin:-8px -10px 0 0; } }
+
+/* Ô số lượng trong giỏ: viên thuốc gọn, hai nút tròn ôm sát số ở giữa. */
+.shop-cart .cart-quantity { gap:2px; padding:3px; border-radius:var(--cart-quantityRadius,999px); }
+.shop-cart .cart-quantity button { display:grid; place-items:center; width:30px; min-width:30px; height:30px; min-height:30px; border-radius:max(6px,calc(var(--cart-quantityRadius,999px) - 3px)); font-size:17px; line-height:1; }
+.shop-cart .cart-quantity button:hover:not(:disabled) { background:color-mix(in srgb,var(--cart-accent,#b8446d) 10%,transparent); }
+.shop-cart .cart-quantity input { width:32px; min-height:30px; height:30px; padding:0; border:0; font-weight:600; }

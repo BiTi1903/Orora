@@ -51,6 +51,7 @@ export default function CartFormPreview({settings={},products=[],selectedElement
         :<div aria-hidden="true" {...mark('cartImage','cart-image-placeholder')}/>}
        <div className="cart-row-body">
         <strong {...mark('cartItemName','cart-title-link')} style={nameStyle}>{row.name}</strong>
+        <button type="button" aria-label={copy.remove} title={copy.remove} style={removeBtnStyle} {...mark('cartRemove','cart-row-remove')}><span aria-hidden="true">×</span></button>
         {row.variantLabel&&<p {...mark('cartItemVariant')} style={variantStyle}>{row.variantLabel}</p>}
         <p {...mark('cartItemPrice','cart-line-price')} style={priceStyle}>{formatVnd(row.price*row.quantity)}{row.quantity>1&&<small className="cart-unit-price">{formatVnd(row.price)} × {row.quantity}</small>}</p>
         <div className="cart-row-actions">
@@ -59,7 +60,6 @@ export default function CartFormPreview({settings={},products=[],selectedElement
           <input type="number" readOnly tabIndex={-1} value={row.quantity} aria-label={copy.quantity}/>
           <button type="button" tabIndex={-1}>+</button>
          </div>
-         <button type="button" className="cart-row-remove" aria-label={copy.remove} title={copy.remove} style={removeBtnStyle} {...mark('cartRemove')}><span aria-hidden="true">×</span></button>
          <button type="button" style={detailBtnStyle} {...mark('cartDetail','cart-row-detail')}>{copy.order}</button>
         </div>
        </div>

@@ -21,16 +21,18 @@ test('mobile dialog follows the visible viewport when the keyboard opens and pan
  await fit(page);
 });
 
-test('a settled cart returns to its source after the keyboard moves the viewport',async({page})=>{
+test('a settled cart sheet stays on the visible viewport bottom and slides down on close',async({page})=>{
  test.skip(page.viewportSize().width>768,'Mobile keyboard geometry');
  await page.addInitScript(()=>{const viewport=new EventTarget();let forcedHeight;Object.defineProperty(viewport,'height',{get:()=>forcedHeight??innerHeight,set:value=>{forcedHeight=value;}});Object.assign(viewport,{offsetTop:0,scale:1});Object.defineProperty(window,'visualViewport',{value:viewport,configurable:true});});
  await mount(page,`import Cart from '/src/components/ShopCart.jsx';${render("R.createElement(R.Fragment,null,R.createElement('button',{style:{position:'fixed',bottom:20,left:20},onClick:e=>window.dispatchEvent(new CustomEvent('orora-cart-open',{detail:{source:e.currentTarget.getBoundingClientRect().toJSON()}}))},'Mở thử'),R.createElement(Cart))")}`,{'hooks/useHomeContent.js':'export default function home(){return {loading:false}}','hooks/useProducts.js':'export default function products(){return {products:[],loading:false}}'});
- const source=await page.getByRole('button',{name:'Mở thử'}).boundingBox();await page.getByRole('button',{name:'Mở thử'}).click();
+ await page.getByRole('button',{name:'Mở thử'}).click();
  const dialog=page.getByRole('dialog');await dialog.evaluate(el=>el.getAnimations()[0].finish());
  await page.evaluate(()=>{Object.assign(visualViewport,{height:350,offsetTop:120});visualViewport.dispatchEvent(new Event('resize'));});
- await expect.poll(async()=>{const box=await dialog.boundingBox();return Math.abs(box.y+box.height/2-295);}).toBeLessThan(2);
+ // Bottom sheet: its lower edge follows the visible viewport (offsetTop 120 + height 350) and it never rises above it.
+ await expect.poll(async()=>{const box=await dialog.boundingBox();return Math.abs(box.y+box.height-470);}).toBeLessThan(2);
+ const settled=await dialog.boundingBox();expect(settled.y).toBeGreaterThanOrEqual(120);expect(settled.x).toBeLessThan(1);
  await dialog.getByRole('button',{name:'Đóng cửa sổ'}).evaluate(el=>el.click());
- const returned=await dialog.evaluate(el=>{const animation=el.getAnimations()[0];animation.pause();animation.currentTime=0;const box=el.getBoundingClientRect();return {x:box.x+box.width/2,y:box.y+box.height/2};});
- expect(Math.abs(returned.x-source.x-source.width/2)).toBeLessThan(1);expect(Math.abs(returned.y-source.y-source.height/2)).toBeLessThan(1);
+ const start=await dialog.evaluate(el=>{const animation=el.getAnimations()[0];animation.pause();animation.currentTime=0;return el.getBoundingClientRect().top;});
+ expect(start).toBeGreaterThanOrEqual(470-1);
  await dialog.evaluate(el=>el.getAnimations()[0].finish());await expect(dialog).toHaveCount(0);
 });

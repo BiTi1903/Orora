@@ -77,7 +77,13 @@ export function createOrderTrackingHandler({ getDb, env = process.env, now = () 
           documents = (await query.get()).docs;
         } catch (indexError) {
           if (indexError?.code !== 9 && !/index|FAILED_PRECONDITION/i.test(String(indexError?.message || ''))) throw indexError;
-          throw failure(503,'Danh sách đang cập nhật. Vui lòng tra cứu bằng mã đơn hoặc thử lại sau.');
+          // Firestore chưa có chỉ mục ghép (số điện thoại + ngày tạo): vẫn tra được bằng số điện thoại,
+          // lấy theo số rồi tự sắp xếp mới nhất trước và phân trang theo mốc đơn cuối.
+          const all = (await db.collection('orders').where('customer.phone','in',uniqueVariants).limit(300).get()).docs
+            .sort((a,b) => (timestamp(b.data().createdAt) ?? 0) - (timestamp(a.data().createdAt) ?? 0) || String(a.data().code || '').localeCompare(String(b.data().code || '')));
+          const start = cursorDoc ? all.findIndex(doc => doc.id === cursorDoc.id) + 1 : 0;
+          if (cursorDoc && start === 0) throw failure(400,'Mốc tra cứu không hợp lệ. Vui lòng tra cứu lại.');
+          documents = all.slice(start, start + 21);
         }
       }
       if (!documents.length && !body.cursor) return res.status(404).json({message:missing});

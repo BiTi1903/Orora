@@ -30,6 +30,15 @@ export default function LanguageSwitcherSettings({ navbar, onChange }) {
           />
           <span>Hiển thị nút chọn ngôn ngữ (VI / EN / JP) trên Navbar</span>
         </label>
+        <label className="builder-checkbox">
+          <input
+            type="checkbox"
+            checked={langSettings.mobileNavbar === true}
+            onChange={(e) => updateLangSettings({ mobileNavbar: e.target.checked })}
+          />
+          <span>Hiện cả trên thanh đầu trang điện thoại</span>
+        </label>
+        <small className="builder-help">Mặc định trên điện thoại nút ngôn ngữ chỉ nằm trong menu ☰ để thanh đầu trang gọn (logo, tìm kiếm, giỏ hàng, menu).</small>
         <div className="builder-field-row">
           <label className="builder-checkbox">
             <input

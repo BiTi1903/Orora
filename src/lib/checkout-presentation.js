@@ -99,6 +99,7 @@ export const CHECKOUT_FRAME_FIELDS=[
  ['formWidth','Chiều rộng form (px)',600,320,800],
  ['formPadding','Đệm trong form (px)',18,10,32],
  ['formRadius','Bo góc form (px)',20,0,32],
+ ['mobileTopGap','Khoảng hở phía trên trên điện thoại (px)',48,0,160],
 ];
 export const CHECKOUT_EXTRA_FIELDS=[
  ['cardRadius','Bo góc các khối mục (px)',15,0,28],
