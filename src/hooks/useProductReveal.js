@@ -15,6 +15,8 @@ export default function useProductReveal(pageRef, product, preview) {
     if (preview || !product || !root || motion.matches || !window.IntersectionObserver) return;
     const seen = new WeakSet();
     const pending = new Set();
+    const hidden = new Set();
+    const unhide = (node) => { hidden.delete(node); node.style.removeProperty("opacity"); node.style.removeProperty("transform"); };
     const context = gsap.context(() => {}, root);
     let frame = 0;
     let nextStart = 0;
@@ -26,6 +28,7 @@ export default function useProductReveal(pageRef, product, preview) {
       const now = performance.now();
       context.add(() => ordered.forEach(({ node }) => {
         const start = Math.max(now, nextStart);
+        hidden.delete(node);
         gsap.to(node, { y: 0, opacity: 1, duration: .45, delay: (start - now) / 1000, ease: "power2.out", clearProps: "transform,opacity" });
         nextStart = start + 80;
       }));
@@ -42,7 +45,10 @@ export default function useProductReveal(pageRef, product, preview) {
       if (seen.has(node)) return;
       seen.add(node);
       if (node.matches(".product-detail-gallery, .product-detail-info")) return;
-      context.add(() => gsap.set(node, { y: node.matches(".product-detail-info, .product-detail-gallery") ? 0 : 14, opacity: 0 }));
+      // Ẩn sẵn bằng style trực tiếp (không đọc lại style như gsap.set) để không ép tính bố cục lúc mở trang.
+      node.style.opacity = "0";
+      node.style.transform = "translateY(14px)";
+      hidden.add(node);
       observer.observe(node);
     });
     observe();
@@ -52,13 +58,13 @@ export default function useProductReveal(pageRef, product, preview) {
       if (!node || !root.contains(node) || (!node.style.opacity && !node.style.transform)) return;
       observer.unobserve(node); pending.delete(node);
       gsap.killTweensOf(node);
-      context.add(() => gsap.set(node, { y: 0, opacity: 1, clearProps: "transform,opacity" }));
+      unhide(node);
     };
     root.addEventListener("focusin", focusIn);
     // Home settings and related products can arrive after the main product.
     const mutations = new MutationObserver(observe);
     mutations.observe(root, { childList: true, subtree: true });
-    const stop = () => { mutations.disconnect(); observer.disconnect(); cancelAnimationFrame(frame); pending.clear(); context.revert(); };
+    const stop = () => { mutations.disconnect(); observer.disconnect(); cancelAnimationFrame(frame); pending.clear(); context.revert(); [...hidden].forEach(unhide); };
     const preferenceChanged = () => { if (motion.matches) stop(); };
     motion.addEventListener("change", preferenceChanged);
     return () => { root.removeEventListener("focusin", focusIn); motion.removeEventListener("change", preferenceChanged); stop(); };

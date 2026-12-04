@@ -18,6 +18,7 @@ import useProducts from "../hooks/useProducts";
 import useHomeContent from "../hooks/useHomeContent";
 import { toCss } from "../lib/typography";
 import ProductSkeleton from "./ProductSkeleton";
+import { prefetchProductDetail } from "../lib/product-navigation";
 
 function carouselMetrics(w, phoneCount) {
   return {
@@ -331,6 +332,8 @@ function Collection({
   className = "",
 }) {
   const { products: liveProducts, loading, error, retry } = useProducts({ enabled: !preview });
+  const catalogReady = !preview && !loading && !error && liveProducts.length > 0;
+  useEffect(() => { if (catalogReady) prefetchProductDetail(); }, [catalogReady]);
   const liveHome = useHomeContent();
   const { categories } = useCategories();
   const locale = useLocale();

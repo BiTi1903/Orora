@@ -1254,7 +1254,7 @@
 @media (min-width: 1100px) { .review-copy-editor { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .review-copy-preview { position: sticky; top: 16px; } }
 .order-gift-note { padding: 8px 10px; border-radius: 10px; background: #fff4f8; border: 1px dashed #e7b9cc; }
 
-/* Admin › Thiết kế toàn trang: xem trước chuyển trang, khung chờ, con trỏ "Xem" và nút hút theo chuột. */
+/* Admin › Thiết kế toàn trang: xem trước chuyển trang và khung chờ. */
 .builder-motion-preview { display: grid; gap: 10px; padding: 12px; border-radius: 14px; background: #fff7fa; border: 1px solid #f1dce5; }
 .builder-motion-stage { position: relative; overflow: hidden; height: 132px; border-radius: 10px; border: 1px solid #ecd9e1; background: #fff; }
 .builder-motion-progress { position: absolute; inset: 0 0 auto 0; z-index: 2; height: var(--top-progress-height, 3px); background: var(--top-progress-color, #b8446d); transform-origin: 0 50%; animation: builder-motion-progress calc(var(--page-transition-duration, 320ms) + 500ms) ease-out both; }
@@ -1266,16 +1266,11 @@
 .builder-motion-page.is-rise { animation: orora-page-rise-in var(--page-transition-duration, 320ms) cubic-bezier(.2,.8,.2,1) both; }
 .builder-motion-page.is-slide { animation: orora-page-slide-in var(--page-transition-duration, 320ms) cubic-bezier(.2,.8,.2,1) both; }
 @keyframes builder-motion-progress { 0% { transform: scaleX(.05); opacity: 1; } 70% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
-.builder-motion-preview > .admin-btn, .builder-pointer-preview > .admin-btn { justify-self: start; }
+.builder-motion-preview > .admin-btn { justify-self: start; }
 .builder-skeleton-preview.product-skeleton { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px; border-radius: 14px; background: #fff; border: 1px solid #f1dce5; }
 .builder-skeleton-preview .product-skeleton-card:nth-child(n) { display: grid; }
 .builder-skeleton-preview.is-static .loading-placeholder { animation: none; background: var(--skeleton-base, #f5e8ee); }
-.builder-pointer-preview { display: grid; gap: 12px; padding: 12px; border-radius: 14px; background: #fff7fa; border: 1px solid #f1dce5; }
-.builder-pointer-image { position: relative; overflow: hidden; display: grid; place-items: center; height: 150px; border-radius: 12px; background: linear-gradient(160deg, #f8d6e3, #e7b2c8 55%, #c9839f); }
-.builder-pointer-hint { font-size: 12px; font-weight: 600; color: #fff; text-shadow: 0 1px 4px rgb(58 21 38 / .35); pointer-events: none; }
-.cursor-label.is-preview { position: absolute; z-index: 1; }
-.builder-pointer-button { transition: translate .18s ease-out; }
-@media (prefers-reduced-motion: reduce) { .builder-motion-page, .builder-motion-progress { animation: none; } .builder-pointer-button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .builder-motion-page, .builder-motion-progress { animation: none; } }
 
 .builder-premium-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px; border-radius: 14px; background: #fff7fa; border: 1px solid #f1dce5; }
 .builder-premium-card { --tx: 0; --ty: 0; --mx: 50%; --my: 50%; position: relative; overflow: hidden; display: grid; place-items: end center; width: 120px; height: 140px; padding: 8px; border-radius: 14px; font-size: 11px; color: #3a1526;

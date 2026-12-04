@@ -26,8 +26,3 @@
 @keyframes orora-page-slide-out-back { to { opacity:0; transform:translateX(28px); } }
 @keyframes orora-page-slide-in-back { from { opacity:0; transform:translateX(-36px); } }
 
-/* Con trỏ "Xem" trên ảnh sản phẩm (máy tính có chuột). */
-.cursor-label { position:fixed; top:0; left:0; z-index:2147482000; pointer-events:none; width:var(--cursor-label-size,72px); height:var(--cursor-label-size,72px); margin:calc(var(--cursor-label-size,72px) / -2) 0 0 calc(var(--cursor-label-size,72px) / -2); will-change:transform; }
-.cursor-label > span { display:grid; place-items:center; width:100%; height:100%; border-radius:999px; background:var(--cursor-label-bg,#b8446d); color:#fff; font:600 13px/1.1 var(--font-body); letter-spacing:.04em; text-align:center; box-shadow:0 10px 28px rgb(58 21 38 / .22); transform:scale(0); opacity:0; transition:transform .28s cubic-bezier(.2,.9,.25,1.2), opacity .2s ease; }
-.cursor-label.is-visible > span { transform:scale(1); opacity:.94; }
-:root[data-cursor-label-active] [data-cursor-label], :root[data-cursor-label-active] [data-cursor-label] * { cursor:none; }

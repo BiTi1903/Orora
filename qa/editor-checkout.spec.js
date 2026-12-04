@@ -63,7 +63,7 @@ test('inspector separates selected fields and section settings and keeps drafts 
  await page.getByRole('button',{name:'Làm lại',exact:true}).click();
  await expect(page.getByLabel('Chữ logo',{exact:true})).toHaveValue('ORORA MỚI');await expect(page.getByRole('tab',{name:'Đang chọn',exact:true})).toHaveAttribute('aria-selected','true');
  await expect(page.getByLabel('Chiều rộng khung chat AI (px)',{exact:true})).toBeHidden();await page.getByRole('tab',{name:'Thiết lập mục',exact:true}).click();
- await page.getByText('Hiệu ứng, cánh hoa và icon nút',{exact:true}).click();await page.getByLabel('Chiều rộng khung chat AI (px)',{exact:true}).fill('320');
+ await page.getByText('Hiệu ứng và icon nút',{exact:true}).click();await page.getByLabel('Chiều rộng khung chat AI (px)',{exact:true}).fill('320');
  await page.getByRole('tab',{name:'Đang chọn',exact:true}).click();await expect(page.getByLabel('Chữ logo',{exact:true})).toHaveValue('ORORA MỚI');
  await page.getByRole('tab',{name:'Thiết lập mục',exact:true}).click();await builderPane(page,'Xem trước');await page.frameLocator('iframe').locator('[data-builder-key="navLogo"]').click();await expect(page.getByRole('tab',{name:'Đang chọn',exact:true})).toHaveAttribute('aria-selected','true');
  await page.getByRole('button',{name:'💾 Lưu tất cả',exact:true}).click();await expect.poll(()=>page.evaluate(()=>window.__saved)).toEqual({navLogo:'ORORA MỚI',navStyles:{surfaces:{chatPanelWidth:320}}});await expect(page.getByRole('button',{name:'💾 Lưu tất cả',exact:true})).toHaveCSS('background-color','rgb(184, 68, 109)');

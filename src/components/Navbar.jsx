@@ -295,15 +295,20 @@ function Navbar({
   useEffect(() => {
     if (preview || menuOpen || !hideOnScroll) return;
     const nav = navRef.current;
-    let previous = Math.max(0, window.scrollY);
+    // Đọc vị trí cuộn ban đầu ở khung hình kế tiếp (trình duyệt đã dàn trang xong), không đọc ngay lúc gắn:
+    // đọc scrollY giữa lúc vừa đổi trang ép tính lại bố cục cả trang.
+    let previous = null;
+    const seed = requestAnimationFrame(() => { if (previous === null) previous = Math.max(0, window.scrollY); });
     function followScroll() {
       const y = Math.max(0, window.scrollY);
+      if (previous === null) previous = y;
       if (y > nav.offsetHeight && Math.abs(y - previous) < 6) return;
       nav.toggleAttribute("data-scroll-hidden", y > nav.offsetHeight && y > previous);
       previous = y;
     }
     window.addEventListener("scroll", followScroll, { passive: true });
     return () => {
+      cancelAnimationFrame(seed);
       window.removeEventListener("scroll", followScroll);
       nav.removeAttribute("data-scroll-hidden");
     };

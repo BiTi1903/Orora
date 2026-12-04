@@ -12,6 +12,7 @@ import {
 } from "firebase/firestore";
 
 import { db } from "./firebase";
+import { setPublicCatalogSource } from "./product-catalog-peek.js";
 
 const needDb = () => {
   if (!db) throw new Error("Firebase chưa được cấu hình.");
@@ -38,6 +39,7 @@ export function getProducts() {
 }
 
 let productCatalogCache = null;
+setPublicCatalogSource(() => productCatalogCache?.products);
 export function getPublicProducts() {
   if (!db) return Promise.reject(new Error("Firebase chưa được cấu hình."));
   if (productCatalogCache && Date.now() - productCatalogCache.at < 30_000) return productCatalogCache.promise;
@@ -52,6 +54,7 @@ export function getPublicProducts() {
       return data.products;
     });
   entry.promise = (early ? Promise.resolve(early).then((list) => (Array.isArray(list) ? list : fetchFresh())) : fetchFresh())
+    .then((list) => { entry.products = list; return list; })
     .catch((error) => { if (productCatalogCache === entry) productCatalogCache = null; throw error; });
   productCatalogCache = entry;
   return entry.promise;

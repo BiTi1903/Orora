@@ -16,7 +16,7 @@ import { lazy, Suspense, useEffect, useRef } from "react";
 
 import CursorSparkle from "./components/CursorSparkle"; 
 import TopProgress from "./components/TopProgress";
-import PointerEffects from "./components/PointerEffects";
+import { loadProductDetail, loadedProductDetail } from "./lib/product-navigation";
 import useLoadingProgress from "./hooks/useLoadingProgress";
 import {
   Link,
@@ -34,12 +34,12 @@ import Collection from "./components/Collection";
 import Lookbook from "./components/Lookbook";
 import Footer from "./components/Footer";
 import ScrollToTop from "./components/ScrollToTop";
-import Petals from "./components/Petals";
 import Seo from "./components/Seo";
 import ScrollText from "./components/ScrollText";
 import "./App.css";
 // Trang quản trị chỉ tải khi vào /admin
-const ProductDetail=lazy(()=>import("./components/ProductDetail"));
+// Đã tải sẵn (lib/product-navigation) thì trả kết quả ngay để React hiện trang chi tiết luôn, không nháy khung chờ.
+const ProductDetail=lazy(()=>{const loaded=loadedProductDetail();return loaded?{then:resolve=>resolve(loaded)}:loadProductDetail();});
 const OrderTracking=lazy(()=>import("./components/OrderTracking"));
 const PolicyPage=lazy(()=>import("./components/PolicyPage"));
 const ReviewPage=lazy(()=>import("./components/ReviewPage"));
@@ -156,7 +156,6 @@ function App() {
 
               {visible("footer") && <Footer />}
 <CursorSparkle enabled={home.navStyles?.surfaces?.cursorSparkle === true} />
-{!home.loading && <Petals settings={home.navStyles?.surfaces?.petals} />}
             </main>
           }
         />
@@ -202,7 +201,7 @@ function App() {
 
 
       </Routes>
-      {!location.pathname.startsWith("/admin") && <><ShopCart/><ChatButton /><MobileGlass/><MobileShopNav /><TopProgress enabled={home.navStyles?.surfaces?.topProgress !== false} /><PointerEffects settings={home.navStyles?.surfaces} /></>}
+      {!location.pathname.startsWith("/admin") && <><ShopCart/><ChatButton /><MobileGlass/><MobileShopNav /><TopProgress enabled={home.navStyles?.surfaces?.topProgress !== false} /></>}
 
     </ButtonIconProvider>
     </StorefrontLayout.Provider>

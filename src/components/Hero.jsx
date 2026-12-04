@@ -6,7 +6,6 @@ import useHeroFonts from "../hooks/useHeroFonts";
 import {toCss} from "../lib/typography";
 import {heroImageSources} from "../lib/image-cdn";
 import { useEffect, useState } from "react";
-import { Sparkles } from "./Extras";
 import useHomeContent from "../hooks/useHomeContent";
 
 function Hero({
@@ -161,7 +160,6 @@ function Hero({
         {imageMobileUrl && <source media="(max-width: 600px)" srcSet={sources.mobileSrcSet || imageMobileUrl} sizes="100vw"/>}
         <img src={imageUrl} srcSet={sources.desktopSrcSet || undefined} sizes="100vw" alt="" loading="eager" fetchPriority="high" decoding="async" onLoad={revealImage}/>
       </picture>}
-      {!preview && !reducedMotion && <Sparkles />}
 
 
       {ready && <>
@@ -250,7 +248,6 @@ function Hero({
           aria-label={c.heroTitle || undefined}
           key={c.heroTitle}
           style={toCss(hs.title,{responsive:true})}
-          data-custom-color={hs.title?.color ? "true" : undefined}
           data-builder-key={preview ? "title" : undefined}
           onClick={select("title")}
         >
@@ -259,9 +256,6 @@ function Hero({
               <span
                 key={n}
                 className={ch === " " ? "hero-letter hero-letter-space" : "hero-letter"}
-                style={{
-                  "--letter-delay": preview ? "0s" : `${0.2 + n * 0.09}s`,
-                }}
               >
                 {ch === " " ? "\u00A0" : ch}
               </span>

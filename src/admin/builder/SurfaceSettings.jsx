@@ -1,4 +1,3 @@
-import PetalSettings from "./PetalSettings";
 import ButtonIconSettings from "./ButtonIconSettings";
 import MotionSettings from "./MotionSettings";
 import {useRef,useState} from "react";
@@ -58,7 +57,6 @@ export default function SurfaceSettings({value={},onChange}){
    {previewChat&&<div data-admin-preview><ChatChannelChooser anchor={chatAnchor} motion={value} preview animatePreview onAI={()=>{}} onClose={()=>setPreviewChat(false)}/></div>}
    <small className="builder-help">Khung lớn dần từ vị trí nút mở, không bật hai lần; áp dụng cả khung chọn Zalo/AI và hội thoại AI.</small>
   </SettingGroup>
-  <PetalSettings value={value.petals} onChange={patch=>onChange({petals:{...value.petals,...patch}})}/>
   <ButtonIconSettings value={value.buttonIcons} onChange={buttonIcons=>onChange({buttonIcons})}/>
   <SettingGroup title="Kích thước và vị trí khung chat AI">
    {fields(CHAT_FIELDS)}

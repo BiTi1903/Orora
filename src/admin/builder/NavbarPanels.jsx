@@ -111,7 +111,7 @@ export function ThemeSettingsPanel({ navbar, onChange }) {
           </select>
         </label>
       </InspectorGroup>
-      <InspectorGroup title="Hiệu ứng, cánh hoa và icon nút">
+      <InspectorGroup title="Hiệu ứng và icon nút">
         <SurfaceSettings value={surfaces} onChange={patch} />
       </InspectorGroup>
     </>

@@ -1,12 +1,10 @@
 import {useRef,useState} from "react";
 import {PAGE_TRANSITION_STYLES,pageTransitionStyle} from "../../lib/glass-surfaces";
-import {cursorLabelSettings} from "../../lib/pointer-effects";
-import {toCss} from "../../lib/typography";
-import {UnitNumber,ColorField,SettingGroup,StyleTypographyBlock} from "./ui";
+import {UnitNumber,ColorField,SettingGroup} from "./ui";
 import "../../styles/page-motion.css";
 
-// Admin › Thiết kế toàn trang: chuyển trang + thanh tải, khung chờ khi tải sản phẩm, con trỏ "Xem" + nút hút theo chuột.
-// Lưu vào navStyles.surfaces; trang thật đọc qua applyGlassSurfaces, TopProgress và PointerEffects.
+// Admin › Thiết kế toàn trang: chuyển trang + thanh tải, khung chờ khi tải sản phẩm.
+// Lưu vào navStyles.surfaces; trang thật đọc qua applyGlassSurfaces và TopProgress.
 const PAGES=[{title:"Trang chủ",tone:"#f6dfe8"},{title:"Chi tiết sản phẩm",tone:"#efe4f4"}];
 
 function TransitionPreview({value}){
@@ -38,18 +36,6 @@ function SkeletonPreview({value}){
  </div>;
 }
 
-function PointerPreview({value}){
- const options=cursorLabelSettings(value);
- const [label,setLabel]=useState(null),[pull,setPull]=useState({x:0,y:0});
- return <div className="builder-pointer-preview" data-admin-preview aria-label="Xem trước con trỏ và nút hút theo chuột">
-  <div className="builder-pointer-image" style={options.label?{cursor:'none'}:undefined} onMouseMove={event=>{if(!options.label)return;const rect=event.currentTarget.getBoundingClientRect();setLabel({x:event.clientX-rect.left,y:event.clientY-rect.top});}} onMouseLeave={()=>setLabel(null)}>
-   <span className="builder-pointer-hint">{options.label?'Rê chuột vào ảnh':'Con trỏ “Xem” đang tắt'}</span>
-   {options.label&&<div className={`cursor-label is-preview${label?' is-visible':''}`} style={{...options.style,transform:`translate3d(${label?.x??-200}px,${label?.y??-200}px,0)`}} aria-hidden="true"><span style={toCss(value.cursorLabelStyle,{responsive:false})}>{options.text}</span></div>}
-  </div>
-  <button type="button" className="admin-btn primary builder-pointer-button" style={{translate:`${pull.x}px ${pull.y}px`}} onMouseMove={event=>{if(!options.magnetic)return;const rect=event.currentTarget.getBoundingClientRect(),dx=(event.clientX-(rect.left+rect.width/2-pull.x))/(rect.width/2),dy=(event.clientY-(rect.top+rect.height/2-pull.y))/(rect.height/2);setPull({x:Math.max(-1,Math.min(1,dx))*options.strength,y:Math.max(-1,Math.min(1,dy))*options.strength*.6});}} onMouseLeave={()=>setPull({x:0,y:0})}>Nút hút theo chuột</button>
- </div>;
-}
-
 export default function MotionSettings({value={},onChange}){
  const number=(key,label,fallback,min,max,step=1)=><UnitNumber key={key} label={label} min={min} max={max} step={step} value={value[key]??fallback} onChange={event=>onChange({[key]:Number(event.target.value)})}/>;
  const toggle=(key,label,on=true)=><label className="admin-check" key={key}><input type="checkbox" role="switch" checked={on?value[key]!==false:value[key]===true} onChange={event=>onChange({[key]:event.target.checked})}/>{label}</label>;
@@ -76,19 +62,6 @@ export default function MotionSettings({value={},onChange}){
    {number('skeletonRadius','Bo góc ảnh khung chờ (px)',14,0,28)}
    <SkeletonPreview value={value}/>
    <small className="builder-help">Hiện ở danh sách sản phẩm, gợi ý theo nhu cầu và trang chi tiết khi đang tải.</small>
-  </SettingGroup>
-  <SettingGroup title="Con trỏ “Xem” và nút hút theo chuột — máy tính">
-   {toggle('cursorLabel','Con trỏ thành nhãn khi rê vào ảnh sản phẩm')}
-   {value.cursorLabel!==false&&<>
-    <label className="builder-field">Chữ trên con trỏ<input value={value.cursorLabelText??'Xem'} maxLength={16} onChange={event=>onChange({cursorLabelText:event.target.value})}/></label>
-    {number('cursorLabelSize','Kích thước nhãn (px)',72,44,120)}
-    <ColorField label="Màu nền nhãn" value={value.cursorLabelBackground||'#b8446d'} onChange={cursorLabelBackground=>onChange({cursorLabelBackground})}/>
-    <details><summary>Kiểu chữ trên con trỏ</summary><StyleTypographyBlock title="Chữ trên con trỏ" style={value.cursorLabelStyle||{}} onStyleChange={next=>onChange({cursorLabelStyle:{...value.cursorLabelStyle,...next}})}/></details>
-   </>}
-   {toggle('magnetic','Nút chính hơi hút theo chuột')}
-   {value.magnetic!==false&&number('magneticStrength','Độ hút tối đa (px)',6,2,16)}
-   <PointerPreview value={value}/>
-   <small className="builder-help">Chỉ trên máy tính có chuột (điện thoại không đổi). Nút hút: nút ở đầu trang chủ, Thêm vào giỏ / Mua ngay, Mua ngay trong giỏ và nút Đặt hàng. Tự tắt khi máy bật giảm chuyển động.</small>
   </SettingGroup>
  </>;
 }

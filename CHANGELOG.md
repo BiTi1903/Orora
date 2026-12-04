@@ -1,3 +1,50 @@
+## 04/12/2026 — Bấm sản phẩm mở nhanh, hết giật; bỏ con trỏ "Xem" + nút hút chuột, cánh hoa rơi, 14 ngôi sao lấp lánh và chữ cực quang ở Hero
+
+- **Lý do**: Chủ shop thấy mở trang sản phẩm hơi lag và yêu cầu bỏ con trỏ "Xem" + nút hút theo chuột (mục 7 vừa làm). Chủ shop cũng yêu cầu xóa các hiệu ứng không dùng: nút Bật/Tắt cánh hoa (tạo dải trắng lẻ loi dưới Footer khi bật cánh hoa), chữ tiêu đề Hero chạy màu cực quang + quầng mờ đổi màu phía sau, 14 ngôi sao Sparkles nhấp nháy.
+- **Mở trang sản phẩm nhanh hơn, ảnh bay không còn khựng**:
+  - Đo trên bản build ở máy làm việc, dùng dữ liệu thật của web, Chromium giả lập điện thoại, CPU chậm 4 lần. Chạm vào thẻ sản phẩm ở trang chủ rồi đo đến lúc tên sản phẩm hiện.
+  - Trước khi sửa (bản 1bf95d3, trước các thay đổi hôm nay): tên sản phẩm hiện sau khoảng 730–910ms. Giữa lúc ảnh đang bay có một lần khựng 216–260ms.
+  - Sau khi sửa: tên sản phẩm hiện sau 343–356ms ở 3/4 lần đo (1 lần 562ms). Trang chi tiết dựng xong ngay trong bước chuyển, nên ảnh bay không còn bị khựng giữa chừng.
+  - Mã trang chi tiết được tải sẵn khi trình duyệt rảnh, sau khi trang chủ đã hiện sản phẩm (bỏ qua khi máy bật tiết kiệm dữ liệu). Mã cũng bắt đầu tải ngay lúc ngón tay/chuột nhấn xuống thẻ sản phẩm. Đã tải thì trang mở ngay, không qua khung chờ. (`src/lib/product-navigation.js`, `src/App.jsx`, `Collection.jsx`, `ProductCard.jsx`)
+  - Danh sách sản phẩm trang chủ đã tải sẵn thì trang chi tiết lấy luôn sản phẩm từ đó, không đợi mạng; sau đó vẫn tải bản mới như cũ (tải bản mới lỗi thì vẫn giữ sản phẩm đang hiện, không nhảy sang trang báo lỗi). Sản phẩm ẩn vẫn không hiện. (`src/lib/product-catalog-peek.js` mới, `src/lib/api.js`, `ProductDetail.jsx`)
+  - Bỏ các chỗ bắt trình duyệt tính lại bố cục giữa lúc mở trang:
+    - Chiều cao thanh mua dưới đáy (điện thoại) chỉ đo bằng ResizeObserver.
+    - Cuộn về đầu trang chỉ chạy khi đổi sản phẩm.
+    - Hiệu ứng hiện dần các khối ẩn sẵn bằng style trực tiếp, thay cho `gsap.set`.
+    - Thanh tải không đọc lại style khi kết thúc.
+    - Navbar đọc vị trí cuộn ban đầu ở khung hình kế tiếp, không đọc ngay lúc đổi trang; cuộn xuống lần đầu vẫn ẩn navbar như cũ.
+  - File: `ProductDetail.jsx`, `src/hooks/useProductReveal.js`, `TopProgress.jsx`, `Navbar.jsx`.
+- **Bỏ con trỏ "Xem" + nút hút theo chuột**:
+  - Xóa `src/components/PointerEffects.jsx` và `src/lib/pointer-effects.js`. Bỏ khỏi `App.jsx`, bỏ `data-cursor-label` ở `ProductCard.jsx`, bỏ CSS trong `page-motion.css` và `admin.css`.
+  - Admin bỏ nhóm "Con trỏ "Xem" và nút hút theo chuột — máy tính" (`MotionSettings.jsx`).
+- **Bỏ cánh hoa rơi và nút Bật/Tắt cánh hoa**:
+  - Xóa `src/components/Petals.jsx`, `src/styles/petals.css`, `src/lib/petals.js` và `src/admin/builder/PetalSettings.jsx`.
+  - Bỏ khỏi `App.jsx` và `SurfaceSettings.jsx`. Bỏ CSS liên quan trong `global.css` và `VisualBuilder.css`.
+  - Nhóm Admin "Hiệu ứng, cánh hoa và icon nút" đổi tên thành "Hiệu ứng và icon nút" (`NavbarPanels.jsx`).
+  - Cấu hình web thật lúc kiểm tra: cánh hoa đang tắt, nên trang thật không đổi gì.
+- **Bỏ 14 ngôi sao Sparkles ở Hero**:
+  - Xóa `Sparkles` khỏi `Extras.jsx` và `Hero.jsx`, cùng CSS `.sparkles`/`twinkle` trong `extras.css` và `hero.css`.
+  - Trước đây các ngôi sao này hiện ở Hero khi máy không bật giảm chuyển động, nhấp nháy 3 lượt rồi dừng.
+- **Bỏ chữ cực quang + quầng mờ sau tiêu đề Hero** (`hero.css`, `Hero.jsx`):
+  - Chữ tiêu đề Hero giờ là màu đơn: mặc định màu mận của thương hiệu. Màu, font và cỡ chữ vẫn chỉnh ở Admin › Hero › Tiêu đề như cũ.
+  - Bỏ dải màu chạy, quầng mờ đổi màu phía sau và hiệu ứng chữ trượt lên khi có màu riêng (`data-custom-color`, `--letter-delay`). Tiêu đề hiện ngay như phần còn lại của màn hình đầu.
+  - Cấu hình web thật lúc kiểm tra: tiêu đề Hero đang để trống, nên không thấy khác biệt.
+- **Test**:
+  - Đổi tên `qa/petals-icons.spec.js` → `qa/button-icons.spec.js` và `tests/petals-icons.test.js` → `tests/button-icons.test.js`, bỏ phần cánh hoa, giữ phần icon nút. Cập nhật `playwright.browsers.config.js`.
+  - Đổi tên nhóm trong `qa/admin-consistency.spec.js`, `qa/button-press.spec.js` và `qa/editor-checkout.spec.js`.
+  - Bỏ kiểm tra `.sparkles` trong `qa/performance.spec.js`. Bỏ test con trỏ trong `qa/page-motion.spec.js`.
+  - Thêm `tests/product-catalog-peek.test.js`: tìm sản phẩm theo đường dẫn/mã, không trả sản phẩm ẩn, chưa có danh mục thì trả về rỗng.
+  - Thêm `qa/product-open.spec.js`: sản phẩm có sẵn trong danh mục hiện ngay và vẫn giữ khi tải bản mới lỗi; chưa có danh mục thì chờ tải và lỗi thì hiện màn "Chưa tải được sản phẩm" + nút Thử tải lại.
+- **Kiểm tra**:
+  - `npx eslint src qa server tests --quiet`: sạch.
+  - `npm run check`: đạt (367/367 unit test, build, kiểm tra dung lượng gói đầu trang đạt).
+  - Playwright đủ bộ, chiều rộng 390 và 1440: 399 đạt, 19 bỏ qua (test chỉ dành cho máy tính hoặc chỉ cho điện thoại), 0 lỗi.
+    - Lượt chạy thứ nhất: các test Admin hỏng vì nhiều test giả lập `lib/api.js` không có hàm đọc danh mục mới; đã tách hàm này sang `src/lib/product-catalog-peek.js`.
+    - Lượt chạy thứ hai: 2 lỗi. `nav-direction`: bản đầu sửa Navbar làm lần cuộn xuống đầu tiên không ẩn navbar (đã sửa bằng cách đọc ở khung hình kế tiếp). `admin-consistency`: khoảng cách Hero lệch 4px do đo sớm (chạy riêng 3/3 lần đều đạt).
+    - Lượt cuối trên mã hoàn chỉnh: kết quả như trên.
+  - Đo tốc độ mở sản phẩm: số liệu ở trên. Đây là đo trên bản build ở máy làm việc, CPU chậm 4 lần; chưa đo trên điện thoại thật.
+- **Database**: không đổi cấu trúc, không xóa dữ liệu. Khóa cũ `navStyles.surfaces.petals` và các khóa con trỏ (nếu từng lưu) vẫn nằm trong `settings/home` nhưng web không đọc nữa.
+
 ## 04/12/2026 — Hiệu ứng chuyên nghiệp: chuyển trang mượt + thanh tải, con trỏ "Xem" + nút hút theo chuột, khung chờ lấp lánh, số giỏ lăn + thông báo có ảnh
 
 - **Lý do**: Chủ shop chọn làm 4 gợi ý (6, 7, 8, 9) để giao diện giống web chuyên nghiệp hơn; tất cả chỉnh được trong Admin, tự tắt khi máy bật giảm chuyển động, không chạy hiệu ứng chuột trên điện thoại.

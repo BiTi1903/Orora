@@ -36,6 +36,7 @@ import { mobileImageVars, imageFrameMetrics, imageFrameBorderStyle } from "../li
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { getProduct } from "../lib/api";
+import { peekPublicProduct } from "../lib/product-catalog-peek";
 import useHomeContent from "../hooks/useHomeContent";
 import { toCss } from "../lib/typography";
 import { contactLinks } from "../lib/contact";
@@ -137,9 +138,13 @@ function ProductDetail({
   // undefined = đang tải, null = không tìm thấy
   const [loadedProduct, setLoadedProduct] = useState(null);
   const [loadVersion,setLoadVersion]=useState(0);
+  const loadedForRoute = loadedProduct && (loadedProduct.id === id || (loadedProduct.product && matchesProductRoute(loadedProduct.product, id)));
+  const loadFailed = !preview && loadedProduct?.id === id && loadedProduct.error;
+  // Có sẵn trong danh mục vừa tải thì hiện ngay; tải bản mới lỗi vẫn giữ sản phẩm đang hiện.
+  const peeked = preview || (loadedForRoute && !loadFailed) ? undefined : peekPublicProduct(id);
   const rawProduct = preview
     ? previewProduct || null
-    : loadedProduct && (loadedProduct.id === id || (loadedProduct.product && matchesProductRoute(loadedProduct.product, id))) ? loadedProduct.product : undefined;
+    : peeked ?? (loadedForRoute ? loadedProduct.product : undefined);
   const product = useMemo(
     () => !preview && rawProduct && locale !== "vi" ? localizeProduct(rawProduct, locale) : rawProduct,
     [rawProduct, locale, preview],
@@ -156,10 +161,14 @@ function ProductDetail({
     const bar = mobileBuyRef.current;
     if (!bar) return;
     const root = document.documentElement;
-    const reserve = () => root.style.setProperty("--product-mobile-buy-height", `${bar.offsetHeight}px`);
-    const observer = new ResizeObserver(reserve);
+    // Đo sau khi trình duyệt tự dàn trang (ResizeObserver), không ép tính bố cục giữa lúc chuyển trang.
+    let reserved = "";
+    const observer = new ResizeObserver(([entry]) => {
+      const size = entry?.borderBoxSize?.[0]?.blockSize ?? bar.offsetHeight;
+      const next = `${Math.round(size)}px`;
+      if (next !== reserved) { reserved = next; root.style.setProperty("--product-mobile-buy-height", next); }
+    });
     observer.observe(bar);
-    reserve();
     return () => {
       observer.disconnect();
       root.style.removeProperty("--product-mobile-buy-height");
@@ -190,7 +199,13 @@ function ProductDetail({
   }, [id, product, preview, navigate, cartLocation.state]);
 
   const productIdentity = product?.id || product?.slug;
-  useLayoutEffect(() => { if (!preview && productIdentity) window.scrollTo({ top: 0, behavior: "instant" }); }, [productIdentity, preview]);
+  // Sản phẩm có sẵn ngay khi mở trang: ScrollToTop đã đưa lên đầu, không cuộn (ép tính bố cục) lần nữa.
+  const scrolledFor = useRef(productIdentity);
+  useLayoutEffect(() => {
+    if (preview || !productIdentity || scrolledFor.current === productIdentity) return;
+    scrolledFor.current = productIdentity;
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [productIdentity, preview]);
 
   useProductPanelSize(pageRef, product, ps.imageLayout);
   useProductReveal(pageRef, product, preview);
@@ -264,7 +279,7 @@ function ProductDetail({
   }
 
   /* A failed read is retryable; it does not prove the product was removed. */
-  if(!preview&&loadedProduct?.id===id&&loadedProduct.error){
+  if(loadFailed&&!product){
     const copy=ps.loadError||{},style=key=>({...toCss(copy[key]),textDecoration:copy[key]?.textDecoration});
     return <section className="product-not-found product-load-error" role="alert"><h1 style={style('titleStyle')}>{copy.title?.trim()||'Chưa tải được sản phẩm'}</h1><p style={style('bodyStyle')}>{copy.text?.trim()||'Kết nối đang gián đoạn. Vui lòng thử tải lại thông tin sản phẩm.'}</p><button type="button" style={style('buttonStyle')} onClick={()=>{setLoadedProduct(null);setLoadVersion(version=>version+1);}}>{copy.retryLabel?.trim()||'Thử tải lại'}</button></section>;
   }

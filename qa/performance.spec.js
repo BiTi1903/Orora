@@ -22,7 +22,6 @@ test('first-screen copy is visible from the early shell and mobile uses the smal
  expect(await page.locator('.hero-letter').first().evaluate(node=>getComputedStyle(node).opacity)).toBe('1');
  await expect(page.getByRole('button',{name:/^(Tắt|Bật) hiệu ứng$/})).toHaveCount(0);
  await page.emulateMedia({reducedMotion:'reduce'});
- await expect(page.locator('.sparkles')).toHaveCount(0);
  expect(await page.locator('.description').evaluate(node=>getComputedStyle(node).animationName)).toBe('none');
  expect(await page.locator('.hero-media img').evaluate(node=>node.currentSrc)).toContain(page.viewportSize().width<=600?'w_480':page.viewportSize().width<=960?'w_960':'w_1440');await fit(page);
 });

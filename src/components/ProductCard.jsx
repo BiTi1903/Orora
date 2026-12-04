@@ -131,7 +131,8 @@ function ProductCard({
     const img = frameRef.current?.querySelector("img");
     if (!navigateWithImage(event, { image, img, go: () => flushSync(() => navigate(`/product/${slug}`, { state: catalogState })) })) prepare();
   };
-  const intentProps = { onPointerEnter: event => { if (event.pointerType === "mouse") prepare(); }, onFocus: prepare, onClick: openDetail };
+  // Chạm (pointerdown) là bắt đầu tải trang chi tiết + ảnh, trước khi nhấc tay.
+  const intentProps = { onPointerEnter: event => { if (event.pointerType === "mouse") prepare(); }, onPointerDown: prepare, onFocus: prepare, onClick: openDetail };
   const ImageWrap = preview ? "div" : Link;
   const imageProps = preview
     ? {}
@@ -221,7 +222,7 @@ function ProductCard({
         onMouseEnter={handleEnter}
         onMouseMove={handleMove}
         onMouseLeave={handleLeave}
-style={frameStyle}        data-builder-key={preview ? k("cardImage") : undefined} data-cursor-label={preview ? undefined : ""}
+style={frameStyle}        data-builder-key={preview ? k("cardImage") : undefined}
         onClick={select(k("cardImage"))}
       >
         <ImageWrap

@@ -24,10 +24,13 @@ export default function TopProgress({ enabled = true }) {
     const element = bar.current;
     if (!element || typeof element.animate !== "function") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const from = getComputedStyle(element).transform;
-    element.getAnimations().forEach((animation) => animation.cancel());
-    if (active) element.animate([{ transform: "scaleX(.06)" }, { transform: "scaleX(.9)" }], { duration: 8000, easing: "cubic-bezier(.08,.7,.2,1)", fill: "forwards" });
-    else element.animate([{ transform: from === "none" ? "scaleX(.6)" : from, opacity: 1 }, { transform: "scaleX(1)", opacity: 1, offset: .55 }, { transform: "scaleX(1)", opacity: 0 }], { duration: 420, easing: "ease-out", fill: "forwards" });
+    if (active) {
+      element.getAnimations().forEach((animation) => animation.cancel());
+      element.animate([{ transform: "scaleX(.06)" }, { transform: "scaleX(.9)" }], { duration: 8000, easing: "cubic-bezier(.08,.7,.2,1)", fill: "forwards" });
+    } else {
+      // Khung đầu để trống: chạy tiếp từ độ dài hiện tại mà không phải đọc style (không ép tính bố cục).
+      element.animate([{ transform: "scaleX(1)", opacity: 1, offset: .55 }, { transform: "scaleX(1)", opacity: 0 }], { duration: 420, easing: "ease-out", fill: "forwards" });
+    }
   }, [active, shown]);
   if (!enabled || !shown) return null;
   return <div className={`top-progress${active ? "" : " is-done"}`} aria-hidden="true" data-top-progress-bar=""><span ref={bar} /></div>;

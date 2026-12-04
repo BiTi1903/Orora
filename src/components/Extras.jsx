@@ -54,42 +54,6 @@ export function Reveal({
   );
 }
 
-/* ---------- Số đếm tăng dần ---------- */
-
-export function Sparkles() {
-  const dots = Array.from(
-    { length: 14 },
-    (_, i) => ({
-      left: `${(i * 37) % 100}%`,
-      top: `${(i * 53) % 90}%`,
-      size: 6 + ((i * 7) % 12),
-      delay: `${(i % 7) * 0.6}s`,
-      dur: `${4 + (i % 5)}s`,
-    })
-  );
-
-  return (
-    <div
-      className="sparkles"
-      aria-hidden="true"
-    >
-      {dots.map((d, i) => (
-        <i
-          key={i}
-          style={{
-            left: d.left,
-            top: d.top,
-            width: d.size,
-            height: d.size,
-            animationDelay: d.delay,
-            animationDuration: d.dur,
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-
 /* ---------- Dải chữ chạy ---------- */
 
 export function Marquee() {
