@@ -1,6 +1,7 @@
 import {toCss} from './typography.js';
 
 export const CHECKOUT_COPY={
+ discardTitle:'Bỏ thông tin đặt hàng vừa nhập?', keepEditing:'Tiếp tục nhập', discardForm:'Đóng form',
  title:'Đặt hàng trên website',
  intro:'Kiểm tra sản phẩm và nhập thông tin nhận hàng.',
  volumeLabel:'Dung tích',

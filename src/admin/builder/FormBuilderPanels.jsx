@@ -140,7 +140,6 @@ export function CartFormSectionSettings({navbar,onChange}){
     <label><input type="checkbox" role="switch" checked={cart.animation!==false} onChange={event=>patch({animation:event.target.checked})}/>Hiệu ứng bay và nảy vào giỏ</label>
     <label><input type="checkbox" role="switch" checked={cart.popupAnimation!==false} onChange={event=>patch({popupAnimation:event.target.checked})}/>Mở giỏ hàng từ nút giỏ hàng</label>
     <UnitNumber label={"Thời gian mở giỏ (ms)"} min={200} max={700} step={20} value={Math.max(200,Math.min(700,Number(cart.popupDuration)||420))} onChange={event=>patch({popupDuration:Number(event.target.value)})}/>
-    <label><input type="checkbox" role="switch" checked={cart.backgroundScroll!==false} onChange={event=>patch({backgroundScroll:event.target.checked})}/>Cho phép cuộn nền khi mở giỏ</label>
     {copyField('empty','Chữ khi giỏ hàng trống')}
     {copyField('shopNow','Nút Xem sản phẩm khi giỏ trống')}
     {copyField('added','Thông báo đã thêm vào giỏ')}
@@ -167,6 +166,9 @@ export function OrderFormBuilderSettings({selected,productDetail,onChange}){
  if(selected==='ofTitle'){
   return <>
    <SettingGroup title="Tiêu đề hộp thoại">
+   {labelField('discardTitle','Câu hỏi khi đang nhập đơn')}
+   {labelField('keepEditing','Nút tiếp tục nhập')}
+   {labelField('discardForm','Nút xác nhận đóng')}
     {labelField('title','Tiêu đề hộp thoại')}
    </SettingGroup>
    <StyleTypographyBlock title="Kiểu chữ tiêu đề chính" style={value.formTitleStyle||value.formHeadingStyle||{}} onStyleChange={next=>patch({formTitleStyle:{...(value.formTitleStyle||value.formHeadingStyle),...next}})}/>

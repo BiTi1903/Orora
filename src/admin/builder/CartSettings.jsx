@@ -117,7 +117,6 @@ export default function CartSettings({navbar,onChange}){
     {value.animation!==false&&<label><input type="checkbox" role="switch" checked={value.flySparkle!==false} onChange={event=>patch({flySparkle:event.target.checked})}/>Lấp lánh ở nút giỏ khi sản phẩm bay tới</label>}
     <label><input type="checkbox" role="switch" checked={value.popupAnimation!==false} onChange={event=>patch({popupAnimation:event.target.checked})}/>Mở giỏ hàng từ nút giỏ hàng</label>
     <UnitNumber label={"Thời gian mở giỏ (ms)"} min={200} max={700} step={20} value={Math.max(200,Math.min(700,Number(value.popupDuration)||420))} onChange={event=>patch({popupDuration:Number(event.target.value)})}/>
-    <label><input type="checkbox" role="switch" checked={value.backgroundScroll!==false} onChange={event=>patch({backgroundScroll:event.target.checked})}/>Cho phép cuộn nền khi mở giỏ</label>
     <ColorField label="Màu nhấn giỏ hàng" value={value.accent||'#b8446d'} onChange={accent=>patch({accent})}/>
     {Object.entries(CART_COPY).filter(([key])=>!['label','buyNow','choose','volume','quantity','add','chooseHelp','added','viewCart'].includes(key)).map(([key,fallback])=>copy(key,fallback))}
     <StyleTypographyBlock title="Chữ trong giỏ hàng" style={value.text||{}} onStyleChange={next=>patch({text:{...value.text,...next}})}/>

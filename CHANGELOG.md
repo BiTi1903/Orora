@@ -1,3 +1,10 @@
+## 05/12/2026 — Chuyển ảnh sản phẩm, giỏ hàng và form đặt hàng
+
+- Gallery giữ ảnh trước cho đến khi ảnh đã chọn tải xong, rồi chuyển trong 180 ms. Trên điện thoại, chạm mở ảnh toàn màn hình, vuốt ngang đổi ảnh và vuốt dọc để đọc tiếp. Đồng bộ góc bo của thẻ thông tin với gallery ở bố cục mới.
+- ShopCart dùng ngăn kéo cạnh phải trên desktop và bảng trượt từ đáy trên mobile, khóa cuộn nền và tải trước form. Giỏ đợi form sẵn sàng trước khi đóng để chuyển sang đặt hàng. Thu gọn nút xóa trên từng dòng và bỏ lớp mờ trong giỏ.
+- ModalDialog đồng bộ lớp nền và chuyển động của khung. Form chọn dung tích và đặt hàng mở từ đáy trên mobile. OrderForm chuyển sang biên lai trong cùng hộp thoại và hiển thị lời nhắc nội bộ khi khách đang nhập dở. Nội dung lời nhắc chỉnh được trong admin.
+- Kiểm tra bằng Chromium ở 390 và 1440 px cho gallery, giỏ, form, biên lai và nhắc chuyển khoản. 372 unit test đạt, build và kiểm tra dung lượng bundle đạt. Lint còn 3 cảnh báo. Chưa thử bàn phím ảo và cử chỉ trên thiết bị thật. Không thay đổi database.
+
 ## 05/12/2026 — Khung hình đầu của Hero, dải chữ và xử lý cuộn
 
 - Hero và Marquee khởi động hiệu ứng ngay khi trang đang hiển thị và người dùng cho phép chuyển động. Observer dùng ngưỡng 0 cho hai khối; carousel và slideshow tiếp tục dùng ngưỡng 15%. Hero desktop gộp tọa độ chuột và đo khung tối đa một lần mỗi frame có chuyển động chuột.

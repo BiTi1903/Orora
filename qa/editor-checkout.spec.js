@@ -44,7 +44,7 @@ test('detail selects the catalog price by default, keeps totals compact and isol
  await dialog.getByRole('combobox',{name:'Phường / Xã',exact:true}).fill('tan mai');await dialog.getByRole('option',{name:'Phường Tân Mai',exact:true}).click();
  expect(await page.evaluate(()=>window.__detailMutations)).toBe(0);
  await expect(dialog.locator('input[name=name]')).toHaveValue('Nguyễn Khách Thử');await fit(page);
- await page.screenshot({path:testInfo.outputPath('checkout.png')});page.once('dialog',async confirmation=>{expect(confirmation.message()).toContain('Bỏ thông tin');await confirmation.accept();});await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);
+ await page.screenshot({path:testInfo.outputPath('checkout.png')});await page.keyboard.press('Escape');await dialog.getByRole('button',{name:'Tiếp tục nhập'}).click();await expect(dialog.locator('input[name=name]')).toHaveValue('Nguyễn Khách Thử');await dialog.getByRole('button',{name:'Đóng cửa sổ',exact:true}).click();await dialog.getByRole('button',{name:'Đóng form'}).click();await expect(dialog).toHaveCount(0);
  await page.screenshot({path:testInfo.outputPath('product-price.png')});
 });
 test('explicit cart volume and quantity take priority over the default catalog choice',async({page})=>{
@@ -142,7 +142,7 @@ test('product image zooms inline at cursor position without opening a popup', as
  const box = await imageBox.boundingBox();
  await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.75);
  await expect(imageBox).toHaveAttribute('data-zooming', 'true');
- await expect(imageBox.locator('img')).toHaveAttribute('src', /w_1600/);
+ await expect(imageBox.locator('.product-detail-main-img')).toHaveAttribute('src', /w_1600/);
  await expect(page.getByRole('dialog')).toHaveCount(0);
  const origin = await imageBox.evaluate(el => ({ x: parseFloat(el.style.getPropertyValue('--zoom-x')), y: parseFloat(el.style.getPropertyValue('--zoom-y')) }));
  expect(origin.x).toBeGreaterThan(15);
@@ -162,7 +162,7 @@ test('mobile buy bar shares purchase settings and leaves room for chat and navig
  const sticky = page.getByRole('button', { name: 'Mua ngay', exact: true });
  await expect(sticky).toHaveCSS('background-color', 'rgb(101, 67, 33)');
  await expect(sticky).toHaveCSS('font-size', '18px');
- await expect(page.locator('.product-mobile-buy')).toHaveCSS('backdrop-filter', /blur/);
+ await expect(page.locator('.product-mobile-buy')).toHaveCSS('backdrop-filter', 'none');
  await page.getByRole('button',{name:'Tăng số lượng'}).click();
  await page.getByRole('button',{name:'Tăng số lượng'}).click();
  await expect(page.locator('.product-mobile-buy-total')).toContainText('1.350.000');
@@ -279,4 +279,29 @@ test('purchase layout, stock words and channel colors are editable in admin', as
  await page.getByRole('combobox',{name:/^Bố cục khối mua/}).selectOption('classic');
  await expect(page.getByLabel('Chữ còn hàng',{exact:true})).toHaveCount(0);
  expect(await page.evaluate(()=>window.__purchase)).toMatchObject({layout:'classic',stockInLabel:'Sẵn hàng',ctaShowTotal:false});
+});
+
+test('a vertical touch leaves the gallery scrollable; a tap opens the selected photograph',async({page})=>{
+ test.skip(page.viewportSize().width>768,'Mobile gestures');
+ const pic=color=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="'+color+'"/></svg>');
+ const photos={...product,image:pic('pink'),additionalImages:[pic('red')]};
+ await detail(page,null,{'lib/api.js':`export const getProduct=async()=>(${JSON.stringify(photos)});`});
+ await page.getByRole('tab',{name:'Ảnh phụ 1',exact:true}).click();
+ const box=page.locator('.product-detail-image.is-interactive');
+ await expect(box.locator('.product-detail-main-img')).toHaveAttribute('src',photos.additionalImages[0]);
+ await expect(box.locator('.gallery-previous-photo')).toHaveCount(0);
+ async function touch(type,y){
+  await box.evaluate((el,{type,y})=>{
+   const point=new Touch({identifier:1,target:el,clientX:80,clientY:y});
+   el.dispatchEvent(new TouchEvent(type,{bubbles:true,touches:type==='touchend'?[]:[point],changedTouches:[point]}));
+  },{type,y});
+ }
+ await touch('touchstart',100);await touch('touchmove',160);await touch('touchend',160);
+ await expect(page.locator('dialog.product-lightbox')).toHaveCount(0);
+ await expect(box).toHaveAttribute('data-zooming','false');
+ await touch('touchstart',100);await touch('touchend',100);
+ const viewer=page.locator('dialog.product-lightbox');
+ await expect(viewer).toBeVisible();
+ expect((await viewer.boundingBox()).width).toBeCloseTo(page.viewportSize().width,0);
+ await expect(viewer.locator('.product-lightbox-view img')).toHaveAttribute('src',photos.additionalImages[0]);
 });

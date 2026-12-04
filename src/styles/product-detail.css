@@ -878,7 +878,7 @@
 @media (max-width: 600px) {
   .product-detail-shell .product-detail-gallery { padding: 8px; }
   :where(html:not([data-orora-layout="classic"])) .product-detail-shell { width: calc(100% - 16px); }
-  :where(html:not([data-orora-layout="classic"])) .product-detail-shell .product-detail-info { border-radius: 4px; box-shadow: none; }
+  :where(html:not([data-orora-layout="classic"])) .product-detail-shell .product-detail-info { border-radius: 16px; box-shadow: none; }
 }
 /* Desktop height follows the purchase content when no explicit height or custom aspect ratio is set,
    and both gallery & purchase cards always stretch to equal height. */
@@ -2240,4 +2240,21 @@ html[data-cta-shimmer] :is(.purchase-website, .website-order-submit, .product-de
     backdrop-filter:none;
     -webkit-backdrop-filter:none;
   }
+}
+
+.product-detail-image > img[data-gallery-incoming] { position:absolute; inset:0; pointer-events:none; }
+.product-detail-image > img[data-gallery-incoming="loading"] { opacity:0; }
+.product-detail-image > img[data-gallery-incoming="ready"] { animation:gallery-crossfade 180ms ease-out both; }
+@keyframes gallery-crossfade { from {opacity:0} to {opacity:1} }
+
+@media(max-width:768px) {
+  dialog.product-lightbox.orora-modal[open] {
+    width:100%; max-width:none; height:var(--modal-viewport-height,100dvh);
+    max-height:var(--modal-viewport-height,100dvh); margin:0;
+    padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom);
+    border:0; border-radius:0; box-sizing:border-box;
+    display:flex; flex-direction:column;
+  }
+  .product-lightbox .orora-modal-content { flex:1; min-height:0; display:flex; flex-direction:column; }
+  .product-lightbox .product-lightbox-view { flex:1; min-height:0; }
 }
