@@ -20,7 +20,9 @@
 - **Đánh giá, Nhắc giỏ hàng** (`admin.css`): nút "Lưu cài đặt" về độ rộng bình thường thay vì kéo dài.
 - **Phí vận chuyển** (`ShippingAdmin.jsx`): các dòng giải thích cùng cỡ chữ nhỏ màu nhạt; ô ngưỡng miễn phí dùng kiểu ô chuẩn; nút đổi tên "Lưu cài đặt tính ship" và là nút chính.
 - **Kiểm tra**:
-  - `npx eslint src qa --quiet`: đạt. `npm run check` và toàn bộ Playwright (width-390, 1440) đang chạy; kết quả sẽ ghi bổ sung ở mục này.
+  - `npx eslint src qa --quiet` và `npm run check` (lint, test, build, dung lượng bundle): đạt.
+  - Toàn bộ Playwright (width-390, 1440): 381 đạt, 19 bỏ qua, 2 lỗi — cả 2 là bài `admin-appearance` "email workflows…" còn tìm thanh tab email cũ ("Các mục email marketing", 3 nút). Đã sửa test theo thanh tab mới (5 tab), chạy lại `admin-appearance` + `admin-navigation` ở 390 và 1440: 16/16 đạt.
+  - Đã xem ảnh chụp tab Danh sách email và chi tiết đơn (1440): thanh tiến trình trạng thái và nút "⋯" hiển thị đúng. Số liệu trong ảnh là dữ liệu giả của test.
 - **Database**: không đổi cấu trúc dữ liệu, không ghi thêm dữ liệu. Chỉ đổi giao diện và chữ hiển thị (kể cả tiêu đề cột trong file Excel xuất ra).
 
 ## 04/12/2026 — Admin gọn hơn: menu trái có biểu tượng, gom nút phụ vào "⋯", màu & font chung, thống kê một định nghĩa

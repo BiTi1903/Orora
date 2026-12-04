@@ -103,8 +103,8 @@ test('product editor and chat details keep coherent fields and compact choice co
 
 test('email workflows, order details and radio choices share the theme without writes',async({page},testInfo)=>{
  test.setTimeout(90000);const errors=await admin(page);
- await adminNav(page,'Email');const emailTabs=page.getByRole('navigation',{name:'Các mục email marketing'});await expect(emailTabs).toBeVisible();await expect(emailTabs.getByRole('button')).toHaveCount(3);
- for(const button of await emailTabs.getByRole('button').all()){await button.click();await audit(page);}
+ await adminNav(page,'Email');const emailTabs=page.getByRole('navigation',{name:'Các mục email'});await expect(emailTabs).toBeVisible();await expect(emailTabs.getByRole('button')).toHaveCount(5);
+ for(const name of ['Danh sách email','Gửi thư','Đã gửi']){await emailTabs.getByRole('button',{name,exact:true}).click();await audit(page);}
  await shot(page,testInfo,'email-templates');
  await adminNav(page,'Đơn hàng');await page.getByRole('button',{name:'Xem đơn OW_DEMO',exact:true}).click();
  await expect(page.locator('.order-status-steps [aria-current=step]')).toHaveText('Mới nhận');await expect(page.locator('.order-status-steps input')).toHaveCount(0);await audit(page);await shot(page,testInfo,'order-details');await page.getByRole('dialog',{name:'Đơn OW_DEMO',exact:true}).getByRole('button',{name:'Đóng cửa sổ',exact:true}).click();
