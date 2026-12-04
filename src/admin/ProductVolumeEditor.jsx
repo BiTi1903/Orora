@@ -16,6 +16,6 @@ export default function ProductVolumeEditor({ options, onChange, disabled }) {
       <div className="admin-field"><label htmlFor={`volume-price-${option.id}`}>Giá dung tích {index + 1} (không bắt buộc)</label><PriceInput id={`volume-price-${option.id}`} value={option.price || ""} placeholder="Để trống để dùng giá chung" disabled={disabled} onChange={(price) => patch(option.id, { price })} /></div></div>
     </div>)}
     <button type="button" className="admin-btn" disabled={disabled || options.length >= MAX_VOLUME_OPTIONS} onClick={() => onChange([...options, { id: crypto.randomUUID(), label: "", price: "" }])}>+ Thêm dung tích</button>
-    <p className="admin-muted">Mỗi dung tích có thể nhập tồn kho riêng trong mục Kiểm Hàng.</p>
+    <p className="admin-muted">Mỗi dung tích có thể nhập tồn kho riêng trong mục Kiểm kho.</p>
   </section>;
 }

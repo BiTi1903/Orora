@@ -50,11 +50,18 @@ test('all admin pages use styled controls and fit the viewport',async({page},tes
  const menuToggle=page.getByRole('button',{name:'Mở menu',exact:true});if(await menuToggle.isVisible())await menuToggle.click();
  await page.locator('.admin-account > summary').click();await expect(page.getByRole('button',{name:'Đăng xuất'})).toHaveCSS('min-height','44px');await page.locator('.admin-account > summary').click();
 
- for(const name of ['Tổng quan','Đơn hàng','Kiểm kho','Phí vận chuyển','Trang chủ','Sản phẩm','Thống kê','Đánh giá','Email','Thư cần xử lý','Chat AI','Xuất danh sách email']){
+ for(const name of ['Tổng quan','Đơn hàng','Kiểm kho','Phí vận chuyển','Trang chủ','Sản phẩm','Thống kê','Đánh giá','Email','Chat AI']){
   await adminNav(page,name);
   await expect(page.locator('#admin-menu').getByRole('button',{name,exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
   await expect(page.getByText('Đang tải mục quản trị…',{exact:true})).toHaveCount(0);await expect(page.locator('.admin-main [aria-busy="true"], .analytics-skeleton')).toHaveCount(0);
   await audit(page);await shot(page,testInfo,name);
+ }
+ await adminNav(page,'Email');
+ for(const name of ['Thư cần xử lý','Xuất file','Danh sách email']){
+  await page.getByRole('navigation',{name:'Các mục email'}).getByRole('button',{name,exact:true}).click();
+  await expect(page.getByRole('navigation',{name:'Các mục email'}).getByRole('button',{name,exact:true})).toHaveAttribute('aria-current','page');
+  await expect(page.locator('#admin-menu').getByRole('button',{name:'Email',exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
+  await expect(page.locator('.admin-main [aria-busy="true"]')).toHaveCount(0);await audit(page);await shot(page,testInfo,`email-${name}`);
  }
  expect(errors).toEqual([]);
 });
@@ -100,7 +107,7 @@ test('email workflows, order details and radio choices share the theme without w
  for(const button of await emailTabs.getByRole('button').all()){await button.click();await audit(page);}
  await shot(page,testInfo,'email-templates');
  await adminNav(page,'Đơn hàng');await page.getByRole('button',{name:'Xem đơn OW_DEMO',exact:true}).click();
- const radio=page.locator('.order-status-options input[type=radio]:checked');await expect(radio).toHaveCSS('appearance','none');await expect(radio).toHaveCSS('border-radius','50%');await audit(page);await shot(page,testInfo,'order-details');await page.getByRole('dialog',{name:'Đơn OW_DEMO',exact:true}).getByRole('button',{name:'Đóng cửa sổ',exact:true}).click();
+ await expect(page.locator('.order-status-steps [aria-current=step]')).toHaveText('Mới nhận');await expect(page.locator('.order-status-steps input')).toHaveCount(0);await audit(page);await shot(page,testInfo,'order-details');await page.getByRole('dialog',{name:'Đơn OW_DEMO',exact:true}).getByRole('button',{name:'Đóng cửa sổ',exact:true}).click();
  const orderTabs=page.getByRole('navigation',{name:'Các mục đơn hàng'});
  for(const button of await orderTabs.getByRole('button').all()){await button.click();await audit(page);}
  expect(errors).toEqual([]);

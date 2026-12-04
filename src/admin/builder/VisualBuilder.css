@@ -1189,3 +1189,7 @@ details:has(> .builder-number) > :not(.builder-number) { grid-column: 1 / -1; }
   text-transform: uppercase;
   color: #8f6b7c;
 }
+/* Một tiêu đề duy nhất cho trình chỉnh giao diện (bỏ tiêu đề lặp phía trên). */
+.builder-toolbar .builder-title { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.25; color: var(--ad-ink); letter-spacing: 0; }
+.builder-toolbar > div:first-child > span { color: var(--ad-muted); }
+.builder-preview-visibility > button { background: #fbe6ec !important; color: #9a3358 !important; border-color: #e9b9ca !important; font-weight: 600; }

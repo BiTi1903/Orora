@@ -1,3 +1,28 @@
+## 04/12/2026 — Review Admin lần 2: gộp mục Email, bỏ chỗ trùng, tiêu đề và chữ thống nhất
+
+- **Lý do**: Chủ shop yêu cầu review lại toàn bộ Admin vừa sửa (thống kê, giao diện, email, đơn hàng, chỗ chỉnh Home) so với các trang quản trị chuyên nghiệp; thiếu thì bổ sung, dư hoặc trùng thì xóa.
+- **Menu trái** (`src/admin/AdminApp.jsx`, `src/admin/EmailTabs.jsx` mới):
+  - 3 mục "Email", "Thư cần xử lý", "Xuất danh sách email" gộp thành 1 mục **Email**, bên trong có thanh tab: Danh sách email · Gửi thư · Đã gửi · Thư cần xử lý · Xuất file. Số thư cần xử lý hiện trên mục Email và trên tab.
+  - Menu còn 12 mục. Đường dẫn cũ (`#mail-review`, `#export`) vẫn mở đúng tab, mục Email vẫn sáng.
+  - Bỏ 2 nút "Xuất Excel / CSV" trùng trong trang Email (đã có tab Xuất file).
+- **Tiêu đề và chữ thống nhất**:
+  - Trang Email, Thư cần xử lý, Xuất file dùng chung tiêu đề "Email" và mô tả một dòng.
+  - "Kiểm Hàng" → "Kiểm kho" ở mọi chỗ (`InventoryAdmin.jsx`, `ProductVolumeEditor.jsx`, `admin-cache.js`, `OrdersAdmin.jsx`).
+  - "Làm mới" → "Tải lại" (Thống kê, Thư cần xử lý) cho giống các trang khác.
+  - Nút "Check" tiếng Anh → "Kiểm tra" (`OutlookCheck.jsx`, `NewsletterAdmin.jsx`, tiêu đề cột trong file xuất `email-export.js`; "Chưa check" → "Chưa kiểm tra").
+  - Bỏ dấu "—" trong bảng email: tên trống hiện "Chưa có tên", thư chưa gửi hiện "Chưa gửi".
+- **Thư cần xử lý** (`MailReview.jsx`): bộ lọc dùng ô nhập chuẩn của Admin, ô "Chọn tất cả" kiểu chung, khi trống hiện "Không có thư cần xử lý. Mọi thư đã gửi ổn.".
+- **Danh sách email** (`NewsletterAdmin.jsx`): mỗi dòng bỏ cặp "Chọn thao tác + Áp dụng", thay bằng menu "⋯" (Tạm ngưng gửi / Cho nhận tin lại / Xóa email…, xóa vẫn hỏi xác nhận). Thao tác hàng loạt cho email đã chọn giữ nguyên. Menu "⋯" (`MoreMenu.jsx`) tự cuộn để hiện đủ khi nằm ở dòng cuối của bảng có thanh cuộn.
+- **Đơn hàng** (`OrdersAdmin.jsx`, `admin.css`): trong chi tiết đơn, nhóm nút chọn trạng thái (trùng với các nút "Xác nhận đơn / Giao hàng / Hoàn tất") đổi thành thanh tiến trình Mới nhận → Đã xác nhận → Đang giao → Hoàn tất; đơn hủy hiện "Đơn đã hủy.". Các nút chuyển trạng thái giữ nguyên.
+- **Chỉnh giao diện** (`HomeAdmin.jsx`, `builder/VisualBuilder.jsx`, `VisualBuilder.css`):
+  - Bỏ tiêu đề "Trang chủ" lặp phía trên trình chỉnh; thanh công cụ hiện "Chỉnh sửa giao diện" và "Đang chỉnh: <tên mục>".
+  - Công tắc bật/tắt mục trên khung xem trước trùng với con mắt ở danh sách: nay chỉ hiện nút "Hiện lại mục này" khi mục đang ẩn.
+- **Đánh giá, Nhắc giỏ hàng** (`admin.css`): nút "Lưu cài đặt" về độ rộng bình thường thay vì kéo dài.
+- **Phí vận chuyển** (`ShippingAdmin.jsx`): các dòng giải thích cùng cỡ chữ nhỏ màu nhạt; ô ngưỡng miễn phí dùng kiểu ô chuẩn; nút đổi tên "Lưu cài đặt tính ship" và là nút chính.
+- **Kiểm tra**:
+  - `npx eslint src qa --quiet`: đạt. `npm run check` và toàn bộ Playwright (width-390, 1440) đang chạy; kết quả sẽ ghi bổ sung ở mục này.
+- **Database**: không đổi cấu trúc dữ liệu, không ghi thêm dữ liệu. Chỉ đổi giao diện và chữ hiển thị (kể cả tiêu đề cột trong file Excel xuất ra).
+
 ## 04/12/2026 — Admin gọn hơn: menu trái có biểu tượng, gom nút phụ vào "⋯", màu & font chung, thống kê một định nghĩa
 
 - **Lý do**: Chủ shop gửi danh sách góp ý giao diện Admin (menu trái, Đơn hàng, Sản phẩm, Chỉnh giao diện, Thống kê, Tổng quan) và yêu cầu "làm những phần này"; kèm yêu cầu trước đó "nút nhỏ lại" ở khối mua hàng.

@@ -634,7 +634,7 @@ export default function VisualBuilder({
     <TypePresetContext.Provider value={typePresetApi}>
     <div ref={builderRoot} className="visual-builder">
       <div className="builder-toolbar">
-        <div><strong>Chỉnh sửa giao diện</strong><span>Chọn một mục để chỉnh sửa và xem trước.</span></div>
+        <div><h1 className="builder-title">Chỉnh sửa giao diện</h1><span>Đang chỉnh: {SECTION_LIST.find((section) => section.key === activeSection)?.label || "Chọn một mục bên trái"}</span></div>
 
         <div className="builder-history-actions" aria-label="Hoàn tác và khôi phục">
           <button type="button" className="admin-btn" disabled={!canUndo || saving || loadError} onClick={() => replayEdit(undo)}>Hoàn tác</button>
@@ -816,17 +816,14 @@ export default function VisualBuilder({
             {["policies","categories","shoplinks","ordertracking"].includes(activeSection) &&
               <button type="button" className="admin-btn" onClick={() => switchSection(activeSection)}>Chỉnh mục này</button>}
             <div className="builder-preview-controls" role="group" aria-label="Điều khiển xem trước">
-              {!SECTION_LIST.find((section) => section.key === activeSection)?.hideVisibilityToggle && (
+              {!SECTION_LIST.find((section) => section.key === activeSection)?.hideVisibilityToggle && !isEnabled(activeSection) && (
                 <div className="builder-preview-visibility">
                   <button
                     type="button"
-                    role="switch"
-                    aria-label="Hiển thị mục đang xem trước trên website"
-                    aria-checked={isEnabled(activeSection)}
                     disabled={loading || loadError || saving}
                     onClick={() => toggleSection(activeSection)}
                   >
-                    {!isEnabled(activeSection) ? "Đang tắt · Bật" : "Đang bật · Tắt"}
+                    Hiện lại mục này
                   </button>
                 </div>
               )}

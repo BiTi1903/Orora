@@ -31,7 +31,7 @@ const GROUPS = [
   { title: null, items: [["dashboard", "Tổng quan"], ["analytics", "Thống kê"]] },
   { title: "Bán hàng", items: [["orders", "Đơn hàng"], ["promotions","Tạo mã quà"], ["inventory", "Kiểm kho"], ["shipping", "Phí vận chuyển"]] },
   { title: "Giao diện và nội dung", items: [["home", "Trang chủ"], ["products", "Sản phẩm"], ["translations", "Bản dịch"]] },
-  { title: "Khách hàng", items: [["reviews", "Đánh giá"], ["newsletter", "Email"], ["mail-review", "Thư cần xử lý"], ["chat", "Chat AI"], ["export", "Xuất danh sách email"]] },
+  { title: "Khách hàng", items: [["reviews", "Đánh giá"], ["newsletter", "Email"], ["chat", "Chat AI"]] },
 ];
 
 /* Biểu tượng nét mảnh cho từng mục menu (24×24, stroke). */
@@ -55,7 +55,10 @@ const NavIcon = ({ name }) => <svg className="admin-nav-icon" width="18" height=
 
 const sharesBuilder = (from,to) => [from,to].every(key => key === "home" || key === "store");
 
-const ALL_TABS = [...GROUPS.flatMap((group) => group.items.map(([key]) => key)), "store"]; // Legacy store URLs open the builder.
+// Các trang con không có mục riêng trên menu: thuộc về mục cha (để tô sáng menu và đặt tiêu đề tab).
+const SUB_TABS = { store: "home", "mail-review": "newsletter", export: "newsletter" };
+const navParent = (key) => SUB_TABS[key] || key;
+const ALL_TABS = [...GROUPS.flatMap((group) => group.items.map(([key]) => key)), ...Object.keys(SUB_TABS)]; // Legacy store URLs open the builder.
 
 export default function AdminApp() {
   const [user, setUser] = useState(() => auth ? undefined : null);
@@ -140,7 +143,13 @@ function AdminWorkspace({ user }) {
   const [storeSection, setStoreSection] = useState("links");
   const [storeVersion, setStoreVersion] = useState(0);
 
-  useEffect(()=>{document.title=GROUPS.flatMap(group=>group.items).find(([key])=>key===(tab==="store"?"home":tab))[1]+" · Quản trị ORORA";},[tab]);
+  useEffect(()=>{const item=GROUPS.flatMap(group=>group.items).find(([key])=>key===navParent(tab));document.title=(item?.[1]||"Quản trị")+" · Quản trị ORORA";},[tab]);
+  const [newsletterView, setNewsletterView] = useState(null);
+  const openEmailTab = (key) => {
+    if (key === "mail-review" || key === "export") return navigate(key);
+    setNewsletterView({ view: key });
+    if (tab !== "newsletter") navigate("newsletter");
+  };
   const navigate = async (key, { force = false } = {}) => {
     if (!ALL_TABS.includes(key) || key === tab) return;
     const sameBuilder = sharesBuilder(tab,key);
@@ -248,13 +257,15 @@ function AdminWorkspace({ user }) {
     if (tab === "newsletter") {
       return (
         <NewsletterAdmin
-          onOpenExport={() => navigate("export")}
+          viewRequest={newsletterView}
+          reviewCount={reviewCount}
+          onOpenEmailTab={openEmailTab}
         />
       );
     }
     if (tab === "reviews") return <ReviewsAdmin onPendingChange={setProductReviewCount} />;
-    if (tab === "mail-review") return <MailReview onOpenOrder={id=>{setPendingRequest({id,allStatuses:true});navigate("orders");}} onOpenNewsletter={()=>navigate("newsletter")}/>;
-    if (tab === "export") return <EmailExport key={user.uid} request={newsletterRequest} />;
+    if (tab === "mail-review") return <MailReview reviewCount={reviewCount} onOpenEmailTab={openEmailTab} onOpenOrder={id=>{setPendingRequest({id,allStatuses:true});navigate("orders");}} onOpenNewsletter={()=>navigate("newsletter")}/>;
+    if (tab === "export") return <EmailExport key={user.uid} request={newsletterRequest} reviewCount={reviewCount} onOpenEmailTab={openEmailTab} />;
     return null;
   };
 
@@ -269,8 +280,8 @@ function AdminWorkspace({ user }) {
             <div className="admin-nav-group" key={title || "main"} role="group" aria-label={title || undefined}>
               {title && <span className="admin-nav-title" aria-hidden="true">{title}</span>}
               {items.map(([key, label]) => (
-                <button key={key} aria-label={label} title={label} aria-describedby={key === "orders" && orderBadgeShown ? "admin-pending-order-count" : undefined} aria-current={(tab === key || (tab === "store" && key === "home")) ? "page" : undefined} className={(tab === key || (tab === "store" && key === "home")) ? "active" : ""} onPointerEnter={() => prefetchAdminTab(key)} onFocus={() => prefetchAdminTab(key)} onClick={() => { if (compactMenu()) setMenuOpen(false); navigate(key); }}>
-                  <NavIcon name={key} /><span className="admin-nav-label">{label}</span>{key === "mail-review" && reviewCount > 0 && <span className="admin-order-count" aria-label={reviewCount+" thư cần xử lý"}>{reviewCount}</span>}{key === "reviews" && productReviewCount > 0 && <span className="admin-order-count" aria-label={productReviewCount+" đánh giá chờ duyệt"}>{productReviewCount}</span>}{key === "orders" && <OrderBadge notifications={notifications} />}
+                <button key={key} aria-label={label} title={label} aria-describedby={key === "orders" && orderBadgeShown ? "admin-pending-order-count" : undefined} aria-current={navParent(tab) === key ? "page" : undefined} className={navParent(tab) === key ? "active" : ""} onPointerEnter={() => prefetchAdminTab(key)} onFocus={() => prefetchAdminTab(key)} onClick={() => { if (compactMenu()) setMenuOpen(false); navigate(key); }}>
+                  <NavIcon name={key} /><span className="admin-nav-label">{label}</span>{key === "newsletter" && reviewCount > 0 && <span className="admin-order-count" aria-label={reviewCount+" thư cần xử lý"}>{reviewCount}</span>}{key === "reviews" && productReviewCount > 0 && <span className="admin-order-count" aria-label={productReviewCount+" đánh giá chờ duyệt"}>{productReviewCount}</span>}{key === "orders" && <OrderBadge notifications={notifications} />}
                 </button>
               ))}
             </div>

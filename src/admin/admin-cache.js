@@ -53,9 +53,9 @@ export async function inventoryApiRequest(body, cursor, pending = false) {
   try {
     result = await response.json();
   } catch {
-    throw new Error("Chưa kết nối được API Kiểm Hàng.");
+    throw new Error("Chưa kết nối được API kiểm kho.");
   }
-  if (!response.ok) throw new Error(result.message || "Chưa cập nhật được Kiểm Hàng.");
+  if (!response.ok) throw new Error(result.message || "Chưa cập nhật được tồn kho.");
   return result;
 }
 

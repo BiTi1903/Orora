@@ -628,7 +628,7 @@ export default function AnalyticsDashboard() {
             ))}
           </div>
           {series.length > 0 && <button type="button" className="admin-btn" onClick={exportCsv}>Xuất CSV</button>}
-          <button type="button" className="admin-btn" aria-busy={busy} disabled={busy} onClick={() => setRevision((n) => n + 1)}>Làm mới</button>
+          <button type="button" className="admin-btn" aria-busy={busy} disabled={busy} onClick={() => setRevision((n) => n + 1)}>Tải lại</button>
         </div>
       </div>
 

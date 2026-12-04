@@ -1,7 +1,9 @@
+import EmailTabs, { EmailHeader } from "./EmailTabs";
 import useProducts from "../hooks/useProducts";
 import TranslationHelp from "./TranslationHelp";
 import { useConfirm } from "./confirm-context";
 import OutlookCheck from "./OutlookCheck";
+import MoreMenu from "./MoreMenu";
 import CampaignOutlookStatus from "./CampaignOutlookStatus";
 import { hasOrderTokens } from "../lib/template-kinds";
 import MailWriter from "./MailWriter";
@@ -38,12 +40,12 @@ function ContactActions({ label, disabled, onApply }) {
 
 const viewName = (value) => value === "compose" ? "write" : ["write", "history"].includes(value) ? value : "contacts";
 
-export default function NewsletterAdmin({ initialView = "contacts", viewRequest, onOpenExport }) {
+export default function NewsletterAdmin({ initialView = "contacts", viewRequest, onOpenEmailTab, reviewCount }) {
   const confirm = useConfirm();
   const cached = getAdminCache("newsletter");
   const [outlookCampaign, setOutlookCampaign] = useState(null);
   const [preview, setPreview] = useState(null);
-  const [view, setView] = useState(viewName(initialView));
+  const [view, setView] = useState(viewName(viewRequest?.view || initialView));
   const [lastViewRequest, setLastViewRequest] = useState(viewRequest);
   if (viewRequest !== lastViewRequest) {
     setLastViewRequest(viewRequest);
@@ -248,17 +250,12 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
 
   return (
     <section aria-busy={busy}>
-      <div className="admin-top">
-        <div><h1>Email</h1><p className="admin-muted">Lưu người đăng ký, gửi thư tự động và gửi thư từ sales@ororavn.com.</p></div>
-        <button className="admin-btn" disabled={busy} onClick={() => perform(load)}>Tải lại</button>
-      </div>
+      <EmailHeader><button className="admin-btn" disabled={busy} onClick={() => perform(load)}>Tải lại</button></EmailHeader>
       {notice && <div role="status" className={notice.error ? "admin-error" : "admin-success"}>{notice.text}</div>}
       {sending && <button className="admin-btn" onClick={() => { stop.current = true; }}>Tạm dừng sau đợt hiện tại</button>}
       {!ready ? <p className="admin-muted">Cần kết nối API email để tải dữ liệu. Nếu có lỗi, kiểm tra cấu hình rồi bấm Tải lại.</p> : (
         <>
-          <nav className="admin-section-tabs" aria-label="Các mục email marketing">
-            {[["contacts", "Danh sách email"], ["write", "Gửi thư"], ["history", "Đã gửi"]].map(([key, label]) => <button type="button" key={key} aria-current={view === key ? "page" : undefined} onClick={() => setView(key)}>{label}</button>)}
-          </nav>
+          <EmailTabs current={view} reviewCount={reviewCount} onOpen={(key) => (["mail-review", "export"].includes(key) ? onOpenEmailTab?.(key) : setView(key))} />
 
           {view === "write" && <div className="admin-email-panel">
           <p className="admin-context-note">Thư tự động (xác nhận đơn, đang giao, cảm ơn, chào mừng đăng ký…) được sửa tại Đơn hàng › Thư tự động.</p>
@@ -292,7 +289,7 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
             <div style={{ overflowX: "auto" }}><table className="admin-table"><thead><tr><th>Tiêu đề</th><th>Mẫu lúc gửi</th><th>Tài khoản thao tác</th><th>Người nhận</th><th>Trạng thái</th><th>Kết quả</th><th>Thao tác</th></tr></thead>
               <tbody>{!campaigns.length && <tr><td colSpan={7}>Chưa có thư gửi đến danh sách đăng ký.</td></tr>}{campaigns.map((item) => <tr key={item.id}>
                 <td className="mail-history-subject" title={item.subject}>{item.subject}</td><td><button type="button" className="admin-template-link" onClick={() => setPreview({ title: campaignTemplates.byMail.get(item.id)?.label || "Mẫu thư đã gửi", message: { design: item.design, subject: item.subject, text: item.text }, kind: "private" })}>{campaignTemplates.byMail.get(item.id)?.label || "Xem mẫu"}</button></td><td>{mailActorLabel(item)}</td><td>{item.recipientIds ? <details className="newsletter-history-recipients"><summary>{item.recipientIds.length} email đã chọn</summary><ul>{item.recipientIds.map((id, index) => <li key={id}>{item.recipientEmails?.[index] || `Email cũ không còn trong danh sách (${id.slice(0, 8)}…)`}</li>)}</ul></details> : (AUDIENCES[item.segment||"all"]+(item.segment==="product"?" · "+item.productId:""))}</td><td>{STATUS[item.status] || item.status}{item.status==="paused"&&item.pauseReason&&<small>{item.pauseReason}</small>}{item.scheduledAt && <small>Bắt đầu sớm nhất: {new Date(item.scheduledAt).toLocaleString("vi-VN")}</small>}</td><td><span className="mail-result-count">{item.accepted || 0} đã nhận</span>{item.failed > 0 && <small className="mail-result-error">{item.failed} lỗi</small>}{item.unknown > 0 && <small className="order-summary-note">{item.unknown} chưa rõ</small>}</td>
-                <td><button type="button" className="admin-btn" onClick={() => setOutlookCampaign(item)}>Check</button>{!["completed","cancelled"].includes(item.status) && !item.nextSendAt && <button type="button" className="admin-btn" disabled={busy} onClick={async () => {
+                <td><button type="button" className="admin-btn" onClick={() => setOutlookCampaign(item)}>Kiểm tra</button>{!["completed","cancelled"].includes(item.status) && !item.nextSendAt && <button type="button" className="admin-btn" disabled={busy} onClick={async () => {
                   if (await confirm(`Tiếp tục gửi thư “${item.subject}”?`, { title: "Tiếp tục chiến dịch", confirmLabel: "Tiếp tục gửi" })) perform(() => run(item.id));
                 }}>Tiếp tục gửi</button>}{item.status==="queued"&&<button type="button" className="admin-btn" disabled={busy} onClick={async()=>{
                   if(await confirm("Hủy các đợt gửi còn lại của chiến dịch này?")) perform(async()=>{await request({action:"cancelScheduledCampaign",id:item.id});await load();});
@@ -314,7 +311,7 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
                 <div className="admin-actions">
                   <button type="button" className="admin-btn" disabled={busy} onClick={() => perform(() => loadBuyers())}>Tải lại</button>
                   {buyerCursor && <button type="button" className="admin-btn" disabled={busy} onClick={() => perform(() => loadBuyers(buyerCursor))}>Tải thêm đơn cũ hơn</button>}
-                  {onOpenExport && <button type="button" className="admin-btn" disabled={busy} onClick={onOpenExport}>Xuất Excel / CSV</button>}
+                  
                 </div>
               </div>
               <p className="admin-muted" role="status">{buyers ? `Hiển thị ${visibleBuyers.length} email người đặt hàng` : "Đang tải email người đặt hàng…"}</p>
@@ -322,7 +319,7 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
                 <th>Email</th><th>Khách hàng</th><th>Số đơn</th><th>Đơn gần nhất</th><th>Nhận tin</th></tr></thead>
                 <tbody>{visibleBuyers.map((item) => <tr key={item.email}>
                   <td>{item.email}</td>
-                  <td>{item.name || "—"}</td>
+                  <td>{item.name || <span className="admin-muted">Chưa có tên</span>}</td>
                   <td>{item.orders}{item.cancelled ? <small className="admin-muted"> ({item.cancelled} đã hủy)</small> : null}</td>
                   <td>{item.lastOrderCode}<br /><small className="admin-muted">{item.lastOrderAt ? new Date(item.lastOrderAt).toLocaleDateString("vi-VN") : ""}</small></td>
                   <td>{item.subscription ? <span className={`newsletter-contact-status ${item.subscription}`}>{CONTACT_STATUS[item.subscription] || item.subscription}</span> : <span className="admin-muted">Chưa đăng ký</span>}</td>
@@ -351,7 +348,7 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
               <div className="admin-actions">
                 <ContactActions label="Thao tác cho email đã chọn" disabled={busy || !selectedContacts.length} onApply={(operation) => manageContacts(selectedContacts, operation)} />
                 {cursor && <button type="button" className="admin-btn" disabled={busy} onClick={() => perform(loadRemainingContacts)}>Tải toàn bộ</button>}
-                {onOpenExport && <button type="button" className="admin-btn" disabled={busy} onClick={onOpenExport}>Xuất Excel / CSV</button>}
+                
               </div>
             </div>
             <p className="admin-muted" role="status">{busy ? "Đang xử lý…" : `Hiển thị ${visibleContacts.length} email · Đã chọn ${selectedContacts.length} (tối đa 100)`}</p>
@@ -367,8 +364,12 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
                 }} /></td>
                 <td>{item.email}</td>
                 <td><span className={`newsletter-contact-status ${item.status}`}>{CONTACT_STATUS[item.status] || item.status}</span></td>
-                <td>{{ accepted: "Đã gửi đi", pending: "Đang gửi", failed: "Gửi lỗi", unknown: "Cần kiểm tra" }[item.mailStatus] || "—"}<OutlookCheck outlook={item.outlook} label={item.email} check={() => request({ action: "checkWelcomeOutlook", id: item.id })} /></td>
-                <td><ContactActions label={`Thao tác cho ${item.email}`} disabled={busy} onApply={(operation) => manageContacts([item.id], operation)} /></td>
+                <td>{{ accepted: "Đã gửi đi", pending: "Đang gửi", failed: "Gửi lỗi", unknown: "Cần kiểm tra" }[item.mailStatus] || "Chưa gửi"}<OutlookCheck outlook={item.outlook} label={item.email} check={() => request({ action: "checkWelcomeOutlook", id: item.id })} /></td>
+                <td><MoreMenu label={`Thao tác cho ${item.email}`}>
+                  {item.status !== "active" && <button type="button" role="menuitem" disabled={busy} onClick={() => manageContacts([item.id], "activate")}>Cho nhận tin lại</button>}
+                  {item.status === "active" && <button type="button" role="menuitem" disabled={busy} onClick={() => manageContacts([item.id], "pause")}>Tạm ngưng gửi</button>}
+                  <button type="button" role="menuitem" className="is-danger" disabled={busy} onClick={() => manageContacts([item.id], "delete")}>Xóa email…</button>
+                </MoreMenu></td>
               </tr>)}</tbody></table></div>
             {!visibleContacts.length && <p className="admin-muted">Không có email phù hợp.</p>}
             {cursor && <button className="admin-btn" disabled={busy} onClick={() => perform(async () => {

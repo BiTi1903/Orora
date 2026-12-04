@@ -14,7 +14,10 @@ export default function MoreMenu({ label = "Thêm thao tác", className = "", al
     document.addEventListener("keydown", close);
     return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", close); };
   }, []);
-  return <details ref={ref} className={`admin-more-menu is-${align} ${className}`.trim()}>
+  return <details ref={ref} className={`admin-more-menu is-${align} ${className}`.trim()} onToggle={(event) => {
+    // Trong bảng có thanh cuộn riêng, menu ở dòng cuối có thể bị che: cuộn vừa đủ để thấy hết.
+    if (event.currentTarget.open) event.currentTarget.querySelector(".admin-more-panel")?.scrollIntoView?.({ block: "nearest" });
+  }}>
     <summary className="admin-btn admin-more-trigger" aria-label={label} title={label}><span aria-hidden="true">⋯</span></summary>
     <div className="admin-more-panel" role="menu" onClick={(event) => { if (event.target.closest("button:not([data-keep-open]), a")) ref.current.open = false; }}>{children}</div>
   </details>;
