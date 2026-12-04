@@ -72,7 +72,7 @@ function createTextStyle(style = {}) {
     paddingLeft: spacing(s.paddingLeft),
 
     textTransform: s.textTransform || undefined,
-    ...(s.mobileFontSize != null ? { "--mobile-font-size": `${Number(s.mobileFontSize)}px` } : {}),
+    ...(Number(s.mobileFontSize) > 0 ? { "--mobile-font-size": `${Number(s.mobileFontSize)}px` } : {}),
     maxWidth,
   };
 }

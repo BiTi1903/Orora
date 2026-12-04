@@ -1,13 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PAGE_SECTIONS, sectionIsEnabled } from '../src/lib/page-sections.js';
+import { PAGE_SECTIONS, PAGE_SECTION_GROUPS, sectionIsEnabled } from '../src/lib/page-sections.js';
 import { editedSectionPayload, changedValues, mergeSavedValues } from '../src/admin/builder/save-sections.js';
 import { careGuideForProduct } from '../src/lib/product-care-guide.js';
 
 test('every public page section has a registered Visual Builder visibility control', () => {
   const keys = PAGE_SECTIONS.map(section => section.key);
   assert.equal(new Set(keys).size, keys.length);
+  const groupKeys = new Set(PAGE_SECTION_GROUPS.map((group) => group.key));
+  for (const section of PAGE_SECTIONS) {
+    assert.ok(groupKeys.has(section.group), `Section ${section.key} has unknown group ${section.group}`);
+  }
+  const themeSection = PAGE_SECTIONS.find((section) => section.key === 'theme');
+  assert.ok(themeSection && themeSection.hideVisibilityToggle === true);
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   for (const match of app.matchAll(/visible\("([a-z]+)"\)/g)) assert.ok(keys.includes(match[1]), `Missing Visual Builder toggle: ${match[1]}`);
   assert.ok(keys.includes('productneeds'));

@@ -1,3 +1,19 @@
+## 04/12/2026 — Nâng cấp giao diện & thao tác Admin / Visual Builder, sửa lỗi cỡ chữ mobile `0px`
+
+- **Lý do**: Chủ shop yêu cầu rà soát và hoàn thiện toàn bộ trải nghiệm quản trị giao diện (font tiếng Việt, bảng màu thương hiệu, phân nhóm mục, Thiết kế toàn trang, chỉnh nền/đệm đồng đều giữa các section, bỏ control cũ bị trùng), đồng thời giữ nguyên giao diện mặc định của trang chủ hiện tại.
+- **Thay đổi chính**:
+  - **Sửa lỗi cỡ chữ điện thoại `0px`** (`src/components/About.jsx`): chỉ xuất `--mobile-font-size` khi `Number(s.mobileFontSize) > 0`, tránh lỗi thu nhỏ chữ về `0px` khi ô mobile để trống/0.
+  - **Font chữ chuẩn tiếng Việt & nạp font động trong Admin** (`src/lib/typography.js`, `src/admin/builder/ui.jsx`, `src/admin/builder/NavbarPanels.jsx`, `src/admin/builder/VisualBuilder.jsx`): thêm `Be Vietnam Pro` và `Plus Jakarta Sans` vào danh sách font toàn site; hiển thị gợi ý font tiếng Việt chuẩn dấu khi chọn font chưa hỗ trợ đầy đủ dấu Việt (`Jost`, `Poppins`, `DM Sans`); tự động nạp Google Fonts trong Visual Builder khi mở và khi đổi font toàn trang.
+  - **Bảng màu thương hiệu ORORA trong mọi bộ chọn màu** (`src/admin/controls/fields.jsx`, `src/styles/admin.css`): thêm 8 ô chọn nhanh màu thương hiệu ORORA (Mận đậm, Mận dịu, Hồng nhấn, Hồng phấn, Nền hồng sương, Kem ngà, Trắng sứ, Đen mềm) ngay dưới `ColorField`.
+  - **Tổ chức lại sidebar Visual Builder & tách mục `Thiết kế toàn trang`** (`src/lib/page-sections.js`, `src/admin/builder/VisualBuilder.jsx`, `src/admin/builder/VisualBuilder.css`, `src/admin/HomeAdmin.jsx`):
+    - Phân nhóm 4 khu vực rõ ràng: *Thiết kế chung*, *Trang chủ* (đúng thứ tự hiển thị thực tế), *Trang sản phẩm*, *Giỏ hàng · Đặt hàng · Chính sách*.
+    - Tách mục `Thiết kế toàn trang` (`theme`) lên đầu để chỉnh Font chữ toàn site và Nền/Kính toàn site với khung xem trước `Hero` + `Collection` (vẫn giữ bản dùng chung trong `Navbar` để tương thích luồng cũ).
+    - Mở mặc định vào `Hero` thay vì `About`; Việt hóa tiêu đề `"Visual Builder"` → `"Chỉnh sửa giao diện"`.
+  - **Dọn control cũ & trùng lặp** (`src/admin/builder/NavbarPanels.jsx`, `src/admin/builder/AboutPanels.jsx`): bỏ mục đệm/lề cũ trùng ở Navbar và nhóm lồng đôi `Menu bên — mobile`; thay các dropdown px cũ ở `AboutPanels` bằng `UnitNumber` và gộp `StatTextSettings` dùng `StyleTypographyBlock`.
+  - **Chỉnh màu nền & đệm trên/dưới tùy chọn cho các section còn thiếu** (`src/admin/builder/ui.jsx`, `src/admin/builder/StylePanels.jsx`, `src/components/Extras.jsx`, `src/components/ScrollText.jsx`, `src/components/Footer.jsx`): thêm `SectionSurfaceControls` cho `Features`, `Testimonials` (`reviews`), `ScrollText` (`philosophy`) và `Footer`. Hoàn toàn tùy chọn, không làm thay đổi giao diện trang thật khi chưa cấu hình.
+- **Kiểm tra đã chạy**: `npm run check` (362 unit tests bao gồm test mới cho font tiếng Việt và `PAGE_SECTION_GROUPS`, ESLint 0 lỗi/0 cảnh báo, Vite build và kiểm tra giới hạn bundle).
+- **Ảnh hưởng database**: Tương thích ngược hoàn toàn; thêm các khóa tùy chọn `background`, `paddingTop`, `paddingBottom` trên `featuresStyles`, `reviewsStyles`, `philosophyStyles`, `footerStyles` khi Admin cấu hình.
+
 ## 04/12/2026 — Hoàn tác về bản giao diện trước (`cbd7a29`)
 
 - **Lý do**: Chủ shop yêu cầu quay lại hoàn toàn bản giao diện trước commit `8bf20e0`.

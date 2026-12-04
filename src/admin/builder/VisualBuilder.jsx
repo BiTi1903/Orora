@@ -25,7 +25,9 @@ import {
 import { normalizeSearch } from "../../lib/catalog-filters";
 import useDraftGuard from "../../hooks/useDraftGuard";
 import { createNav } from "./navbar-state";
-import { PAGE_SECTIONS as SECTION_LIST, sectionIsEnabled } from "../../lib/page-sections";
+import { PAGE_SECTIONS as SECTION_LIST, PAGE_SECTION_GROUPS, sectionIsEnabled } from "../../lib/page-sections";
+import { loadContentFonts } from "../../lib/font-loading";
+import { ThemeSettingsPanel } from "./NavbarPanels";
 import { DEFAULT_PRODUCT_NEEDS, DEFAULT_PRODUCT_FAQ } from "../../lib/product-discovery";
 import { DEFAULT_CARE_GUIDE, normalizeCareGuideGroups } from "../../lib/product-care-guide";
 import { ProductNeedsView, ProductFaq } from "../../components/ProductDiscovery";
@@ -155,9 +157,9 @@ export default function VisualBuilder({
   const storeTarget = requestedStoreSection === "tracking" ? "ordertracking" : "shoplinks";
   const storeRequest = workspace === "store" ? storeTarget + requestedStoreVersion : "";
   const [lastRequest, setLastRequest] = useState(storeRequest);
-  const [activeSection, setActiveSection] = useState(storeRequest ? storeTarget : "about");
+  const [activeSection, setActiveSection] = useState(storeRequest ? storeTarget : "hero");
   const [activeCareGroupId, setActiveCareGroupId] = useState("");
-  const [selected, setSelected] = useState("title");
+  const [selected, setSelected] = useState(SECTION_DEFAULT_SELECTED[storeRequest ? storeTarget : "hero"] || "title");
   const [sectionSearch, setSectionSearch] = useState("");
   const [selectionVersion, setSelectionVersion] = useState(0);
   if (lastRequest !== storeRequest) {
@@ -199,6 +201,11 @@ export default function VisualBuilder({
 
   // Nạp cấu hình vào từng mục của trình chỉnh (dùng khi tải trang và khi áp dụng chuẩn hóa giao diện).
   const hydrate = (data) => {
+    loadContentFonts(data || {});
+    loadContentFonts({
+      display: { fontFamily: data?.navStyles?.surfaces?.fontDisplay },
+      body: { fontFamily: data?.navStyles?.surfaces?.fontBody },
+    });
     setSectionVisibility(data?.sectionVisibility || {});
     setDiscovery({
       lookbook: normalizeLookbook(data?.lookbook),
@@ -248,6 +255,12 @@ export default function VisualBuilder({
   };
   const hydrateRef = useRef(hydrate);
   useEffect(() => { hydrateRef.current = hydrate; });
+
+  const brandDisplayFont = navbar.navStyles?.surfaces?.fontDisplay;
+  const brandBodyFont = navbar.navStyles?.surfaces?.fontBody;
+  useEffect(() => {
+    loadContentFonts({ navStyles: { surfaces: { fontDisplay: brandDisplayFont, fontBody: brandBodyFont } } });
+  }, [brandDisplayFont, brandBodyFont]);
 
   useEffect(() => {
     let alive = true;
@@ -706,65 +719,74 @@ export default function VisualBuilder({
             </div>
           )}
           <div className="builder-section-list">
-            {SECTION_LIST.filter(
-              (section) =>
-                normalizeSearch(section.label).includes(normalizeSearch(sectionSearch)) ||
-                inspectorElements(section.key, { navbar, about, features, reviews }).some((option) =>
-                  matchesInspectorSearch(option.label, sectionSearch),
-                ),
-            ).map((section) => (
-              <div className="builder-section-row" key={section.key}>
-                <button
-                  key={section.key}
-                  type="button"
-                  disabled={section.disabled}
-                  className={[
-                    "builder-section-item",
-                    activeSection === section.key ? "active" : "",
-                    section.disabled ? "disabled" : "",
-                  ].join(" ")}
-                  onClick={() => {
-                    if (!section.disabled) {
-                      switchSection(section.key);
-                    }
-                  }}
-                >
-                  <span className="builder-section-icon">{section.icon}</span>
+            {PAGE_SECTION_GROUPS.map((group) => {
+              const items = SECTION_LIST.filter(
+                (section) =>
+                  (section.group || "home") === group.key &&
+                  (normalizeSearch(section.label).includes(normalizeSearch(sectionSearch)) ||
+                    inspectorElements(section.key, { navbar, about, features, reviews }).some((option) =>
+                      matchesInspectorSearch(option.label, sectionSearch),
+                    )),
+              );
+              if (!items.length) return null;
+              return (
+                <div className="builder-section-group" key={group.key}>
+                  <div className="builder-section-group-title">{group.label}</div>
+                  {items.map((section) => (
+                    <div className="builder-section-row" key={section.key}>
+                      <button
+                        type="button"
+                        disabled={section.disabled}
+                        className={[
+                          "builder-section-item",
+                          activeSection === section.key ? "active" : "",
+                          section.disabled ? "disabled" : "",
+                        ].join(" ")}
+                        onClick={() => {
+                          if (!section.disabled) {
+                            switchSection(section.key);
+                          }
+                        }}
+                      >
+                        <span className="builder-section-icon">{section.icon}</span>
 
-                  <span className="builder-section-text">
-                    <strong>{section.label}</strong>
-                    <small>
-                      {section.disabled
-                        ? "Sắp có"
-                        : !section.hideVisibilityToggle && !isEnabled(section.key)
-                          ? "Đang ẩn trên website"
-                          : activeSection === section.key
-                            ? "Đang chỉnh sửa"
-                            : ""}
-                    </small>
-                  </span>
+                        <span className="builder-section-text">
+                          <strong>{section.label}</strong>
+                          <small>
+                            {section.disabled
+                              ? "Sắp có"
+                              : !section.hideVisibilityToggle && !isEnabled(section.key)
+                                ? "Đang ẩn trên website"
+                                : activeSection === section.key
+                                  ? "Đang chỉnh sửa"
+                                  : ""}
+                          </small>
+                        </span>
 
-                  {activeSection === section.key && <span className="builder-dot" />}
-                </button>
-                {!section.hideVisibilityToggle && (
-                  <button
-                    type="button"
-                    role="switch"
-                    className="builder-section-visibility"
-                    aria-label={`Hiển thị ${section.label} trên website`}
-                    title={section.visibilityHint}
-                    aria-checked={isEnabled(section.key)}
-                    disabled={loading || loadError || saving || section.disabled}
-                    onClick={() => toggleSection(section.key)}
-                  >
-                    <span className="builder-visibility-dot" aria-hidden="true" />
-                    <span className="builder-visibility-label">
-                      {isEnabled(section.key) ? "Đang hiện" : "Đang ẩn"}
-                    </span>
-                  </button>
-                )}
-              </div>
-            ))}
+                        {activeSection === section.key && <span className="builder-dot" />}
+                      </button>
+                      {!section.hideVisibilityToggle && (
+                        <button
+                          type="button"
+                          role="switch"
+                          className="builder-section-visibility"
+                          aria-label={`Hiển thị ${section.label} trên website`}
+                          title={section.visibilityHint}
+                          aria-checked={isEnabled(section.key)}
+                          disabled={loading || loadError || saving || section.disabled}
+                          onClick={() => toggleSection(section.key)}
+                        >
+                          <span className="builder-visibility-dot" aria-hidden="true" />
+                          <span className="builder-visibility-label">
+                            {isEnabled(section.key) ? "Đang hiện" : "Đang ẩn"}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
           </div>
           <p className="builder-visibility-help">
             Tắt để ẩn mục trên website. Bấm Lưu để áp dụng; nội dung vẫn được giữ.
@@ -855,7 +877,16 @@ export default function VisualBuilder({
             selectedKey={selected}
             surfaces={navbar.navStyles?.surfaces}
           >
-            {activeSection === "lookbook" ? (
+            {activeSection === "theme" ? (
+              <>
+                <Hero preview previewData={typed(hero)} />
+                <Collection
+                  preview
+                  previewData={typed({ ...collection, navStyles: navbar.navStyles, sectionVisibility })}
+                  sampleProducts={sampleProducts.slice(0, 3)}
+                />
+              </>
+            ) : activeSection === "lookbook" ? (
               <LookbookView
                 preview
                 value={typed({ ...discovery.lookbook, enabled: true }, ["lookbook"])}
@@ -993,7 +1024,18 @@ export default function VisualBuilder({
         </div>
 
         <aside className="builder-settings" ref={inspector} tabIndex={-1} aria-label="Chỉnh sửa mục đang chọn">
-          {activeSection === "productcare" ? (
+          {activeSection === "theme" ? (
+            <div className="builder-settings-inner">
+              <ThemeSettingsPanel
+                navbar={navbar}
+                onChange={(patch) => {
+                  setEditVersion((value) => value + 1);
+                  dirtySections.current.add("navbar");
+                  setNavbar((current) => ({ ...current, ...patch }));
+                }}
+              />
+            </div>
+          ) : activeSection === "productcare" ? (
             <ProductCareBuilderPanel
               value={discovery.productCareGuide}
               products={discoveryProducts}
