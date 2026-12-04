@@ -33,7 +33,9 @@
   - Thêm kiểm tra trong `admin-appearance`: menu "⋯" mở/đóng bằng Esc, con mắt ẩn/hiện đổi trạng thái và màu, đổi màu nhấn trong "Màu & font chung" áp ngay vào khung xem trước và đánh dấu "Có thay đổi chưa lưu". Test trang Admin nay chờ mục tải xong mới kiểm tra (trước đây chụp lúc "Đang tải mục quản trị…").
   - Lần chạy đầu phát hiện trang Tổng quan bị tràn ngang ở 390px do bong bóng (i); đã sửa và chạy lại đạt.
   - Đã xem ảnh chụp Tổng quan, Thống kê (390, 1440), Đơn hàng, Chỉnh giao diện và bảng Màu & font chung (1440). Số liệu trong ảnh là dữ liệu giả của test.
-  - Toàn bộ Playwright (width-390, 1440): đang chạy lúc commit này; kết quả ghi ở bản cập nhật kế tiếp của mục này.
+  - Toàn bộ Playwright (width-390, 1440): 380 đạt, 19 bỏ qua, 3 lỗi.
+    - 2 lỗi ở `qa/editor-simplification.spec.js` (390 và 1440): ô "Font tiêu đề" nay có ở 2 nơi (Navbar và bảng "Màu & font chung"), test chọn trùng. Đã giới hạn test trong bảng "Thiết lập mục" và kiểm tra thêm bảng chung cũng ẩn ô font khi chuyển sang "Tùy chỉnh"; chạy lại đạt.
+    - 1 lỗi ở `qa/ui-efficiency.spec.js` (scroll text, 1440): chạy riêng 3 lần đều đạt; chạy cùng `editor-simplification` 3 lần thì lần đầu lỗi, 2 lần sau đạt. Bản trước thay đổi chạy riêng 3 lần và cùng tổ hợp 1 lần đều đạt. Lần sửa này không đụng `ScrollText`; nhiều khả năng test chập chờn khi máy chạy nặng nhưng chưa xác minh chắc chắn.
 - **Database**: Không cần chuyển dữ liệu. `navStyles.surfaces` (tài liệu `settings/home`) có thêm khóa tùy chọn `brandAccent`, `brandInk`, `brandBackground`. Không thêm collection hay chỉ mục mới.
 
 ## 04/12/2026 — Trang sản phẩm: khối mua hàng bố cục "sang – xịn – mịn"

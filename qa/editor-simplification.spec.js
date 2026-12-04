@@ -23,10 +23,10 @@ test('contextual search and breadcrumb lead to basic controls with advanced styl
 test('site-wide fonts are the default; switching to custom restores per-element font pickers',async({page})=>{
  await editor(page);await page.locator('.builder-sections').getByRole('button',{name:/Navbar/}).click();
  await page.getByRole('tab',{name:'Thiết lập mục',exact:true}).click();
- await page.locator('.inspector-group > summary').filter({hasText:'Font chữ toàn site'}).click();const mode=page.getByLabel('Cách áp font');await expect(mode).toHaveValue('brand');
- await page.getByLabel('Font tiêu đề').selectOption({label:'Playfair Display'});
+ await page.locator('.inspector-group > summary').filter({hasText:'Font chữ toàn site'}).click();const settings=page.getByRole('tabpanel',{name:'Thiết lập mục'});const mode=settings.getByLabel('Cách áp font');await expect(mode).toHaveValue('brand');
+ await settings.getByLabel('Font tiêu đề').selectOption({label:'Playfair Display'});
  await expect(page.frameLocator('iframe').locator('html')).toHaveCSS('--font-display',/Playfair Display/);
- await mode.selectOption('custom');await expect(page.getByLabel('Font tiêu đề')).toHaveCount(0);
+ await mode.selectOption('custom');await expect(settings.getByLabel('Font tiêu đề')).toHaveCount(0);await expect(page.locator('.builder-site-style').getByLabel('Font tiêu đề')).toHaveCount(0);
  await page.getByLabel('Tìm mục chỉnh sửa').fill('hero tiêu đề');
  await page.locator('.builder-search-results').getByRole('button',{name:'Hero · Tiêu đề lớn',exact:true}).click();
  const font=page.getByLabel('Font',{exact:true}).first();await reveal(font);await font.selectOption('Georgia');
