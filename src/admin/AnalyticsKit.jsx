@@ -25,7 +25,7 @@ export function Sparkline({ values = [], color = "#b8446d", label }) {
   </svg>;
 }
 
-export function KpiCard({ label, help, value, change, compareLabel, trend, note, onClick, primary = false }) {
+export function KpiCard({ label, help, value, change, compareLabel, trend, note, detail, onClick, primary = false }) {
   const Tag = onClick ? "button" : "div";
   return <Tag type={onClick ? "button" : undefined} className={`admin-card kpi-card${primary ? " is-primary" : ""}`} onClick={onClick}>
     <span className="kpi-label">{label}{help && <InfoTip text={help} label={label} />}</span>
@@ -33,6 +33,7 @@ export function KpiCard({ label, help, value, change, compareLabel, trend, note,
     <span className={`kpi-change is-${change?.dir || "none"}`}>
       {change ? <><b>{change.dir === "up" ? "▲" : change.dir === "down" ? "▼" : "•"} {change.text}</b> {compareLabel}</> : (note || "Chưa có kỳ trước để so sánh")}
     </span>
+    {detail && <small className="kpi-detail">{detail}</small>}
     {trend && <Sparkline values={trend} label={`Xu hướng ${label.toLowerCase()} theo ngày`} />}
   </Tag>;
 }

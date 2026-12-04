@@ -8,6 +8,7 @@ import { newsletterRequest } from "./newsletter-api";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { auth, onAuthStateChanged, signOut } from "../lib/firebaseAuth";
 import AdminLogin from "./AdminLogin";
+import SettingsTabs from "./SettingsTabs";
 import { clearAdminCache, prefetchAdminTab } from "./admin-cache";
 import "../styles/admin.css";
 
@@ -25,13 +26,16 @@ const MailReview = lazy(() => import("./MailReview"));
 const ReviewsAdmin = lazy(() => import("./ReviewsAdmin"));
 const TranslationAdmin = lazy(() => import("./TranslationAdmin"));
 const EmailExport = lazy(() => import("./EmailExport"));
+const PaymentSettings = lazy(() => import("./PaymentSettings"));
+const SettingsHome = lazy(() => import("./SettingsHome"));
 
 /* Menu chia nhóm theo công việc; mỗi mục là [khóa, nhãn]. */
 const GROUPS = [
   { title: null, items: [["dashboard", "Tổng quan"], ["analytics", "Thống kê"]] },
-  { title: "Bán hàng", items: [["orders", "Đơn hàng"], ["promotions","Tạo mã quà"], ["inventory", "Kiểm kho"], ["shipping", "Phí vận chuyển"]] },
-  { title: "Giao diện và nội dung", items: [["home", "Trang chủ"], ["products", "Sản phẩm"], ["translations", "Bản dịch"]] },
-  { title: "Khách hàng", items: [["reviews", "Đánh giá"], ["newsletter", "Email"], ["chat", "Chat AI"]] },
+  { title: "Bán hàng", items: [["orders", "Đơn hàng"], ["promotions","Tạo mã quà"], ["inventory", "Kiểm kho"]] },
+  { title: "Giao diện và nội dung", items: [["home", "Trang chủ"], ["products", "Sản phẩm"]] },
+  { title: "Khách hàng", items: [["reviews", "Đánh giá"], ["newsletter", "Email"]] },
+  { title: "Cửa hàng", items: [["settings", "Cài đặt"]] },
 ];
 
 /* Biểu tượng nét mảnh cho từng mục menu (24×24, stroke). */
@@ -50,13 +54,15 @@ const NAV_ICONS = {
   "mail-review": "M3 6h18v12H3zM3 7l9 6 9-6M18 3v4",
   chat: "M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z",
   export: "M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3",
+  settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
 };
 const NavIcon = ({ name }) => <svg className="admin-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={NAV_ICONS[name]} /></svg>;
 
 const sharesBuilder = (from,to) => [from,to].every(key => key === "home" || key === "store");
 
 // Các trang con không có mục riêng trên menu: thuộc về mục cha (để tô sáng menu và đặt tiêu đề tab).
-const SUB_TABS = { store: "home", "mail-review": "newsletter", export: "newsletter" };
+const SUB_TABS = { store: "home", "mail-review": "newsletter", export: "newsletter", payments: "settings", shipping: "settings", chat: "settings", translations: "settings" };
+const SETTINGS_PAGES = { payments: "Thanh toán", shipping: "Phí vận chuyển", chat: "Chat AI", translations: "Bản dịch" };
 const navParent = (key) => SUB_TABS[key] || key;
 const ALL_TABS = [...GROUPS.flatMap((group) => group.items.map(([key]) => key)), ...Object.keys(SUB_TABS)]; // Legacy store URLs open the builder.
 
@@ -143,7 +149,7 @@ function AdminWorkspace({ user }) {
   const [storeSection, setStoreSection] = useState("links");
   const [storeVersion, setStoreVersion] = useState(0);
 
-  useEffect(()=>{const item=GROUPS.flatMap(group=>group.items).find(([key])=>key===navParent(tab));document.title=(item?.[1]||"Quản trị")+" · Quản trị ORORA";},[tab]);
+  useEffect(()=>{const item=GROUPS.flatMap(group=>group.items).find(([key])=>key===navParent(tab));document.title=(SETTINGS_PAGES[tab]||item?.[1]||"Quản trị")+" · Quản trị ORORA";},[tab]);
   const [newsletterView, setNewsletterView] = useState(null);
   const openEmailTab = (key) => {
     if (key === "mail-review" || key === "export") return navigate(key);
@@ -235,6 +241,8 @@ function AdminWorkspace({ user }) {
     if (tab === "home" || tab === "store") {
       return <HomeAdmin workspace={tab === "store" ? "store" : "home"} storeSection={storeSection} storeVersion={storeVersion} />;
     }
+    if (tab === "settings") return <SettingsHome onOpen={navigate} />;
+    if (tab === "payments") return <PaymentSettings />;
     if (tab === "translations") return <TranslationAdmin />;
     if (tab === "products") return <ProductsAdmin />;
     if (tab === "chat") return <ChatSettings />;
@@ -308,6 +316,8 @@ function AdminWorkspace({ user }) {
       <main className="admin-main">
         {notifications.incoming && <div className="admin-order-notification" role="status"><div><strong>Có đơn hàng mới · {notifications.incoming.code}</strong><p>{notifications.snapshot?.pendingCount ?? ""} đơn đang chờ xác nhận.</p></div><button type="button" className="admin-btn" onClick={() => { setPendingRequest({ id: notifications.incoming.id }); navigate("orders"); notifications.dismiss(); }}>Xem đơn chờ</button><button type="button" className="notification-dismiss" aria-label="Đóng thông báo đơn mới" onClick={notifications.dismiss}>×</button></div>}
         <Suspense fallback={<div className="admin-card"><p className="admin-muted">Đang tải mục quản trị…</p></div>}>
+          {tab === "settings" && <div className="admin-top"><div><h1>Cài đặt</h1><p className="admin-muted">Thanh toán, vận chuyển, chat, bản dịch và các thiết lập chung của cửa hàng.</p></div></div>}
+          {navParent(tab) === "settings" && <SettingsTabs current={tab} onOpen={navigate} />}
           {renderActiveTab()}
         </Suspense>
       </main>

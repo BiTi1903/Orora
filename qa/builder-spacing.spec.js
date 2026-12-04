@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {mount,render,reveal,fit,builderPane} from './fixtures';
+import {mount,render,reveal,fit,builderPane,expandSections} from './fixtures';
 async function builder(page, home = {}, products = []){await mount(page,`import Builder from '/src/admin/builder/VisualBuilder.jsx';${render("R.createElement('main',{className:'admin-main'},R.createElement(Builder))")}`,{
  'hooks/useHomeContent.js':'export default function home(){return {loading:false}}',
  'hooks/useProducts.js':`const list=${JSON.stringify(products)};export default function products(){return {products:list,loading:false}}`,
@@ -22,7 +22,7 @@ test('section visibility has a readable state and saves just the selected sectio
 test('product detail separates the gallery from the purchase card and saves its lookbook design in the detail page', async ({page}) => {
  await page.route('https://video.example/clip.mp4', route => route.fulfill({ status: 204 }));
  await builder(page, {}, [{id:'sp-1', name:'Sản phẩm 1', price:'250.000đ', image:'/preview/product.svg', lookbook:{enabled:true, items:[{id:'clip', videoUrl:'https://video.example/clip.mp4'}]}}]);
- await page.locator('.builder-sections').getByRole('button',{name:/chi tiết SP/i}).click();
+ await expandSections(page);await page.locator('.builder-sections').getByRole('button',{name:/chi tiết SP/i}).click();
  await builderPane(page, 'Xem trước');
  await page.getByLabel('Chọn sản phẩm xem trước',{exact:true}).selectOption('sp-1');
  await builderPane(page, 'Chỉnh sửa');

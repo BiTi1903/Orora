@@ -1332,7 +1332,7 @@
 
 /* Thẻ chỉ số (Tổng quan + Thống kê), giải thích (i), phễu mua hàng — 04/12/2026 */
 .kpi-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:16px; }
-.kpi-row.is-secondary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.kpi-row.is-secondary { grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); }
 .kpi-card { position:relative; display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:6px; min-width:0; padding:16px 18px 12px; text-align:left; font:inherit; color:inherit; overflow:visible; }
 button.kpi-card { cursor:pointer; transition:border-color .16s ease, box-shadow .16s ease, transform .16s ease; }
 button.kpi-card:hover { border-color:var(--ad-line-rose, #f0d6e1); box-shadow:0 6px 16px rgba(58,22,40,.06); transform:translateY(-1px); }
@@ -1342,6 +1342,7 @@ button.kpi-card:hover { border-color:var(--ad-line-rose, #f0d6e1); box-shadow:0 
 .kpi-card.is-primary .kpi-value { color:var(--ad-primary); }
 .kpi-change { font-size:12px; color:var(--ad-muted, #6d5a62); }
 .kpi-change b { font-weight:600; font-variant-numeric:tabular-nums; }
+.kpi-detail { font-size:12px; color:var(--ad-ink, #2c1a22); }
 .kpi-change.is-up b { color:#2f7a4f; }
 .kpi-change.is-down b { color:#b2364f; }
 .kpi-change.is-flat b { color:var(--ad-muted, #6d5a62); }
@@ -1414,4 +1415,26 @@ button.kpi-card:hover { border-color:var(--ad-line-rose, #f0d6e1); box-shadow:0 
 .admin-badge.is-warm {
   background: #fff4e5;
   color: #9a5400;
+}
+
+/* Cài đặt (kiểu Shopify): thẻ nhóm, mỗi dòng là một thiết lập bấm để mở. */
+.admin-settings-home { display:grid; gap:16px; max-width:880px; }
+.admin-settings-group { padding:16px 18px; }
+.admin-settings-group h2 { margin:0 0 6px; font-size:15px; }
+.admin-settings-group ul { margin:0; padding:0; list-style:none; display:grid; }
+.admin-settings-group li + li { border-top:1px solid var(--ad-line, #eee3e8); }
+.admin-settings-link { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"title arrow" "text arrow"; gap:2px 12px; align-items:center; width:100%; padding:12px 4px; border:0; background:transparent; color:var(--ad-ink, #2c1a22); font:inherit; text-align:left; cursor:pointer; border-radius:8px; }
+.admin-settings-link:hover { background:#fcf3f6; }
+.admin-settings-link:focus-visible { outline:2px solid var(--ad-primary, #b8446d); outline-offset:2px; }
+.admin-settings-link strong { grid-area:title; font-size:14px; font-weight:600; }
+.admin-settings-link > span:not(.admin-settings-arrow) { grid-area:text; font-size:13px; color:var(--ad-muted, #6d5a62); }
+.admin-settings-arrow { grid-area:arrow; font-size:20px; color:var(--ad-muted, #6d5a62); }
+.admin-settings-tabs { margin-bottom:16px; }
+.payment-settings { display:grid; gap:14px; max-width:880px; }
+.payment-settings .admin-card h2 { margin:0; font-size:15px; }
+/* Chọn kỳ thống kê: 6 lựa chọn, trên điện thoại xếp lưới 3 cột thay vì tràn ngang. */
+.analytics-presets button { white-space:nowrap; }
+@media (max-width:560px) {
+  .analytics-presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; }
+  .analytics-presets button { padding:6px 4px; }
 }

@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {mount,render} from './fixtures';
+import {mount,render,expandSections} from './fixtures';
 const mocks={
  'hooks/useHomeContent.js':'export default function home(){return {loading:false}}',
  'hooks/useProducts.js':'export default function products(){return {products:[],loading:false}}',
@@ -14,7 +14,7 @@ test('builder settles at rest without repeated frame reloads or size changes',as
  await expect(page.locator('.visual-builder')).toBeVisible();
  await page.addStyleTag({content:'::-webkit-scrollbar{width:17px;height:17px}'});
  for(const section of ['Câu chuyện','Navbar','Chi tiết SP']){
-  await page.locator('.builder-sections').getByRole('button',{name:new RegExp(section)}).click();
+  await expandSections(page);await page.locator('.builder-section-item').filter({hasText:section}).click();
   for(const [width,height] of [[1920,700],[1600,700],[1440,700],[1366,700],[1280,700],[1100,700],[1000,700],[950,700],[900,700],[768,700]]){
    await page.setViewportSize({width,height});
    const metrics=await page.evaluate(async()=>{

@@ -12,7 +12,7 @@ test('grouped admin keeps drafts and all navigation reachable on short screens',
  modules['admin/HomeAdmin.jsx']='import {R} from "/qa/runtime.js";import useDraftGuard from "/src/hooks/useDraftGuard.js";const {createElement,useState}=R;export default function Home(){const [value,set]=useState("");useDraftGuard(value);return createElement("label",null,"Bản nhập thử",createElement("input",{value,onChange:e=>set(e.target.value)}))}';
  for(const name of ['AdminLogin','ProductsAdmin','OrdersAdmin','NewsletterAdmin','InventoryAdmin','ShippingAdmin','ChatSettings','EmailExport','AnalyticsDashboard'])modules[`admin/${name}.jsx`]='export default function Panel(){return null}';
  await mount(page,`import Admin from '/src/admin/AdminApp.jsx';${render('R.createElement(Admin)')}`,modules);
- const nav=page.locator('#admin-menu');await expect(nav.getByRole('button',{includeHidden:true})).toHaveCount(12);
+ const nav=page.locator('#admin-menu');await expect(nav.getByRole('button',{includeHidden:true})).toHaveCount(10);
  await expect(page.getByRole('heading',{name:'Đơn chờ xác nhận',exact:true})).toBeVisible();
  await expect(page.locator('.admin-quick-stat').filter({hasText:'Đơn chờ xác nhận'}).locator('strong')).toHaveText('7');
  await adminNav(page,'Trang chủ');await expect(page.getByLabel('Bản nhập thử')).toBeVisible();
@@ -27,7 +27,7 @@ test('grouped admin keeps drafts and all navigation reachable on short screens',
  await expect(draft).toHaveValue('Nội dung đang soạn');
  await draft.fill('');
  await adminNav(page,'Thống kê');await expect(page.getByRole('heading',{name:'Thống kê',exact:true})).toBeVisible();
- await adminNav(page,'Chat AI');{const toggle=page.getByRole('button',{name:'Mở menu',exact:true});if(await toggle.isVisible())await toggle.click();}await page.locator('.admin-account > summary').click();await page.getByText('Mã tài khoản (UID)',{exact:true}).click();await expect(page.getByText('test-admin-uid',{exact:true})).toBeVisible();
+ await adminNav(page,'Chat AI');await expect(nav.getByRole('button',{name:'Cài đặt',exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');await expect(page.getByRole('navigation',{name:'Các mục cài đặt'}).getByRole('button',{name:'Chat AI',exact:true})).toHaveAttribute('aria-current','page');{const toggle=page.getByRole('button',{name:'Mở menu',exact:true});if(await toggle.isVisible())await toggle.click();}await page.locator('.admin-account > summary').click();await page.getByText('Mã tài khoản (UID)',{exact:true}).click();await expect(page.getByText('test-admin-uid',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Đăng xuất',exact:true}).scrollIntoViewIfNeeded();const box=await page.getByRole('button',{name:'Đăng xuất',exact:true}).boundingBox();expect(box.y+box.height).toBeLessThanOrEqual(601);
  await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await expect.poll(()=>page.evaluate(()=>window.__signedOut)).toBe(true);
  await fit(page);

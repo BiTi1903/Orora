@@ -1,3 +1,30 @@
+## 04/12/2026 — Admin: nhóm "Cài đặt" kiểu Shopify, danh sách mục Chỉnh giao diện thu/mở theo nhóm, chỉ số "Khách quay lại"
+
+- **Lý do**: Chủ shop yêu cầu làm 3 góp ý còn lại sau review: gom các phần cài đặt đang rải rác về một nhóm "Cài đặt"; chia nhóm gọn danh sách mục bên trái của trình chỉnh Home; thêm số khách quay lại mua trong Thống kê.
+- **Nhóm Cài đặt** (`src/admin/AdminApp.jsx`, `SettingsTabs.jsx`, `SettingsHome.jsx`, `PaymentSettings.jsx` mới, `src/styles/admin.css`):
+  - Menu trái thêm mục **Cài đặt** (nhóm "Cửa hàng", biểu tượng bánh răng); bỏ 3 mục "Phí vận chuyển", "Chat AI", "Bản dịch" khỏi menu. Menu còn 10 mục.
+  - Trang Cài đặt có thanh tab: Tất cả cài đặt · Thanh toán · Phí vận chuyển · Chat AI · Bản dịch. Trang "Tất cả cài đặt" chia nhóm Bán hàng / Khách hàng / Website, mỗi dòng có mô tả ngắn, bấm để mở đúng chỗ (kể cả Mời đánh giá, Kênh mua TikTok/Facebook, Tra cứu đơn hàng trong Chỉnh giao diện).
+  - Trang mới **Thanh toán**: nút "Kết nối Webhook PayOS" (chuyển từ menu "⋯" của Đơn hàng sang, bỏ bản trùng ở Đơn hàng); nút mở "Kênh mua & thanh toán"; nút mở thẳng thiết lập "Tự hủy đơn chưa thanh toán" và lời nhắc khi khách rời trang (trong mục Form đã đặt hàng).
+  - Đường dẫn cũ `#shipping`, `#chat`, `#translations` vẫn mở đúng trang; mục Cài đặt sáng trên menu, tiêu đề tab trình duyệt giữ tên trang con.
+  - Trình chỉnh giao diện nhận yêu cầu dạng "mục:phần-tử" (vd. `ordersuccess:osLeave`) để mở thẳng một phần tử (`builder/VisualBuilder.jsx`).
+- **Chỉnh giao diện – danh sách mục gọn hơn** (`builder/VisualBuilder.jsx`, `VisualBuilder.css`, `src/lib/page-sections.js`):
+  - Navbar và Footer chuyển vào nhóm đầu "Chung cho mọi trang" (cùng Thiết kế toàn trang); nhóm Trang chủ chỉ còn các khối thân trang (vẫn đổi thứ tự ↑/↓ như cũ).
+  - Mỗi nhóm có nút tiêu đề thu/mở, hiện số mục và số mục đang ẩn. Mặc định chỉ mở nhóm chung và nhóm đang chỉnh; chọn mục ở nhóm khác (kể cả bấm trên khung xem trước toàn trang) thì nhóm đó tự mở; khi gõ tìm kiếm thì mở hết.
+  - Chỉ đổi cách hiển thị trong Admin; không đổi dữ liệu đã lưu hay giao diện trang khách.
+- **Khách quay lại** (`server/analytics.js`, `src/admin/analytics-metrics.js`, `AnalyticsDashboard.jsx`, `AnalyticsKit.jsx`, `SalesReport.jsx`):
+  - API `?sales=1` quét thêm lịch sử đơn 12 tháng trước kỳ (chỉ đọc 3 trường `createdAt`, `status`, `customer`; dừng ở 30.000 đơn và báo `historyTruncated`). Trả `returningBuyers`, `newBuyers`, `returningRate`, `returningRevenue`, `returningRevenueShare`; `&compare=1` trả thêm `previous.returningRate`. Một lần quét dùng cho cả kỳ này và kỳ trước.
+  - Định nghĩa: khách quay lại = khách đặt đơn trong kỳ mà đã có đơn (không hủy) trong 12 tháng trước đó, hoặc đặt từ 2 đơn trong kỳ; nhận diện theo email, không có email thì theo SĐT. Có nút (i) giải thích.
+  - Thống kê thêm thẻ **Khách quay lại** (tỷ lệ %, thay đổi "điểm %" so với kỳ trước, số khách quay lại / khách mới).
+  - Trong "Chi tiết bán hàng", ô "Khách mua lặp lại" (chỉ tính trong kỳ, trùng ý) thay bằng **Doanh thu từ khách quay lại** (số tiền, % doanh thu, số khách).
+- **Kiểm tra**:
+  - `npx eslint src qa server tests --quiet` và `npm run check` (367 test, lint, build, dung lượng bundle): đạt. Thêm test API khách quay lại: khách có đơn 40 ngày trước tính là quay lại, khách mua 2 đơn trong kỳ tính là quay lại, đơn cũ hơn 1 năm hoặc đơn đã hủy không tính, tỷ lệ kỳ trước đúng.
+  - Toàn bộ Playwright (width-390, 1440): 383 đạt, 19 bỏ qua, 0 lỗi.
+  - Trong quá trình sửa: test cũ bấm thẳng vào mục ở nhóm đang thu → thêm hàm `expandSections` (`qa/fixtures.js`) mở các nhóm trước khi bấm; `adminNav` mở trang Phí vận chuyển / Chat AI / Bản dịch / Thanh toán qua mục Cài đặt. `builder-stability` chọn mục theo tên chính xác vì nút ↑/↓ (bản main) cũng chứa tên mục.
+  - Sửa thêm lỗi tràn ngang ở màn 390px của thanh chọn kỳ Thống kê (6 lựa chọn Hôm nay…90 ngày từ bản main): trên điện thoại xếp lưới 3 cột. Thẻ phụ Thống kê xếp 2 cột trên điện thoại.
+  - Danh sách mục Chỉnh giao diện trên điện thoại: mỗi nhóm thành hàng chip cuộn ngang (nút nhóm + các mục).
+  - Đã xem ảnh chụp trang Cài đặt, Thanh toán, Chỉnh giao diện (1440) và Thống kê (390). Số liệu trong ảnh là dữ liệu giả của test.
+- **Database**: không đổi cấu trúc, không ghi thêm. API thống kê đọc thêm các đơn trong 12 tháng trước kỳ (3 trường) mỗi lần mở Thống kê/Tổng quan có báo cáo bán hàng.
+
 ## 04/12/2026 — Review Admin lần 2: gộp mục Email, bỏ chỗ trùng, tiêu đề và chữ thống nhất
 
 - **Lý do**: Chủ shop yêu cầu review lại toàn bộ Admin vừa sửa (thống kê, giao diện, email, đơn hàng, chỗ chỉnh Home) so với các trang quản trị chuyên nghiệp; thiếu thì bổ sung, dư hoặc trùng thì xóa.

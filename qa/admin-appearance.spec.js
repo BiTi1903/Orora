@@ -1,12 +1,12 @@
 import {test,expect} from '@playwright/test';
-import {mount,render,fit,adminNav} from './fixtures';
+import {mount,render,fit,adminNav,expandSections} from './fixtures';
 import {order,products} from './admin-appearance-data';
 
 async function admin(page){
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.route('**/api/**',route=>{
   const url=new URL(route.request().url());let data={};
-  if(url.pathname==='/api/analytics')data={updatedAt:1794800000000,recordedSince:null,products:[],series:Array.from({length:Number(url.searchParams.get('days')||7)},(_,i)=>({day:`2026-10-${String(i+1).padStart(2,'0')}`,pageViews:10+i,visitors:5,productClicks:2,paidAmount:250000,paidOrders:1,unpricedPaid:0})),...(url.searchParams.has('sales')?{sales:{daily:Array.from({length:Number(url.searchParams.get('days')||7)},(_,i)=>({day:`2026-10-${String(i+1).padStart(2,'0')}`,orders:1+(i%3),paidOrders:1,revenue:250000+i*40000})),previous:{orders:7,paidOrders:6,revenue:1900000,averageOrder:316667,visitors:30,conversion:23.33,pageViews:80,productClicks:10},totals:{orders:9,cancelled:1,paidOrders:7,revenue:2350000,averageOrder:335714,visitors:35,conversion:25.71},products:[{id:'appearance-1',name:'Sản phẩm minh họa',views:120,orders:9,paidOrders:7,units:11,revenue:2350000,conversion:7.5}],sources:[{source:'facebook',label:'Facebook',orders:6,paidOrders:5,revenue:1700000,share:72.34,campaigns:['tet']},{source:'unknown',label:'Chưa ghi nhận (đơn trước khi có tính năng)',orders:3,paidOrders:2,revenue:650000,share:27.66,campaigns:[]}],promotions:[{code:'THANKS',orders:3,paidOrders:3,discount:150000,revenue:900000}]}}:{})};
+  if(url.pathname==='/api/analytics')data={updatedAt:1794800000000,recordedSince:null,products:[],series:Array.from({length:Number(url.searchParams.get('days')||7)},(_,i)=>({day:`2026-10-${String(i+1).padStart(2,'0')}`,pageViews:10+i,visitors:5,productClicks:2,paidAmount:250000,paidOrders:1,unpricedPaid:0})),...(url.searchParams.has('sales')?{sales:{daily:Array.from({length:Number(url.searchParams.get('days')||7)},(_,i)=>({day:`2026-10-${String(i+1).padStart(2,'0')}`,orders:1+(i%3),paidOrders:1,revenue:250000+i*40000})),previous:{orders:7,paidOrders:6,revenue:1900000,averageOrder:316667,visitors:30,conversion:23.33,pageViews:80,productClicks:10,returningRate:25},summary:{gmv:2600000,codPendingAmount:250000,codPendingOrders:2,uniqueBuyers:8,repeatBuyers:1,repeatRate:12.5,returningBuyers:3,newBuyers:5,returningRate:37.5,returningRevenue:950000,returningRevenueShare:40.43,historyChecked:true},totals:{orders:9,cancelled:1,paidOrders:7,revenue:2350000,averageOrder:335714,visitors:35,conversion:25.71},products:[{id:'appearance-1',name:'Sản phẩm minh họa',views:120,orders:9,paidOrders:7,units:11,revenue:2350000,conversion:7.5}],sources:[{source:'facebook',label:'Facebook',orders:6,paidOrders:5,revenue:1700000,share:72.34,campaigns:['tet']},{source:'unknown',label:'Chưa ghi nhận (đơn trước khi có tính năng)',orders:3,paidOrders:2,revenue:650000,share:27.66,campaigns:[]}],promotions:[{code:'THANKS',orders:3,paidOrders:3,discount:150000,revenue:900000}]}}:{})};
   if(url.pathname==='/api/inventory')data=url.searchParams.has('pending')?{pending:{},nextCursor:null}:{items:products.map(p=>({...p,quantity:25})),nextCursor:null};
   if(url.pathname==='/api/addresses')data={items:[{code:'01',name:'Hà Nội'}]};
   if(url.pathname==='/api/admin-orders')data=url.searchParams.has('whoami')?{ok:true,uid:'appearance-admin',permissions:{orders:true,newsletter:true,full:true}}:url.searchParams.has('mailHistory')?{mails:[],scannedOrders:1,nextCursor:null}:url.searchParams.has('id')?{order,mails:[],activities:[]}:{orders:[order],nextCursor:null};
@@ -50,9 +50,9 @@ test('all admin pages use styled controls and fit the viewport',async({page},tes
  const menuToggle=page.getByRole('button',{name:'Mở menu',exact:true});if(await menuToggle.isVisible())await menuToggle.click();
  await page.locator('.admin-account > summary').click();await expect(page.getByRole('button',{name:'Đăng xuất'})).toHaveCSS('min-height','44px');await page.locator('.admin-account > summary').click();
 
- for(const name of ['Tổng quan','Đơn hàng','Kiểm kho','Phí vận chuyển','Trang chủ','Sản phẩm','Thống kê','Đánh giá','Email','Chat AI']){
+ for(const name of ['Tổng quan','Đơn hàng','Kiểm kho','Phí vận chuyển','Trang chủ','Sản phẩm','Thống kê','Đánh giá','Email','Chat AI','Cài đặt','Thanh toán']){
   await adminNav(page,name);
-  await expect(page.locator('#admin-menu').getByRole('button',{name,exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
+  await expect(page.locator('#admin-menu').getByRole('button',{name:['Phí vận chuyển','Chat AI','Thanh toán'].includes(name)?'Cài đặt':name,exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
   await expect(page.getByText('Đang tải mục quản trị…',{exact:true})).toHaveCount(0);await expect(page.locator('.admin-main [aria-busy="true"], .analytics-skeleton')).toHaveCount(0);
   await audit(page);await shot(page,testInfo,name);
  }
@@ -74,7 +74,7 @@ test('builder cart/checkout controls and store payment/lookup tabs are usable',a
  await expect(page.locator('.cart-selection-preview input[type=number]')).toHaveCSS('border-top-style','none');
  const input=page.getByLabel('Tên nút giỏ hàng',{exact:true});await input.fill('Túi sản phẩm');await input.focus();await expect(input).toBeFocused();await expect(input).toHaveCSS('outline-style','solid');
  await audit(page);await shot(page,testInfo,'builder-cart');
- await page.locator('.builder-sections').getByRole('button',{name:/Chi tiết SP/}).click();
+ await expandSections(page);await page.locator('.builder-sections').getByRole('button',{name:/Chi tiết SP/}).click();
  await page.getByLabel('Chọn thành phần cần sửa',{exact:true}).selectOption('pdPurchaseOptions');
  await audit(page);await shot(page,testInfo,'builder-checkout');
  await page.locator('summary[aria-label="Thao tác khác cho mục này"]').click();await expect(page.getByRole('menuitem',{name:'Khôi phục mặc định mục này…'})).toBeVisible();await page.keyboard.press('Escape');await expect(page.getByRole('menuitem',{name:'Khôi phục mặc định mục này…'})).toBeHidden();
@@ -85,7 +85,7 @@ test('builder cart/checkout controls and store payment/lookup tabs are usable',a
  await expect(page.locator('.builder-save-state')).toHaveText('Có thay đổi chưa lưu');
  await shot(page,testInfo,'builder-site-style');await page.locator('.builder-site-style > summary').click();
  await expect(nav.getByRole('button',{name:'Cửa hàng',exact:true})).toHaveCount(0);
- for(const name of ['Kênh mua & thanh toán','Tra cứu đơn hàng']){await page.locator('.builder-section-item').filter({hasText:name}).click();await audit(page);await shot(page,testInfo,`store-${name}`);}
+ for(const name of ['Kênh mua & thanh toán','Tra cứu đơn hàng']){await expandSections(page);await page.locator('.builder-section-item').filter({hasText:name}).click();await audit(page);await shot(page,testInfo,`store-${name}`);}
  expect(errors).toEqual([]);
 });
 test('product editor and chat details keep coherent fields and compact choice controls',async({page},testInfo)=>{
@@ -116,7 +116,7 @@ test('shared product settings and image forms fit without unstyled fields',async
  test.setTimeout(90000);const errors=await admin(page);
  await adminNav(page,'Sản phẩm');await expect(page.getByRole('button',{name:'Thiết lập dùng chung',exact:true})).toHaveCount(0);
  await adminNav(page,'Trang chủ');
- for(const name of ['Cam kết & chính sách','Danh mục sản phẩm','Slogan sản phẩm','Chọn theo nhu cầu','FAQ sản phẩm']){await page.locator('.builder-section-item').filter({hasText:name}).click();await audit(page);}
+ for(const name of ['Cam kết & chính sách','Danh mục sản phẩm','Slogan sản phẩm','Chọn theo nhu cầu','FAQ sản phẩm']){await expandSections(page);await page.locator('.builder-section-item').filter({hasText:name}).click();await audit(page);}
  await shot(page,testInfo,'shared-products');expect(errors).toEqual([]);
 });
 test('login labels, autofill and mobile field sizes stay usable',async({page},testInfo)=>{

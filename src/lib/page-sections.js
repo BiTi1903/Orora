@@ -1,7 +1,7 @@
 // Register every public home block here so Visual Builder always exposes its visibility switch.
 // settingsKey binds newer blocks to the same enabled flag used by their content editor.
 export const PAGE_SECTION_GROUPS = [
-  { key: "theme", label: "Thiết kế chung" },
+  { key: "theme", label: "Chung cho mọi trang" },
   { key: "home", label: "Trang chủ" },
   { key: "product", label: "Trang sản phẩm" },
   { key: "commerce", label: "Giỏ hàng · Đặt hàng · Chính sách" },
@@ -11,7 +11,7 @@ export const PAGE_SECTIONS = [
   { key: "theme", group: "theme", label: "Thiết kế toàn trang", icon: "◐", hideVisibilityToggle: true },
 
   /* Trang chủ — đúng thứ tự hiển thị từ trên xuống dưới */
-  { key: "navbar", group: "home", label: "Navbar", icon: "≡" },
+  { key: "navbar", group: "theme", label: "Navbar", icon: "≡" },
   { key: "hero", group: "home", label: "Hero", icon: "✦" },
   { key: "ticker", group: "home", label: "Dải chữ chạy", icon: "↔" },
   { key: "about", group: "home", label: "Câu chuyện", icon: "♡" },
@@ -22,7 +22,7 @@ export const PAGE_SECTIONS = [
   { key: "features", group: "home", label: "Nâng cấp BT", icon: "✧" },
   { key: "reviews", group: "home", label: "Cảm nhận", icon: "❝" },
   { key: "newsletter", group: "home", label: "Nhận tin", icon: "✉" },
-  { key: "footer", group: "home", label: "Footer", icon: "⌄" },
+  { key: "footer", group: "theme", label: "Footer", icon: "⌄" },
 
   /* Trang sản phẩm */
   { key: "productdetail", group: "product", label: "Chi tiết SP", icon: "▣" },

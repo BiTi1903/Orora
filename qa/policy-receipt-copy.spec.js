@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {mount,render,reveal,builderPane} from './fixtures';
+import {mount,render,reveal,builderPane,expandSections} from './fixtures';
 const mocks={
  'hooks/useHomeContent.js':'export default function home(){return {loading:false}}',
  'hooks/useProducts.js':'export default function products(){return {products:[],loading:false}}',
@@ -14,7 +14,7 @@ const preview=page=>page.locator('iframe').count().then(n=>n?page.frameLocator('
 
 test('policy commitments keep typed content, and page headings and frame are editable',async({page})=>{
  await editor(page);
- await page.locator('.builder-section-item').filter({hasText:'Cam kết & chính sách'}).click();
+ await expandSections(page);await page.locator('.builder-section-item').filter({hasText:'Cam kết & chính sách'}).click();
  await builderPane(page,'Chỉnh sửa');
  const name=page.getByLabel('Tên cam kết 1',{exact:true});await reveal(name);
  await name.fill('FREESHIP');
@@ -58,7 +58,7 @@ test('receipt asks COD orders to confirm and bank-transfer orders to contact',as
 
 test('clicking policy text in the preview opens the matching field',async({page})=>{
  await editor(page);
- await page.locator('.builder-section-item').filter({hasText:'Cam kết & chính sách'}).click();
+ await expandSections(page);await page.locator('.builder-section-item').filter({hasText:'Cam kết & chính sách'}).click();
  await builderPane(page,'Xem trước');
  const view=await preview(page);
  await view.getByRole('heading',{name:'Điều khoản, Chính sách đổi trả & Bảo mật'}).click();

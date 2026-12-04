@@ -10,6 +10,7 @@ export const METRIC_HELP = {
   aov: "Giá trị TB/đơn = Doanh thu ÷ số đơn đã thanh toán.",
   visitors: "Khách truy cập = cộng số khách khác nhau của từng ngày (một người ghé 2 ngày tính 2).",
   pageViews: "Lượt xem trang = số lần mở trang trên website (không tính admin và bot).",
+  returning: "Khách quay lại = khách đặt đơn trong kỳ mà đã từng đặt đơn (không hủy) trong 12 tháng trước đó, hoặc đặt từ 2 đơn trong kỳ. Tỷ lệ = khách quay lại ÷ tổng số khách đặt trong kỳ (nhận diện theo email, không có email thì theo SĐT).",
 };
 
 const vi = (value, digits = 0) => Number(value || 0).toLocaleString("vi-VN", { maximumFractionDigits: digits });
@@ -57,8 +58,11 @@ export function keyMetrics(report) {
   const pageViews = series.reduce((sum, day) => sum + (day.pageViews || 0), 0);
   const conversion = rate(orders, visitors);
   const aov = paidOrders > 0 ? Math.round(revenue / paidOrders) : 0;
+  const summary = sales?.summary || {};
+  const returningRate = summary.historyChecked ? summary.returningRate ?? 0 : null;
   return {
     hasTraffic, revenue, orders, paidOrders, visitors, pageViews, conversion, aov,
+    returningRate, returningBuyers: summary.returningBuyers || 0, newBuyers: summary.newBuyers || 0, buyers: summary.uniqueBuyers || 0,
     productClicks: series.reduce((sum, day) => sum + (day.productClicks || 0), 0),
     days: series.map((day) => day.day),
     trend: {
@@ -76,6 +80,7 @@ export function keyMetrics(report) {
       aov: changeOf(aov, prev.averageOrder),
       visitors: prev.visitors != null && hasTraffic ? changeOf(visitors, prev.visitors) : null,
       pageViews: prev.pageViews != null && hasTraffic ? changeOf(pageViews, prev.pageViews) : null,
+      returning: returningRate != null && prev.returningRate != null ? changeOf(returningRate, prev.returningRate, { points: true }) : null,
     } : {},
   };
 }

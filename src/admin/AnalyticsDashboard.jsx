@@ -652,6 +652,7 @@ export default function AnalyticsDashboard() {
           <div className="kpi-row is-secondary">
             <KpiCard label="Khách truy cập" help={METRIC_HELP.visitors} value={formatCount(metrics.visitors)} change={metrics.change.visitors} compareLabel={compareLabel} trend={metrics.trend.visitors} note={metrics.hasTraffic ? undefined : "Chưa có dữ liệu truy cập"} />
             <KpiCard label="Lượt xem trang" help={METRIC_HELP.pageViews} value={formatCount(metrics.pageViews)} change={metrics.change.pageViews} compareLabel={compareLabel} trend={metrics.trend.pageViews} note={metrics.hasTraffic ? undefined : "Chưa có dữ liệu truy cập"} />
+            {metrics.returningRate != null && <KpiCard label="Khách quay lại" help={METRIC_HELP.returning} value={formatPct(metrics.returningRate)} change={metrics.change.returning} compareLabel={compareLabel} detail={metrics.buyers ? `${formatCount(metrics.returningBuyers)} khách quay lại · ${formatCount(metrics.newBuyers)} khách mới` : "Chưa có khách đặt trong kỳ"} />}
           </div>
 
           {series.reduce((sum, day) => sum + (day.unpricedPaid || 0), 0) > 0 && (

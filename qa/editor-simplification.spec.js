@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {mount,render,fit,reveal} from './fixtures';
+import {mount,render,fit,reveal,expandSections} from './fixtures';
 const mocks={
  'hooks/useHomeContent.js':'export default function home(){return {loading:false}}',
  'hooks/useProducts.js':'export default function products(){return {products:[],loading:false}}',
@@ -40,7 +40,7 @@ test('cart and checkout edits live directly in visual builder and preserve unrel
  await editor(page);await page.locator('.builder-sections').getByRole('button',{name:/Navbar/}).click();await page.getByLabel('Chữ logo',{exact:true}).fill('Logo mới');
  await page.getByLabel('Chọn thành phần cần sửa',{exact:true}).selectOption('navCart');
  await page.getByLabel('Tên nút giỏ hàng',{exact:true}).fill('Túi mới');
- await page.locator('.builder-sections').getByRole('button',{name:/Chi tiết SP/}).click();
+ await expandSections(page);await page.locator('.builder-sections').getByRole('button',{name:/Chi tiết SP/}).click();
  await page.getByLabel('Chọn thành phần cần sửa',{exact:true}).selectOption('pdPurchaseOptions');
  await page.getByText('Nội dung các kênh mua hàng',{exact:true}).click();await page.getByLabel('Nút Mua ngay',{exact:true}).fill('Mua tại web');
  await page.locator('.builder-sections').getByRole('button',{name:/Navbar/}).click();
@@ -50,7 +50,7 @@ test('cart and checkout edits live directly in visual builder and preserve unrel
  await expect.poll(()=>page.evaluate(()=>window.__saved)).toEqual({navLogo:'Logo mới',navStyles:{cart:{copy:{label:'Túi mới'}}},productDetailStyles:{purchaseOptions:{mobileBuyLabel:'Mua tại web',websiteLabel:'Mua tại web'}}});await fit(page);
 });
 test('information tabs and purchase channels are separate editable selections',async({page})=>{
- await editor(page);await page.locator('.builder-sections').getByRole('button',{name:/Chi tiết SP/}).click();
+ await editor(page);await expandSections(page);await page.locator('.builder-sections').getByRole('button',{name:/Chi tiết SP/}).click();
  const picker=page.getByLabel('Chọn thành phần cần sửa',{exact:true});await picker.selectOption('pdTabUsage');await page.getByLabel('Tên tab',{exact:true}).fill('Cách dùng mới');
  await picker.selectOption('pdFacebookText');await page.getByLabel('Chữ nút Facebook',{exact:true}).fill('Mua qua Facebook');
  await page.getByRole('button',{name:'💾 Lưu tất cả',exact:true}).click();
@@ -66,7 +66,7 @@ test('store shortcut opens tracking in the shared builder and saves both section
  await page.frameLocator('.builder-preview-frame').getByRole('button',{name:'Mã đơn',exact:true}).click();
  await expect(page.frameLocator('.builder-preview-frame').locator('#preview-lookup-code')).toBeVisible();
  if(await modes.isVisible()) await modes.getByRole('button',{name:'Chỉnh sửa',exact:true}).click();
- const sections=page.locator('.builder-section-item');
+ await expandSections(page);const sections=page.locator('.builder-section-item');
  await sections.filter({hasText:'Kênh mua & thanh toán'}).click();
  const link=page.getByLabel('TikTok Shop',{exact:true});
  await link.fill('https://example.com');
@@ -82,7 +82,7 @@ test('store shortcut opens tracking in the shared builder and saves both section
 
 test('shared sections persist their own fields and categories use the catalog writer',async({page})=>{
  await editor(page);
- const open=name=>page.locator('.builder-section-item').filter({hasText:name}).click();
+ const open=async name=>{await expandSections(page);await page.locator('.builder-section-item').filter({hasText:name}).click();};
  await open('Chọn theo nhu cầu');
  await page.getByLabel('Tiêu đề',{exact:true}).fill('Nhu cầu mới');
  await open('FAQ sản phẩm');

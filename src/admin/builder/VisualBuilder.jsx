@@ -212,24 +212,40 @@ export default function VisualBuilder({
       }));
     else setSectionVisibility((current) => ({ ...current, [key]: current[key] === false }));
   };
+  // "mục:phần-tử" (vd. "ordersuccess:osLeave") mở thẳng một phần tử trong mục.
+  const [requestedSectionKey, requestedElement] = String(requestedStoreSection || "").split(":");
   const storeTarget =
-    requestedStoreSection === "tracking"
+    requestedSectionKey === "tracking"
       ? "ordertracking"
-      : SECTION_LIST.some((section) => section.key === requestedStoreSection)
-        ? requestedStoreSection
+      : SECTION_LIST.some((section) => section.key === requestedSectionKey)
+        ? requestedSectionKey
         : "shoplinks";
+  const storeElement = requestedElement || SECTION_DEFAULT_SELECTED[storeTarget] || "title";
   const storeRequest = workspace === "store" ? storeTarget + requestedStoreVersion : "";
   const [lastRequest, setLastRequest] = useState(storeRequest);
   const [activeSection, setActiveSection] = useState(storeRequest ? storeTarget : "hero");
   const [activeCareGroupId, setActiveCareGroupId] = useState("");
-  const [selected, setSelected] = useState(SECTION_DEFAULT_SELECTED[storeRequest ? storeTarget : "hero"] || "title");
+  const [selected, setSelected] = useState(storeRequest ? storeElement : SECTION_DEFAULT_SELECTED.hero || "title");
   const [sectionSearch, setSectionSearch] = useState("");
+  // Danh sách mục chia nhóm thu/mở: mở sẵn nhóm đang chỉnh, nhóm khác mở khi người dùng bấm.
+  const activeGroup = SECTION_LIST.find((section) => section.key === activeSection)?.group || "home";
+  const [expandedGroups, setExpandedGroups] = useState(() => new Set(["theme", activeGroup]));
+  const [lastActiveGroup, setLastActiveGroup] = useState(activeGroup);
+  if (lastActiveGroup !== activeGroup) {
+    setLastActiveGroup(activeGroup);
+    setExpandedGroups((current) => new Set(current).add(activeGroup));
+  }
+  const toggleGroup = (key) => setExpandedGroups((current) => {
+    const next = new Set(current);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  });
   const [selectionVersion, setSelectionVersion] = useState(0);
   if (lastRequest !== storeRequest) {
     setLastRequest(storeRequest);
     if (storeRequest) {
       setActiveSection(storeTarget);
-      setSelected(SECTION_DEFAULT_SELECTED[storeTarget] || "title");
+      setSelected(storeElement);
       setSectionSearch("");
     }
   }
@@ -899,10 +915,23 @@ export default function VisualBuilder({
                 items = [...items].sort((a, b) => rank(a.key) - rank(b.key));
               }
               if (!items.length) return null;
+              const open = Boolean(sectionSearch.trim()) || expandedGroups.has(group.key);
+              const hiddenCount = items.filter((section) => !section.hideVisibilityToggle && !isEnabled(section.key)).length;
               return (
-                <div className="builder-section-group" key={group.key}>
-                  <div className="builder-section-group-title">{group.label}</div>
-                  {items.map((section) => {
+                <div className="builder-section-group" key={group.key} data-open={open ? "true" : undefined}>
+                  <button
+                    type="button"
+                    className="builder-section-group-title"
+                    aria-expanded={open}
+                    aria-controls={`builder-group-${group.key}`}
+                    onClick={() => toggleGroup(group.key)}
+                  >
+                    <span>{group.label}</span>
+                    <small>{items.length} mục{hiddenCount ? ` · ${hiddenCount} đang ẩn` : ""}</small>
+                    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </button>
+                  <div id={`builder-group-${group.key}`} className="builder-section-group-items" hidden={!open}>
+                  {open && items.map((section) => {
                     const orderIdx = DEFAULT_HOME_SECTION_ORDER.includes(section.key)
                       ? resolvedHomeOrder.indexOf(section.key)
                       : -1;
@@ -983,6 +1012,7 @@ export default function VisualBuilder({
                     </div>
                   );
                   })}
+                  </div>
                 </div>
               );
             })}

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { builderPane, mount, render, fit } from './fixtures';
+import { builderPane, mount, render, fit, expandSections } from './fixtures';
 
 const mocks = {
   'hooks/useHomeContent.js': 'export default function home(){return {loading:false}}',
@@ -18,7 +18,7 @@ test('Visual Builder edits and saves Form giỏ hàng, Form đặt hàng, and Fo
   );
 
   // 1. Form giỏ hàng — click directly on specific elements
-  await page.locator('.builder-sections').getByRole('button', { name: /Form giỏ hàng/ }).click();
+  await expandSections(page);await page.locator('.builder-sections').getByRole('button', { name: /Form giỏ hàng/ }).click();
   const frame = page.frameLocator('iframe');
   await builderPane(page,'Xem trước');
   await expect(frame.getByRole('heading', { name: 'Giỏ hàng' })).toBeVisible();
@@ -38,7 +38,7 @@ test('Visual Builder edits and saves Form giỏ hàng, Form đặt hàng, and Fo
   await expect(frame.getByRole('button', { name: 'Đặt toàn bộ' })).toBeVisible();
 
   // 2. Form đặt hàng — click directly on specific elements
-  await page.locator('.builder-sections').getByRole('button', { name: /Form đặt hàng/ }).click();
+  await expandSections(page);await page.locator('.builder-sections').getByRole('button', { name: /Form đặt hàng/ }).click();
   await builderPane(page,'Xem trước');
   await expect(frame.getByRole('heading', { name: 'Đặt hàng trên website' })).toBeVisible();
   await builderPane(page,'Chỉnh sửa');
@@ -56,7 +56,7 @@ test('Visual Builder edits and saves Form giỏ hàng, Form đặt hàng, and Fo
   await expect(frame.getByRole('button', { name: 'Xác nhận đơn' })).toBeVisible();
 
   // 3. Form đã đặt hàng — click directly on specific elements
-  await page.locator('.builder-sections').getByRole('button', { name: /Form đã đặt hàng/ }).click();
+  await expandSections(page);await page.locator('.builder-sections').getByRole('button', { name: /Form đã đặt hàng/ }).click();
   await builderPane(page,'Xem trước');
   await expect(frame.getByRole('heading', { name: 'Đã nhận đơn hàng' })).toBeVisible();
   await builderPane(page,'Chỉnh sửa');

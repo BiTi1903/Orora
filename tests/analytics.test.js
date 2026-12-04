@@ -158,3 +158,31 @@ test('partial refunds match between series and salesReport; GMV, COD pending, re
   assert.equal(yestRes.body.series[0].day,'2026-11-08');
   assert.equal(yestRes.body.series[0].paidAmount,200000);
 });
+
+test('returning customers count buyers who ordered before the period (within a year) or twice in it, with the previous period for comparison',async()=>{
+  const {db,call}=setup();
+  const day=86400000;
+  const order=(id,at,email,extra={})=>db.collection('orders').doc(id).set({createdAt:new Date(at),paymentStatus:'paid',status:'completed',totalAmount:100000,customer:{email},items:[{id:'p1',name:'Gel',unitPrice:100000,quantity:1}],...extra});
+  await order('old-a',time-40*day,'a@example.com');            // A từng mua 40 ngày trước → quay lại
+  await order('now-a',time,'a@example.com');
+  await order('now-b1',time,'B@example.com');                    // B mua 2 đơn trong kỳ → quay lại
+  await order('now-b2',time+1000,'b@example.com',{paymentStatus:'unpaid'});
+  await order('now-c',time,'c@example.com');                     // C mới
+  await order('old-d',time-400*day,'d@example.com');             // D mua quá 1 năm trước → tính là mới
+  await order('now-d',time,'d@example.com');
+  await order('old-e',time-20*day,'e@example.com',{status:'cancelled'}); // đơn cũ đã hủy không tính
+  await order('now-e',time,'e@example.com');
+  await order('prev-a',time-10*day,'a@example.com');             // kỳ trước: A đã mua 40 ngày trước → quay lại
+  await order('prev-f',time-10*day,'f@example.com');             // kỳ trước: F mới
+  const res=await call(undefined,{query:{days:'7',sales:'1',compare:'1'}});
+  assert.equal(res.statusCode,200);
+  const {summary,previous}=res.body.sales;
+  assert.equal(summary.uniqueBuyers,5);
+  assert.equal(summary.returningBuyers,2);
+  assert.equal(summary.newBuyers,3);
+  assert.equal(summary.returningRate,40);
+  assert.equal(summary.returningRevenue,200000,'A 100k + B paid 100k');
+  assert.equal(summary.returningRevenueShare,40,'200k of 500k paid revenue');
+  assert.equal(summary.historyChecked,true);
+  assert.equal(previous.returningRate,50);
+});

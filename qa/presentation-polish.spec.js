@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {mount,render,fit} from './fixtures';
+import {mount,render,fit,expandSections} from './fixtures';
 
 test('mobile save bar stays reachable, section chips scroll, and a save preserves untouched config',async({page},testInfo)=>{
  await mount(page,`import Builder from '/src/admin/builder/VisualBuilder.jsx';${render("R.createElement('main',{className:'admin-main'},R.createElement(Builder))")}`,{
@@ -16,7 +16,7 @@ test('mobile save bar stays reachable, section chips scroll, and a save preserve
  if(page.viewportSize().width<=800){
   await page.setViewportSize({width:page.viewportSize().width,height:667});
   const chips=page.locator('.builder-section-list');await expect(chips).toHaveCSS('overflow-x','auto');
-  await page.locator('.builder-section-item').last().scrollIntoViewIfNeeded();
+  await expandSections(page);await page.locator('.builder-section-item').last().scrollIntoViewIfNeeded();
   await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
   const bar=await page.locator('.builder-toolbar-actions').boundingBox(),button=await save.boundingBox();expect(bar.y+bar.height).toBeCloseTo(667,0);expect(button.y).toBeGreaterThanOrEqual(bar.y);expect(button.y+button.height).toBeLessThanOrEqual(667);
   const root=page.locator('.visual-builder');expect(await root.evaluate(el=>parseFloat(getComputedStyle(el).paddingBottom))).toBeGreaterThanOrEqual(bar.height+15);

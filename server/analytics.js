@@ -71,9 +71,10 @@ function buyerKey(order){
   return phone.length>=8?`p:${phone}`:'';
 }
 // Báo cáo bán hàng theo sản phẩm, dung tích, mã ưu đãi, nguồn khách + tỷ lệ chuyển đổi.
-export function salesReport(orders,{visitors=null,productViews=new Map(),days=null}={}){
+// priorBuyers: tập khách đã có đơn (không hủy) trước kỳ, để tách khách quay lại / khách mới.
+export function salesReport(orders,{visitors=null,productViews=new Map(),days=null,priorBuyers=null}={}){
   const live=orders.filter(order=>order.status!=='cancelled');
-  const products=new Map(),variants=new Map(),promos=new Map(),sources=new Map(),buyers=new Map();
+  const products=new Map(),variants=new Map(),promos=new Map(),sources=new Map(),buyers=new Map(),buyerRevenue=new Map();
   // Doanh thu + số đơn theo ngày đặt (giờ Việt Nam), cùng định nghĩa với tổng: dùng cho biểu đồ và sparkline.
   const daily=Array.isArray(days)?new Map(days.map(day=>[day,{day,orders:0,paidOrders:0,revenue:0}])):null;
   let revenue=0,paidOrders=0,gmv=0,codPendingAmount=0,codPendingOrders=0;
@@ -86,7 +87,7 @@ export function salesReport(orders,{visitors=null,productViews=new Map(),days=nu
     if(paid){revenue+=amount;paidOrders+=1;}
     else{codPendingOrders+=1;if(validTotal)codPendingAmount+=order.totalAmount;}
     const bk=buyerKey(order);
-    if(bk)buyers.set(bk,(buyers.get(bk)||0)+1);
+    if(bk){buyers.set(bk,(buyers.get(bk)||0)+1);buyerRevenue.set(bk,(buyerRevenue.get(bk)||0)+amount);}
     if(daily){const time=order.createdAt?.toMillis?.()??new Date(order.createdAt).getTime();const entry=Number.isFinite(time)?daily.get(analyticsDay(time)):null;if(entry){entry.orders+=1;if(paid){entry.paidOrders+=1;entry.revenue+=amount;}}}
     const lines=orderLines(order);
     const gross=lines.reduce((sum,line)=>sum+(Number.isSafeInteger(line.unitPrice)?line.unitPrice*line.quantity:0),0);
@@ -121,9 +122,12 @@ export function salesReport(orders,{visitors=null,productViews=new Map(),days=nu
   const rate=(part,whole)=>whole>0?Math.round(part/whole*10000)/100:null;
   const uniqueBuyers=buyers.size;
   const repeatBuyers=[...buyers.values()].filter(count=>count>=2).length;
+  // Khách quay lại = khách trong kỳ đã từng có đơn trước kỳ (trong lịch sử đã quét) hoặc đặt từ 2 đơn trong kỳ.
+  const returning=[...buyers.keys()].filter(key=>priorBuyers?.has(key)||buyers.get(key)>=2);
+  const returningRevenue=returning.reduce((sum,key)=>sum+(buyerRevenue.get(key)||0),0);
   return {
     totals:{orders:live.length,cancelled:orders.length-live.length,paidOrders,revenue,averageOrder:paidOrders?Math.round(revenue/paidOrders):0,visitors,conversion:rate(live.length,visitors)},
-    summary:{gmv,codPendingAmount,codPendingOrders,uniqueBuyers,repeatBuyers,repeatRate:rate(repeatBuyers,uniqueBuyers)},
+    summary:{gmv,codPendingAmount,codPendingOrders,uniqueBuyers,repeatBuyers,repeatRate:rate(repeatBuyers,uniqueBuyers),returningBuyers:returning.length,newBuyers:uniqueBuyers-returning.length,returningRate:rate(returning.length,uniqueBuyers),returningRevenue,returningRevenueShare:rate(returningRevenue,revenue),historyChecked:Boolean(priorBuyers)},
     products:[...products.values()].map(entry=>({...entry,conversion:rate(entry.orders,entry.views)})).sort((a,b)=>b.revenue-a.revenue||b.orders-a.orders||b.views-a.views).slice(0,50),
     variants:[...variants.values()].sort((a,b)=>b.revenue-a.revenue||b.units-a.units).slice(0,50),
     promotions:[...promos.values()].sort((a,b)=>b.revenue-a.revenue||b.orders-a.orders),
@@ -143,9 +147,28 @@ async function scanOrders(db,start,end,fields){
   }while(cursor);
   return {orders,read};
 }
+// Lịch sử mua trước kỳ (365 ngày) để biết khách nào đã từng mua. Chỉ đọc 3 trường; dừng ở 30.000 đơn.
+const HISTORY_MS=365*86400000;
+async function buyerHistory(db,start,end){
+  const entries=[];let cursor=null,read=0,truncated=false;
+  do{
+    let query=db.collection('orders').select('createdAt','status','customer').where('createdAt','>=',new Date(start)).where('createdAt','<',new Date(end)).orderBy('createdAt','asc').limit(500);
+    if(cursor)query=query.startAfter(cursor);
+    const batch=await query.get();read+=batch.docs.length;
+    for(const doc of batch.docs){
+      const order=doc.data();if(order.status==='cancelled')continue;
+      const key=buyerKey(order);const time=order.createdAt?.toMillis?.()??new Date(order.createdAt).getTime();
+      if(key&&Number.isFinite(time))entries.push([key,time]);
+    }
+    cursor=batch.docs.length===500?batch.docs.at(-1):null;
+    if(read>=30000&&cursor){truncated=true;cursor=null;}
+  }while(cursor);
+  return {entries,read,truncated};
+}
+const priorSet=(entries,from,to)=>new Set(entries.filter(([,time])=>time>=from&&time<to).map(([key])=>key));
 const SALES_FIELDS=['createdAt','status','paymentStatus','totalAmount','refundedAmount','items','product','quantity','optionLabel','promotionCode','discount','source','paymentMethod','customer'];
 // Tổng của kỳ liền trước (cùng số ngày) để hiện % thay đổi.
-async function previousTotals(db,time,days,recordedSince,offset=0){
+async function previousTotals(db,time,days,recordedSince,offset=0,history=null){
   const window=analyticsWindow(time,days,offset+days);
   const [daily,{orders,read}]=await Promise.all([
     db.collection('siteAnalyticsDaily').where('day','>=',window.days[0]).where('day','<=',window.days.at(-1)).limit(91).get(),
@@ -154,8 +177,9 @@ async function previousTotals(db,time,days,recordedSince,offset=0){
   const measured=Boolean(recordedSince&&window.days.at(-1)>=recordedSince);
   const sum=key=>daily.docs.reduce((total,doc)=>total+(Number(doc.data()[key])||0),0);
   const visitors=measured?sum('visitors'):null;
-  const totals=salesReport(orders,{visitors}).totals;
-  return {totals:{...totals,pageViews:measured?sum('pageViews'):null,productClicks:measured?sum('productClicks'):null},read:read+daily.docs.length,from:window.days[0],to:window.days.at(-1)};
+  const prior=history?await history:null;
+  const {totals,summary}=salesReport(orders,{visitors,priorBuyers:prior?priorSet(prior.entries,window.start-HISTORY_MS,window.start):null});
+  return {totals:{...totals,returningRate:prior?summary.returningRate:null,pageViews:measured?sum('pageViews'):null,productClicks:measured?sum('productClicks'):null},read:read+daily.docs.length,from:window.days[0],to:window.days.at(-1)};
 }
 async function report(db,time,days,{sales=false,compare=false,offset=0}={}){
   const window=analyticsWindow(time,days,offset);
@@ -221,11 +245,14 @@ async function report(db,time,days,{sales=false,compare=false,offset=0}={}){
   let salesData;
   if(sales){
     const start=new Date(`${window.days[0]}T00:00:00+07:00`).getTime(),end=new Date(`${window.days.at(-1)}T00:00:00+07:00`).getTime()+86400000;
-    const [{orders,read},previous]=await Promise.all([scanOrders(db,start,end,SALES_FIELDS),compare?previousTotals(db,time,days,recordedSince,offset):null]);
-    documentsRead+=read+(previous?.read||0);
+    // Một lần quét lịch sử dùng cho cả kỳ này và kỳ trước.
+    const history=buyerHistory(db,start-HISTORY_MS-(compare?days*86400000:0),start);
+    const [{orders,read},previous,past]=await Promise.all([scanOrders(db,start,end,SALES_FIELDS),compare?previousTotals(db,time,days,recordedSince,offset,history):null,history]);
+    documentsRead+=read+(previous?.read||0)+past.read;
     const visitorsTotal=recordedSince?series.reduce((sum,day)=>sum+(day.visitors||0),0):null;
-    salesData=salesReport(orders,{visitors:visitorsTotal,days:window.days,productViews:new Map([...ranking.values()].filter(item=>item.id).map(item=>[item.id,item.views]))});
+    salesData=salesReport(orders,{visitors:visitorsTotal,days:window.days,priorBuyers:priorSet(past.entries,start-HISTORY_MS,start),productViews:new Map([...ranking.values()].filter(item=>item.id).map(item=>[item.id,item.views]))});
     if(previous)salesData.previous={...previous.totals,from:previous.from,to:previous.to};
+    if(past.truncated)salesData.summary.historyTruncated=true;
   }
   return {series,funnel,documentsRead,products:[...ranking.values()].sort((a,b)=>b.clicks-a.clicks||b.views-a.views).slice(0,20),recordedSince,updatedAt:time,...(salesData?{sales:salesData}:{})};
 }

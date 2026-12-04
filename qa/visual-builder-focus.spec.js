@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {builderPane,mount,render,fit,reveal} from './fixtures';
+import {builderPane,mount,render,fit,reveal,expandSections} from './fixtures';
 const mocks={
  'hooks/useHomeContent.js':'export default function home(){return {loading:false}}',
  'hooks/useProducts.js':'export default function products(){return {products:[],loading:false}}',
@@ -26,7 +26,7 @@ test('save state remains dirty after failure and when new edits arrive during ac
  await save.click();await page.waitForFunction(()=>window.__ack);await input.fill('Bản nhập B');await page.evaluate(()=>window.__ack());await expect(page.getByRole('status')).toHaveText('Có thay đổi chưa lưu');await save.click();await expect.poll(()=>page.evaluate(()=>window.__saved)).toEqual({navLogo:'Bản nhập B'});await expect(page.getByRole('status')).toHaveText('Các thay đổi đã được lưu');
 });
 test('element picker reaches price styles and full-size preview stays inside its viewport',async({page},testInfo)=>{
- await builder(page);await page.locator('.builder-sections').getByRole('button',{name:/Chi tiết SP/}).click();
+ await builder(page);await expandSections(page);await page.locator('.builder-sections').getByRole('button',{name:/Chi tiết SP/}).click();
  await page.getByLabel('Chọn thành phần cần sửa',{exact:true}).selectOption('pdPrice');await expect(page.locator('[data-compact-setting][open]')).toHaveCount(1);
  await reveal(page.getByLabel('Cỡ chữ máy tính',{exact:true}));await page.getByLabel('Cỡ chữ máy tính',{exact:true}).fill('18');
  await builderPane(page,'Xem trước');

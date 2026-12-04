@@ -18,8 +18,18 @@ export async function builderPane(page, name){
 }
 
 // Admin menu is collapsed on phones (≤ 800px); open it before choosing a section.
+// Các trang nằm trong khu Cài đặt: mở mục Cài đặt rồi bấm tab tương ứng.
+const SETTINGS_PAGES=new Set(['Thanh toán','Phí vận chuyển','Chat AI','Bản dịch']);
 export async function adminNav(page,name){
  const toggle=page.getByRole('button',{name:'Mở menu',exact:true});
  if(await toggle.isVisible())await toggle.click();
- await page.getByRole('navigation',{name:'Menu quản trị'}).getByRole('button',{name,exact:true}).click();
+ await page.getByRole('navigation',{name:'Menu quản trị'}).getByRole('button',{name:SETTINGS_PAGES.has(name)?'Cài đặt':name,exact:true}).click();
+ if(SETTINGS_PAGES.has(name))await page.getByRole('navigation',{name:'Các mục cài đặt'}).getByRole('button',{name,exact:true}).click();
+}
+
+// Danh sách mục của trình chỉnh giao diện chia nhóm thu/mở: mở hết các nhóm đang thu.
+export async function expandSections(page){
+ await page.locator('.builder-section-group-title').first().waitFor();
+ const closed=page.locator('.builder-section-group-title[aria-expanded="false"]');
+ for(let guard=0;guard<10&&await closed.count();guard++)await closed.first().click();
 }

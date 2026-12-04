@@ -38,7 +38,7 @@ export default function SalesReport({ days, sales }) {
       <div className="sales-kpis">
         <div><span>Doanh thu đặt hàng (GMV)</span><strong>{formatVnd(summary.gmv || 0)}</strong><small>Gồm mọi đơn chưa hủy</small></div>
         <div><span>COD / Chờ thanh toán</span><strong>{formatVnd(summary.codPendingAmount || 0)}</strong><small>{num(summary.codPendingOrders || 0)} đơn chưa thu tiền</small></div>
-        <div><span>Khách mua lặp lại</span><strong>{summary.repeatRate != null ? pct(summary.repeatRate) : "0%"}</strong><small>{summary.uniqueBuyers ? `${num(summary.repeatBuyers)}/${num(summary.uniqueBuyers)} khách ≥ 2 đơn` : "Chưa có khách đặt trong kỳ"}</small></div>
+        <div><span>Doanh thu từ khách quay lại</span><strong>{formatVnd(summary.returningRevenue || 0)}</strong><small>{summary.historyChecked ? `${pct(summary.returningRevenueShare ?? 0)} doanh thu · ${num(summary.returningBuyers || 0)}/${num(summary.uniqueBuyers || 0)} khách` : `${num(summary.repeatBuyers || 0)}/${num(summary.uniqueBuyers || 0)} khách ≥ 2 đơn trong kỳ`}{summary.historyTruncated ? " · lịch sử quá dài, chỉ xét 30.000 đơn gần kỳ" : ""}</small></div>
       </div>
     )}
     <h3>Theo sản phẩm</h3>

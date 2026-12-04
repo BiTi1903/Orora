@@ -342,27 +342,10 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
       setCheckingAllMails(false);
     }
   };
-  const [connectingPayos, setConnectingPayos] = useState(false);
-  const connectPayosWebhook = async () => {
-    if (connectingPayos || busy) return;
-    setConnectingPayos(true);
-    setNotice(null);
-    try {
-      const result = await orderRequest({ action: "confirmPayosWebhook" });
-      setNotice({ text: result.message || "Đã kết nối Webhook PayOS thành công." });
-    } catch (error) {
-      setNotice({ error: true, text: error.message });
-    } finally {
-      setConnectingPayos(false);
-    }
-  };
-  return <section aria-busy={busy || checkingAllMails || connectingPayos}>
+  return <section aria-busy={busy || checkingAllMails}>
     <div className="admin-top"><div><h1>Đơn hàng</h1><p className="admin-muted">Tìm đơn theo mã, SĐT hoặc email; bấm vào tiêu đề cột để sắp xếp nhanh.</p></div>{view === "orders" && <div className="admin-actions admin-page-actions"><button className="admin-btn primary" disabled={busy || checkingAllMails} onClick={() => perform(async () => { const data = await fetchOrdersCached({ force: true }); extended.current = false; setOrders(data.orders); setCursor(data.nextCursor); setReady(true); onOrderChanged?.(); })}>Tải lại</button><MoreMenu label="Thêm thao tác đơn hàng">
       <button type="button" role="menuitem" disabled={busy || !visibleOrders.length} onClick={exportCsv}>Xuất CSV ({visibleOrders.length} đơn)</button>
       <button type="button" role="menuitem" aria-busy={checkingAllMails} disabled={busy || checkingAllMails} onClick={checkAllMails}>{checkingAllMails ? "Đang kiểm tra mail…" : "Kiểm tra mail 20 đơn gần nhất"}</button>
-      <hr />
-      <p className="admin-muted">Cài đặt thanh toán — chỉ cần làm một lần sau khi nhập hoặc đổi khóa PayOS trên Vercel.</p>
-      <button type="button" role="menuitem" aria-busy={connectingPayos} disabled={busy || connectingPayos} onClick={connectPayosWebhook}>{connectingPayos ? "Đang kết nối PayOS…" : "Kết nối Webhook PayOS"}</button>
     </MoreMenu></div>}</div>
     <nav className="admin-section-tabs" aria-label="Các mục đơn hàng">{sectionTabs.map(([key, label]) => <button key={key} type="button" aria-current={view === key ? "page" : undefined} onClick={() => navigate(key)}>{label}</button>)}</nav>
     {view === "automation" && canUseNewsletter && <OrderEmails canUseNewsletter={canUseNewsletter} initialDraft={initialMailDraft?.purpose === "automation" ? initialMailDraft : null} />}
