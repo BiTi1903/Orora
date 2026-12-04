@@ -1,3 +1,38 @@
+## 04/12/2026 — Hiệu ứng chuyên nghiệp: chuyển trang mượt + thanh tải, con trỏ "Xem" + nút hút theo chuột, khung chờ lấp lánh, số giỏ lăn + thông báo có ảnh
+
+- **Lý do**: Chủ shop chọn làm 4 gợi ý (6, 7, 8, 9) để giao diện giống web chuyên nghiệp hơn; tất cả chỉnh được trong Admin, tự tắt khi máy bật giảm chuyển động, không chạy hiệu ứng chuột trên điện thoại.
+- **Chuyển trang mượt + thanh tải** (`src/components/StorefrontRouter.jsx`, `TopProgress.jsx` mới, `src/lib/top-progress.js` mới, `src/hooks/useLoadingProgress.js` mới, `src/styles/page-motion.css` mới, `src/lib/product-navigation.js`, `src/App.jsx`):
+  - Đổi sang trang khác (không tính đổi neo `#` hay bộ lọc trên cùng trang, không tính Admin) thì trang cũ mờ/trượt ra, trang mới hiện vào bằng View Transitions; 3 kiểu: Nổi nhẹ lên (mặc định), Mờ dần, Trượt ngang (lùi trang thì trượt ngược). Navbar và thanh điều hướng dưới đứng yên. Trình duyệt không hỗ trợ thì chuyển như cũ; vuốt lùi trên điện thoại không chạy thêm hiệu ứng.
+  - Bấm ảnh sản phẩm vẫn dùng hiệu ứng ảnh bay sẵn có (bộ chuyển trang chung nhường, không chạy chồng). Bấm nhanh nhiều link liên tiếp luôn hiện trang mới nhất.
+  - Thanh tải mảnh trên đầu trang khi đang tải trang con, trang sản phẩm, danh sách sản phẩm hoặc chờ ảnh trước khi bay; chỉ hiện nếu tải lâu hơn 0,12 giây.
+- **Con trỏ "Xem" + nút hút theo chuột** (`src/components/PointerEffects.jsx` mới, `src/lib/pointer-effects.js` mới, `ProductCard.jsx`):
+  - Rê chuột vào ảnh thẻ sản phẩm: con trỏ thành vòng tròn chữ "Xem" (dịch sang EN/JA) đi theo chuột mượt.
+  - Nút ở đầu trang chủ, Thêm vào giỏ / Mua ngay ở trang sản phẩm, Mua ngay trong giỏ và nút Đặt hàng hơi dịch theo chuột (tối đa 6px mặc định), trả về chỗ cũ khi rời.
+  - Chỉ chạy trên máy tính có chuột, màn rộng hơn 768px; điện thoại/tablet cảm ứng không đổi.
+- **Khung chờ lấp lánh** (`src/components/ProductSkeleton.jsx` mới, `Collection.jsx`, `ProductDiscovery.jsx`, `ProductDetail.jsx`, `storefront-polish.css`, `product-detail.css`):
+  - Lúc đang tải danh sách sản phẩm: hiện khung giống thẻ thật (ảnh 4:5, tên, giá, nút) có ánh sáng chạy qua, 3 cột máy tính / 2 cột ≤1000px / 1–2 cột điện thoại theo cài đặt carousel. Gợi ý theo nhu cầu đổi chữ "Đang tải sản phẩm…" thành khung chờ.
+  - Màu, tốc độ, bo góc và bật/tắt ánh sáng áp dụng cho cả khung chờ trang chi tiết.
+- **Số giỏ lăn + thông báo có ảnh** (`src/components/RollingCount.jsx` mới, `CartToast.jsx` mới, `CartButton.jsx`, `MobileShopNav.jsx`, `ShopCart.jsx`, `src/lib/cart-presentation.js`, `cart-copy.js`, `i18n.js`, `shop-cart.css`, `rolling-count.css` mới):
+  - Số lượng trên nút giỏ (máy tính), nút giỏ tròn điện thoại và thanh điều hướng dưới lăn như đồng hồ đếm khi thêm/bớt (tăng lăn lên, giảm lăn xuống). Ô số của nút giỏ tròn chuyển từ `::after` sang phần tử thật để lăn được, giữ nguyên màu Admin.
+  - Thông báo "Đã thêm vào giỏ" có ảnh nhỏ sản phẩm (kèm dấu ✓), dòng "tên · dung tích" và nút **Xem giỏ** mở giỏ ngay. Thêm cùng sản phẩm lần nữa thì thông báo hiện lại và tính lại thời gian. Chữ "Xem giỏ" có bản dịch EN/JA.
+- **Admin**:
+  - Thiết kế toàn trang (dưới "Hiệu ứng cao cấp") thêm 3 nhóm (`src/admin/builder/MotionSettings.jsx` mới, `SurfaceSettings.jsx`, `admin.css`):
+    - **Chuyển trang và thanh tải**: bật/tắt, kiểu, thời gian (150–700ms); bật/tắt thanh tải, màu, độ dày (2–6px). Có nút "Xem thử chuyển trang".
+    - **Khung chờ khi tải sản phẩm**: bật/tắt ánh sáng, màu nền, màu ánh sáng, tốc độ, bo góc. Có khung xem trước.
+    - **Con trỏ "Xem" và nút hút theo chuột — máy tính**: bật/tắt, chữ, kích thước, màu nền, kiểu chữ (font, cỡ, màu, độ đậm…); bật/tắt nút hút, độ hút (2–16px). Có khung xem trước rê chuột thử.
+  - Giỏ hàng (`CartSettings.jsx`):
+    - Thêm công tắc "Số lượng lăn như đồng hồ đếm".
+    - Thêm nhóm **Thông báo "Đã thêm vào giỏ"**: chữ thông báo, bật/tắt ảnh, bật/tắt và chữ nút mở giỏ, thời gian hiện (1,5–6 giây, mặc định 3 giây), bo góc, kích thước ảnh, màu nền/viền, màu nút, kiểu chữ dòng thông báo và tên sản phẩm. Có xem trước dùng ảnh sản phẩm thật.
+  - Lưu vào `navStyles.surfaces` và `navStyles.cart` như các cài đặt khác; trang thật đọc qua `applyGlassSurfaces`, `TopProgress`, `PointerEffects`, `ShopCart`.
+- **Ghi chú**: Thẻ sản phẩm đã có sẵn ảnh thứ 2 khi rê chuột từ trước (không làm lại).
+- **Kiểm tra**:
+  - `npx eslint src qa server tests --quiet`: không lỗi.
+  - `npm run check`: thoát 0, 367/367 test đơn vị qua, build và giới hạn dung lượng JS đạt.
+  - Playwright đầy đủ `--project=width-390 --project=width-1440`: 399 qua, 19 bỏ qua, 0 lỗi. Thêm `qa/page-motion.spec.js` (chuyển trang chỉ chạy khi đổi trang và bật trong Admin, tắt khi giảm chuyển động; thanh tải không nháy khi tải nhanh; khung chờ đúng số cột và màu Admin; con trỏ "Xem" + nút hút chỉ chạy trên máy tính; lưu cài đặt Admin) và 2 test trong `qa/cart-settings.spec.js` (thông báo có ảnh, tên · dung tích, nút mở giỏ, số lăn rồi chỉ còn số mới; lưu cài đặt thông báo và số lăn). Test ô số nút giỏ điện thoại đổi sang đọc phần tử `.cart-badge`.
+  - Chụp ảnh kiểm tra thông báo giỏ (390/1440), khung chờ (1440) và khung chỉnh Admin (390): không tràn ngang.
+  - Giới hạn: chưa thử trên Safari/iPhone thật và trên ororavn.com với dữ liệu thật; không đặt đơn thật.
+- **Database**: không đổi cấu trúc. Chỉ thêm khóa cài đặt mới (tùy chọn) trong `settings/home` khi quản trị bấm Lưu; chưa lưu thì dùng mặc định.
+
 ## 04/12/2026 — Admin: nhóm "Cài đặt" kiểu Shopify, danh sách mục Chỉnh giao diện thu/mở theo nhóm, chỉ số "Khách quay lại"
 
 - **Lý do**: Chủ shop yêu cầu làm 3 góp ý còn lại sau review: gom các phần cài đặt đang rải rác về một nhóm "Cài đặt"; chia nhóm gọn danh sách mục bên trái của trình chỉnh Home; thêm số khách quay lại mua trong Thống kê.

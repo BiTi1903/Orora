@@ -1,4 +1,5 @@
 import ButtonIcon from "./ButtonIcon";
+import RollingCount from "./RollingCount";
 import {CART_COPY} from '../lib/cart-copy';
 import {cartButtonStyle} from '../lib/cart-presentation';
 import '../styles/shop-cart.css';
@@ -8,7 +9,9 @@ export default function CartButton({settings={},count=0,inNavbar=false,onClick,p
  // Phone: the same button turns into a round icon in the top navbar (Admin: navbarButton.mobile).
  const mobile=mobileLauncher&&inNavbar&&settings.navbarButton?.mobile!==false;
  const badge=mobile&&count>0&&settings.navbarButton?.showCount!==false?(count>99?'99+':String(count)):undefined;
- return <button type="button" className={`desktop-cart${inNavbar?' is-in-navbar':''}${mobile?' is-mobile-launcher':''}${mobilePreview?' is-mobile-preview':''} ${className}`} data-cart-target={preview?undefined:''} onClick={onClick} aria-label={label} data-builder-key={preview?'navCart':undefined} data-cart-badge={badge} style={{...cartButtonStyle(settings),...cartMobileStyle(settings)}}>{(settings.navbarButton?.showIcon!==false||mobile)&&<ButtonIcon name="navbarCart" defaultSize={20} allowHidden={false}/>}<span>{label}{settings.navbarButton?.showCount!==false&&` (${count})`}</span></button>;
+ // Số trong giỏ lăn như đồng hồ đếm khi thêm/bớt (Admin: Giỏ hàng › Số lượng lăn).
+ const roll=settings.countRoll!==false;
+ return <button type="button" className={`desktop-cart${inNavbar?' is-in-navbar':''}${mobile?' is-mobile-launcher':''}${mobilePreview?' is-mobile-preview':''} ${className}`} data-cart-target={preview?undefined:''} onClick={onClick} aria-label={label} data-builder-key={preview?'navCart':undefined} data-cart-badge={badge} style={{...cartButtonStyle(settings),...cartMobileStyle(settings)}}>{(settings.navbarButton?.showIcon!==false||mobile)&&<ButtonIcon name="navbarCart" defaultSize={20} allowHidden={false}/>}<span>{label}{settings.navbarButton?.showCount!==false&&<> (<RollingCount value={count} enabled={roll}/>)</>}</span>{badge&&<span className="cart-badge" aria-hidden="true"><RollingCount value={badge} enabled={roll}/></span>}</button>;
 }
 function cartMobileStyle(settings){
  const value=settings.navbarButton||{};

@@ -1,8 +1,11 @@
 import {CART_COPY,FREE_SHIP_COPY} from '../../lib/cart-copy';
-import {CART_BUTTON_FIELDS,CART_SELECTION_FIELDS} from '../../lib/cart-presentation';
+import {CART_BUTTON_FIELDS,CART_SELECTION_FIELDS,CART_TOAST_FIELDS} from '../../lib/cart-presentation';
+import useProducts from '../../hooks/useProducts';
+import {cdnSrc,THUMB} from '../../lib/image-cdn';
 import {toCss} from '../../lib/typography';
 import CartButton from '../../components/CartButton';
 import CartSelectionDialog from '../../components/CartSelectionDialog';
+import CartToast from '../../components/CartToast';
 import { UnitNumber,SettingGroup,StyleTypographyBlock,ColorField} from './ui';
 
 const previewOptions=[{id:'small',label:'180ml'},{id:'large',label:'220ml'}];
@@ -12,6 +15,9 @@ function NumberFields({fields,value,onChange}){
 export default function CartSettings({navbar,onChange}){
  const value=navbar.navStyles?.cart||{},button=value.navbarButton||{},popup=value.selectionPopup||{},checkoutBtn=value.checkoutButton||{};
  const patch=next=>onChange({navStyles:{...navbar.navStyles,cart:{...value,...next}}});
+ const toast=value.toast||{},patchToast=next=>patch({toast:{...toast,...next}});
+ const {products}=useProducts({raw:true}),sample=products.find(item=>item.image)||products[0];
+ const toastCopy={added:value.copy?.added??CART_COPY.added,viewCart:value.copy?.viewCart??CART_COPY.viewCart};
  const patchButton=next=>patch({navbarButton:{...button,...next}}),patchPopup=next=>patch({selectionPopup:{...popup,...next}}),patchCheckoutBtn=next=>patch({checkoutButton:{...checkoutBtn,...next}});
  const copy=(key,label)=> <label className="builder-field" key={key}>{label}<input value={value.copy?.[key]??CART_COPY[key]} onChange={event=>patch({copy:{...value.copy,[key]:event.target.value}})}/></label>;
  const checkoutPreviewStyle={
@@ -27,6 +33,7 @@ export default function CartSettings({navbar,onChange}){
    {copy('label','Tên nút giỏ hàng')}
    <label><input type="checkbox" role="switch" checked={button.showIcon!==false} onChange={event=>patchButton({showIcon:event.target.checked})}/>Hiện icon giỏ hàng</label>
    <label><input type="checkbox" role="switch" checked={button.showCount!==false} onChange={event=>patchButton({showCount:event.target.checked})}/>Hiện số lượng trên nút</label>
+   <label><input type="checkbox" role="switch" checked={value.countRoll!==false} onChange={event=>patch({countRoll:event.target.checked})}/>Số lượng lăn như đồng hồ đếm khi thêm/bớt (cả nút điện thoại và thanh điều hướng dưới)</label>
    <details><summary>Khung và kiểu chữ nút navbar</summary>
     <NumberFields fields={CART_BUTTON_FIELDS} value={button} onChange={patchButton}/>
     <ColorField label="Màu nền nút navbar" value={button.background||'#fffafc'} onChange={background=>patchButton({background})}/>
@@ -43,6 +50,23 @@ export default function CartSettings({navbar,onChange}){
    <ColorField label="Màu icon" value={button.mobileColor||'#3a1526'} onChange={mobileColor=>patchButton({mobileColor})}/>
    <ColorField label="Màu ô số lượng" value={button.badgeColor||'#b53c77'} onChange={badgeColor=>patchButton({badgeColor})}/>
    <div data-admin-preview className="cart-button-preview" aria-label="Xem trước nút giỏ hàng điện thoại">{button.mobile!==false?<CartButton settings={value} count={2} inNavbar preview mobilePreview onClick={event=>event.preventDefault()}/>:<span className="builder-help">Đang tắt</span>}</div>
+  </SettingGroup>
+  <SettingGroup title="Thông báo “Đã thêm vào giỏ”">
+   <p className="builder-help">Hiện ở cuối màn hình sau khi khách thêm sản phẩm: ảnh nhỏ, tên · dung tích và nút mở giỏ.</p>
+   {copy('added','Chữ thông báo')}
+   <label><input type="checkbox" role="switch" checked={toast.thumbnail!==false} onChange={event=>patchToast({thumbnail:event.target.checked})}/>Hiện ảnh sản phẩm</label>
+   <label><input type="checkbox" role="switch" checked={toast.viewCartButton!==false} onChange={event=>patchToast({viewCartButton:event.target.checked})}/>Hiện nút mở giỏ</label>
+   {toast.viewCartButton!==false&&copy('viewCart','Chữ nút mở giỏ')}
+   <NumberFields fields={CART_TOAST_FIELDS} value={toast} onChange={patchToast}/>
+   <details><summary>Màu và kiểu chữ thông báo</summary>
+    <ColorField label="Màu nền thông báo" value={toast.background||'#fff5f9'} onChange={background=>patchToast({background})}/>
+    <ColorField label="Màu viền thông báo" value={toast.borderColor||'#ebc4d4'} onChange={borderColor=>patchToast({borderColor})}/>
+    <ColorField label="Màu nền nút mở giỏ" value={toast.buttonBackground||'#ffffff'} onChange={buttonBackground=>patchToast({buttonBackground})}/>
+    <ColorField label="Màu chữ nút mở giỏ" value={toast.buttonColor||value.accent||'#b8446d'} onChange={buttonColor=>patchToast({buttonColor})}/>
+    <StyleTypographyBlock title="Chữ “Đã thêm vào giỏ”" style={toast.titleStyle||{}} onStyleChange={next=>patchToast({titleStyle:{...toast.titleStyle,...next}})}/>
+    <StyleTypographyBlock title="Tên sản phẩm trong thông báo" style={toast.nameStyle||{}} onStyleChange={next=>patchToast({nameStyle:{...toast.nameStyle,...next}})}/>
+   </details>
+   <div data-admin-preview className="cart-toast-preview" aria-label="Xem trước thông báo đã thêm vào giỏ"><CartToast preview settings={value} copy={toastCopy} notice={{image:sample?.image?cdnSrc(sample.image,THUMB):'',name:sample?.name||'Nến thơm Hoa hồng',variant:'180ml'}} onViewCart={event=>event.preventDefault()}/></div>
   </SettingGroup>
   <SettingGroup title="Nút Mua ngay trong giỏ hàng">
    {copy('buyNow','Chữ nút Mua ngay')}
@@ -95,7 +119,7 @@ export default function CartSettings({navbar,onChange}){
     <UnitNumber label={"Thời gian mở giỏ (ms)"} min={200} max={700} step={20} value={Math.max(200,Math.min(700,Number(value.popupDuration)||420))} onChange={event=>patch({popupDuration:Number(event.target.value)})}/>
     <label><input type="checkbox" role="switch" checked={value.backgroundScroll!==false} onChange={event=>patch({backgroundScroll:event.target.checked})}/>Cho phép cuộn nền khi mở giỏ</label>
     <ColorField label="Màu nhấn giỏ hàng" value={value.accent||'#b8446d'} onChange={accent=>patch({accent})}/>
-    {Object.entries(CART_COPY).filter(([key])=>!['label','buyNow','choose','volume','quantity','add','chooseHelp'].includes(key)).map(([key,fallback])=>copy(key,fallback))}
+    {Object.entries(CART_COPY).filter(([key])=>!['label','buyNow','choose','volume','quantity','add','chooseHelp','added','viewCart'].includes(key)).map(([key,fallback])=>copy(key,fallback))}
     <StyleTypographyBlock title="Chữ trong giỏ hàng" style={value.text||{}} onStyleChange={next=>patch({text:{...value.text,...next}})}/>
    </details>
   </SettingGroup>

@@ -277,6 +277,7 @@ export const PHRASE_DICTIONARY = {
   "Giỏ hàng đang trống.": { en: "Your cart is currently empty.", ja: "カートに商品がありません。" },
   "Đã thêm vào giỏ hàng": { en: "Added to cart", ja: "カートに追加しました" },
   "Đã thêm vào giỏ": { en: "Added to cart", ja: "カートに追加しました" },
+  "Xem giỏ": { en: "View cart", ja: "カートを見る" },
   "Tạm tính": { en: "Subtotal", ja: "小計" },
   "Chưa gồm phí giao hàng": { en: "Excludes shipping fee", ja: "送料別" },
   "Chọn dung tích": { en: "Select Volume", ja: "容量を選択" },

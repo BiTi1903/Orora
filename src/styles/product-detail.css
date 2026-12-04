@@ -1604,10 +1604,11 @@
 }
 .product-skeleton-block {
   border-radius: 14px;
-  background: linear-gradient(110deg, #fcebf1 15%, #fff8fb 42%, #fcebf1 70%);
+  background: linear-gradient(110deg, var(--skeleton-base, #fcebf1) 15%, var(--skeleton-shine, #fff8fb) 42%, var(--skeleton-base, #fcebf1) 70%);
   background-size: 220% 100%;
-  animation: product-info-shimmer 1.4s ease-in-out infinite;
+  animation: product-info-shimmer var(--skeleton-speed, 1.4s) ease-in-out infinite;
 }
+:root[data-skeleton-static] .product-skeleton-block { animation: none; background: var(--skeleton-base, #fcebf1); }
 .product-skeleton-block.is-media { aspect-ratio: 3 / 4; max-width: 440px; width: 100%; border-radius: 24px; }
 .product-skeleton-block.is-thumb { width: 52px; height: 52px; border-radius: 12px; }
 .product-skeleton-block.is-eyebrow { width: 88px; height: 22px; border-radius: 999px; }

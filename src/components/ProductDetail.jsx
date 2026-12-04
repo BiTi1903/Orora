@@ -1,6 +1,7 @@
 import {useClassicLayout} from '../lib/storefront-layout';
 import { sectionIsEnabled } from "../lib/page-sections";
 import useStorefrontStock from "../hooks/useStorefrontStock";
+import useLoadingProgress from "../hooks/useLoadingProgress";
 import ButtonIcon from "./ButtonIcon";
 import {createPortal} from "react-dom";
 import {defaultPurchaseVariant} from "../lib/purchase-defaults";
@@ -145,6 +146,7 @@ function ProductDetail({
   );
 
   const stockMap = useStorefrontStock([product?.id], !preview);
+  useLoadingProgress(!preview && product === undefined);
   const acceptsWebsiteOrders = availablePaymentMethods(home).length > 0;
   const showMobileBuy = Boolean(product) && (preview || acceptsWebsiteOrders);
   const mobileViewport = useSyncExternalStore(subscribeMobileBuy, readMobileBuy, () => false);

@@ -3,7 +3,10 @@ import {brandTypography} from './brand-typography';
 import {brandColorVariables} from './brand-colors';
 const FLAGS = ['header', 'chat', 'top', 'tabs', 'close', 'buttons', 'frames', 'rims'];
 // Hiệu ứng cao cấp (bật mặc định, tắt được trong Admin): vệt sáng ảnh, chuyển ảnh sang trang chi tiết, ánh nhũ nút Đặt hàng.
-export const PREMIUM_FLAGS = {sheen: 'premium-sheen', viewTransition: 'view-transition', ctaShimmer: 'cta-shimmer'};
+export const PREMIUM_FLAGS = {sheen: 'premium-sheen', viewTransition: 'view-transition', ctaShimmer: 'cta-shimmer', pageTransition: 'page-transition', topProgress: 'top-progress'};
+// Kiểu chuyển trang (Admin › Chuyển trang): mờ dần, nổi lên, trượt ngang.
+export const PAGE_TRANSITION_STYLES = [['rise', 'Nổi nhẹ lên'], ['fade', 'Mờ dần'], ['slide', 'Trượt ngang']];
+export const pageTransitionStyle = (settings = {}) => PAGE_TRANSITION_STYLES.some(([key]) => key === settings.pageTransitionStyle) ? settings.pageTransitionStyle : 'rise';
 const bounded = (value, fallback, min, max) => {
   const number = Number(value ?? fallback);
   return Math.max(min, Math.min(max, Number.isFinite(number) ? number : fallback));
@@ -15,6 +18,8 @@ export function applyGlassSurfaces(root, settings = {}) {
   for (const [key, attr] of Object.entries(PREMIUM_FLAGS)) root.toggleAttribute(`data-${attr}`, settings[key] !== false);
   const rim = bounded(settings.rimOpacity, .8, 0, 1);
   root.setAttribute('data-orora-layout',storefrontLayout(settings));
+  root.setAttribute('data-page-transition-style', pageTransitionStyle(settings));
+  root.toggleAttribute('data-skeleton-static', settings.skeletonShimmer === false);
   root.setAttribute('data-storefront-finish', '');
   const variables = {
     '--shop-effect-duration': `${bounded(settings.effectDuration,280,0,800)}ms`,
@@ -38,7 +43,14 @@ export function applyGlassSurfaces(root, settings = {}) {
     '--card-sheen': String(bounded(settings.sheenStrength, 35, 0, 70) / 100),
     '--cta-shimmer-cycle': `${bounded(settings.shimmerInterval, 6, 3, 15)}s`,
     '--cta-shimmer-strength': String(bounded(settings.shimmerStrength, 45, 10, 80) / 100),
+    '--page-transition-duration': `${bounded(settings.pageTransitionDuration, 320, 150, 700)}ms`,
+    '--top-progress-height': `${bounded(settings.topProgressHeight, 3, 2, 6)}px`,
+    '--skeleton-speed': `${bounded(settings.skeletonSpeed, 1.5, .8, 3)}s`,
+    '--skeleton-radius': `${bounded(settings.skeletonRadius, 14, 0, 28)}px`,
   };
+  if (settings.topProgressColor) variables['--top-progress-color'] = settings.topProgressColor;
+  if (settings.skeletonBase) variables['--skeleton-base'] = settings.skeletonBase;
+  if (settings.skeletonShine) variables['--skeleton-shine'] = settings.skeletonShine;
   // Font chữ toàn site: chữ không có font riêng trong CSS cũng theo 2 họ chữ thương hiệu đã chọn.
   const type = brandTypography(settings);
   if (type.mode === 'brand') {
@@ -51,6 +63,8 @@ export function applyGlassSurfaces(root, settings = {}) {
   return () => {
     root.removeAttribute('data-storefront-finish');
     root.removeAttribute('data-orora-layout');
+    root.removeAttribute('data-page-transition-style');
+    root.removeAttribute('data-skeleton-static');
     for (const name of FLAGS) root.removeAttribute(`data-glass-${name}`);
     for (const attr of Object.values(PREMIUM_FLAGS)) root.removeAttribute(`data-${attr}`);
     for (const key of Object.keys(variables)) root.style.removeProperty(key);

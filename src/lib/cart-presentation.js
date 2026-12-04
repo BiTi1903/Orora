@@ -63,3 +63,30 @@ export function cartActionButtonStyle(btn={},defaults={}){
   ...toCss(btn.text,{responsive:true}),
  };
 }
+
+// Thông báo "Đã thêm vào giỏ" (Admin › Giỏ hàng › Thông báo đã thêm): ảnh, tên, nút Xem giỏ, màu và khung.
+export const CART_TOAST_FIELDS=[
+ ['duration','Thời gian hiện (ms)',3000,1500,6000],
+ ['radius','Bo góc khung (px)',18,0,40],
+ ['thumbSize','Kích thước ảnh (px)',40,28,64],
+];
+export function cartToastSettings(settings={}){
+ const value=settings.toast||{};
+ return {
+  thumbnail:value.thumbnail!==false,
+  viewCart:value.viewCartButton!==false,
+  duration:bounded(value.duration,3000,1500,6000),
+ };
+}
+export function cartToastStyle(settings={}){
+ const value=settings.toast||{};
+ return {
+  '--cart-accent':settings.accent||'#b8446d',
+  '--cart-toast-radius':`${bounded(value.radius,18,0,40)}px`,
+  '--cart-toast-thumb':`${bounded(value.thumbSize,40,28,64)}px`,
+  ...(value.background?{'--cart-toast-bg':value.background}:{}),
+  ...(value.borderColor?{'--cart-toast-border':value.borderColor}:{}),
+  ...(value.buttonBackground?{'--cart-toast-button-bg':value.buttonBackground}:{}),
+  ...(value.buttonColor?{'--cart-toast-button-color':value.buttonColor}:{}),
+ };
+}

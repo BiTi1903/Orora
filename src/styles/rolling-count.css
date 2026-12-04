@@ -1,0 +1,14 @@
+.rolling-count { display:inline-grid; overflow:hidden; vertical-align:bottom; line-height:inherit; }
+.rolling-count > span { grid-area:1 / 1; text-align:center; }
+.rolling-count-old { animation:rolling-count-out var(--rolling-count-duration, 420ms) cubic-bezier(.2,.8,.2,1) forwards; }
+.rolling-count-new { animation:rolling-count-in var(--rolling-count-duration, 420ms) cubic-bezier(.2,.8,.2,1) both; }
+.rolling-count[data-dir="down"] .rolling-count-old { animation-name:rolling-count-out-down; }
+.rolling-count[data-dir="down"] .rolling-count-new { animation-name:rolling-count-in-down; }
+@keyframes rolling-count-out { to { transform:translateY(-110%); opacity:0; } }
+@keyframes rolling-count-in { from { transform:translateY(110%); opacity:0; } }
+@keyframes rolling-count-out-down { to { transform:translateY(110%); opacity:0; } }
+@keyframes rolling-count-in-down { from { transform:translateY(-110%); opacity:0; } }
+@media (prefers-reduced-motion: reduce) {
+  .rolling-count-old { display:none; }
+  .rolling-count-new { animation:none; }
+}

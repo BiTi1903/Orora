@@ -15,6 +15,9 @@ import { lazy, Suspense, useEffect, useRef } from "react";
    import { Marquee, Features, Testimonials, Newsletter } from "./components/Extras";
 
 import CursorSparkle from "./components/CursorSparkle"; 
+import TopProgress from "./components/TopProgress";
+import PointerEffects from "./components/PointerEffects";
+import useLoadingProgress from "./hooks/useLoadingProgress";
 import {
   Link,
   Routes,
@@ -40,8 +43,9 @@ const ProductDetail=lazy(()=>import("./components/ProductDetail"));
 const OrderTracking=lazy(()=>import("./components/OrderTracking"));
 const PolicyPage=lazy(()=>import("./components/PolicyPage"));
 const ReviewPage=lazy(()=>import("./components/ReviewPage"));
-function RouteLoading(){return <section className="route-loading" role="status" aria-label="Đang tải trang"><div className="loading-placeholder"/><div className="loading-placeholder loading-line"/></section>;}
+function RouteLoading(){useLoadingProgress();return <section className="route-loading" role="status" aria-label="Đang tải trang"><div className="loading-placeholder"/><div className="loading-placeholder loading-line"/></section>;}
 function ProductRouteLoading(){
+  useLoadingProgress();
   return (
     <section className="product-route-skeleton" role="status" aria-live="polite" aria-label="Đang tải sản phẩm">
       <div className="product-route-skeleton-media">
@@ -198,7 +202,7 @@ function App() {
 
 
       </Routes>
-      {!location.pathname.startsWith("/admin") && <><ShopCart/><ChatButton /><MobileGlass/><MobileShopNav /></>}
+      {!location.pathname.startsWith("/admin") && <><ShopCart/><ChatButton /><MobileGlass/><MobileShopNav /><TopProgress enabled={home.navStyles?.surfaces?.topProgress !== false} /><PointerEffects settings={home.navStyles?.surfaces} /></>}
 
     </ButtonIconProvider>
     </StorefrontLayout.Provider>

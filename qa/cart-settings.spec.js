@@ -58,7 +58,37 @@ test('phone navbar cart button is previewed and saved from Admin',async({page})=
  await expect(button).toBeVisible();await expect(button).toHaveAttribute('data-cart-badge','2');
  await page.getByLabel('Kích thước nút (px)',{exact:true}).fill('44');await expect(button).toHaveCSS('width','44px');
  await page.getByLabel('Màu ô số lượng',{exact:true}).fill('#123456');
- expect(await button.evaluate(el=>getComputedStyle(el,'::after').backgroundColor)).toBe('rgb(18, 52, 86)');
+ await expect(button.locator('.cart-badge')).toHaveCSS('background-color','rgb(18, 52, 86)');await expect(button.locator('.cart-badge')).toHaveText('2');
  await page.getByLabel('Hiện nút giỏ trên đầu trang điện thoại',{exact:true}).uncheck();await expect(preview.getByRole('button')).toHaveCount(0);
  const saved=await page.evaluate(()=>window.__navbar.navStyles.cart.navbarButton);expect(saved).toMatchObject({mobile:false,mobileSize:44,badgeColor:'#123456',radius:10});
+});
+
+test('added-to-cart toast shows the product thumbnail, name and variant, opens the cart, and the count rolls',async({page})=>{
+ const img='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22%3E%3Crect width=%2240%22 height=%2240%22 fill=%22%23e8a%22/%3E%3C/svg%3E';
+ await mount(page,`import Cart from '/src/components/ShopCart.jsx';${render("R.createElement(R.Fragment,null,R.createElement('button',{onClick:()=>window.dispatchEvent(new CustomEvent('orora-cart-add',{detail:{id:'1'}}))},'Thêm thử'),R.createElement(Cart))")}`,{...mocks,'hooks/useHomeContent.js':`export default function home(){return {loading:false,navStyles:{cart:{toast:{duration:6000,background:'#123456'},copy:{viewCart:'Mở giỏ'}}}}}`,'hooks/useProducts.js':`export default function products(){return {products:[{id:'1',name:'Nến Hoa hồng',image:${JSON.stringify(img)},volumeOptions:[{id:'small',label:'180ml',price:'100000'}]}],loading:false}}`});
+ await page.getByRole('button',{name:'Thêm thử',exact:true}).click();
+ const toast=page.locator('.cart-announcement .cart-toast');
+ await expect(toast).toBeVisible();await expect(toast).toHaveCSS('background-color','rgb(18, 52, 86)');
+ await expect(toast.locator('.cart-toast-text')).toHaveText('Đã thêm vào giỏ');await expect(toast.locator('.cart-toast-name')).toHaveText('Nến Hoa hồng · 180ml');
+ await expect(toast.locator('.cart-toast-media img')).toHaveAttribute('src',/^data:image/);
+ const box=await toast.boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(page.viewportSize().width);
+ // Thêm lần nữa: số trên nút giỏ lăn rồi chỉ còn số mới.
+ await page.getByRole('button',{name:'Thêm thử',exact:true}).click();
+ await expect(page.locator('.rolling-count')).not.toHaveCount(0);
+ await expect(page.locator('.rolling-count')).toHaveCount(0);
+ if(page.viewportSize().width>768)await expect(page.locator('.desktop-cart > span').last()).toHaveText('Giỏ hàng (2)');
+ await toast.getByRole('button',{name:'Mở giỏ',exact:true}).click();
+ await expect(page.getByRole('dialog',{name:'Giỏ hàng',exact:true})).toBeVisible();await expect(toast).toHaveCount(0);
+});
+test('toast and count-roll settings are previewed and saved from Admin',async({page})=>{
+ await mount(page,`import Settings from '/src/admin/builder/CartSettings.jsx';function Fixture(){const [navbar,setNavbar]=R.useState({navStyles:{cart:{futureSetting:'keep'}}});window.__navbar=navbar;return R.createElement('main',{className:'admin-main'},R.createElement(Settings,{navbar,onChange:patch=>setNavbar(old=>({...old,...patch}))}))};${render('R.createElement(Fixture)')}`,mocks);
+ const preview=page.getByLabel('Xem trước thông báo đã thêm vào giỏ',{exact:true});
+ await expect(preview.locator('.cart-toast-text')).toHaveText('Đã thêm vào giỏ');await expect(preview.getByRole('button')).toHaveText('Xem giỏ');
+ await page.getByLabel('Chữ nút mở giỏ',{exact:true}).fill('Xem ngay');await expect(preview.getByRole('button')).toHaveText('Xem ngay');
+ await page.getByLabel('Bo góc khung (px)',{exact:true}).fill('6');await expect(preview.locator('.cart-toast')).toHaveCSS('border-radius','6px');
+ await page.getByLabel('Thời gian hiện (ms)',{exact:true}).fill('4500');
+ await page.getByLabel('Hiện nút mở giỏ',{exact:true}).uncheck();await expect(preview.getByRole('button')).toHaveCount(0);
+ await page.getByLabel(/Số lượng lăn như đồng hồ đếm/).uncheck();
+ const saved=await page.evaluate(()=>window.__navbar.navStyles.cart);
+ expect(saved).toMatchObject({futureSetting:'keep',countRoll:false,copy:{viewCart:'Xem ngay'},toast:{radius:6,duration:4500,viewCartButton:false}});
 });

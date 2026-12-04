@@ -1,0 +1,33 @@
+/* Thanh tiến trình mảnh trên đầu trang (Admin › Chuyển trang và thanh tải). */
+.top-progress { position:fixed; inset:0 0 auto 0; height:var(--top-progress-height,3px); z-index:2147483000; pointer-events:none; }
+.top-progress > span { display:block; height:100%; transform:scaleX(.6); transform-origin:0 50%; border-radius:0 999px 999px 0; background:var(--top-progress-color,linear-gradient(90deg,#eea0bd,var(--rose-deep,#b8446d))); box-shadow:0 0 10px rgb(184 68 109 / .45); }
+@media (prefers-reduced-motion: reduce) { .top-progress.is-done > span { transform:scaleX(1); opacity:.5; } }
+
+/* Chuyển trang mượt (View Transitions API, chỉ trong lúc đổi trang; navbar và thanh dưới đứng yên). */
+:root[data-page-transitioning]::view-transition-old(root) { animation:orora-page-fade-out var(--page-transition-duration,320ms) cubic-bezier(.4,0,1,1) both; }
+:root[data-page-transitioning]::view-transition-new(root) { animation:orora-page-fade-in var(--page-transition-duration,320ms) cubic-bezier(.2,.8,.2,1) both; }
+:root[data-page-transitioning][data-page-transition-style="rise"]::view-transition-old(root) { animation-name:orora-page-rise-out; }
+:root[data-page-transitioning][data-page-transition-style="rise"]::view-transition-new(root) { animation-name:orora-page-rise-in; }
+:root[data-page-transitioning][data-page-transition-style="slide"]::view-transition-old(root) { animation-name:orora-page-slide-out; }
+:root[data-page-transitioning][data-page-transition-style="slide"]::view-transition-new(root) { animation-name:orora-page-slide-in; }
+:root[data-page-transitioning="back"][data-page-transition-style="slide"]::view-transition-old(root) { animation-name:orora-page-slide-out-back; }
+:root[data-page-transitioning="back"][data-page-transition-style="slide"]::view-transition-new(root) { animation-name:orora-page-slide-in-back; }
+:root[data-page-transitioning] #root nav.navbar:not(.navbar--preview) { view-transition-name:orora-navbar; }
+:root[data-page-transitioning] .mobile-shop-nav-shell { view-transition-name:orora-mobile-nav; }
+::view-transition-group(orora-navbar), ::view-transition-group(orora-mobile-nav) { animation-duration:0s; }
+::view-transition-old(orora-navbar), ::view-transition-old(orora-mobile-nav) { display:none; }
+::view-transition-new(orora-navbar), ::view-transition-new(orora-mobile-nav) { animation:none; }
+@keyframes orora-page-fade-out { to { opacity:0; } }
+@keyframes orora-page-fade-in { from { opacity:0; } }
+@keyframes orora-page-rise-out { to { opacity:0; transform:translateY(-8px); } }
+@keyframes orora-page-rise-in { from { opacity:0; transform:translateY(18px); } }
+@keyframes orora-page-slide-out { to { opacity:0; transform:translateX(-28px); } }
+@keyframes orora-page-slide-in { from { opacity:0; transform:translateX(36px); } }
+@keyframes orora-page-slide-out-back { to { opacity:0; transform:translateX(28px); } }
+@keyframes orora-page-slide-in-back { from { opacity:0; transform:translateX(-36px); } }
+
+/* Con trỏ "Xem" trên ảnh sản phẩm (máy tính có chuột). */
+.cursor-label { position:fixed; top:0; left:0; z-index:2147482000; pointer-events:none; width:var(--cursor-label-size,72px); height:var(--cursor-label-size,72px); margin:calc(var(--cursor-label-size,72px) / -2) 0 0 calc(var(--cursor-label-size,72px) / -2); will-change:transform; }
+.cursor-label > span { display:grid; place-items:center; width:100%; height:100%; border-radius:999px; background:var(--cursor-label-bg,#b8446d); color:#fff; font:600 13px/1.1 var(--font-body); letter-spacing:.04em; text-align:center; box-shadow:0 10px 28px rgb(58 21 38 / .22); transform:scale(0); opacity:0; transition:transform .28s cubic-bezier(.2,.9,.25,1.2), opacity .2s ease; }
+.cursor-label.is-visible > span { transform:scale(1); opacity:.94; }
+:root[data-cursor-label-active] [data-cursor-label], :root[data-cursor-label-active] [data-cursor-label] * { cursor:none; }

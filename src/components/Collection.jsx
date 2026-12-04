@@ -17,6 +17,7 @@ import useCategories from "../hooks/useCategories";
 import useProducts from "../hooks/useProducts";
 import useHomeContent from "../hooks/useHomeContent";
 import { toCss } from "../lib/typography";
+import ProductSkeleton from "./ProductSkeleton";
 
 function carouselMetrics(w, phoneCount) {
   return {
@@ -510,9 +511,7 @@ function Collection({
       {!preview && error ? (
         <CatalogLoadError value={headStyles.loadError || home.productDetailStyles?.loadError} onRetry={retry}/>
       ) : !preview && loading ? (
-        <div className="catalog-loading" role="status" aria-label="Đang tải sản phẩm" aria-busy="true">
-          {[0, 1].map((item) => <div key={item}><div className="loading-placeholder" /><div className="loading-placeholder loading-line" /></div>)}
-        </div>
+        <ProductSkeleton count={3} phoneColumns={grid || Number(home.collectionStyles?.carousel?.phoneCount) === 2 ? 2 : 1} />
       ) : grid ? (
         <div className="catalog-product-grid">{pageProducts.map(product=><div key={product.id}>{card(product)}</div>)}</div>
       ) : (

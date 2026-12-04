@@ -221,7 +221,7 @@ function ProductCard({
         onMouseEnter={handleEnter}
         onMouseMove={handleMove}
         onMouseLeave={handleLeave}
-style={frameStyle}        data-builder-key={preview ? k("cardImage") : undefined}
+style={frameStyle}        data-builder-key={preview ? k("cardImage") : undefined} data-cursor-label={preview ? undefined : ""}
         onClick={select(k("cardImage"))}
       >
         <ImageWrap

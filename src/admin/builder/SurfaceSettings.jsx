@@ -1,5 +1,6 @@
 import PetalSettings from "./PetalSettings";
 import ButtonIconSettings from "./ButtonIconSettings";
+import MotionSettings from "./MotionSettings";
 import {useRef,useState} from "react";
 import ChatChannelChooser from "../../components/ChatChannelChooser";
 import "../../styles/chat-button.css";
@@ -26,6 +27,7 @@ export default function SurfaceSettings({value={},onChange}){
    </div>
    <small className="builder-help">Điện thoại: vệt sáng quét một lần khi thẻ hiện ra (không nghiêng theo tay để tránh hỏi quyền cảm biến). Chuyển ảnh chạy trên trình duyệt hỗ trợ (Chrome, Edge, Safari mới); máy khác chuyển trang bình thường. Mọi hiệu ứng tự tắt khi máy bật giảm chuyển động.</small>
   </SettingGroup>
+  <MotionSettings value={value} onChange={onChange}/>
   <SettingGroup title="Kiểu nút và hiệu ứng sản phẩm">
    {fields([
     ['buttonRadius','Bo góc nút (px)',26,0,48],
