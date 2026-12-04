@@ -1,3 +1,14 @@
+## 04/12/2026 — Chat AI: bỏ 3 câu hỏi gợi ý sau mỗi câu trả lời của trợ lý
+
+- **Lý do**: Chủ shop yêu cầu bỏ 3 nút câu hỏi gợi ý tiếp theo hiển thị bên dưới mỗi phản hồi trong khung Chat AI.
+- **Thay đổi chính**:
+  - `src/components/ChatPanel.jsx`: Bỏ khối `.orora-chat-followups` hiển thị 3 câu hỏi gợi ý sau mỗi tin nhắn của trợ lý AI.
+  - `src/lib/chat-appearance.js`: Bỏ nhóm chỉnh kiểu chữ `Câu hỏi tiếp theo` (`followups`) trong phần Kiểu chữ của Admin › Chat AI để không còn mục chỉnh thừa.
+  - Giữ nguyên cấu trúc phản hồi của API `server/chat.js` và 4 lựa chọn ban đầu (có thể xóa/sửa trong Admin › Chat AI › Câu hỏi gợi ý).
+- **Kiểm tra**:
+  - `npm run check`: đạt (367/367 unit test qua, ESLint sạch, Vite build và giới hạn dung lượng gói đạt).
+- **Database**: không thay đổi cấu trúc, không ghi dữ liệu.
+
 ## 04/12/2026 — Email › Người đặt hàng: bỏ cột "Đơn gần nhất" và bấm vào mở nhanh đơn hàng theo email
 
 - **Lý do**: Chủ shop muốn bảng **Email › Người đặt hàng** gọn hơn (bỏ cột "Đơn gần nhất") và khi bấm vào một email/dòng thì chuyển thẳng sang mục **Đơn hàng** có sẵn địa chỉ email đó trong ô tìm kiếm để xem nhanh toàn bộ đơn của khách.

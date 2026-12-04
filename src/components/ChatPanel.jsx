@@ -26,7 +26,6 @@ export default function ChatPanel({ id, settings, conversation = {}, onClose, co
   const root = useRef(null), heading = useRef(null), log = useRef(null), followLatest = useRef(true);
   const titleId = useId();
   const label = (key) => typeof settings.labels?.[key] === "string" && settings.labels[key].trim() ? settings.labels[key].trim().slice(0, 120) : CHAT_LABELS[key];
-  const last = messages.at(-1);
   const mode = [...messages].reverse().find((m) => m.role === "assistant")?.mode || metadata?.mode;
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -62,7 +61,6 @@ export default function ChatPanel({ id, settings, conversation = {}, onClose, co
       </article>)}
       {sending && <div className="orora-chat-typing" role="status"><span /><span /><span /><small>{label("typing")}</small></div>}
       {error && <div className="orora-chat-error" role="alert"><p>{error.message}</p><button type="button" onClick={()=>{followLatest.current=true;retry();}} disabled={sending}>{label("retry")}</button></div>}
-      {!sending && last?.role === "assistant" && last.suggestions?.length > 0 && <div className="orora-chat-followups" aria-label="Câu hỏi gợi ý">{last.suggestions.map((suggestion) => <button type="button" key={suggestion} onClick={() => submit(suggestion, true)}><span>{suggestion}</span><ChatArrow /></button>)}</div>}
     </div>
     <footer className="orora-chat-footer"><form className="orora-chat-composer" onSubmit={(event) => { event.preventDefault(); submit(input); }}><textarea aria-label="Tin nhắn của bạn" rows={2} maxLength={CHAT_MESSAGE_LIMIT} placeholder={settings.placeholder} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(input); } }} /><button type="submit" aria-label="Gửi tin nhắn" disabled={sending || !input.trim()}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 20V4m-6 6 6-6 6 6" /></svg></button></form><div className="orora-chat-footer-note"><small>{mode === "ai" ? label("footerAi") : label("footerGuided")}</small>{contactLinks[0] && <ChatLink href={contactLinks[0].href} onNavigate={onClose}>{label("handoff")} <ChatArrow /></ChatLink>}</div></footer>
   </section>;
