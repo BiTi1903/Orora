@@ -1,3 +1,15 @@
+## 04/12/2026 — Sắp xếp lại nhịp Trang chủ chuẩn D2C, phối nền xen kẽ, chuẩn hóa chữ Việt, căn Navbar mobile và Footer Mận Espresso
+
+- **Lý do**: Đưa sản phẩm chủ đạo (`Collection`) lên ngay dưới `Hero` & `Marquee` mảnh để khách nhìn thấy sản phẩm tức thì thay vì phải cuộn qua 2.5 màn hình giới thiệu; tách nhịp nền xen kẽ (`#FFFFFF` — `#FCFAF9` — `#FAF3F5`) thay vì phủ hồng toàn trang cùng các đốm mờ nặng; khắc phục `letter-spacing` âm làm dính dấu tiếng Việt, bỏ khung hộp cứng của `ProductNeeds`, giữ cụm nút Navbar mobile gọn bên phải và chốt đáy bằng Footer Mận Espresso trầm (`#231019`).
+- **Thay đổi chính**:
+  - `src/App.jsx`: Sắp xếp lại thứ tự Trang chủ: `Hero` → `Marquee` mảnh → `Collection` (Sản phẩm chủ đạo) → `About` (Câu chuyện thương hiệu) → `Features` (Cam kết công thức) → `ProductNeeds` (nếu bật) → `ScrollText` → `Testimonials` → `Newsletter` → `Footer` (giữ nguyên vị trí tùy chỉnh `Lookbook` trong Admin).
+  - `src/styles/collection.css`, `src/styles/about.css`, `src/styles/extras.css`, `src/styles/scroll-text.css`, `src/styles/product-detail.css`, `src/components/Extras.jsx`: Phối nhịp nền xen kẽ Trắng sứ (`#FFFFFF`) — Kem ngà (`#FCFAF9`) — Hồng sương rất nhạt (`#FAF3F5`), thu gọn `Marquee` (`15px`), loại bỏ các đốm hồng `blur(76px–96px)` trên `About`, `ScrollText`, `ProductDetail`.
+  - `src/styles/hero.css`, `src/styles/product-detail.css`, `src/styles/extras.css`, `src/styles/scroll-text.css`, `src/styles/product-discovery.css`: Chuẩn hóa `letter-spacing` về `-0.015em` / `-0.02em` tránh dính dấu tiếng Việt; bỏ khung hộp chữ nhật cứng của `ProductNeeds` trên trang chủ để hòa đồng bộ full-width (giữ nguyên `.product-faq` ở trang Chi tiết SP).
+  - `src/styles/navbar.css`: Cố định `.navbar-actions` sát bên phải (`margin-left: auto; gap: 10px`) trên màn hình điện thoại (`≤ 768px`) để Logo luôn bên trái và cụm Tìm kiếm / Giỏ hàng / Menu nằm gọn cạnh nhau bên phải.
+  - `src/styles/footer.css`, `src/components/Footer.jsx`, `src/admin/builder/FooterPanels.jsx`, `src/admin/builder/home-model.js`: Đổi mặc định Footer sang **Mận Espresso trầm (`#231019`)** với chữ trắng kem (`#F6EEF1`), chữ nhấn `#E8A2B8` và chữ chìm `ORORA` mờ `4%`; tự động chuyển đổi an toàn màu chữ tối cũ lưu trong Firestore để không bị chìm chữ trên nền tối; bổ sung nhóm chỉnh **Nền & Màu sắc Chân trang** (màu nền, chữ chính, chữ nhấn, độ mờ chữ chìm `0%–15%`) trong Visual Builder.
+- **Kiểm tra đã chạy**: `npm run check` (unit tests, ESLint, Vite build, kiểm tra giới hạn bundle).
+- **Ảnh hưởng database**: Tương thích ngược 100% với dữ liệu hiện có; lưu thêm nhóm tùy chọn `settings/home.footerStyles.surface` khi quản trị viên chỉnh màu nền/chữ/chữ chìm Footer trong Visual Builder.
+
 ## 04/12/2026 — Trang sản phẩm: khối mua hàng bố cục "sang – xịn – mịn"
 
 - **Lý do**: Chủ shop gửi bố cục khối mua theo chuẩn các thương hiệu skincare cao cấp: một luồng dọc, không lặp giá, 2 nút song song có chữ, kênh phụ chia 3 cột đều cùng tông trầm.

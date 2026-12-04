@@ -490,7 +490,7 @@
     background-position: center center;
   }
 
-  .hero-title { letter-spacing: -2px; }
+  .hero-title { letter-spacing: -0.02em; }
   .small-text { font-size: 12px; letter-spacing: 4px; }
   .description { font-size: 15px; }
   .hero-rotator { font-size: clamp(17px, 4.7vw, 20px); text-wrap: balance; }
