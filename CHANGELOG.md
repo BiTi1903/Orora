@@ -1,3 +1,14 @@
+## 04/12/2026 — Chat AI: đổi model OpenAI mặc định sang GPT-6 Luna (`gpt-6-luna`)
+
+- **Lý do**: Chủ shop yêu cầu chuyển model Chat AI sang GPT-6 Luna (`gpt-6-luna`).
+- **Thay đổi chính**:
+  - `server/chat.js`: Đổi model mặc định khi không đặt `OPENAI_CHAT_MODEL` từ `gpt-4.1-mini` sang `gpt-6-luna`; đặt `reasoning: { effort: "low" }` cho các model `gpt-6*` để phản hồi nhanh trong khung chat và tăng `max_output_tokens` lên `1600` (tránh cắt ngắn JSON vì token suy luận tính vào giới hạn output).
+  - `tests/chat.test.js`: Cập nhật kiểm thử model mặc định `gpt-6-luna`, `reasoning.effort = "low"` và `max_output_tokens = 1600`.
+- **Kiểm tra**:
+  - `npm run check`: đạt (367/367 unit test qua, ESLint sạch, Vite build và giới hạn dung lượng gói đạt).
+  - Giới hạn: chưa gọi API OpenAI thật trong môi trường test (dùng mock `fetchImpl`); nếu Vercel đang đặt biến môi trường `OPENAI_CHAT_MODEL`, cần cập nhật thành `gpt-6-luna` hoặc xóa biến để dùng mặc định.
+- **Database**: không thay đổi cấu trúc, không ghi dữ liệu.
+
 ## 04/12/2026 — Chat AI: bỏ 3 câu hỏi gợi ý sau mỗi câu trả lời của trợ lý
 
 - **Lý do**: Chủ shop yêu cầu bỏ 3 nút câu hỏi gợi ý tiếp theo hiển thị bên dưới mỗi phản hồi trong khung Chat AI.
