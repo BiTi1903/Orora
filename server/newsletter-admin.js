@@ -15,14 +15,15 @@ import { randomUUID, createHash } from "node:crypto";
 import { DEFAULT_WELCOME, validateMessage, withUnsubscribe } from "./newsletter-content.js";
 import { renderBrandedEmailHtml, renderWelcomeEmailHtml } from "../src/lib/mail-html.js";
 import { ORDER_AUTOMATION_STAGES, findMailPreset } from "../src/lib/mail-presets.js";
+import { mergeCustomers } from "../src/lib/customers.js";
 
 const millis = (value) => value?.toMillis?.() ?? (value ? new Date(value).getTime() : 0);
 const publicContact = (doc) => ({
   id: doc.id, email: doc.data().email, status: doc.data().status,
   mailStatus: doc.data().mailStatus || "", outlook: doc.data().outlook || null, createdAt: millis(doc.data().createdAt),
 });
-const BUYER_PAGE = 300;
-const subscriberId = (email) => createHash("sha256").update(email).digest("hex");
+const CUSTOMER_PAGE = 500;
+const CUSTOMER_LIMIT = 5000;
 const validId = (value) => typeof value === "string" && /^[a-zA-Z0-9_-]{1,100}$/.test(value);
 
 export function createNewsletterAdminHandler({ getDb, verifyToken, sendMail, lookupUser, checkOutlook, env = process.env }) {
@@ -82,32 +83,41 @@ export function createNewsletterAdminHandler({ getDb, verifyToken, sendMail, loo
         const [page, typeList] = await Promise.all([query.get(), db.collection("newsletterTemplateTypes").get()]);
         return reply(200, { types: typeList.docs.map((doc) => ({ id: doc.id, name: doc.data().name })), templates: page.docs.map((doc) => ({ id: doc.id, ...doc.data(), kind: normalizeTemplateKind(doc.data().kind), revision: doc.data().revision || 1, createdAt: millis(doc.data().createdAt), updatedAt: millis(doc.data().updatedAt) })), nextCursor: page.docs.length === 50 ? page.docs.at(-1).id : null });
       }
-      // Danh sách email người đã đặt hàng (gộp theo email), kèm trạng thái nhận tin nếu có.
-      if (req.method === "GET" && req.query?.buyers === "1") {
-        const orders = db.collection("orders");
-        const cursor = req.query.cursor;
-        let query = orders.orderBy("createdAt", "desc").limit(BUYER_PAGE);
-        if (cursor) {
-          if (!validId(cursor)) return reply(400, { message: "Trang không hợp lệ." });
-          const last = await orders.doc(cursor).get();
-          if (!last.exists) return reply(400, { message: "Không tìm thấy mốc danh sách. Hãy tải lại." });
-          query = query.startAfter(last);
+      // Khách hàng: gộp người đăng ký nhận tin và người đặt hàng thành một danh sách (mỗi người một dòng).
+      // Đọc gọn các trường cần thiết; giới hạn số bản ghi để trang không chậm khi dữ liệu lớn.
+      if (req.method === "GET" && req.query?.customers === "1") {
+        const subscribers = []; let truncated = false;
+        for (let last = null, scanned = 0; ;) {
+          let query = contacts.orderBy("__name__").select("email", "status", "source", "consentAt", "createdAt", "mailStatus").limit(CUSTOMER_PAGE);
+          if (last) query = query.startAfter(last);
+          const page = await query.get();
+          for (const doc of page.docs) {
+            const data = doc.data();
+            subscribers.push({ id: doc.id, email: data.email, status: data.status || "", source: data.source || "", subscribedAt: millis(data.consentAt || data.createdAt), welcome: data.mailStatus || "" });
+          }
+          scanned += page.docs.length;
+          last = page.docs.length === CUSTOMER_PAGE ? page.docs.at(-1) : null;
+          if (!last) break;
+          if (scanned >= CUSTOMER_LIMIT) { truncated = true; break; }
         }
-        const page = await query.get();
-        const byEmail = new Map();
-        for (const doc of page.docs) {
-          const order = doc.data();
-          const email = String(order.customer?.email || "").trim().toLowerCase();
-          if (!email) continue;
-          const item = byEmail.get(email) || { id: subscriberId(email), email, name: String(order.customer?.name || "").slice(0, 120), orders: 0, cancelled: 0, lastOrderAt: millis(order.createdAt), lastOrderCode: order.code || doc.id };
-          item.orders += 1;
-          if (order.status === "cancelled") item.cancelled += 1;
-          byEmail.set(email, item);
+        const orderAccess = await hasOrderAdminAccess(user, { getDb, env });
+        const orders = [];
+        if (orderAccess) {
+          for (let last = null, scanned = 0; ;) {
+            let query = db.collection("orders").orderBy("createdAt", "desc").select("code", "status", "createdAt", "paymentStatus", "totalAmount", "subtotal", "customer.email", "customer.name", "customer.phone").limit(CUSTOMER_PAGE);
+            if (last) query = query.startAfter(last);
+            const page = await query.get();
+            for (const doc of page.docs) {
+              const data = doc.data();
+              orders.push({ id: doc.id, code: data.code || "", status: data.status || "", createdAt: millis(data.createdAt), paymentStatus: data.paymentStatus || "", totalAmount: data.totalAmount, subtotal: data.subtotal, customer: { email: data.customer?.email || "", name: data.customer?.name || "", phone: data.customer?.phone || "" } });
+            }
+            scanned += page.docs.length;
+            last = page.docs.length === CUSTOMER_PAGE ? page.docs.at(-1) : null;
+            if (!last) break;
+            if (scanned >= CUSTOMER_LIMIT) { truncated = true; break; }
+          }
         }
-        const buyers = [...byEmail.values()];
-        const people = await Promise.all(buyers.map((item) => contacts.doc(item.id).get()));
-        buyers.forEach((item, index) => { item.subscription = people[index].exists ? people[index].data().status || "" : ""; });
-        return reply(200, { buyers, nextCursor: page.docs.length === BUYER_PAGE ? page.docs.at(-1).id : null });
+        return reply(200, { customers: mergeCustomers({ subscribers, orders }), orderAccess, truncated, scannedOrders: orders.length, scannedContacts: subscribers.length });
       }
       if (req.method === "GET" && req.query?.campaignHistory === "1") {
         let query = campaigns.orderBy("createdAt", "desc").limit(50);
@@ -343,12 +353,16 @@ export function createNewsletterAdminHandler({ getDb, verifyToken, sendMail, loo
           return reply(400, { message: "Chọn thao tác hợp lệ và từ 1 đến 100 email mỗi lần." });
         }
         const ids = [...new Set(body.ids)];
+        const skipped = [];
         const updated = await db.runTransaction(async (tx) => {
+          skipped.length = 0;
           const refs = ids.map((id) => contacts.doc(id));
           const snapshots = await tx.getAll(...refs);
           const changed = [];
           snapshots.forEach((snapshot, index) => {
             if (!snapshot.exists) return;
+            // Người tự hủy nhận tin hoặc email bị trả lại: không được bật lại thay khách (cần khách tự đăng ký lại).
+            if (body.operation === "activate" && ["unsubscribed", "bounced"].includes(snapshot.data()?.status)) { skipped.push(ids[index]); return; }
             if (body.operation === "delete") tx.delete(refs[index]);
             else tx.set(refs[index], { status: operations[body.operation], updatedAt: new Date(), updatedBy: user.uid }, { merge: true });
             changed.push({ id: ids[index], status: operations[body.operation] });
@@ -356,7 +370,8 @@ export function createNewsletterAdminHandler({ getDb, verifyToken, sendMail, loo
           return changed;
         });
         const labels = { activate: "chuyển sang hoạt động", pause: "tạm ngưng", delete: "xóa khỏi danh sách" };
-        return reply(200, { updated, message: `Đã ${labels[body.operation]} ${updated.length} email.` });
+        const skipNote = skipped.length ? ` Bỏ qua ${skipped.length} email đã tự hủy nhận tin hoặc bị trả lại (khách cần tự đăng ký lại).` : "";
+        return reply(200, { updated, skipped, message: `Đã ${labels[body.operation]} ${updated.length} email.${skipNote}` });
       }
       if (body.action === "unsubscribe") {
         if (!/^[a-f0-9]{64}$/.test(body.id || "")) return reply(400, { message: "Email không hợp lệ." });

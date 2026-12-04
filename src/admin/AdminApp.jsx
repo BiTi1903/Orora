@@ -26,7 +26,7 @@ const ChatSettings = lazy(() => import("./ChatSettings"));
 const MailReview = lazy(() => import("./MailReview"));
 const ReviewsAdmin = lazy(() => import("./ReviewsAdmin"));
 const TranslationAdmin = lazy(() => import("./TranslationAdmin"));
-const OrderMailsPage = lazy(() => import("./OrderMailsPage"));
+const CustomersAdmin = lazy(() => import("./CustomersAdmin"));
 const OrderEmails = lazy(() => import("./OrderEmails"));
 const PaymentSettings = lazy(() => import("./PaymentSettings"));
 const SettingsHome = lazy(() => import("./SettingsHome"));
@@ -41,7 +41,7 @@ const GROUPS = [
   { title: null, items: [["dashboard", "Tổng quan"], ["analytics", "Thống kê"]] },
   { title: "Bán hàng", items: [["orders", "Đơn hàng"], ["promotions","Tạo mã quà"], ["inventory", "Kiểm kho"]] },
   { title: "Giao diện và nội dung", items: [["home", "Giao diện web"], ["products", "Sản phẩm"]] },
-  { title: "Khách hàng", items: [["reviews", "Đánh giá"], ["newsletter", "Email"]] },
+  { title: "Khách hàng", items: [["customers", "Khách hàng"], ["newsletter", "Email"], ["reviews", "Đánh giá"]] },
   { title: "Cửa hàng", items: [["settings", "Cài đặt"]] },
 ];
 
@@ -57,6 +57,7 @@ const NAV_ICONS = {
   home: "M3 4h18v16H3zM3 9h18M9 9v11",
   products: "M9 3h6v4H9zM7 7h10l1 14H6zM10 12h4",
   translations: "M4 5h8M8 3v2m-2 0c0 4 3 7 6 8M10 5c0 4-3 7-6 8m9 8 4-9 4 9m-6.5-3h5",
+  customers: "M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM20 19v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.15a3.5 3.5 0 0 1 0 6.7",
   reviews: "M12 3l2.7 5.6 6.3.9-4.5 4.4 1 6.1L12 17l-5.5 3 1-6.1L3 9.5l6.3-.9z",
   newsletter: "M3 6h18v12H3zM3 7l9 6 9-6",
   "mail-review": "M3 6h18v12H3zM3 7l9 6 9-6M18 3v4",
@@ -69,19 +70,20 @@ const NavIcon = ({ name }) => <svg className="admin-nav-icon" width="18" height=
 const sharesBuilder = (from,to) => [from,to].every(key => key === "home" || key === "store");
 
 // Các trang con không có mục riêng trên menu: thuộc về mục cha (để tô sáng menu và đặt tiêu đề tab).
-const SUB_TABS = { store: "home", "mail-review": "newsletter", "order-mails": "newsletter", "mail-auto": "newsletter", payments: "settings", shipping: "settings", "packing-slip": "settings", chat: "settings", translations: "settings" };
+const SUB_TABS = { store: "home", "mail-review": "newsletter", "mail-auto": "newsletter", payments: "settings", shipping: "settings", "packing-slip": "settings", chat: "settings", translations: "settings" };
 // Tiêu đề tab trình duyệt cho các trang con không có mục riêng trên menu.
-const PAGE_TITLES = { payments: "Thanh toán", shipping: "Phí vận chuyển", "packing-slip": "Phiếu giao hàng", chat: "Chat AI", translations: "Bản dịch", "order-mails": "Thư đơn hàng", "mail-auto": "Thư tự động", "mail-review": "Thư cần xử lý" };
+const PAGE_TITLES = { payments: "Thanh toán", shipping: "Phí vận chuyển", "packing-slip": "Phiếu giao hàng", chat: "Chat AI", translations: "Bản dịch", "mail-auto": "Thư tự động", "mail-review": "Thư cần xử lý" };
 // Các tab Email do AdminApp hiển thị (các tab còn lại nằm trong NewsletterAdmin).
-const EMAIL_PAGES = new Set(["mail-review", "order-mails", "mail-auto"]);
-// Đường dẫn cũ: "#export" (tab Xuất file đã bỏ, nay là nút Xuất Excel trên đầu khu Email).
-const LEGACY_TABS = { export: "newsletter" };
+const EMAIL_PAGES = new Set(["mail-review", "mail-auto"]);
+// Đường dẫn cũ: "#export" (tab Xuất file đã bỏ, nay là nút Xuất Excel trên đầu khu Email);
+// "order-mails" (Thư đơn hàng nay nằm trong Email › Thư đã gửi).
+const LEGACY_TABS = { export: "newsletter", "order-mails": "newsletter" };
 const navParent = (key) => SUB_TABS[key] || key;
 // Các trang cho Tìm nhanh: mục menu, trang con của Cài đặt/Email và các tab trong Email.
 const PALETTE_PAGES = [
   ...GROUPS.flatMap(({ title, items }) => items.map(([key, label]) => ({ id: `page:${key}`, label, hint: title || "Trang chính", keywords: key, page: key }))),
   ...Object.entries(PAGE_TITLES).map(([key, label]) => ({ id: `page:${key}`, label, hint: navParent(key) === "settings" ? "Cài đặt" : "Email", keywords: key, ...(EMAIL_PAGES.has(key) ? { emailTab: key } : { page: key }) })),
-  ...[["contacts", "Danh sách email"], ["write", "Gửi thư"], ["history", "Thư đã gửi"]].map(([key, label]) => ({ id: `email:${key}`, label, hint: "Email", emailTab: key })),
+  ...[["write", "Gửi thư"], ["history", "Thư đã gửi"], ["order-mails", "Thư đơn hàng đã gửi"]].map(([key, label]) => ({ id: `email:${key}`, label, hint: "Email", emailTab: key })),
 ];
 const ALL_TABS = [...GROUPS.flatMap((group) => group.items.map(([key]) => key)), ...Object.keys(SUB_TABS)]; // Legacy store URLs open the builder.
 
@@ -214,10 +216,11 @@ function AdminWorkspace({ user }) {
   const [storeVersion, setStoreVersion] = useState(0);
 
   useEffect(()=>{const item=GROUPS.flatMap(group=>group.items).find(([key])=>key===navParent(tab));document.title=(PAGE_TITLES[tab]||item?.[1]||"Quản trị")+" · Quản trị ORORA";},[tab]);
-  const [newsletterView, setNewsletterView] = useState(null);
-  const openEmailTab = (key) => {
+  // Địa chỉ cũ /admin/order-mails (#order-mails): mở Email › Thư đã gửi › Thư đơn hàng.
+  const [newsletterView, setNewsletterView] = useState(() => (typeof window !== "undefined" && /(^|\/|#)order-mails\/?$/.test(window.location.pathname + window.location.hash) ? { view: "order-mails" } : null));
+  const openEmailTab = (key, extra = {}) => {
     if (EMAIL_PAGES.has(key)) return navigate(key);
-    setNewsletterView({ view: key });
+    setNewsletterView({ view: key, ...extra });
     if (tab !== "newsletter") navigate("newsletter");
   };
   const navigate = async (key, { force = false } = {}) => {
@@ -237,7 +240,8 @@ function AdminWorkspace({ user }) {
   };
 
   const navigateRef = useRef(navigate);
-  useEffect(() => { navigateRef.current = navigate; });
+  const openEmailTabRef = useRef(openEmailTab);
+  useEffect(() => { navigateRef.current = navigate; openEmailTabRef.current = openEmailTab; });
   useEffect(() => {
     if(window.history.state?.adminPosition==null) window.history.replaceState({...window.history.state,adminPosition:position.current},"");
     const onNav = async () => {
@@ -279,7 +283,8 @@ function AdminWorkspace({ user }) {
   useEffect(() => {
     const onNavigate = (event) => {
       const target = event.detail?.tab;
-      if (target) navigateRef.current(target);
+      if (event.detail?.emailTab) openEmailTabRef.current(event.detail.emailTab);
+      else if (target) navigateRef.current(target);
     };
     window.addEventListener("orora-admin-navigate", onNavigate);
     return () => window.removeEventListener("orora-admin-navigate", onNavigate);
@@ -338,13 +343,21 @@ function AdminWorkspace({ user }) {
           viewRequest={newsletterView}
           reviewCount={reviewCount}
           onOpenEmailTab={openEmailTab}
-          onOpenOrdersByEmail={(email) => { setPendingRequest({ allStatuses: true, search: email }); navigate("orders"); }}
         />
       );
     }
     if (tab === "reviews") return <ReviewsAdmin onPendingChange={setProductReviewCount} />;
     if (tab === "mail-review") return <MailReview reviewCount={reviewCount} onOpenEmailTab={openEmailTab} onOpenOrder={id=>{setPendingRequest({id,allStatuses:true});navigate("orders");}} onOpenNewsletter={()=>navigate("newsletter")}/>;
-    if (tab === "order-mails" || tab === "mail-auto") return <section><EmailHeader /><EmailTabs current={tab} reviewCount={reviewCount} onOpen={openEmailTab} />{tab === "mail-auto" ? <OrderEmails canUseNewsletter /> : <OrderMailsPage />}</section>;
+    if (tab === "mail-auto") return <section><EmailHeader /><EmailTabs current={tab} reviewCount={reviewCount} onOpen={openEmailTab} /><OrderEmails canUseNewsletter /></section>;
+    if (tab === "customers") {
+      return (
+        <CustomersAdmin
+          onOpenOrder={(id) => { setPendingRequest({ id, allStatuses: true }); navigate("orders"); }}
+          onOpenOrders={(search) => { setPendingRequest({ allStatuses: true, search }); navigate("orders"); }}
+          onWriteTo={(recipients) => openEmailTab("write", { recipients })}
+        />
+      );
+    }
     return null;
   };
 

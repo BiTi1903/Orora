@@ -1540,3 +1540,73 @@ button.kpi-card:hover { border-color:var(--ad-line-rose, #f0d6e1); box-shadow:0 
 .newsletter-buyer-row:hover .newsletter-buyer-link, .newsletter-buyer-link:hover { text-decoration:underline; }
 
 
+
+/* ---- Đơn hàng (đợt 4): bảng gọn như Shopify — mỗi thông tin một cột, bấm dòng mở đơn ---- */
+.order-list-table tbody tr, .customer-list tbody tr { cursor: pointer; }
+.order-list-table tbody tr:hover, .customer-list tbody tr:hover { background: #fdf7f9; }
+.order-code-link, .customer-name-link { padding: 0; border: 0; background: transparent; color: var(--ad-primary-strong); font: inherit; font-weight: 700; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.order-code-link:hover, .customer-name-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.order-code-link:focus-visible, .customer-name-link:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: 3px; border-radius: 4px; }
+.order-pay-badge { display: inline-block; padding: 4px 9px; border-radius: var(--ad-r-sm); font-size: 12px; line-height: 1.5; white-space: nowrap; background: #fff1d8; color: #805a16; }
+.order-pay-badge.is-paid { background: #e5f4ec; color: #286644; }
+.order-pay-badge.is-refunded { background: #f2edf0; color: #675662; }
+.order-mail-flag { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: #9a3f48; }
+.order-mail-flag .admin-btn { min-height: 30px; padding: 3px 10px; font-size: 12px; }
+.order-detail-heading .order-detail-tools { margin-left: auto; }
+.order-detail-heading .order-detail-tools .admin-btn { margin-left: 0; }
+.order-items-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.order-items-table th, .order-items-table td { padding: 7px 6px; border-bottom: 1px solid var(--a-line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.order-items-table th { font-size: 12px; font-weight: 600; color: var(--ad-muted); }
+.order-items-table :is(th, td):nth-child(2) { width: 44px; text-align: center; }
+.order-items-table :is(th, td):nth-child(n+3) { text-align: right; white-space: nowrap; }
+.order-totals { margin: 10px 0 0 auto; max-width: 320px; font-size: 13.5px; }
+.order-totals div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+.order-totals dt, .order-totals dd { margin: 0; }
+.order-totals .order-totals-sum { margin-top: 4px; padding-top: 7px; border-top: 1px solid var(--a-line); font-weight: 700; color: var(--ad-ink); }
+.order-status-actions { margin: 12px 0 8px; }
+.order-detail-box-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.order-contact-line { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.admin-detail-box .order-copy-btn { flex: none; min-height: 32px; padding: 3px 10px; font-size: 12px; }
+.order-customer-note { padding: 8px 10px; border-radius: var(--ad-r-sm); background: #fbf6f8; }
+.admin-detail-box .admin-field { margin-top: 10px; }
+.order-detail-id { margin: 10px 0 0; font-size: 12px; }
+@media (max-width: 600px) {
+  .order-detail-heading .order-detail-tools { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-left: 0; }
+  .order-items-table :is(th, td):nth-child(3) { display: none; }
+}
+
+/* ---- Khách hàng: một danh sách cho người đăng ký + người đặt hàng ---- */
+.customer-types { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+.customer-type { display: inline-block; padding: 3px 8px; border-radius: var(--ad-r-pill); font-size: 11.5px; line-height: 1.5; white-space: nowrap; background: #f2edf0; color: #5d4a55; }
+.customer-type.is-signup, .customer-type.is-checkout { background: #eaf0fd; color: #385b9a; }
+.customer-type.is-order { background: #f0eafe; color: #71539c; }
+.customer-type.is-repeat { background: #e5f4ec; color: #286644; }
+.customer-type.is-vip { background: #fff1d8; color: #805a16; font-weight: 600; }
+.customer-type.is-replenish { background: #fbeaea; color: #9a3f48; }
+.newsletter-contact-status.unsubscribed, .newsletter-contact-status.bounced { background: #fbeaea; color: #9a3f48; }
+.newsletter-contact-status.none { background: transparent; padding-inline: 0; color: var(--ad-muted); }
+.customer-name-cell small { font-weight: 400; }
+.customer-legend { margin-top: 14px; font-size: 12.5px; line-height: 1.7; }
+.customer-detail { display: grid; gap: 14px; }
+.customer-detail-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.customer-detail-stats div { padding: 10px 12px; border: 1px solid var(--a-line); border-radius: var(--ad-r-md); background: var(--ad-surface); }
+.customer-detail-stats dt { font-size: 12px; color: var(--ad-muted); }
+.customer-detail-stats dd { margin: 4px 0 0; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ad-ink); }
+.customer-detail-stats dd small { font-size: 12px; font-weight: 400; color: var(--ad-muted); }
+.customer-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; align-items: start; }
+.customer-detail .admin-actions { margin-top: 10px; }
+.customer-orders-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.customer-orders-heading h3 { margin: 0; }
+.customer-order-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.customer-order-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(110px, auto); align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 10px; border: 1px solid var(--a-line); border-radius: var(--ad-r-md); background: #fff; color: inherit; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.customer-order-row:hover { border-color: var(--ad-line-rose); background: #fdf7f9; }
+.customer-order-row:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: 2px; }
+.customer-order-row small { display: block; font-size: 12px; color: var(--ad-muted); }
+.customer-order-money { text-align: right; font-variant-numeric: tabular-nums; }
+.mail-history-kinds { margin: 0 0 14px; }
+@media (max-width: 700px) {
+  .customer-detail-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .customer-detail-grid { grid-template-columns: minmax(0, 1fr); }
+  .customer-order-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .customer-order-money { grid-column: 1 / -1; text-align: left; }
+}

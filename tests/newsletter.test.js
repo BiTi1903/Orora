@@ -261,6 +261,14 @@ test("admin can pause and reactivate selected contacts without rewriting consent
   assert.equal(active.statusCode, 200);
   const person = (await db.collection("newsletterSubscribers").doc(ids[0]).get()).data();
   assert.equal(person.status, "active"); assert.deepEqual(person.consentAt, consent);
+  // Người tự hủy nhận tin / bị trả lại: admin không bật lại thay khách được.
+  await db.collection("newsletterSubscribers").doc(ids[0]).set({ status: "unsubscribed" }, { merge: true });
+  await db.collection("newsletterSubscribers").doc(ids[1]).set({ status: "paused" }, { merge: true });
+  const guarded = await call({ action: "manageContacts", operation: "activate", ids });
+  assert.deepEqual(guarded.body.skipped, [ids[0]]); assert.equal(guarded.body.updated.length, 1);
+  assert.match(guarded.body.message, /Bỏ qua 1 email/);
+  assert.equal((await db.collection("newsletterSubscribers").doc(ids[0]).get()).data().status, "unsubscribed");
+  assert.equal((await db.collection("newsletterSubscribers").doc(ids[1]).get()).data().status, "active");
 });
 
 test("delete removes contacts from subsequent campaigns while preserving existing campaign history", async () => {

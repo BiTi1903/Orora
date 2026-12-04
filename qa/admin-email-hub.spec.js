@@ -1,7 +1,8 @@
 import {test,expect} from '@playwright/test';
 import {mount,render,adminNav,fit} from './fixtures';
 
-// Khu Email gom mọi việc về thư: thư đơn hàng + thư tự động chuyển từ Đơn hàng sang, Xuất Excel là nút trên đầu trang.
+// Khu Email chỉ còn việc về thư: Gửi thư, Thư đã gửi (thư gửi người nhận tin + thư đơn hàng), Thư tự động, Thư cần xử lý.
+// Danh sách người nhận nằm ở trang Khách hàng. Xuất Excel là nút trên đầu trang.
 async function admin(page){
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.route('**/api/**',route=>{
@@ -20,18 +21,21 @@ async function admin(page){
  return errors;
 }
 
-test('email hub holds order mails and automated mails, export lives in the header and orders link there',async({page})=>{
+test('email hub keeps only mail work: sent history merges campaign and order mails, orders link there',async({page})=>{
  const errors=await admin(page);
  await adminNav(page,'Email');
  const tabs=page.getByRole('navigation',{name:'Các mục email'});
- await expect(tabs.getByRole('button')).toHaveText(['Danh sách email','Gửi thư','Đã gửi','Thư đơn hàng','Thư tự động','Thư cần xử lý']);
- // Xuất Excel: một nút trên đầu, mở ra 3 danh sách.
+ await expect(tabs.getByRole('button')).toHaveText(['Gửi thư','Thư đã gửi','Thư tự động','Thư cần xử lý']);
+ await expect(tabs.getByRole('button',{name:'Gửi thư',exact:true})).toHaveAttribute('aria-current','page');
+ // Xuất Excel: một nút trên đầu, mở ra 2 loại thư (danh sách khách xuất ở trang Khách hàng).
  await page.locator('summary[aria-label="Xuất Excel"]').click();
- await expect(page.getByRole('menuitem')).toHaveText(['Email đã đăng ký','Thư đã gửi','Thư đơn hàng đã gửi']);
+ await expect(page.getByRole('menuitem')).toHaveText(['Thư gửi người nhận tin','Thư đơn hàng đã gửi']);
  await page.keyboard.press('Escape');
- await tabs.getByRole('button',{name:'Thư đơn hàng',exact:true}).click();
+ await tabs.getByRole('button',{name:'Thư đã gửi',exact:true}).click();
+ const kinds=page.getByRole('group',{name:'Loại thư đã gửi'});
+ await expect(kinds.getByRole('button',{name:'Thư gửi người nhận tin'})).toHaveAttribute('aria-pressed','true');
+ await kinds.getByRole('button',{name:'Thư đơn hàng',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Lịch sử email đơn hàng'})).toBeVisible();
- await expect(page).toHaveTitle(/^Thư đơn hàng · /);
  await tabs.getByRole('button',{name:'Thư tự động',exact:true}).click();
  await expect(tabs.getByRole('button',{name:'Thư tự động',exact:true})).toHaveAttribute('aria-current','page');
  await expect(page.locator('#admin-menu').getByRole('button',{name:'Email',exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
@@ -39,9 +43,14 @@ test('email hub holds order mails and automated mails, export lives in the heade
  await tabs.getByRole('button',{name:'Thư cần xử lý',exact:true}).click();
  await page.getByLabel('Nguồn thư').selectOption('orders');
  await expect(page.locator('.mail-review-row .admin-check')).toHaveCount(1);
- // Đơn hàng: chỉ còn Danh sách đơn + Khách hàng; menu ⋯ dẫn sang khu Email.
+ // Đơn hàng: không còn tab Khách hàng riêng (đã gộp vào trang Khách hàng); menu ⋯ dẫn sang khu Email.
  await adminNav(page,'Đơn hàng');
- await expect(page.getByRole('navigation',{name:'Các mục đơn hàng'}).getByRole('button')).toHaveText(['Danh sách đơn','Khách hàng']);
+ await expect(page.getByRole('navigation',{name:'Các mục đơn hàng'})).toHaveCount(0);
+ await page.locator('summary[aria-label="Thêm thao tác đơn hàng"]').click();
+ await page.getByRole('menuitem',{name:'Thư đơn hàng đã gửi (Email)'}).click();
+ await expect(page.getByRole('heading',{name:'Lịch sử email đơn hàng'})).toBeVisible();
+ await expect(page.getByRole('group',{name:'Loại thư đã gửi'}).getByRole('button',{name:'Thư đơn hàng',exact:true})).toHaveAttribute('aria-pressed','true');
+ await adminNav(page,'Đơn hàng');
  await page.locator('summary[aria-label="Thêm thao tác đơn hàng"]').click();
  await page.getByRole('menuitem',{name:'Sửa thư tự động (Email)'}).click();
  await expect(page.getByRole('navigation',{name:'Các mục email'}).getByRole('button',{name:'Thư tự động',exact:true})).toHaveAttribute('aria-current','page');
@@ -49,9 +58,10 @@ test('email hub holds order mails and automated mails, export lives in the heade
  expect(errors).toEqual([]);
 });
 
-test('the old export address opens the email list',async({page})=>{
- await page.addInitScript(()=>{if(location.pathname==='/qa-ui'&&!location.hash)history.replaceState(null,'','/qa-ui#export');});
+for(const old of ['export','order-mails'])test(`the old #${old} address opens the Email area`,async({page})=>{
+ await page.addInitScript((hash)=>{if(location.pathname==='/qa-ui'&&!location.hash)history.replaceState(null,'','/qa-ui#'+hash);},old);
  const errors=await admin(page);
- await expect(page.getByRole('navigation',{name:'Các mục email'}).getByRole('button',{name:'Danh sách email',exact:true})).toHaveAttribute('aria-current','page');
+ await expect(page.getByRole('navigation',{name:'Các mục email'}).getByRole('button',{name:old==='export'?'Gửi thư':'Thư đã gửi',exact:true})).toHaveAttribute('aria-current','page');
+ if(old==='order-mails')await expect(page.getByRole('heading',{name:'Lịch sử email đơn hàng'})).toBeVisible();
  expect(errors).toEqual([]);
 });

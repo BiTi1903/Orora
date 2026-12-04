@@ -1,13 +1,12 @@
 import { useState } from "react";
 import EmailExportMenu from "./EmailExportMenu";
 
-// Thanh mục chung của khu Email: mọi việc về thư nằm một chỗ (danh sách, gửi thư, đã gửi,
-// thư đơn hàng, thư tự động, thư lỗi cần xử lý). Xuất Excel là nút trên đầu trang, không chiếm tab.
+// Thanh mục khu Email: chỉ còn việc về thư (soạn, đã gửi, tự động, lỗi cần xử lý).
+// Danh sách người nhận (người đăng ký + người đặt hàng) nằm ở trang Khách hàng.
+// "Thư đã gửi" gồm cả thư gửi người nhận tin và thư đơn hàng (chọn loại trong tab).
 const EMAIL_TABS = [
-  ["contacts", "Danh sách email"],
   ["write", "Gửi thư"],
-  ["history", "Đã gửi"],
-  ["order-mails", "Thư đơn hàng"],
+  ["history", "Thư đã gửi"],
   ["mail-auto", "Thư tự động"],
   ["mail-review", "Thư cần xử lý"],
 ];
@@ -23,7 +22,7 @@ export default function EmailTabs({ current, onOpen, reviewCount = 0 }) {
 export function EmailHeader({ children }) {
   const [notice, setNotice] = useState(null);
   return <>
-    <div className="admin-top"><div><h1>Email</h1><p className="admin-muted">Người đăng ký, thư gửi khách, thư đơn hàng và thư lỗi cần xử lý — gửi từ sales@ororavn.com.</p></div>
+    <div className="admin-top"><div><h1>Email</h1><p className="admin-muted">Soạn và gửi thư, xem thư đã gửi, sửa thư tự động và xử lý thư lỗi — gửi từ sales@ororavn.com. Danh sách người nhận ở trang Khách hàng.</p></div>
       <div className="admin-actions admin-page-actions">{children}<EmailExportMenu onNotice={setNotice} /></div></div>
     {notice && <p role="status" className={notice.error ? "admin-error" : "admin-success"}>{notice.text}</p>}
   </>;

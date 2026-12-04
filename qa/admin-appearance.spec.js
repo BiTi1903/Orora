@@ -24,7 +24,7 @@ async function admin(page){
   'hooks/useProducts.js':`import {products} from '/qa/admin-appearance-data.js';export default function content(){return {products,loading:false}}`,
   'hooks/useCategories.js':'export default function categories(){return {categories:[{id:"care",name:"Chăm sóc"}],loading:false}}',
   'admin/useOrderNotifications.js':'export default function notifications(){return {snapshot:{pendingCount:1},refresh(){},dismiss(){}}}',
-  'admin/newsletter-api.js':`export const newsletterRequest=async()=>({contacts:[{id:'contact-1',email:'reader@example.test',status:'active'}],campaigns:[],welcome:{subject:'Chào mừng',text:'Nội dung thư minh họa'},orderTemplate:{subject:'Xác nhận đơn hàng',text:'Nội dung xác nhận minh họa'},templates:[],types:[],buyers:[],nextCursor:null});`,
+  'admin/newsletter-api.js':`export const newsletterRequest=async(body,query)=>query?.customers?{orderAccess:true,truncated:false,customers:[{key:'e:reader@example.test',email:'reader@example.test',phone:'0901234567',name:'Khách minh họa',subscriberId:'contact-1',subscription:'active',source:'checkout',subscribedAt:1794800000000,welcome:'',orders:2,cancelled:0,quotes:0,spent:1250000,paid:1250000,firstOrderAt:1794700000000,lastOrderAt:1794800000000,lastOrderId:'demo',lastOrderCode:'OW_DEMO',lastCompletedAt:0}]}:({contacts:[{id:'contact-1',email:'reader@example.test',status:'active'}],campaigns:[],welcome:{subject:'Chào mừng',text:'Nội dung thư minh họa'},orderTemplate:{subject:'Xác nhận đơn hàng',text:'Nội dung xác nhận minh họa'},templates:[],types:[],buyers:[],nextCursor:null});`,
  });
  await expect(page.locator('.admin-shell')).toBeVisible();
  return errors;
@@ -50,14 +50,14 @@ test('all admin pages use styled controls and fit the viewport',async({page},tes
  const menuToggle=page.getByRole('button',{name:'Mở menu',exact:true});if(await menuToggle.isVisible())await menuToggle.click();
  await page.locator('.admin-account > summary').click();await expect(page.getByRole('button',{name:'Đăng xuất'})).toHaveCSS('min-height','44px');await page.locator('.admin-account > summary').click();
 
- for(const name of ['Tổng quan','Đơn hàng','Kiểm kho','Phí vận chuyển','Giao diện web','Sản phẩm','Thống kê','Đánh giá','Email','Chat AI','Cài đặt','Thanh toán']){
+ for(const name of ['Tổng quan','Đơn hàng','Kiểm kho','Phí vận chuyển','Giao diện web','Sản phẩm','Thống kê','Khách hàng','Đánh giá','Email','Chat AI','Cài đặt','Thanh toán']){
   await adminNav(page,name);
   await expect(page.locator('#admin-menu').getByRole('button',{name:['Phí vận chuyển','Chat AI','Thanh toán'].includes(name)?'Cài đặt':name,exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
   await expect(page.getByText('Đang tải mục quản trị…',{exact:true})).toHaveCount(0);await expect(page.locator('.admin-main [aria-busy="true"], .analytics-skeleton')).toHaveCount(0);
   await audit(page);await shot(page,testInfo,name);
  }
  await adminNav(page,'Email');
- for(const name of ['Thư cần xử lý','Thư đơn hàng','Thư tự động','Danh sách email']){
+ for(const name of ['Thư cần xử lý','Thư đã gửi','Thư tự động','Gửi thư']){
   await page.getByRole('navigation',{name:'Các mục email'}).getByRole('button',{name,exact:true}).click();
   await expect(page.getByRole('navigation',{name:'Các mục email'}).getByRole('button',{name,exact:true})).toHaveAttribute('aria-current','page');
   await expect(page.locator('#admin-menu').getByRole('button',{name:'Email',exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
@@ -103,13 +103,14 @@ test('product editor and chat details keep coherent fields and compact choice co
 
 test('email workflows, order details and radio choices share the theme without writes',async({page},testInfo)=>{
  test.setTimeout(90000);const errors=await admin(page);
- await adminNav(page,'Email');const emailTabs=page.getByRole('navigation',{name:'Các mục email'});await expect(emailTabs).toBeVisible();await expect(emailTabs.getByRole('button')).toHaveCount(6);
- for(const name of ['Danh sách email','Gửi thư','Đã gửi']){await emailTabs.getByRole('button',{name,exact:true}).click();await audit(page);}
+ await adminNav(page,'Email');const emailTabs=page.getByRole('navigation',{name:'Các mục email'});await expect(emailTabs).toBeVisible();await expect(emailTabs.getByRole('button')).toHaveCount(4);
+ for(const name of ['Gửi thư','Thư đã gửi']){await emailTabs.getByRole('button',{name,exact:true}).click();await audit(page);}
+ await page.getByRole('group',{name:'Loại thư đã gửi'}).getByRole('button',{name:'Thư đơn hàng',exact:true}).click();await expect(page.getByRole('heading',{name:'Lịch sử email đơn hàng'})).toBeVisible();await audit(page);
  await shot(page,testInfo,'email-templates');
  await adminNav(page,'Đơn hàng');await page.getByRole('button',{name:'Xem đơn OW_DEMO',exact:true}).click();
  await expect(page.locator('.order-status-steps [aria-current=step]')).toHaveText('Mới nhận');await expect(page.locator('.order-status-steps input')).toHaveCount(0);await audit(page);await shot(page,testInfo,'order-details');await page.getByRole('dialog',{name:'Đơn OW_DEMO',exact:true}).getByRole('button',{name:'Đóng cửa sổ',exact:true}).click();
- const orderTabs=page.getByRole('navigation',{name:'Các mục đơn hàng'});
- for(const button of await orderTabs.getByRole('button').all()){await button.click();await audit(page);}
+ await adminNav(page,'Khách hàng');await page.getByRole('button',{name:'Xem khách Khách minh họa',exact:true}).click();
+ const profile=page.getByRole('dialog',{name:'Khách minh họa',exact:true});await expect(profile.getByRole('button',{name:'Mở đơn OW_DEMO'})).toBeVisible();await shot(page,testInfo,'customer-profile');await profile.getByRole('button',{name:'Đóng hồ sơ khách',exact:true}).click();
  expect(errors).toEqual([]);
 });
 test('shared product settings and image forms fit without unstyled fields',async({page},testInfo)=>{

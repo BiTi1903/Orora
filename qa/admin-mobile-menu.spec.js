@@ -39,7 +39,7 @@ test('phone admin shows a 56px top bar and a sliding drawer with group titles ov
  await expect(page.locator('.admin-drawer-backdrop')).toHaveCSS('opacity','1');
  await expect(drawer.getByRole('button',{name:'Đóng menu'})).toBeFocused();
  await expect(drawer.getByText('Bán hàng',{exact:true})).toBeVisible();
- await expect(drawer.getByText('Khách hàng',{exact:true})).toBeVisible();
+ await expect(drawer.locator('.admin-nav-title').filter({hasText:/^Khách hàng$/})).toBeVisible();
  await expect(page.locator('.admin-main')).toHaveAttribute('aria-hidden','true');
  expect(await page.evaluate(()=>getComputedStyle(document.documentElement).overflow)).toBe('hidden');
  const box=await drawer.boundingBox();expect(box.x).toBe(0);expect(box.width).toBeLessThanOrEqual(320);

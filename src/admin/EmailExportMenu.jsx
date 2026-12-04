@@ -4,9 +4,9 @@ import { orderRequest } from "./order-api";
 import { newsletterRequest } from "./newsletter-api";
 
 // Nút "Xuất Excel" trên đầu khu Email (thay cho tab "Xuất file" riêng): chọn danh sách là tải ngay.
+// Danh sách khách (người đăng ký + người đặt hàng) xuất ở trang Khách hàng.
 const KINDS = [
-  ["contacts", "Email đã đăng ký"],
-  ["sent", "Thư đã gửi"],
+  ["sent", "Thư gửi người nhận tin"],
   ["orders", "Thư đơn hàng đã gửi"],
 ];
 

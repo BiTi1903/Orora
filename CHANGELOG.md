@@ -1,3 +1,36 @@
+## 04/12/2026 — Admin đợt 4: trang Khách hàng gộp, Email gọn lại, Đơn hàng không trùng thông tin
+
+- **Lý do**: Chủ shop rà lại Admin và thấy nhiều phần trùng nhau. Danh sách khách nằm ở 3 nơi (Đơn hàng › Khách hàng, Email › Đăng ký nhận tin, Email › Người đặt hàng). Bảng và chi tiết đơn lặp cùng một thông tin. Yêu cầu thiết kế lại theo cách các trang thương mại lớn làm (Shopify: một danh sách Khách hàng; Klaviyo: trạng thái đồng ý nhận email gắn với từng người).
+- **Trang Khách hàng mới** (menu nhóm Khách hàng, đứng trước Email):
+  - Mỗi người một dòng, gộp người đăng ký nhận tin với người đặt hàng. Khóa gộp là email. Đơn không có email gộp theo SĐT vào đúng người từng đặt bằng email với cùng SĐT. Tên/SĐT lấy theo đơn mới nhất.
+  - Cột: Khách hàng, Loại, Nhận email, Đơn hàng, Tổng giá trị, Hoạt động gần nhất.
+  - Loại khách hiện dạng nhãn: Đăng ký nhận tin / Nhận tin khi đặt, Đặt hàng, Mua lại (từ 2 đơn chưa hủy), VIP (tổng giá trị từ 1.000.000 đ), Nhắc mua lại · N ngày (đơn hoàn tất gần nhất cách 30–45 ngày và chưa đặt thêm). Trước đây VIP gồm cả "từ 2 đơn"; nay tách thành Mua lại và VIP.
+  - Tổng giá trị không tính đơn hủy, đơn hoàn tiền; đơn chưa có giá tính là đơn cần báo giá. "Đã thanh toán" chỉ tính đơn đã đánh dấu đã thanh toán.
+  - Nút nhóm xem nhanh có số đếm: Tất cả, Đang nhận tin, Đã mua, Chưa mua, Mua lại, VIP, Nên nhắc mua lại, Không nhận tin. Tìm theo tên, email, SĐT, mã đơn. Sắp xếp theo hoạt động gần nhất, tổng giá trị, số đơn, tên.
+  - Bấm vào khách mở hồ sơ: số đơn, tổng giá trị, đã thanh toán, khách từ ngày nào; liên hệ; trạng thái nhận email (nguồn, ngày đồng ý, thư chào mừng); danh sách đơn và nút mở từng đơn.
+  - Chọn nhiều khách: Gửi email (chỉ người đang nhận tin, tối đa 100, mở Email › Gửi thư với người nhận đã chọn sẵn), đổi trạng thái nhận email (Tạm ngưng / Cho nhận tin lại / Xóa khỏi danh sách nhận tin), Bỏ chọn.
+  - ⋯ › Xuất Excel đúng danh sách đang lọc (tên, email, SĐT, loại, nhận email, nguồn, ngày đăng ký, số đơn, đơn hủy, tổng giá trị, đã thanh toán, đơn gần nhất).
+  - Không cho Admin bật lại nhận tin cho email đã tự hủy hoặc bị trả lại: kiểm tra ở cả máy chủ (`manageContacts` bỏ qua và báo số email bị bỏ qua) và giao diện.
+  - Tài khoản chỉ có quyền Email (không có quyền Đơn hàng) chỉ thấy người đăng ký, có ghi chú rõ.
+  - File: `src/admin/CustomersAdmin.jsx` (mới), `src/lib/customers.js` (mới), `server/newsletter-admin.js` (thay `?buyers=1` bằng `?customers=1`), `AdminApp.jsx`, `admin.css`.
+- **Email gọn lại còn 4 tab**: Gửi thư, Thư đã gửi, Thư tự động, Thư cần xử lý.
+  - Bỏ tab Đăng ký nhận tin và Người đặt hàng (đã chuyển sang trang Khách hàng).
+  - "Thư đã gửi" gộp thư gửi người nhận tin và thư đơn hàng, chọn loại bằng nút "Thư gửi người nhận tin" / "Thư đơn hàng". Bỏ mục menu riêng "Thư đơn hàng". Địa chỉ cũ `#order-mails` và `#export` vẫn mở đúng chỗ.
+  - Xuất Excel trên đầu trang Email còn 2 loại: Thư gửi người nhận tin, Thư đơn hàng đã gửi. Xóa phần xuất danh sách đăng ký cũ trong `email-export.js` (đã thay bằng xuất ở trang Khách hàng).
+  - File: `NewsletterAdmin.jsx`, `EmailTabs.jsx`, `EmailExportMenu.jsx`, `email-export.js`, `AdminApp.jsx`.
+- **Đơn hàng: bảng và chi tiết không lặp thông tin** (`OrdersAdmin.jsx`, `admin.css`):
+  - Bỏ tab Khách hàng trong Đơn hàng (xóa `src/admin/OrderCustomers.jsx`, bỏ `summarizeOrderCustomers` trong `src/lib/order-summary.js`).
+  - Bảng còn các cột: Đơn (mã + ngày), Khách hàng (tên + SĐT), Sản phẩm (sản phẩm đầu + "+N sản phẩm khác", số món), Tổng tiền, Thanh toán (nhãn màu), Trạng thái. Bỏ cột Thư xác nhận và nút Xem chi tiết: bấm vào dòng hoặc mã đơn để mở. Thư xác nhận chỉ hiện dưới Trạng thái khi bị lỗi, kèm nút Gửi lại mail. Lọc theo thư xác nhận chuyển vào "Bộ lọc khác".
+  - Chi tiết đơn chia 2 cột. Bên trái: Sản phẩm (SL, đơn giá, thành tiền, tổng), Thanh toán (cách thanh toán, đã thanh toán, hoàn tiền), Xử lý đơn hàng, Thư đã gửi cho khách. Bên phải: Khách hàng (tên, SĐT, email, gửi email riêng), Giao hàng (địa chỉ, ghi chú của khách, gói quà, mã vận đơn), Ghi chú nội bộ. Bỏ các nút gọi/chép bị lặp và khối "Quy tắc tồn kho".
+  - ⋯ có thêm "Thư đơn hàng đã gửi (Email)".
+- **Kiểm tra đã chạy**:
+  - `npx eslint src qa server tests --quiet`: không lỗi.
+  - `npm run check`: thoát mã 0 (gồm unit test và build). Unit test mới `tests/customers.test.js`; sửa `tests/email-export.test.js`, `tests/newsletter.test.js`, `tests/order-summary.test.js`.
+  - Playwright đầy đủ (width-390 và width-1440): 424 qua, 21 bỏ qua (do thiết lập sẵn), 1 lỗi ở `qa/admin-mobile-menu.spec.js`: test tìm chữ "Khách hàng" thì gặp cả tên nhóm lẫn mục menu mới. Đã sửa test để tìm đúng tên nhóm và chạy lại spec này: 2 qua, 2 bỏ qua. Spec mới `qa/admin-customers.spec.js`; sửa `qa/admin-appearance.spec.js`, `qa/admin-email-hub.spec.js`, `qa/admin-navigation.spec.js`, `qa/admin-mobile-menu.spec.js`, `qa/review-followup.spec.js`.
+  - Chưa thử trên dữ liệu thật của web (không đặt đơn thật).
+- **Ảnh hưởng database**: Không đổi cấu trúc dữ liệu, không ghi thêm. Trang Khách hàng chỉ đọc `newsletterSubscribers` và `orders` (mỗi loại tối đa 5.000 bản ghi, chỉ lấy các trường cần, báo khi danh sách bị cắt). `manageContacts` không còn bật lại nhận tin cho email đã hủy hoặc bị trả lại.
+- **Trang thật đọc cấu hình**: Đây là công cụ nội bộ Admin, dùng giao diện chung của Admin, không có nội dung hiển thị ra web cần chỉnh.
+
 ## 04/12/2026 — Admin đợt 3: gộp Email, "Giao diện web", xử lý nhiều đơn + in phiếu giao hàng, menu điện thoại dạng ngăn kéo, phí ship mặc định, Tìm nhanh Ctrl+K
 
 - **Lý do**: Chủ shop rà lại Admin và yêu cầu 6 mục ①–⑥ bên dưới.

@@ -2,61 +2,40 @@ import EmailTabs, { EmailHeader } from "./EmailTabs";
 import useProducts from "../hooks/useProducts";
 import TranslationHelp from "./TranslationHelp";
 import { useConfirm } from "./confirm-context";
-import OutlookCheck from "./OutlookCheck";
-import MoreMenu from "./MoreMenu";
 import CampaignOutlookStatus from "./CampaignOutlookStatus";
 import { hasOrderTokens } from "../lib/template-kinds";
 import MailWriter from "./MailWriter";
 import MailPreviewDialog from "./MailPreviewDialog";
 import { mailActorLabel, groupMailTemplates, templateReference } from "../lib/mail-templates";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { newsletterRequest as request } from "./newsletter-api";
 import { ensureNewsletterTemplatesOnce, fetchNewsletterCached, getAdminCache } from "./admin-cache";
 import useDraftGuard from "../hooks/useDraftGuard";
 
+// Thư đơn hàng đã gửi: cùng tab "Thư đã gửi", chỉ tải khi chọn loại này.
+const OrderMailsPage = lazy(() => import("./OrderMailsPage"));
+const HISTORY_KINDS = [["campaigns", "Thư gửi người nhận tin"], ["orders", "Thư đơn hàng"]];
 const AUDIENCES = {all:"Tất cả người nhận tin",buyers:"Đã từng đặt hàng",nonbuyers:"Chưa từng đặt hàng",product:"Đã đặt sản phẩm cụ thể"};
 const EMPTY = { subject: "", text: "" };
-const CONTACT_STATUS = { active: "Hoạt động", paused: "Tạm ngưng", unsubscribed: "Đã hủy đăng ký", bounced: "Bị trả lại" };
 const STATUS = { queued:"Chờ máy chủ gửi", cancelled:"Đã hủy lịch", draft: "Chưa gửi", sending: "Đang gửi", paused: "Tạm dừng", completed: "Hoàn tất" };
 
 
-function ContactActions({ label, disabled, onApply }) {
-  const [action, setAction] = useState("");
-  return (
-    <div className="newsletter-contact-actions">
-      <select aria-label={label} value={action} onChange={(event) => setAction(event.target.value)} disabled={disabled}>
-        <option value="">Chọn thao tác</option>
-        <option value="activate">Hoạt động</option>
-        <option value="pause">Tạm ngưng</option>
-        <option value="delete">Xóa email</option>
-      </select>
-      <button type="button" className="admin-btn" aria-label={`Áp dụng: ${label}`} disabled={disabled || !action} onClick={() => {
-        onApply(action);
-        setAction("");
-      }}>Áp dụng</button>
-    </div>
-  );
-}
+// Danh sách người nhận nằm ở trang Khách hàng; khu Email chỉ còn việc về thư.
+const viewName = (value) => value === "history" || value === "order-mails" ? "history" : "write";
+const historyKindOf = (request) => request?.view === "order-mails" || request?.kind === "orders" ? "orders" : "campaigns";
 
-const viewName = (value) => value === "compose" ? "write" : ["write", "history"].includes(value) ? value : "contacts";
-
-export default function NewsletterAdmin({ initialView = "contacts", viewRequest, onOpenEmailTab, onOpenOrdersByEmail, reviewCount }) {
+export default function NewsletterAdmin({ initialView = "write", viewRequest, onOpenEmailTab, reviewCount }) {
   const confirm = useConfirm();
   const cached = getAdminCache("newsletter");
   const [outlookCampaign, setOutlookCampaign] = useState(null);
   const [preview, setPreview] = useState(null);
   const [view, setView] = useState(viewName(viewRequest?.view || initialView));
-  const [lastViewRequest, setLastViewRequest] = useState(viewRequest);
-  if (viewRequest !== lastViewRequest) {
-    setLastViewRequest(viewRequest);
-    setView(viewName(viewRequest?.view));
-  }
+  const [historyKind, setHistoryKind] = useState(() => historyKindOf(viewRequest));
+  // Bắt đầu từ null để yêu cầu đầu tiên (ví dụ người nhận chọn từ trang Khách hàng) cũng được áp dụng.
+  const [lastViewRequest, setLastViewRequest] = useState(null);
   const writerMode = "private";
   const [templates, setTemplates] = useState(null);
   const [writerType, setWriterType] = useState("");
-  const [listSource, setListSource] = useState("subscribers");
-  const [buyers, setBuyers] = useState(null);
-  const [buyerCursor, setBuyerCursor] = useState(null);
   const [writerDrafts, setWriterDrafts] = useState({});
   const [deliveryMode,setDeliveryMode] = useState("manual");
   const [scheduleTime,setScheduleTime] = useState("");
@@ -66,9 +45,6 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
   const [recipientIds, setRecipientIds] = useState([]);
   const [recipientSearch, setRecipientSearch] = useState("");
   const [contacts, setContacts] = useState(() => cached?.contacts || []);
-  const [selectedContacts, setSelectedContacts] = useState([]);
-  const [contactFilter, setContactFilter] = useState("all");
-  const [emailSearch, setEmailSearch] = useState("");
   const [workerSeen,setWorkerSeen]=useState(cached?.workerLastSeen);
   const [campaigns, setCampaigns] = useState(() => cached?.campaigns || []);
   const [cursor, setCursor] = useState(() => cached?.nextCursor ?? null);
@@ -86,8 +62,8 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
   const load = useCallback(async ({ force = false } = {}) => {
     const data = await fetchNewsletterCached({ force: force || Boolean(getAdminCache("newsletter")) });
     if (!alive.current) return;
-    setContacts(data.contacts);
-    setSelectedContacts([]);
+    // Giữ người nhận được chọn từ trang Khách hàng dù chưa nằm trong trang email đã tải.
+    setContacts((current) => [...new Map([...data.contacts, ...current.filter((item) => item.fromCustomers)].map((item) => [item.id, item])).values()]);
     setCursor(data.nextCursor);
     setWorkerSeen(data.workerLastSeen);
     setCampaigns(data.campaigns);
@@ -109,11 +85,6 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
     finally { if (alive.current) setBusy(false); }
   };
 
-  const filterContacts = (items) => items.filter((item) =>
-    (contactFilter === "all" || item.status === contactFilter) &&
-    item.email.toLowerCase().includes(emailSearch.trim().toLowerCase()));
-  const visibleContacts = filterContacts(contacts);
-
   const loadRemainingContacts = async () => {
     let items = contacts;
     let next = cursor;
@@ -126,25 +97,6 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
       setCursor(next);
     }
     return items;
-  };
-
-  const allVisibleSelected = visibleContacts.length > 0 && visibleContacts.every((item) => selectedContacts.includes(item.id));
-
-  const manageContacts = async (ids, operation) => {
-    if (busy || !ids.length) return;
-    if (ids.length > 100) {
-      setNotice({ error: true, text: "Chọn tối đa 100 email cho mỗi lần thao tác." });
-      return;
-    }
-    if (operation === "delete" && !await confirm(`Xóa ${ids.length} email khỏi danh sách? Không thể hoàn tác thao tác này. Lịch sử thư đã gửi vẫn được giữ.`, { title: "Xóa email", confirmLabel: "Xóa", danger: true })) return;
-    perform(async () => {
-      const result = await request({ action: "manageContacts", operation, ids });
-      if (!alive.current) return;
-      const changed = new Map(result.updated.map((item) => [item.id, item.status]));
-      setContacts((items) => items.filter((item) => changed.get(item.id) !== "deleted").map((item) => changed.has(item.id) ? { ...item, status: changed.get(item.id) } : item));
-      setSelectedContacts((selected) => selected.filter((id) => !ids.includes(id)));
-      setNotice({ text: result.message });
-    });
   };
 
   const run = async (id) => {
@@ -200,26 +152,20 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
     return () => { active = false; };
   }, [view, templates]);
 
-  const loadBuyers = async (next) => {
-    const page = await request(null, { buyers: "1", ...(next ? { cursor: next } : {}) });
-    if (!alive.current) return;
-    setBuyers((items) => {
-      const merged = new Map((next ? items || [] : []).map((item) => [item.email, item]));
-      for (const item of page.buyers) {
-        const prev = merged.get(item.email);
-        merged.set(item.email, prev ? { ...prev, orders: prev.orders + item.orders, cancelled: prev.cancelled + item.cancelled } : item);
-      }
-      return [...merged.values()];
-    });
-    setBuyerCursor(page.nextCursor);
-  };
-  useEffect(() => {
-    if (view !== "contacts" || listSource !== "buyers" || buyers) return;
-    loadBuyers().catch((error) => { if (alive.current) setNotice({ error: true, text: error.message }); });
-  }, [view, listSource, buyers]);
-  const visibleBuyers = (buyers || []).filter((item) => item.email.includes(emailSearch.trim().toLowerCase()));
-
   const activeContacts = contacts.filter((item) => item.status === "active");
+  // Từ trang Khách hàng bấm "Gửi email": mở Gửi thư với đúng những người đã chọn.
+  if (viewRequest !== lastViewRequest) {
+    setLastViewRequest(viewRequest);
+    setView(viewName(viewRequest?.view));
+    setHistoryKind(historyKindOf(viewRequest));
+    if (Array.isArray(viewRequest?.recipients) && viewRequest.recipients.length) {
+      const incoming = viewRequest.recipients.map((item) => ({ id: item.id, email: item.email, status: "active", fromCustomers: true }));
+      setContacts((current) => [...new Map([...incoming, ...current].map((item) => [item.id, item])).values()]);
+      setRecipientMode("selected");
+      setRecipientIds(incoming.slice(0, 100).map((item) => item.id));
+      setRecipientSearch("");
+    }
+  }
   const eligibleIds = recipientIds.filter((id) => activeContacts.some((item) => item.id === id));
   const recipientOptions = activeContacts.filter((item) => item.email.toLowerCase().includes(recipientSearch.trim().toLowerCase()));
   const chooseRecipients = (ids, checked) => {
@@ -255,7 +201,7 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
       {sending && <button className="admin-btn" onClick={() => { stop.current = true; }}>Tạm dừng sau đợt hiện tại</button>}
       {!ready ? <p className="admin-muted">Cần kết nối API email để tải dữ liệu. Nếu có lỗi, kiểm tra cấu hình rồi bấm Tải lại.</p> : (
         <>
-          <EmailTabs current={view} reviewCount={reviewCount} onOpen={(key) => (["contacts", "write", "history"].includes(key) ? setView(key) : onOpenEmailTab?.(key))} />
+          <EmailTabs current={view} reviewCount={reviewCount} onOpen={(key) => { if (key === "write" || key === "history") setView(key); else onOpenEmailTab?.(key); }} />
 
           {view === "write" && <div className="admin-email-panel">
           <p className="admin-context-note">Thư tự động (xác nhận đơn, đang giao, cảm ơn, chào mừng đăng ký…) sửa ở tab <button type="button" className="admin-template-link" onClick={() => onOpenEmailTab?.("mail-auto")}>Thư tự động</button>.</p>
@@ -282,12 +228,14 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
             </fieldset>
           } />
           </div>}
-          {view === "history" && <div className="admin-card">
-            <h2>Lịch sử gửi đến danh sách đăng ký <TranslationHelp label="lịch sử chiến dịch email">Bấm Check để kiểm tra trạng thái thực tế trên Outlook (đã gửi, bị trả lại). Nếu chiến dịch đang tạm dừng, bấm Tiếp tục gửi để gửi nốt những địa chỉ chưa xử lý.</TranslationHelp></h2>
-            <p className="admin-muted">Tác vụ gửi nền kiểm tra lần cuối: {workerSeen?new Date(workerSeen).toLocaleString("vi-VN"):"chưa ghi nhận"}. 20 thư gần nhất. Lịch sử thư xác nhận mua hàng nằm trong chi tiết từng đơn.</p>
+          {view === "history" && <div className="admin-segmented mail-history-kinds" role="group" aria-label="Loại thư đã gửi">{HISTORY_KINDS.map(([key, label]) => <button key={key} type="button" className="admin-btn admin-segment-btn" aria-pressed={historyKind === key} onClick={() => setHistoryKind(key)}>{label}</button>)}</div>}
+          {view === "history" && historyKind === "orders" && <Suspense fallback={<p className="admin-muted">Đang tải thư đơn hàng…</p>}><OrderMailsPage /></Suspense>}
+          {view === "history" && historyKind === "campaigns" && <div className="admin-card">
+            <h2>Thư gửi người nhận tin <TranslationHelp label="lịch sử chiến dịch email">Bấm Check để kiểm tra trạng thái thực tế trên Outlook (đã gửi, bị trả lại). Nếu chiến dịch đang tạm dừng, bấm Tiếp tục gửi để gửi nốt những địa chỉ chưa xử lý.</TranslationHelp></h2>
+            <p className="admin-muted">Tác vụ gửi nền kiểm tra lần cuối: {workerSeen?new Date(workerSeen).toLocaleString("vi-VN"):"chưa ghi nhận"}. 20 thư gần nhất. Thư xác nhận, giao hàng của từng đơn xem ở “Thư đơn hàng”.</p>
 
             <div style={{ overflowX: "auto" }}><table className="admin-table"><thead><tr><th>Tiêu đề</th><th>Mẫu lúc gửi</th><th>Tài khoản thao tác</th><th>Người nhận</th><th>Trạng thái</th><th>Kết quả</th><th>Thao tác</th></tr></thead>
-              <tbody>{!campaigns.length && <tr><td colSpan={7}>Chưa có thư gửi đến danh sách đăng ký.</td></tr>}{campaigns.map((item) => <tr key={item.id}>
+              <tbody>{!campaigns.length && <tr><td colSpan={7}>Chưa có thư gửi người nhận tin.</td></tr>}{campaigns.map((item) => <tr key={item.id}>
                 <td className="mail-history-subject" title={item.subject}>{item.subject}</td><td><button type="button" className="admin-template-link" onClick={() => setPreview({ title: campaignTemplates.byMail.get(item.id)?.label || "Mẫu thư đã gửi", message: { design: item.design, subject: item.subject, text: item.text }, kind: "private" })}>{campaignTemplates.byMail.get(item.id)?.label || "Xem mẫu"}</button></td><td>{mailActorLabel(item)}</td><td>{item.recipientIds ? <details className="newsletter-history-recipients"><summary>{item.recipientIds.length} email đã chọn</summary><ul>{item.recipientIds.map((id, index) => <li key={id}>{item.recipientEmails?.[index] || `Email cũ không còn trong danh sách (${id.slice(0, 8)}…)`}</li>)}</ul></details> : (AUDIENCES[item.segment||"all"]+(item.segment==="product"?" · "+item.productId:""))}</td><td>{STATUS[item.status] || item.status}{item.status==="paused"&&item.pauseReason&&<small>{item.pauseReason}</small>}{item.scheduledAt && <small>Bắt đầu sớm nhất: {new Date(item.scheduledAt).toLocaleString("vi-VN")}</small>}</td><td><span className="mail-result-count">{item.accepted || 0} đã nhận</span>{item.failed > 0 && <small className="mail-result-error">{item.failed} lỗi</small>}{item.unknown > 0 && <small className="order-summary-note">{item.unknown} chưa rõ</small>}</td>
                 <td><button type="button" className="admin-btn" onClick={() => setOutlookCampaign(item)}>Kiểm tra</button>{!["completed","cancelled"].includes(item.status) && !item.nextSendAt && <button type="button" className="admin-btn" disabled={busy} onClick={async () => {
                   if (await confirm(`Tiếp tục gửi thư “${item.subject}”?`, { title: "Tiếp tục chiến dịch", confirmLabel: "Tiếp tục gửi" })) perform(() => run(item.id));
@@ -296,94 +244,6 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
                 }}>Hủy lịch</button>}</td>
               </tr>)}</tbody></table></div>
             <p className="admin-muted">Thư bị lỗi hoặc chưa rõ kết quả không được tự gửi lại. “Hoàn tất” nghĩa là đã quét xong danh sách, không bảo đảm mọi thư gửi thành công.</p>
-          </div>}
-          {view === "contacts" && <div className="admin-card">
-            <div className="order-status-tabs" role="tablist" aria-label="Nguồn email" style={{ marginBottom: 12 }}>
-              {[["subscribers", `Đăng ký nhận tin (${contacts.length}${cursor ? "+" : ""})`], ["buyers", `Người đặt hàng${buyers ? ` (${buyers.length}${buyerCursor ? "+" : ""})` : ""}`]].map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={listSource === key} aria-pressed={listSource === key} onClick={() => { setListSource(key); setSelectedContacts([]); }}>{label}</button>)}
-            </div>
-            {listSource === "buyers" ? <>
-              <h2>Email người đặt hàng <TranslationHelp label="email người đặt hàng">Lấy từ các đơn hàng trên website, gộp theo email. Thư quảng cáo chỉ gửi được cho người đã đồng ý nhận tin (cột Nhận tin là Hoạt động); thư về đơn hàng gửi trong chi tiết từng đơn.</TranslationHelp></h2>
-              <div className="admin-order-filter-bar">
-                <div className="admin-field">
-                  <label htmlFor="newsletter-buyer-search">Tìm kiếm email</label>
-                  <input id="newsletter-buyer-search" type="search" placeholder="Nhập email cần tìm…" value={emailSearch} onChange={(event) => setEmailSearch(event.target.value)} />
-                </div>
-                <div className="admin-actions">
-                  <button type="button" className="admin-btn" disabled={busy} onClick={() => perform(() => loadBuyers())}>Tải lại</button>
-                  {buyerCursor && <button type="button" className="admin-btn" disabled={busy} onClick={() => perform(() => loadBuyers(buyerCursor))}>Tải thêm đơn cũ hơn</button>}
-                  
-                </div>
-              </div>
-              <p className="admin-muted" role="status">{buyers ? `Hiển thị ${visibleBuyers.length} email người đặt hàng · Bấm vào một dòng để xem nhanh các đơn của email đó` : "Đang tải email người đặt hàng…"}</p>
-              <div className="newsletter-contact-scroll" role="region" aria-label="Danh sách email người đặt hàng" tabIndex={0}><table className="admin-table newsletter-contact-table"><thead><tr>
-                <th>Email</th><th>Khách hàng</th><th>Số đơn</th><th>Nhận tin</th></tr></thead>
-                <tbody>{visibleBuyers.map((item) => <tr
-                  key={item.email}
-                  className={onOpenOrdersByEmail ? "newsletter-buyer-row" : undefined}
-                  title={onOpenOrdersByEmail ? `Xem các đơn hàng của ${item.email}` : undefined}
-                  onClick={onOpenOrdersByEmail ? () => onOpenOrdersByEmail(item.email) : undefined}
-                >
-                  <td>{onOpenOrdersByEmail
-                    ? <button type="button" className="newsletter-buyer-link" onClick={(event) => { event.stopPropagation(); onOpenOrdersByEmail(item.email); }}>{item.email}</button>
-                    : item.email}</td>
-                  <td>{item.name || <span className="admin-muted">Chưa có tên</span>}</td>
-                  <td>{item.orders}{item.cancelled ? <small className="admin-muted"> ({item.cancelled} đã hủy)</small> : null}</td>
-                  <td>{item.subscription ? <span className={`newsletter-contact-status ${item.subscription}`}>{CONTACT_STATUS[item.subscription] || item.subscription}</span> : <span className="admin-muted">Chưa đăng ký</span>}</td>
-                </tr>)}</tbody></table></div>
-              {buyers && !visibleBuyers.length && <p className="admin-muted">Không có email phù hợp.</p>}
-            </> : <>
-            <h2>Email đã đăng ký ({contacts.length} đã tải) <TranslationHelp label="quản lý email đăng ký">Chỉ địa chỉ ở trạng thái Hoạt động mới nhận thư chiến dịch. Địa chỉ Đã hủy đăng ký hoặc Bị trả lại tự động được bỏ qua để bảo vệ uy tín tên miền gửi thư.</TranslationHelp></h2>
-            <div className="admin-order-filter-bar">
-              <div className="admin-field">
-                <label htmlFor="newsletter-email-search">Tìm kiếm email</label>
-                <input id="newsletter-email-search" type="search" placeholder="Nhập email cần tìm…" value={emailSearch}
-                  onChange={(event) => { setEmailSearch(event.target.value); setSelectedContacts([]); }} />
-              </div>
-              <div className="admin-field">
-                <label htmlFor="newsletter-contact-filter">Trạng thái</label>
-                <select id="newsletter-contact-filter" className="newsletter-contact-filter" aria-label="Lọc trạng thái email đã tải" value={contactFilter} disabled={busy} onChange={(event) => {
-                  setContactFilter(event.target.value); setSelectedContacts([]);
-                }}>
-                  <option value="all">Tất cả trạng thái</option>
-                  <option value="active">Hoạt động</option>
-                  <option value="paused">Tạm ngưng</option>
-                  <option value="bounced">Bị trả lại</option>
-                  <option value="unsubscribed">Đã hủy đăng ký</option>
-                </select>
-              </div>
-              <div className="admin-actions">
-                <ContactActions label="Thao tác cho email đã chọn" disabled={busy || !selectedContacts.length} onApply={(operation) => manageContacts(selectedContacts, operation)} />
-                {cursor && <button type="button" className="admin-btn" disabled={busy} onClick={() => perform(loadRemainingContacts)}>Tải toàn bộ</button>}
-                
-              </div>
-            </div>
-            <p className="admin-muted" role="status">{busy ? "Đang xử lý…" : `Hiển thị ${visibleContacts.length} email · Đã chọn ${selectedContacts.length} (tối đa 100)`}</p>
-            <div className="newsletter-contact-scroll" role="region" aria-label="Danh sách email đã đăng ký" tabIndex={0}><table className="admin-table newsletter-contact-table"><thead><tr>
-              <th><input type="checkbox" aria-label="Chọn tất cả email đang hiển thị" disabled={busy || !visibleContacts.length} checked={allVisibleSelected} onChange={(event) => {
-                const ids = visibleContacts.map((item) => item.id);
-                setSelectedContacts((selected) => event.target.checked ? [...new Set([...selected, ...ids])] : selected.filter((id) => !ids.includes(id)));
-              }} /></th>
-              <th>Email</th><th>Trạng thái</th><th>Thư Đăng Ký</th><th>Thao tác</th></tr></thead>
-              <tbody>{visibleContacts.map((item) => <tr key={item.id}>
-                <td><input type="checkbox" aria-label={`Chọn ${item.email}`} disabled={busy} checked={selectedContacts.includes(item.id)} onChange={(event) => {
-                  setSelectedContacts((selected) => event.target.checked ? [...selected, item.id] : selected.filter((id) => id !== item.id));
-                }} /></td>
-                <td>{item.email}</td>
-                <td><span className={`newsletter-contact-status ${item.status}`}>{CONTACT_STATUS[item.status] || item.status}</span></td>
-                <td>{{ accepted: "Đã gửi đi", pending: "Đang gửi", failed: "Gửi lỗi", unknown: "Cần kiểm tra" }[item.mailStatus] || "Chưa gửi"}<OutlookCheck outlook={item.outlook} label={item.email} check={() => request({ action: "checkWelcomeOutlook", id: item.id })} /></td>
-                <td><MoreMenu label={`Thao tác cho ${item.email}`}>
-                  {item.status !== "active" && <button type="button" role="menuitem" disabled={busy} onClick={() => manageContacts([item.id], "activate")}>Cho nhận tin lại</button>}
-                  {item.status === "active" && <button type="button" role="menuitem" disabled={busy} onClick={() => manageContacts([item.id], "pause")}>Tạm ngưng gửi</button>}
-                  <button type="button" role="menuitem" className="is-danger" disabled={busy} onClick={() => manageContacts([item.id], "delete")}>Xóa email…</button>
-                </MoreMenu></td>
-              </tr>)}</tbody></table></div>
-            {!visibleContacts.length && <p className="admin-muted">Không có email phù hợp.</p>}
-            {cursor && <button className="admin-btn" disabled={busy} onClick={() => perform(async () => {
-              const page = await request(null, cursor);
-              setContacts((items) => [...new Map([...items, ...page.contacts].map((item) => [item.id, item])).values()]);
-              setCursor(page.nextCursor);
-            })}>Tải thêm email</button>}
-            </>}
           </div>}
         </>
       )}
