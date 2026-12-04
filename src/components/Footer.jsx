@@ -84,10 +84,18 @@ function Footer({
     preview && selectedElement === key ? "builder-selected" : "";
 
 
+  const surface = fs.surface || {};
+  const footerStyle = {
+    ...(surface.background ? { background: surface.background } : {}),
+    ...(surface.paddingTop !== "" && surface.paddingTop != null ? { paddingTop: `${Number(surface.paddingTop)}px` } : {}),
+    ...(surface.paddingBottom !== "" && surface.paddingBottom != null ? { paddingBottom: `${Number(surface.paddingBottom)}px` } : {}),
+  };
+
   return (
     <footer
       className={`footer ${preview ? "footer--preview" : ""}`}
       id={preview ? undefined : "contact"}
+      style={Object.keys(footerStyle).length ? footerStyle : undefined}
     >
       <div className="footer-main">
         {/* BRAND */}

@@ -1,4 +1,4 @@
-import { TRANSFORM_OPTIONS } from "../../lib/typography";
+import { NON_VI_NATIVE_FONTS, TRANSFORM_OPTIONS } from "../../lib/typography";
 import { useContext, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { BUILT_IN_TYPE_PRESETS, pickTypeStyle, getTypeClipboard, setTypeClipboard, subscribeTypeClipboard, useTypePresets } from "./typography-tools";
 import { CompactInspectorContext } from "./inspector-context";
@@ -190,9 +190,14 @@ export function TypographyControls({ style, onChange }) {
     <div className="builder-type-panel">
       <TypographyTools style={s} onChange={onChange} typographyMode={typographyMode} />
       {typographyMode === "brand" ? (
-        <p className="builder-help">Font: đang dùng <strong>Font chữ toàn site</strong> (Navbar › Font chữ toàn site). Chọn “Tùy chỉnh từng phần” ở đó nếu muốn đặt font riêng cho chữ này.</p>
+        <p className="builder-help">Font: đang dùng <strong>Font chữ toàn site</strong> (Thiết kế chung › Font chữ toàn site). Chọn “Tùy chỉnh từng phần” ở đó nếu muốn đặt font riêng cho chữ này.</p>
       ) : (
-        <SelectField label="Font" value={s.fontFamily} options={FONT_OPTIONS} onChange={(value) => onChange({ fontFamily: value })} />
+        <>
+          <SelectField label="Font" value={s.fontFamily} options={FONT_OPTIONS} onChange={(value) => onChange({ fontFamily: value })} />
+          {NON_VI_NATIVE_FONTS.has(s.fontFamily) && (
+            <p className="builder-help">Font {s.fontFamily} có thể thiếu một số dấu tiếng Việt; gợi ý chuẩn dấu: Be Vietnam Pro, Plus Jakarta Sans, Mulish, Montserrat.</p>
+          )}
+        </>
       )}
       <div className="builder-field-row">
         <NumberStepField label="Cỡ chữ máy tính" value={s.fontSize} min={8} max={200} onChange={(value) => onChange({ fontSize: value })} />
@@ -379,4 +384,17 @@ export function SpacingControls({ style = {}, onChange, kinds = ["margin", "padd
 /** Visual Builder dùng chung ColorField của admin (bảng màu + mã màu + nút mặc định). */
 export function ColorField({ label, value, onChange, fallback }) {
   return <SharedColorField label={label} value={value} onChange={onChange} fallback={fallback || toSafeHexColor(value)} placeholder={value ? undefined : "Mặc định (theo giao diện)"} />;
+}
+
+/** Chỉnh nền và khoảng đệm trên/dưới đồng nhất cho từng mục trên trang. */
+export function SectionSurfaceControls({ value = {}, onChange, label = "Màu nền mục" }) {
+  return (
+    <>
+      <ColorField label={label} value={value.background || ""} onChange={(background) => onChange({ background })} />
+      <div className="builder-field-row">
+        <NumberStepField label="Đệm trên" value={value.paddingTop ?? ""} min={0} max={240} onChange={(paddingTop) => onChange({ paddingTop })} />
+        <NumberStepField label="Đệm dưới" value={value.paddingBottom ?? ""} min={0} max={240} onChange={(paddingBottom) => onChange({ paddingBottom })} />
+      </div>
+    </>
+  );
 }

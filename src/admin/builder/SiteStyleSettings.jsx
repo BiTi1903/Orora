@@ -1,5 +1,5 @@
 import { ColorField } from "./ui";
-import { FONT_OPTIONS } from "../../lib/typography";
+import { FONT_OPTIONS, NON_VI_NATIVE_FONTS, toBareFontFamily } from "../../lib/typography";
 import { brandTypography } from "../../lib/brand-typography";
 import { BRAND_COLOR_DEFAULTS } from "../../lib/brand-colors";
 
@@ -25,6 +25,9 @@ export function SiteFontFields({ surfaces = {}, patch }) {
           {fonts.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
       </label>
+      {(NON_VI_NATIVE_FONTS.has(toBareFontFamily(type.body)) || NON_VI_NATIVE_FONTS.has(toBareFontFamily(type.display))) && <small className="builder-help">
+        Gợi ý font tiếng Việt chuẩn dấu: Be Vietnam Pro, Plus Jakarta Sans, Mulish, Montserrat (nội dung) · Cormorant Garamond, Playfair Display, Lora (tiêu đề).
+      </small>}
     </>}
     <small className="builder-help">{type.mode === "brand"
       ? "Mọi tiêu đề, tên sản phẩm, logo dùng font tiêu đề; đoạn văn, giá, nút, giỏ hàng, form dùng font nội dung. Font chọn lẻ ở từng phần được giữ lại và dùng lại khi chuyển sang “Tùy chỉnh”."

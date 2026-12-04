@@ -8,6 +8,8 @@ export const FONT_OPTIONS = [
   { label: "Playfair Display", value: '"Playfair Display", serif' },
   { label: "Lora", value: '"Lora", serif' },
   { label: "Noto Serif", value: '"Noto Serif", serif' },
+  { label: "Be Vietnam Pro", value: '"Be Vietnam Pro", sans-serif' },
+  { label: "Plus Jakarta Sans", value: '"Plus Jakarta Sans", sans-serif' },
   { label: "Jost", value: '"Jost", sans-serif' },
   { label: "Mulish", value: '"Mulish", sans-serif' },
   { label: "Montserrat", value: '"Montserrat", sans-serif' },
@@ -20,6 +22,8 @@ export const FONT_OPTIONS = [
   { label: "Arial", value: "Arial, sans-serif" },
   { label: "Times New Roman", value: '"Times New Roman", serif' },
 ];
+
+export const NON_VI_NATIVE_FONTS = new Set(["Jost", "Poppins", "DM Sans"]);
 
 // All editors share one catalog; builder stores the same CSS families as forms.
 export function toBareFontFamily(value) {

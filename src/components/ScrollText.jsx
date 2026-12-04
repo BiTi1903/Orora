@@ -74,8 +74,14 @@ function ScrollText({
   }, [text, accentCount, preview]);
 
 
+  const sectionStyle = {
+    ...(st.section?.background ? { background: st.section.background } : {}),
+    ...(st.section?.paddingTop !== "" && st.section?.paddingTop != null ? { paddingTop: `${Number(st.section.paddingTop)}px` } : {}),
+    ...(st.section?.paddingBottom !== "" && st.section?.paddingBottom != null ? { paddingBottom: `${Number(st.section.paddingBottom)}px` } : {}),
+  };
+
   return (
-    <section className="scroll-text" ref={secRef}>
+    <section className="scroll-text" ref={secRef} style={Object.keys(sectionStyle).length ? sectionStyle : undefined}>
       <p
         className={`scroll-text-label${preview && selectedElement === "philLabel" ? " builder-selected" : ""}`}
         style={{ ...toCss(st.label, { responsive: true }), whiteSpace: "pre-line" }}

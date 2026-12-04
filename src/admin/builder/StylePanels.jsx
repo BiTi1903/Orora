@@ -1,7 +1,7 @@
 import { inspectorElements, ELEMENT_SECTIONS } from "./element-options";
 import { PAGE_SECTIONS } from "../../lib/page-sections";
 import Inspector, { InspectorGroup } from "./Inspector";
-import {ColorField} from "./ui";
+import { ColorField, SectionSurfaceControls } from "./ui";
 import HeroGlassSettings from "./HeroGlassSettings";
 import InformationTabsSettings from "./InformationTabsSettings";
 import MobileDetailSettings from "./MobileDetailSettings";
@@ -232,24 +232,51 @@ export function StylePanel({
         </InspectorGroup>
       </>
     ) : section === "features" ? (
-      <InspectorGroup title="Khung thẻ ưu điểm">
-        <ReviewCardSettings
-          title="Khung thẻ ưu điểm"
-          value={features.featuresStyles?.card}
-          onChange={(patch) =>
-            onChange({
-              featuresStyles: {
-                ...features.featuresStyles,
-                card: { ...features.featuresStyles?.card, ...patch },
-              },
-            })
-          }
-        />
-      </InspectorGroup>
+      <>
+        <InspectorGroup title="Nền & khoảng đệm mục">
+          <SectionSurfaceControls
+            value={features.featuresStyles?.section}
+            onChange={(patch) =>
+              onChange({
+                featuresStyles: {
+                  ...features.featuresStyles,
+                  section: { ...features.featuresStyles?.section, ...patch },
+                },
+              })
+            }
+          />
+        </InspectorGroup>
+        <InspectorGroup title="Khung thẻ ưu điểm">
+          <ReviewCardSettings
+            title="Khung thẻ ưu điểm"
+            value={features.featuresStyles?.card}
+            onChange={(patch) =>
+              onChange({
+                featuresStyles: {
+                  ...features.featuresStyles,
+                  card: { ...features.featuresStyles?.card, ...patch },
+                },
+              })
+            }
+          />
+        </InspectorGroup>
+      </>
     ) : section === "reviews" ? (
       <>
+        <InspectorGroup title="Nền & khoảng đệm mục">
+          <SectionSurfaceControls
+            value={reviews.testimonialsStyles?.section}
+            onChange={(patch) =>
+              onChange({
+                testimonialsStyles: {
+                  ...reviews.testimonialsStyles,
+                  section: { ...reviews.testimonialsStyles?.section, ...patch },
+                },
+              })
+            }
+          />
+        </InspectorGroup>
         <InspectorGroup title="Khung thẻ đánh giá">
-          {navbar.navStyles?.surfaces?.layout === "pink" && <ColorField label="Nền hồng phần cảm nhận" value={reviews.testimonialsStyles?.section?.background || "#fff0f5"} onChange={background=>onChange({testimonialsStyles:{...reviews.testimonialsStyles,section:{...reviews.testimonialsStyles?.section,background}}})}/>}
           <ReviewCardSettings
             title="Khung thẻ đánh giá"
             value={reviews.testimonialsStyles?.card}
@@ -264,6 +291,35 @@ export function StylePanel({
           />
         </InspectorGroup>
       </>
+    ) : section === "philosophy" ? (
+      <InspectorGroup title="Nền & khoảng đệm mục">
+        <SectionSurfaceControls
+          value={philosophy.philosophyStyles?.section}
+          onChange={(patch) =>
+            onChange({
+              philosophyStyles: {
+                ...philosophy.philosophyStyles,
+                section: { ...philosophy.philosophyStyles?.section, ...patch },
+              },
+            })
+          }
+        />
+      </InspectorGroup>
+    ) : section === "footer" ? (
+      <InspectorGroup title="Nền & khoảng đệm Footer">
+        <SectionSurfaceControls
+          label="Màu nền Footer"
+          value={footer.footerStyles?.surface}
+          onChange={(patch) =>
+            onChange({
+              footerStyles: {
+                ...footer.footerStyles,
+                surface: { ...footer.footerStyles?.surface, ...patch },
+              },
+            })
+          }
+        />
+      </InspectorGroup>
     ) : section === "newsletter" ? (
       <InspectorGroup title="Khung nhận tin">
         <ReviewCardSettings

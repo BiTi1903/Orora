@@ -156,10 +156,17 @@ export function Features({
   const LabelWrap = preview ? "div" : Reveal;
   const TitleWrap = preview ? "div" : Reveal;
 
+  const sectionStyle = {
+    ...(fs.section?.background ? { background: fs.section.background } : {}),
+    ...(fs.section?.paddingTop !== "" && fs.section?.paddingTop != null ? { paddingTop: `${Number(fs.section.paddingTop)}px` } : {}),
+    ...(fs.section?.paddingBottom !== "" && fs.section?.paddingBottom != null ? { paddingBottom: `${Number(fs.section.paddingBottom)}px` } : {}),
+  };
+
   return (
     <section
       className={`ex-section ${preview ? "ex-section--preview" : ""}`}
       id={preview ? undefined : "why"}
+      style={Object.keys(sectionStyle).length ? sectionStyle : undefined}
     >
       <LabelWrap>
         <p
@@ -246,9 +253,16 @@ export function Testimonials({
   const TitleWrap = preview ? "div" : Reveal;
   const css = (key) => toCss(ts[key], { responsive: true });
 
+  const sectionStyle = {
+    "--reviews-blush": ts.section?.background,
+    ...(ts.section?.background ? { background: ts.section.background } : {}),
+    ...(ts.section?.paddingTop !== "" && ts.section?.paddingTop != null ? { paddingTop: `${Number(ts.section.paddingTop)}px` } : {}),
+    ...(ts.section?.paddingBottom !== "" && ts.section?.paddingBottom != null ? { paddingBottom: `${Number(ts.section.paddingBottom)}px` } : {}),
+  };
+
   return (
     <section
-      style={{"--reviews-blush":ts.section?.background}}
+      style={sectionStyle}
       className={`ex-section home-testimonials ${preview ? "ex-section--preview" : ""}`}
     >
       <LabelWrap>

@@ -16,10 +16,22 @@ function toPickerHex(value, fallback = "#b8446d") {
   return HEX_COLOR.test(fallback || "") ? fallback : "#000000";
 }
 
-/** Chọn màu: bảng màu + ô nhập mã + nút trả về mặc định (giá trị rỗng). */
+const BRAND_COLOR_SWATCHES = [
+  ["#3a1526", "Mận đậm"],
+  ["#6e4e5c", "Mận dịu"],
+  ["#b8446d", "Hồng nhấn"],
+  ["#e2678f", "Hồng sáng"],
+  ["#f7d6e2", "Hồng phấn"],
+  ["#fff0f5", "Hồng sương"],
+  ["#fffafc", "Kem sáng"],
+  ["#ffffff", "Trắng sứ"],
+];
+
+/** Chọn màu: bảng màu + ô nhập mã + dải màu thương hiệu gợi ý + nút trả về mặc định. */
 export function ColorField({ label, value, onChange, fallback = "#b8446d", allowReset = true, className = "", placeholder }) {
   const id = useId();
   const lower = String(label || "").toLocaleLowerCase("vi-VN");
+  const normalized = String(value || "").trim().toLowerCase();
   return (
     <div className={`admin-field admin-color-field${value ? "" : " is-empty"} ${className}`.trim()}>
       <label htmlFor={id}>{label}</label>
@@ -48,6 +60,20 @@ export function ColorField({ label, value, onChange, fallback = "#b8446d", allow
             ↺
           </button>
         )}
+      </div>
+      <div className="admin-color-swatches" role="group" aria-label={`Màu gợi ý cho ${lower}`}>
+        {BRAND_COLOR_SWATCHES.map(([hex, name]) => (
+          <button
+            key={hex}
+            type="button"
+            className={`admin-color-swatch${normalized === hex ? " is-active" : ""}`}
+            style={{ backgroundColor: hex }}
+            title={`${name} (${hex})`}
+            aria-label={`${name} ${hex}`}
+            aria-pressed={normalized === hex}
+            onClick={() => onChange(hex)}
+          />
+        ))}
       </div>
     </div>
   );

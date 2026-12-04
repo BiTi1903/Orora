@@ -1178,3 +1178,14 @@ details:has(> .builder-number) > :not(.builder-number) { grid-column: 1 / -1; }
 .builder-site-style-panel label.builder-field { display: grid; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ad-ink-soft); line-height: 1.4; }
 .builder-site-style-panel label.builder-field select { font-size: 14px; font-weight: 400; }
 .builder-site-style-panel .admin-field > label { font-size: 12.5px; }
+/* Nhóm mục trong thanh bên Visual Builder */
+.builder-section-group { display: flex; flex-direction: column; gap: 4px; }
+.builder-section-group + .builder-section-group { margin-top: 10px; padding-top: 10px; border-top: 1px solid #f1e3ea; }
+.builder-section-group-title {
+  padding: 2px 8px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8f6b7c;
+}

@@ -2,12 +2,12 @@ import ImageUploadControl from "./ImageUploadControl";
 import {
   SettingGroup,
   SpacingControls,
-  SelectField,
+  UnitNumber,
   StyleTypographyBlock,
   TypographyControls,
   ColorField,
 } from "./ui";
-import { SPACE_OPTIONS, toFullFontFamily, toBareFontFamily } from "./options";
+import { toFullFontFamily, toBareFontFamily } from "./options";
 import { DEFAULT_ABOUT, DEFAULT_STYLE } from "./registry";
 
 export function SectionSettings({ data, onChange }) {
@@ -26,14 +26,13 @@ export function SectionSettings({ data, onChange }) {
       <SettingGroup title="Khoảng cách">
         <SpacingControls style={data} onChange={onChange}/>
 
-        <SelectField
-          label="Khoảng cách cột"
-          value={data.gap}
-          options={[2, 4, 5, 6, 7, 8, 10, 12]}
-          suffix="%"
-          onChange={(value) =>
-            onChange({ gap: Number(value) })
-          }
+        <UnitNumber
+          label="Khoảng cách cột (%)"
+          min={0}
+          max={16}
+          step={1}
+          value={data.gap ?? 7}
+          onChange={(e) => onChange({ gap: Number(e.target.value) })}
         />
       </SettingGroup>
     </>
@@ -73,45 +72,10 @@ export function ImageSettings({ data, onChange }) {
       </SettingGroup>
 
       <SettingGroup title="Kích thước">
-        <SelectField
-          label="Chiều rộng"
-          value={data.width}
-          options={[40, 45, 48, 50, 52, 55, 60]}
-          suffix="%"
-          onChange={(value) =>
-            onChange({ width: Number(value) })
-          }
-        />
-
-        <SelectField
-          label="Chiều cao"
-          value={data.height}
-          options={[400, 450, 500, 550, 600, 620, 650, 700, 750, 800]}
-          suffix="px"
-          onChange={(value) =>
-            onChange({ height: Number(value) })
-          }
-        />
-
-        <SelectField
-          label="Bo góc"
-          value={data.radius}
-          options={[0, 20, 28, 40, 60, 100, 140, 180, 200]}
-          suffix="px"
-          onChange={(value) =>
-            onChange({ radius: Number(value) })
-          }
-        />
-
-        <SelectField
-          label="Viền"
-          value={data.borderWidth}
-          options={[0, 2, 4, 6, 8, 10]}
-          suffix="px"
-          onChange={(value) =>
-            onChange({ borderWidth: Number(value) })
-          }
-        />
+        <UnitNumber label="Chiều rộng (%)" min={30} max={70} value={data.width ?? 52} onChange={(e) => onChange({ width: Number(e.target.value) })} />
+        <UnitNumber label="Chiều cao (px)" min={280} max={900} step={10} value={data.height ?? 600} onChange={(e) => onChange({ height: Number(e.target.value) })} />
+        <UnitNumber label="Bo góc (px)" min={0} max={240} step={4} value={data.radius ?? 200} onChange={(e) => onChange({ radius: Number(e.target.value) })} />
+        <UnitNumber label="Viền (px)" min={0} max={16} value={data.borderWidth ?? 4} onChange={(e) => onChange({ borderWidth: Number(e.target.value) })} />
       </SettingGroup>
     </>
   );
@@ -122,23 +86,13 @@ export function StatTextSettings({ data, onChange, onStyleChange }) {
   const style = safe.style || {};
   const isValue = safe.kind === "statValue";
 
-  const space = (label, key) => (
-    <SelectField
-      label={label}
-      value={style[key] ?? 0}
-      options={SPACE_OPTIONS}
-      suffix="px"
-      onChange={(value) => onStyleChange({ [key]: Number(value) })}
-    />
-  );
-
   return (
     <>
       <SettingGroup title={isValue ? "Nội dung chữ lớn" : "Nội dung chữ nhỏ"}>
         <small className="builder-help">
           {isValue
-            ? "Font, size, margin và padding áp dụng cho mọi chữ lớn."
-            : "Font, size, margin và padding áp dụng cho mọi chữ nhỏ."}
+            ? "Font, cỡ chữ, margin và padding áp dụng đồng bộ cho mọi chữ lớn."
+            : "Font, cỡ chữ, margin và padding áp dụng đồng bộ cho mọi chữ nhỏ."}
         </small>
         <div className="builder-field">
           <label>{isValue ? "Chữ / số của ô này" : "Mô tả của ô này"}</label>
@@ -158,29 +112,7 @@ export function StatTextSettings({ data, onChange, onStyleChange }) {
         )}
       </SettingGroup>
 
-      <SettingGroup title="Typography">
-        <TypographyControls style={style} onChange={onStyleChange} />
-      </SettingGroup>
-
-      <SettingGroup title="Padding / margin">
-        <small className="builder-help" style={{ display: "block", marginBottom: 8 }}>Để 0 để dùng khoảng cách chuẩn của giao diện; nhập số khác 0 để tự chỉnh.</small>
-        <div className="builder-field-row">
-          {space("Margin trên", "marginTop")}
-          {space("Margin phải", "marginRight")}
-        </div>
-        <div className="builder-field-row">
-          {space("Margin dưới", "marginBottom")}
-          {space("Margin trái", "marginLeft")}
-        </div>
-        <div className="builder-field-row">
-          {space("Padding trên", "paddingTop")}
-          {space("Padding phải", "paddingRight")}
-        </div>
-        <div className="builder-field-row">
-          {space("Padding dưới", "paddingBottom")}
-          {space("Padding trái", "paddingLeft")}
-        </div>
-      </SettingGroup>
+      <StyleTypographyBlock style={style} onStyleChange={onStyleChange} />
     </>
   );
 }
