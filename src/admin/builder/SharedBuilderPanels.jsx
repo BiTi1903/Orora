@@ -19,6 +19,7 @@ import {
 } from "../../lib/order-tracking-copy";
 import { PAYMENT_LABELS, availablePaymentMethods, socialShopUrl } from "../../lib/commerce";
 import * as api from "../../lib/api";
+import { useConfirm } from "../confirm-context";
 import useCategories from "../../hooks/useCategories";
 import OrderTrackingDetails from "../../components/OrderTrackingDetails";
 import OrderTrackingSearch from "../../components/OrderTrackingSearch";
@@ -561,6 +562,7 @@ export function PoliciesBuilderPanel({ policies, pageContent, onChangePolicies, 
 }
 
 export function CategoriesBuilderPanel() {
+  const confirm = useConfirm();
   const { categories, error } = useCategories();
   const [name, setName] = useState("");
   const [editId, setEditId] = useState("");
@@ -652,7 +654,7 @@ export function CategoriesBuilderPanel() {
                     setNotice(null);
                     try {
                       const count = await api.categoryProductCount(cat.id);
-                      if (!window.confirm(`Xóa danh mục "${cat.name}" và chuyển ${count} sản phẩm sang Chưa phân loại?`)) return;
+                      if (!await confirm(`Xóa danh mục "${cat.name}" và chuyển ${count} sản phẩm sang Chưa phân loại?`, { title: "Xóa danh mục", confirmLabel: "Xóa danh mục", danger: true })) return;
                       await api.deleteCategory(cat.id, count);
                       if (editId === cat.id) { setEditId(""); setName(""); }
                       setNotice({ text: `Đã xóa danh mục "${cat.name}".` });

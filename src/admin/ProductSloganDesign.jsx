@@ -2,7 +2,8 @@ import { ChoiceField, ColorField, NumberField } from "./controls/fields";
 import { FONT_OPTIONS, WEIGHT_OPTIONS } from "../lib/typography";
 import { useBrandTypographyMode } from "./builder/brand-typography-context";
 
-export function SloganTypographyEditor({ value = {}, onChange, title = "Kiểu chữ", body = false }) {
+// print: chữ chỉ để in (phiếu giao hàng) nên chỉ có một cỡ chữ, không tách máy tính/điện thoại.
+export function SloganTypographyEditor({ value = {}, onChange, title = "Kiểu chữ", body = false, print = false }) {
   const typographyMode = useBrandTypographyMode();
   const s = value || {};
   const set = (key) => (next) => onChange({ [key]: next });
@@ -11,7 +12,7 @@ export function SloganTypographyEditor({ value = {}, onChange, title = "Kiểu c
       <legend>{title}</legend>
       <div className="slogan-design-grid">
         {typographyMode === "brand"
-          ? <p className="builder-help">Phông chữ: đang dùng <strong>Font chữ toàn site</strong> (Trang chủ › Navbar › Font chữ toàn site).</p>
+          ? <p className="builder-help">Phông chữ: đang dùng <strong>Font chữ toàn site</strong> (Giao diện web › Navbar › Font chữ toàn site).</p>
           : <ChoiceField
               label="Phông chữ"
               value={s.fontFamily || ""}
@@ -19,19 +20,19 @@ export function SloganTypographyEditor({ value = {}, onChange, title = "Kiểu c
               options={FONT_OPTIONS.map(({ value, label }) => [value, label])}
             />}
         <NumberField
-          label="Cỡ chữ máy tính (px)"
+          label={print ? "Cỡ chữ khi in (px)" : "Cỡ chữ máy tính (px)"}
           value={s.fontSize}
-          fallback={body ? 14 : 19}
+          fallback={print ? (body ? 13 : 20) : body ? 14 : 19}
           max={160}
           onChange={set("fontSize")}
         />
-        <NumberField
+        {!print && <NumberField
           label="Cỡ chữ điện thoại (px)"
           value={s.mobileFontSize}
           fallback={body ? 15 : 19}
           max={96}
           onChange={set("mobileFontSize")}
-        />
+        />}
         <ChoiceField
           label="Độ đậm"
           value={s.fontWeight ?? ""}
@@ -41,7 +42,7 @@ export function SloganTypographyEditor({ value = {}, onChange, title = "Kiểu c
         <ColorField
           label="Màu chữ"
           value={s.color}
-          fallback={body ? "#3a1526" : "#b8446d"}
+          fallback={print ? "#1d1d1d" : body ? "#3a1526" : "#b8446d"}
           onChange={set("color")}
         />
         <ChoiceField
@@ -101,7 +102,7 @@ export function SloganTypographyEditor({ value = {}, onChange, title = "Kiểu c
         <NumberField
           label="Giãn dòng"
           value={s.lineHeight}
-          fallback={body ? 1.8 : 1.4}
+          fallback={print ? 1.45 : body ? 1.8 : 1.4}
           min={0.8}
           max={3}
           step={0.05}

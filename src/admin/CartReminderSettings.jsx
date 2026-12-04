@@ -29,7 +29,7 @@ export default function CartReminderSettings() {
     <label className="admin-field">Gửi sau (giờ)
       <input type="number" min={1} max={72} value={form.delayHours} onChange={(event) => setForm({ ...form, delayHours: event.target.value })} />
     </label>
-    <p className="admin-muted">Mỗi lượt đặt hàng chỉ nhắc 1 lần, chỉ khi khách đã nhập email và vẫn chưa đặt (kể cả đặt bằng phiên khác cùng email). Không nhắc email đã hủy nhận tin. Dòng thông báo dưới ô Email chỉnh ở Trang chủ › Form đặt hàng.</p>
+    <p className="admin-muted">Mỗi lượt đặt hàng chỉ nhắc 1 lần, chỉ khi khách đã nhập email và vẫn chưa đặt (kể cả đặt bằng phiên khác cùng email). Không nhắc email đã hủy nhận tin. Dòng thông báo dưới ô Email chỉnh ở Giao diện web › Form đặt hàng.</p>
     {stats && <p className="cart-reminder-stats">30 ngày qua: <strong>{stats.sent}</strong> email nhắc đã gửi · <strong>{stats.recovered}</strong> khách quay lại đặt sau khi nhận nhắc{stats.sent ? ` (${Math.round((stats.recovered / stats.sent) * 100)}%)` : ""}</p>}
     {notice && <p className={notice.error ? "admin-error" : "admin-success"} role={notice.error ? "alert" : "status"}>{notice.text}</p>}
     <button type="button" className="admin-btn primary" disabled={saving} onClick={save}>{saving ? "Đang lưu…" : "Lưu cài đặt"}</button>

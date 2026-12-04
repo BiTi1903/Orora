@@ -9,6 +9,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { auth, onAuthStateChanged, signOut } from "../lib/firebaseAuth";
 import AdminLogin from "./AdminLogin";
 import SettingsTabs from "./SettingsTabs";
+import EmailTabs, { EmailHeader } from "./EmailTabs";
 import { clearAdminCache, prefetchAdminTab } from "./admin-cache";
 import "../styles/admin.css";
 
@@ -25,15 +26,21 @@ const ChatSettings = lazy(() => import("./ChatSettings"));
 const MailReview = lazy(() => import("./MailReview"));
 const ReviewsAdmin = lazy(() => import("./ReviewsAdmin"));
 const TranslationAdmin = lazy(() => import("./TranslationAdmin"));
-const EmailExport = lazy(() => import("./EmailExport"));
+const OrderMailsPage = lazy(() => import("./OrderMailsPage"));
+const OrderEmails = lazy(() => import("./OrderEmails"));
 const PaymentSettings = lazy(() => import("./PaymentSettings"));
 const SettingsHome = lazy(() => import("./SettingsHome"));
+const PackingSlipSettings = lazy(() => import("./PackingSlipSettings"));
+const CommandPalette = lazy(() => import("./CommandPalette"));
+// Danh sách sản phẩm cho Tìm nhanh: chỉ tải khi mở bảng tìm.
+const loadPaletteProducts = () => import("../lib/api").then((api) => (api.getProducts ? api.getProducts() : []));
+
 
 /* Menu chia nhóm theo công việc; mỗi mục là [khóa, nhãn]. */
 const GROUPS = [
   { title: null, items: [["dashboard", "Tổng quan"], ["analytics", "Thống kê"]] },
   { title: "Bán hàng", items: [["orders", "Đơn hàng"], ["promotions","Tạo mã quà"], ["inventory", "Kiểm kho"]] },
-  { title: "Giao diện và nội dung", items: [["home", "Trang chủ"], ["products", "Sản phẩm"]] },
+  { title: "Giao diện và nội dung", items: [["home", "Giao diện web"], ["products", "Sản phẩm"]] },
   { title: "Khách hàng", items: [["reviews", "Đánh giá"], ["newsletter", "Email"]] },
   { title: "Cửa hàng", items: [["settings", "Cài đặt"]] },
 ];
@@ -46,7 +53,8 @@ const NAV_ICONS = {
   promotions: "M20 12v8H4v-8M2 7h20v5H2zM12 22V7m0 0H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zm0 0h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z",
   inventory: "M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10",
   shipping: "M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm10 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
-  home: "M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
+  // Khung trang web (thanh trên + cột): mục chỉnh giao diện toàn cửa hàng, không chỉ trang chủ.
+  home: "M3 4h18v16H3zM3 9h18M9 9v11",
   products: "M9 3h6v4H9zM7 7h10l1 14H6zM10 12h4",
   translations: "M4 5h8M8 3v2m-2 0c0 4 3 7 6 8M10 5c0 4-3 7-6 8m9 8 4-9 4 9m-6.5-3h5",
   reviews: "M12 3l2.7 5.6 6.3.9-4.5 4.4 1 6.1L12 17l-5.5 3 1-6.1L3 9.5l6.3-.9z",
@@ -61,9 +69,20 @@ const NavIcon = ({ name }) => <svg className="admin-nav-icon" width="18" height=
 const sharesBuilder = (from,to) => [from,to].every(key => key === "home" || key === "store");
 
 // Các trang con không có mục riêng trên menu: thuộc về mục cha (để tô sáng menu và đặt tiêu đề tab).
-const SUB_TABS = { store: "home", "mail-review": "newsletter", export: "newsletter", payments: "settings", shipping: "settings", chat: "settings", translations: "settings" };
-const SETTINGS_PAGES = { payments: "Thanh toán", shipping: "Phí vận chuyển", chat: "Chat AI", translations: "Bản dịch" };
+const SUB_TABS = { store: "home", "mail-review": "newsletter", "order-mails": "newsletter", "mail-auto": "newsletter", payments: "settings", shipping: "settings", "packing-slip": "settings", chat: "settings", translations: "settings" };
+// Tiêu đề tab trình duyệt cho các trang con không có mục riêng trên menu.
+const PAGE_TITLES = { payments: "Thanh toán", shipping: "Phí vận chuyển", "packing-slip": "Phiếu giao hàng", chat: "Chat AI", translations: "Bản dịch", "order-mails": "Thư đơn hàng", "mail-auto": "Thư tự động", "mail-review": "Thư cần xử lý" };
+// Các tab Email do AdminApp hiển thị (các tab còn lại nằm trong NewsletterAdmin).
+const EMAIL_PAGES = new Set(["mail-review", "order-mails", "mail-auto"]);
+// Đường dẫn cũ: "#export" (tab Xuất file đã bỏ, nay là nút Xuất Excel trên đầu khu Email).
+const LEGACY_TABS = { export: "newsletter" };
 const navParent = (key) => SUB_TABS[key] || key;
+// Các trang cho Tìm nhanh: mục menu, trang con của Cài đặt/Email và các tab trong Email.
+const PALETTE_PAGES = [
+  ...GROUPS.flatMap(({ title, items }) => items.map(([key, label]) => ({ id: `page:${key}`, label, hint: title || "Trang chính", keywords: key, page: key }))),
+  ...Object.entries(PAGE_TITLES).map(([key, label]) => ({ id: `page:${key}`, label, hint: navParent(key) === "settings" ? "Cài đặt" : "Email", keywords: key, ...(EMAIL_PAGES.has(key) ? { emailTab: key } : { page: key }) })),
+  ...[["contacts", "Danh sách email"], ["write", "Gửi thư"], ["history", "Thư đã gửi"]].map(([key, label]) => ({ id: `email:${key}`, label, hint: "Email", emailTab: key })),
+];
 const ALL_TABS = [...GROUPS.flatMap((group) => group.items.map(([key]) => key)), ...Object.keys(SUB_TABS)]; // Legacy store URLs open the builder.
 
 export default function AdminApp() {
@@ -88,9 +107,11 @@ function OrderBadge({ notifications }) {
 const initialAdminTab = () => {
   if (typeof window === "undefined") return "dashboard";
   const pathMatch = /^\/admin\/([a-z-]+)\/?$/i.exec(window.location.pathname);
-  if (pathMatch && ALL_TABS.includes(pathMatch[1])) return pathMatch[1];
+  const pathKey = pathMatch && (LEGACY_TABS[pathMatch[1]] || pathMatch[1]);
+  if (pathKey && ALL_TABS.includes(pathKey)) return pathKey;
   const hash = window.location.hash.replace(/^#/, "");
-  if (ALL_TABS.includes(hash)) return hash;
+  const hashKey = LEGACY_TABS[hash] || hash;
+  if (ALL_TABS.includes(hashKey)) return hashKey;
   return "dashboard";
 };
 
@@ -136,12 +157,55 @@ function AdminWorkspace({ user }) {
     return () => {active=false;clearInterval(timer);window.removeEventListener("focus",refresh);};
   },[]);
   const [pendingRequest, setPendingRequest] = useState(null);
+  const [productRequest, setProductRequest] = useState(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  // Ctrl+K (⌘K trên Mac) mở Tìm nhanh ở mọi trang Admin.
+  useEffect(() => {
+    const onKey = (event) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || String(event.key).toLowerCase() !== "k") return;
+      event.preventDefault();
+      setPaletteOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const [signOutError, setSignOutError] = useState("");
   const position = useRef(window.history.state?.adminPosition ?? 0);
   const [tab, setTab] = useState(initialAdminTab);
   // Trên điện thoại (≤ 800px) menu thu gọn mặc định để nội dung hiện ngay; máy tính luôn hiện menu.
   const compactMenu = () => typeof window !== "undefined" && window.matchMedia?.("(max-width: 800px)").matches;
   const [menuOpen, setMenuOpen] = useState(() => !compactMenu());
+  const [compact, setCompact] = useState(compactMenu);
+  const menuButton = useRef(null);
+  const drawerClose = useRef(null);
+  // Điện thoại: menu là ngăn kéo trượt đè lên nội dung. Đổi cỡ màn hình thì đóng/mở lại cho khớp.
+  useEffect(() => {
+    const query = window.matchMedia?.("(max-width: 800px)");
+    if (!query?.addEventListener) return;
+    const sync = (event) => { setCompact(event.matches); setMenuOpen(!event.matches); };
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+  const drawerOpen = compact && menuOpen;
+  // Đóng bằng ☰/Esc/nền mờ thì trả focus về nút ☰ (sau khi thanh trên hết bị khóa); chọn mục menu thì không.
+  const restoreFocus = useRef(false);
+  const closeDrawer = ({ focus = true } = {}) => { restoreFocus.current = focus; setMenuOpen(false); };
+  useEffect(() => {
+    if (!drawerOpen) {
+      if (restoreFocus.current) { restoreFocus.current = false; menuButton.current?.focus(); }
+      return;
+    }
+    const root = document.documentElement;
+    root.classList.add("admin-drawer-open");
+    drawerClose.current?.focus({ preventScroll: true });
+    const onKey = (event) => {
+      // Esc trong hộp thoại xác nhận chỉ đóng hộp thoại, không đóng menu.
+      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog[open]")) return;
+      restoreFocus.current = true; setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => { root.classList.remove("admin-drawer-open"); document.removeEventListener("keydown", onKey); };
+  }, [drawerOpen]);
   // Trình chỉnh giao diện cần nhiều chỗ: trên máy tính có thể thu menu quản trị thành dải hẹp (nhớ trên thiết bị).
   // Mặc định thu thành dải biểu tượng để phần xem trước rộng hơn; chỉ mở rộng khi người dùng đã chọn mở.
   const [sideCollapsed, setSideCollapsed] = useState(() => { try { return localStorage.getItem("orora.admin.sideCollapsed") !== "0"; } catch { return true; } });
@@ -149,10 +213,10 @@ function AdminWorkspace({ user }) {
   const [storeSection, setStoreSection] = useState("links");
   const [storeVersion, setStoreVersion] = useState(0);
 
-  useEffect(()=>{const item=GROUPS.flatMap(group=>group.items).find(([key])=>key===navParent(tab));document.title=(SETTINGS_PAGES[tab]||item?.[1]||"Quản trị")+" · Quản trị ORORA";},[tab]);
+  useEffect(()=>{const item=GROUPS.flatMap(group=>group.items).find(([key])=>key===navParent(tab));document.title=(PAGE_TITLES[tab]||item?.[1]||"Quản trị")+" · Quản trị ORORA";},[tab]);
   const [newsletterView, setNewsletterView] = useState(null);
   const openEmailTab = (key) => {
-    if (key === "mail-review" || key === "export") return navigate(key);
+    if (EMAIL_PAGES.has(key)) return navigate(key);
     setNewsletterView({ view: key });
     if (tab !== "newsletter") navigate("newsletter");
   };
@@ -172,15 +236,20 @@ function AdminWorkspace({ user }) {
     position.current=window.history.state?.adminPosition ?? 0;
   };
 
+  const navigateRef = useRef(navigate);
+  useEffect(() => { navigateRef.current = navigate; });
   useEffect(() => {
     if(window.history.state?.adminPosition==null) window.history.replaceState({...window.history.state,adminPosition:position.current},"");
-    const onNav = () => {
+    const onNav = async () => {
       const next=initialAdminTab();
       if(next===tab)return;
-      if(!sharesBuilder(tab,next) && dirtyRegistry.hasChanges() && !window.confirm("Bỏ thay đổi chưa lưu và rời mục này?")) {
+      if(!sharesBuilder(tab,next) && dirtyRegistry.hasChanges()) {
+        // Trình duyệt đã đổi địa chỉ: trả về mục đang sửa trước (lần popstate do việc trả về này có next===tab nên bỏ qua),
+        // rồi hỏi bằng hộp thoại của Admin; đồng ý thì mới chuyển.
         const delta=position.current-window.history.state?.adminPosition;
         if(Number.isInteger(delta)&&delta) window.history.go(delta);
         else syncAdminUrl(tab,true);
+        if(await confirm("Bạn có thay đổi chưa lưu. Chuyển sang mục khác và bỏ các thay đổi này?",{title:"Thay đổi chưa lưu",confirmLabel:"Rời mục",danger:true})) navigateRef.current(next,{force:true});
         return;
       }
       position.current=window.history.state?.adminPosition ?? 0;
@@ -195,8 +264,8 @@ function AdminWorkspace({ user }) {
   }, [tab]);
 
   useEffect(() => {
-    const open = (event) => {
-      if (!sharesBuilder(tab,"store") && dirtyRegistry.hasChanges() && !window.confirm("Bỏ thay đổi chưa lưu và mở Visual Builder?")) return;
+    const open = async (event) => {
+      if (!sharesBuilder(tab,"store") && dirtyRegistry.hasChanges() && !await confirm("Bạn có thay đổi chưa lưu. Mở Giao diện web và bỏ các thay đổi này?", { title: "Thay đổi chưa lưu", confirmLabel: "Rời mục", danger: true })) return;
       setStoreVersion((v) => v + 1);
       setStoreSection(event.detail?.section || "links");
       setTab("store");
@@ -207,8 +276,6 @@ function AdminWorkspace({ user }) {
     return () => window.removeEventListener("orora-admin-store", open);
   }, [tab]);
 
-  const navigateRef = useRef(navigate);
-  useEffect(() => { navigateRef.current = navigate; });
   useEffect(() => {
     const onNavigate = (event) => {
       const target = event.detail?.tab;
@@ -219,6 +286,8 @@ function AdminWorkspace({ user }) {
   }, []);
 
   const orderBadgeShown = notifications.snapshot?.pendingCount > 0 || notifications.error;
+  // Các trang cho Tìm nhanh: mục menu, trang con của Cài đặt/Email và các tab trong Email.
+  const pendingOrders = notifications.snapshot?.pendingCount || 0;
 
   const renderActiveTab = () => {
     if (tab === "dashboard") {
@@ -244,7 +313,7 @@ function AdminWorkspace({ user }) {
     if (tab === "settings") return <SettingsHome onOpen={navigate} />;
     if (tab === "payments") return <PaymentSettings />;
     if (tab === "translations") return <TranslationAdmin />;
-    if (tab === "products") return <ProductsAdmin />;
+    if (tab === "products") return <ProductsAdmin openRequest={productRequest} />;
     if (tab === "chat") return <ChatSettings />;
     if (tab === "promotions") return <PromotionsAdmin onOpenOrder={(id) => { setPendingRequest({ id, allStatuses: true }); navigate("orders"); }} />;
     if (tab === "orders") {
@@ -261,6 +330,7 @@ function AdminWorkspace({ user }) {
       );
     }
     if (tab === "shipping") return <ShippingAdmin key={user.uid} />;
+    if (tab === "packing-slip") return <PackingSlipSettings key={user.uid} />;
     if (tab === "inventory") return <InventoryAdmin key={user.uid} />;
     if (tab === "newsletter") {
       return (
@@ -273,22 +343,42 @@ function AdminWorkspace({ user }) {
     }
     if (tab === "reviews") return <ReviewsAdmin onPendingChange={setProductReviewCount} />;
     if (tab === "mail-review") return <MailReview reviewCount={reviewCount} onOpenEmailTab={openEmailTab} onOpenOrder={id=>{setPendingRequest({id,allStatuses:true});navigate("orders");}} onOpenNewsletter={()=>navigate("newsletter")}/>;
-    if (tab === "export") return <EmailExport key={user.uid} request={newsletterRequest} reviewCount={reviewCount} onOpenEmailTab={openEmailTab} />;
+    if (tab === "order-mails" || tab === "mail-auto") return <section><EmailHeader /><EmailTabs current={tab} reviewCount={reviewCount} onOpen={openEmailTab} />{tab === "mail-auto" ? <OrderEmails canUseNewsletter /> : <OrderMailsPage />}</section>;
     return null;
   };
 
   return (
     <div className="admin-shell" data-side-collapsed={sideCollapsed && (tab === "home" || tab === "store") ? "true" : undefined}>
-      <aside className="admin-side" data-menu-open={menuOpen}>
+      <header className="admin-mobilebar" inert={drawerOpen || undefined} aria-hidden={drawerOpen || undefined}>
+        <button ref={menuButton} type="button" className="admin-mobilebar-btn" aria-label="Mở menu" aria-expanded={drawerOpen} aria-controls="admin-side" onClick={() => setMenuOpen(true)}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
+        <span className="admin-mobilebar-brand">ORORA</span>
+        <button type="button" className="admin-mobilebar-btn" aria-label="Tìm nhanh" aria-haspopup="dialog" onClick={() => setPaletteOpen(true)}>
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        </button>
+        <button type="button" className="admin-mobilebar-btn admin-mobilebar-bell" aria-label={pendingOrders > 0 ? `${pendingOrders} đơn chờ xác nhận, mở Đơn hàng` : "Đơn hàng, không có đơn chờ xác nhận"} title="Đơn chờ xác nhận" onClick={() => { setPendingRequest({ allStatuses: !(pendingOrders > 0) }); navigate("orders"); }}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2.2 2.2 0 0 0 4 0" /></svg>
+          {pendingOrders > 0 && <span className="admin-mobilebar-count" aria-hidden="true">{pendingOrders > 99 ? "99+" : pendingOrders}</span>}
+        </button>
+      </header>
+      <div className="admin-drawer-backdrop" data-open={drawerOpen} aria-hidden="true" onClick={() => closeDrawer()} />
+      <aside id="admin-side" className="admin-side" data-menu-open={menuOpen} aria-label={compact ? "Menu quản trị" : undefined} aria-modal={drawerOpen || undefined} role={drawerOpen ? "dialog" : undefined}>
         <div className="admin-brand">ORORA</div>
+        <button ref={drawerClose} type="button" className="admin-drawer-close" aria-label="Đóng menu" onClick={() => closeDrawer()}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+        <button type="button" className="admin-search-trigger" aria-label="Tìm nhanh (Ctrl+K)" title="Tìm nhanh trang, đơn hàng, khách, sản phẩm (Ctrl+K / ⌘K)" aria-haspopup="dialog" onClick={() => setPaletteOpen(true)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <span className="admin-search-label">Tìm nhanh…</span><kbd aria-hidden="true">Ctrl K</kbd>
+        </button>
         {(tab === "home" || tab === "store") && <button type="button" className="admin-btn admin-side-collapse" aria-expanded={!sideCollapsed} aria-controls="admin-menu admin-account" onClick={toggleSide} aria-label={sideCollapsed ? "Mở rộng menu" : "Thu gọn"} title={sideCollapsed ? "Mở rộng menu quản trị" : "Thu gọn menu quản trị để có thêm chỗ chỉnh giao diện"}>{sideCollapsed ? "»" : "« Thu gọn"}</button>}
-        <button type="button" className="admin-btn admin-menu-toggle" aria-expanded={menuOpen} aria-controls="admin-menu admin-account" onClick={() => setMenuOpen(open => !open)}>{menuOpen ? "Thu gọn menu" : "Mở menu"}</button>
         <nav id="admin-menu" className="admin-nav" aria-label="Menu quản trị">
           {GROUPS.map(({ title, items }) => (
             <div className="admin-nav-group" key={title || "main"} role="group" aria-label={title || undefined}>
               {title && <span className="admin-nav-title" aria-hidden="true">{title}</span>}
               {items.map(([key, label]) => (
-                <button key={key} aria-label={label} title={label} aria-describedby={key === "orders" && orderBadgeShown ? "admin-pending-order-count" : undefined} aria-current={navParent(tab) === key ? "page" : undefined} className={navParent(tab) === key ? "active" : ""} onPointerEnter={() => prefetchAdminTab(key)} onFocus={() => prefetchAdminTab(key)} onClick={() => { if (compactMenu()) setMenuOpen(false); navigate(key); }}>
+                <button key={key} aria-label={label} title={label} aria-describedby={key === "orders" && orderBadgeShown ? "admin-pending-order-count" : undefined} aria-current={navParent(tab) === key ? "page" : undefined} className={navParent(tab) === key ? "active" : ""} onPointerEnter={() => prefetchAdminTab(key)} onFocus={() => prefetchAdminTab(key)} onClick={() => { if (compact) closeDrawer({ focus: false }); navigate(key); }}>
                   <NavIcon name={key} /><span className="admin-nav-label">{label}</span>{key === "newsletter" && reviewCount > 0 && <span className="admin-order-count" aria-label={reviewCount+" thư cần xử lý"}>{reviewCount}</span>}{key === "reviews" && productReviewCount > 0 && <span className="admin-order-count" aria-label={productReviewCount+" đánh giá chờ duyệt"}>{productReviewCount}</span>}{key === "orders" && <OrderBadge notifications={notifications} />}
                 </button>
               ))}
@@ -313,7 +403,17 @@ function AdminWorkspace({ user }) {
         </div>
       </aside>
 
-      <main className="admin-main">
+      {paletteOpen && <Suspense fallback={null}><CommandPalette
+        pages={PALETTE_PAGES}
+        onOpenPage={navigate}
+        onOpenEmailTab={openEmailTab}
+        loadProducts={loadPaletteProducts}
+        onClose={() => setPaletteOpen(false)}
+        onOpenOrder={(id) => { setPendingRequest({ id, allStatuses: true }); navigate("orders"); }}
+        onOpenOrders={(search) => { setPendingRequest({ allStatuses: true, search }); navigate("orders"); }}
+        onOpenProduct={(id) => { setProductRequest({ id }); navigate("products"); }}
+      /></Suspense>}
+      <main className="admin-main" inert={drawerOpen || undefined} aria-hidden={drawerOpen || undefined}>
         {notifications.incoming && <div className="admin-order-notification" role="status"><div><strong>Có đơn hàng mới · {notifications.incoming.code}</strong><p>{notifications.snapshot?.pendingCount ?? ""} đơn đang chờ xác nhận.</p></div><button type="button" className="admin-btn" onClick={() => { setPendingRequest({ id: notifications.incoming.id }); navigate("orders"); notifications.dismiss(); }}>Xem đơn chờ</button><button type="button" className="notification-dismiss" aria-label="Đóng thông báo đơn mới" onClick={notifications.dismiss}>×</button></div>}
         <Suspense fallback={<div className="admin-card"><p className="admin-muted">Đang tải mục quản trị…</p></div>}>
           {tab === "settings" && <div className="admin-top"><div><h1>Cài đặt</h1><p className="admin-muted">Thanh toán, vận chuyển, chat, bản dịch và các thiết lập chung của cửa hàng.</p></div></div>}

@@ -3,6 +3,7 @@ const SETTINGS_TABS = [
   ["settings", "Tất cả cài đặt"],
   ["payments", "Thanh toán"],
   ["shipping", "Phí vận chuyển"],
+  ["packing-slip", "Phiếu giao hàng"],
   ["chat", "Chat AI"],
   ["translations", "Bản dịch"],
 ];

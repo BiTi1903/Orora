@@ -43,7 +43,8 @@ const imageSlots = (product = {}) => {
   return slots.length ? slots : [{ id: crypto.randomUUID(), src: "" }];
 };
 
-export default function ProductsAdmin() {
+// openRequest: { id } từ Tìm nhanh (Ctrl+K) để mở thẳng trình sửa sản phẩm đó.
+export default function ProductsAdmin({ openRequest = null }) {
   const confirm = useConfirm();
   const { categories, error: categoriesError } = useCategories();
   const [categorySaving, setCategorySaving] = useState("");
@@ -119,6 +120,17 @@ export default function ProductsAdmin() {
     setMessage(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  const handledOpen = useRef(null);
+  useEffect(() => {
+    if (!openRequest || loading || handledOpen.current === openRequest) return;
+    handledOpen.current = openRequest;
+    const product = items.find((item) => item.id === openRequest.id);
+    if (!product) return;
+    (async () => {
+      if (editing && draftGuard.hasChanges() && !await confirm("Bạn có thay đổi chưa lưu ở sản phẩm đang sửa. Mở sản phẩm khác và bỏ các thay đổi này?", { title: "Thay đổi chưa lưu", confirmLabel: "Mở sản phẩm khác", danger: true })) return;
+      edit(product);
+    })();
+  }, [openRequest, loading]); // eslint-disable-line react-hooks/exhaustive-deps -- chỉ chạy khi có yêu cầu mở mới hoặc vừa tải xong danh sách.
 
   const save = async (e) => {
     e.preventDefault();

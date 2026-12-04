@@ -1,4 +1,5 @@
 import TranslationHelp from "./TranslationHelp";
+import {useConfirm} from "./confirm-context";
 import {normalizeSearch} from "../lib/catalog-filters";
 import {useEffect, useState} from "react";
 import {doc, getDocFromServer, runTransaction} from "firebase/firestore";
@@ -6,6 +7,7 @@ import {db} from "../lib/firebase";
 import {phraseKey} from "../lib/phrase-overrides";
 
 export default function PhraseTranslationForm() {
+  const confirm = useConfirm();
   const [notice, setNotice] = useState({ text: "", kind: "status" });
   const [busy, setBusy] = useState(false);
 
@@ -68,7 +70,7 @@ export default function PhraseTranslationForm() {
   }
 
   async function remove(entry) {
-    if (!window.confirm(`Xóa bản dịch cho cụm từ "${entry.vi}"? Website sẽ quay lại bản mặc định.`)) return;
+    if (!await confirm(`Xóa bản dịch cho cụm từ "${entry.vi}"? Website sẽ quay lại bản mặc định.`, {title: "Xóa bản dịch", confirmLabel: "Xóa bản dịch", danger: true})) return;
     setBusy(true);
     setNotice({ text: "", kind: "status" });
     try {

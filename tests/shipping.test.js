@@ -66,3 +66,21 @@ test("hosted order uses ORORA free delivery above 400000, including the amount o
  const res=await call(data);
  assert.equal(res.statusCode,201);assert.equal(res.body.totalAmount,500000);assert.equal(res.body.shippingFee,0);
 });
+test("a default fee covers provinces without their own tariff while province and ward fees still win", () => {
+  const settings = { enabled: true, freeAbove: 400000, defaultFee: 30000, provinces: { "79": { fee: 20000, wardFees: { "25747": 15000 } }, "01": { fee: null } } };
+  assert.equal(shippingFeeFor(settings, "79", "25747").fee, 15000);
+  assert.equal(shippingFeeFor(settings, "79", "26732").fee, 20000);
+  assert.equal(shippingFeeFor(settings, "01", "00004").fee, 30000);
+  assert.equal(shippingFeeFor(settings, "48", "20194").fee, 30000);
+  assert.equal(shippingFeeFor(settings, "48", "20194", 400001).fee, 0);
+  assert.equal(shippingFeeFor({ ...settings, defaultFee: 0 }, "48", "20194").fee, 0);
+  for (const bad of [null, undefined, -1, 1.5, "30000"]) assert.equal(shippingFeeFor({ ...settings, defaultFee: bad }, "48", "20194").fee, null);
+});
+test("orders in a province without its own tariff use the saved default fee on the server", async () => {
+  const { db, call } = await setup();
+  await db.collection("settings").doc("home").set({ shippingSettings: { enabled: true, freeAbove: null, defaultFee: 28000, provinces: { "79": { fee: 30000 } } } });
+  const result = await call({ ...body(), provinceCode: "01", wardCode: "00004", expectedShippingFee: 28000 });
+  assert.equal(result.statusCode, 201); assert.equal(result.body.shippingFee, 28000); assert.equal(result.body.totalAmount, 528000);
+  await db.collection("settings").doc("home").set({ shippingSettings: { enabled: true, freeAbove: null, provinces: { "79": { fee: 30000 } } } });
+  assert.equal((await call({ ...body(), provinceCode: "01", wardCode: "00004", expectedShippingFee: 28000 })).statusCode, 400);
+});

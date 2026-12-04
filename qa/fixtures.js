@@ -19,7 +19,7 @@ export async function builderPane(page, name){
 
 // Admin menu is collapsed on phones (≤ 800px); open it before choosing a section.
 // Các trang nằm trong khu Cài đặt: mở mục Cài đặt rồi bấm tab tương ứng.
-const SETTINGS_PAGES=new Set(['Thanh toán','Phí vận chuyển','Chat AI','Bản dịch']);
+const SETTINGS_PAGES=new Set(['Thanh toán','Phí vận chuyển','Phiếu giao hàng','Chat AI','Bản dịch']);
 export async function adminNav(page,name){
  const toggle=page.getByRole('button',{name:'Mở menu',exact:true});
  if(await toggle.isVisible())await toggle.click();

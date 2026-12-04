@@ -1,5 +1,6 @@
 import TranslationHelp from "./TranslationHelp";
 import PhraseTranslationForm from "./PhraseTranslationForm";
+import {useConfirm} from "./confirm-context";
 import "./translations.css";
 import {normalizeSearch} from "../lib/catalog-filters";
 import {translatePhrase} from "../lib/i18n";
@@ -44,6 +45,7 @@ async function readCurrentRows() {
 }
 
 export default function TranslationAdmin() {
+  const confirm = useConfirm();
   const [view, setView] = useState("content");
   const [openedPhrases, setOpenedPhrases] = useState(false);
   const [area, setArea] = useState("all");
@@ -83,8 +85,8 @@ export default function TranslationAdmin() {
     }
   }
 
-  function reload() {
-    if (changes.length && !window.confirm("Tải lại bản dịch từ máy chủ và bỏ các thay đổi chưa lưu?")) return;
+  async function reload() {
+    if (changes.length && !await confirm("Tải lại bản dịch từ máy chủ và bỏ các thay đổi chưa lưu?", {title: "Tải lại bản dịch", confirmLabel: "Tải lại và bỏ thay đổi", danger: true})) return;
     run(async () => {
       const latest = await readCurrentRows();
       setRows(latest);

@@ -5,14 +5,19 @@ export function shippingOffer(settings){
  return validShippingFee(threshold)?`Miễn phí giao hàng cho đơn trên ${threshold.toLocaleString("vi-VN")} đ tại khu vực được hỗ trợ.`:"";
 }
 const qualifies=(settings,subtotal)=>validShippingFee(freeShippingThreshold(settings)) && Number.isSafeInteger(subtotal) && subtotal>freeShippingThreshold(settings);
+// Phí mặc định cho tỉnh/thành chưa nhập phí riêng (vd. đồng giá toàn quốc). null = không có: tỉnh chưa nhập phí thì chưa nhận đơn.
+export const defaultShippingFee=settings=>validShippingFee(settings?.defaultFee)?settings.defaultFee:null;
+// Đã có ít nhất một mức phí (mặc định, tỉnh/thành hoặc phường/xã) để bật tính ship.
+export const hasShippingTariff=settings=>defaultShippingFee(settings)!==null||Object.values(settings?.provinces||{}).some(item=>validShippingFee(item?.fee)||Object.values(item?.wardFees||{}).some(validShippingFee));
 // null means not quoted; zero explicitly means free shipping.
+// Thứ tự ưu tiên: phí riêng phường/xã → phí chung tỉnh/thành → phí mặc định cho các tỉnh/thành còn lại.
 export function shippingFeeFor(settings, provinceCode, wardCode, subtotal=null) {
   if (settings?.enabled !== true && provinceCode && wardCode && qualifies(settings,subtotal)) return {fee:0,reason:"Đơn đã đạt ngưỡng miễn phí vận chuyển."};
   if (settings?.enabled !== true) return { fee: null, reason: "Phí giao hàng sẽ được xác nhận sau." };
   if (!provinceCode || !wardCode) return { fee: null, reason: "Chọn địa chỉ để tính phí giao hàng." };
   const province = settings.provinces?.[provinceCode];
   const override = province?.wardFees?.[wardCode];
-  const fee = override !== undefined && override !== null ? override : province?.fee;
+  const fee = override !== undefined && override !== null ? override : validShippingFee(province?.fee) ? province.fee : defaultShippingFee(settings);
   if(validShippingFee(fee) && qualifies(settings,subtotal))return {fee:0,reason:"Đơn đã đạt ngưỡng miễn phí vận chuyển."};
   return validShippingFee(fee) ? { fee, reason: "" } : { fee: null, reason: "Chưa có phí giao hàng cho địa chỉ này. Vui lòng liên hệ ORORA." };
 }

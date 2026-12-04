@@ -673,7 +673,7 @@
 .inspector-heading > small { font-size:10.5px; color:var(--ad-primary-strong); letter-spacing:1px; font-weight:800; text-transform:uppercase; }
 .inspector-heading h2 { margin:6px 0; font-size:17px; font-weight:800; line-height:1.35; color:var(--ad-ink); overflow-wrap:anywhere; }
 .inspector-heading p,.inspector-settings-help { margin:4px 0 0; color:#826b75; font-size:12px; line-height:1.6; }
-.inspector-tabs { position:sticky; top:0; z-index:10; display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:8px 12px; background:var(--ad-surface); border-bottom:1px solid var(--ad-line); }
+.inspector-tabs { position:sticky; top:var(--admin-top-offset,0px); z-index:10; display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:8px 12px; background:var(--ad-surface); border-bottom:1px solid var(--ad-line); }
 .inspector-tabs button { min-height:38px; padding:8px; border:0; border-radius:var(--ad-r-sm); background:#f5eff2; font-family:inherit; font-weight:700; font-size:12.5px; line-height:1.4; color:#6e4959; cursor:pointer; }
 .inspector-tabs button:focus-visible,.inspector-group > summary:focus-visible { outline:2px solid var(--ad-primary); outline-offset:2px; }
 .builder-inspector [hidden] { display:none!important; }
@@ -701,7 +701,7 @@
  .builder-settings { height:auto; max-height:none; border-left:0; border-top:1px solid var(--ad-line); overflow:visible; }
  .builder-toolbar { align-items:stretch; }
  .builder-toolbar-actions { justify-content:flex-end; }
- .inspector-tabs { top:0; }
+ .inspector-tabs { top:var(--admin-top-offset,0px); }
 }
 
 .builder-toolbar .admin-btn.primary, .builder-toolbar .admin-btn.primary:hover:not(:disabled) { background:var(--ad-primary); color:var(--ad-surface); white-space:nowrap; }

@@ -1,3 +1,61 @@
+## 04/12/2026 — Admin đợt 3: gộp Email, "Giao diện web", xử lý nhiều đơn + in phiếu giao hàng, menu điện thoại dạng ngăn kéo, phí ship mặc định, Tìm nhanh Ctrl+K
+
+- **Lý do**: Chủ shop rà lại Admin và yêu cầu 6 mục ①–⑥ bên dưới.
+- **① Gộp Email**:
+  - "Thư cần xử lý" và "Xuất danh sách" chuyển vào trang Email, có tab riêng. Bỏ trang/mục menu rời. Xóa `src/admin/EmailExport.jsx`, thêm `EmailExportMenu.jsx` và `OrderMailsPage.jsx`.
+  - Sửa giao diện `MailReview.jsx`.
+  - File: `EmailTabs.jsx`, `NewsletterAdmin.jsx`, `MoreMenu.jsx`, `AdminApp.jsx`.
+- **② Đổi tên mục menu "Trang chủ" thành "Giao diện web"** cùng các dòng hướng dẫn nhắc tới mục này (`AdminApp.jsx`, `ChatSettings.jsx`, `CartReminderSettings.jsx`, chú thích `brand-typography.js`).
+- **③ Đơn hàng: chọn nhiều đơn, xử lý hàng loạt, in phiếu giao hàng** (`OrdersAdmin.jsx`):
+  - Ô chọn ở từng dòng, ô "Chọn tất cả đơn trên trang này", và trên điện thoại có ô chọn tất cả ở đầu danh sách. Đổi bộ lọc thì bỏ chọn.
+  - Thanh thao tác dính đáy màn hình: "Xác nhận đơn", "Chuyển Đang giao", "In phiếu giao hàng", "Bỏ chọn".
+  - Trước khi xử lý có hộp xác nhận ghi rõ: bao nhiêu khách sẽ nhận email, bao nhiêu đơn chưa có mã vận đơn, bao nhiêu đơn bị bỏ qua vì sai trạng thái.
+  - Xử lý lần lượt từng đơn. Đơn nào lỗi thì vẫn được chọn và được báo theo mã đơn.
+  - Phiếu giao hàng in mỗi đơn một trang và chỉ in phần phiếu. Phiếu gồm người gửi, mã đơn, mã vận đơn, người nhận, sản phẩm, tiền và dòng thu hộ COD hoặc "Đã thanh toán — không thu tiền". Tùy chọn thêm ghi chú khách, gói quà/thiệp và ghi chú nội bộ.
+  - Trang mới **Cài đặt › Phiếu giao hàng** (`PackingSlipSettings.jsx`). Ở đây sửa được:
+    - Tiêu đề, thông tin người gửi, lời nhắn cuối phiếu.
+    - Khổ giấy: A5, A4, A6 hoặc nhãn 100×150mm.
+    - Bật/tắt từng phần của phiếu.
+    - Kiểu chữ tiêu đề và chữ trong phiếu: font, cỡ in, màu, độ đậm, căn chữ.
+    - Có khung xem trước bằng đơn mẫu. Bản in thật đọc đúng cấu hình đã lưu.
+  - File mới: `src/lib/packing-slip.js`, `src/admin/PackingSlip.jsx`, `packing-slip.css`, `packing-slip-api.js`. `SloganTypographyEditor` thêm chế độ `print`: một cỡ chữ in, không có cỡ riêng cho điện thoại.
+- **④ Menu Admin trên điện thoại (≤800px)** (`AdminApp.jsx`, `admin.css`, `VisualBuilder.css`):
+  - Thanh trên cao 56px, luôn ở đỉnh màn hình: ☰, ORORA, Tìm nhanh và chuông có số đơn chờ xác nhận (bấm vào mở trang Đơn hàng).
+  - ☰ mở menu dạng ngăn kéo trượt từ trái, có nền mờ, hiện tên nhóm. Đóng menu bằng Esc, bấm nền mờ hoặc chọn một mục; đóng xong focus quay về nút ☰. Khi menu mở, phần còn lại của trang bị khóa (`inert`).
+  - Các thanh công cụ dính trên cùng được đẩy xuống dưới thanh 56px (`--admin-top-offset`).
+- **⑤ Phí vận chuyển mặc định cho các tỉnh/thành chưa đặt phí riêng** (`src/lib/shipping.js`, `ShippingAdmin.jsx`, `tests/shipping.test.js`).
+- **⑥ Tìm nhanh Ctrl+K / ⌘K và thay hộp xác nhận của trình duyệt**:
+  - `CommandPalette.jsx` mới. Mở bằng Ctrl+K, bằng nút "Tìm nhanh" trong menu trái hoặc nút trên thanh điện thoại. Tìm được:
+    - Trang Admin và tab Email.
+    - Đơn hàng: từ 3 ký tự, tìm trên máy chủ theo mã OW_, SĐT, email hoặc tên. Có thêm lựa chọn "Mọi đơn của SĐT …" và "Tìm “…” trong Đơn hàng".
+    - Sản phẩm (mở thẳng vào màn sửa).
+    - Các mục chỉnh giao diện web.
+  - Chọn bằng ↑/↓ rồi Enter.
+  - `OrdersAdmin.jsx` nhận yêu cầu tìm từ hộp Tìm nhanh. `ProductsAdmin.jsx` nhận yêu cầu mở sản phẩm (nếu đang có thay đổi chưa lưu thì hỏi trước).
+  - Thay `window.confirm` ở Admin bằng hộp xác nhận của Admin:
+    - Rời mục khi có thay đổi chưa lưu, gồm cả khi bấm nút Quay lại của trình duyệt (`AdminApp.jsx`).
+    - Tải lại bản dịch (`TranslationAdmin.jsx`).
+    - Xóa bản dịch (`PhraseTranslationForm.jsx`).
+    - Xóa danh mục (`SharedBuilderPanels.jsx`).
+  - `window.confirm` còn ở trang đặt hàng ngoài web (`OrderForm.jsx`), không thuộc Admin nên chưa đổi.
+- **Giao diện công cụ nội bộ**: Thanh điện thoại, ngăn kéo, hộp Tìm nhanh và thanh thao tác nhiều đơn dùng kiểu chung của Admin và không có mục chỉnh riêng. Đây là công cụ nội bộ, khách không thấy. Phiếu in (phần chủ shop cần đổi) chỉnh được ở Cài đặt › Phiếu giao hàng.
+- **Test mới**:
+  - `tests/packing-slip.test.js`
+  - `qa/admin-orders-bulk.spec.js`
+  - `qa/admin-mobile-menu.spec.js`
+  - `qa/admin-command-palette.spec.js`
+  - `qa/admin-email-hub.spec.js`
+  - `qa/admin-shipping.spec.js`
+- **Test cập nhật**: `qa/translation-admin.spec.js` (bấm trong hộp xác nhận mới), `qa/admin-navigation.spec.js`, `qa/admin-appearance.spec.js`, `qa/fixtures.js`.
+- **Kiểm tra**:
+  - `npx eslint src qa server tests --quiet`: sạch.
+  - `npm run check`: đạt (372/372 unit test, build, kiểm tra dung lượng gói đầu trang đạt).
+  - Playwright đầy đủ (390 và 1440): 419 đạt, 21 bỏ qua theo thiết kế (test chỉ dành cho điện thoại hoặc máy tính), 0 lỗi.
+- **Database**:
+  - `settings/home` có thêm trường không bắt buộc `shippingSettings.defaultFee`.
+  - Thêm document `settings/packingSlip`. Chỉ admin đọc/ghi được, theo luật hiện có (`settings/{docId}` ngoài `home`/`productCategories` chỉ cho admin). Không đổi `firestore.rules`.
+  - Không đổi dữ liệu đơn hàng. Thao tác hàng loạt dùng lại API đổi trạng thái hiện có.
+
 ## 04/12/2026 — Bấm sản phẩm mở nhanh, hết giật; bỏ con trỏ "Xem" + nút hút chuột, cánh hoa rơi, 14 ngôi sao lấp lánh và chữ cực quang ở Hero
 
 - **Lý do**: Chủ shop thấy mở trang sản phẩm hơi lag và yêu cầu bỏ con trỏ "Xem" + nút hút theo chuột (mục 7 vừa làm). Chủ shop cũng yêu cầu xóa các hiệu ứng không dùng: nút Bật/Tắt cánh hoa (tạo dải trắng lẻ loi dưới Footer khi bật cánh hoa), chữ tiêu đề Hero chạy màu cực quang + quầng mờ đổi màu phía sau, 14 ngôi sao Sparkles nhấp nháy.

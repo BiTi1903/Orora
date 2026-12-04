@@ -9,7 +9,7 @@ test('translation drafts survive paging and filtering', async ({page}) => {
       let reads=0;
       export const getDocsFromServer=async()=>{const prefix=++reads===1?'Sản phẩm ':'Mới ';return {docs:Array.from({length:12},(_,i)=>({id:String(i),data:()=>({name:prefix+i})}))}};`
   }));
-  await mount(page, `import Editor from '/src/admin/TranslationAdmin.jsx';${render("R.createElement(Editor)")}`, {
+  await mount(page, `import ConfirmProvider from '/src/admin/ConfirmDialog.jsx';import Editor from '/src/admin/TranslationAdmin.jsx';${render("R.createElement(ConfirmProvider,null,R.createElement(Editor))")}`, {
     'lib/firebase.js':'export const db={};'
   });
   const items = page.locator('.translation-row');
@@ -22,11 +22,11 @@ test('translation drafts survive paging and filtering', async ({page}) => {
   await expect(items).toHaveCount(1);
   await expect(page.getByRole('textbox',{name:'Tiếng Anh',exact:true})).toHaveValue('First product');
   const reload = page.getByRole('button',{name:'Tải lại bản dịch',exact:true});
-  page.once('dialog', dialog => dialog.dismiss());
   await reload.click();
+  await page.getByRole('dialog',{name:'Tải lại bản dịch'}).getByRole('button',{name:'Hủy'}).click();
   await expect(page.getByRole('textbox',{name:'Tiếng Anh',exact:true})).toHaveValue('First product');
-  page.once('dialog', dialog => dialog.accept());
   await reload.click();
+  await page.getByRole('dialog',{name:'Tải lại bản dịch'}).getByRole('button',{name:'Tải lại và bỏ thay đổi'}).click();
   await expect(page.getByRole('status')).toHaveText('Đã tải bản dịch mới nhất từ máy chủ.');
   await expect(items.first()).toContainText('Mới 0');
   await expect(page.getByRole('textbox',{name:'Tiếng Anh',exact:true})).toHaveValue('');
@@ -78,7 +78,7 @@ test('clearing a saved translation and deleting a phrase both persist', async ({
       window.__savedDocs = docs;
     `,
   }));
-  await mount(page, `import Editor from '/src/admin/TranslationAdmin.jsx';${render("R.createElement(Editor)")}`, {
+  await mount(page, `import ConfirmProvider from '/src/admin/ConfirmDialog.jsx';import Editor from '/src/admin/TranslationAdmin.jsx';${render("R.createElement(ConfirmProvider,null,R.createElement(Editor))")}`, {
     'lib/firebase.js': 'export const db={};',
   });
   await expect(page.locator('.translation-row')).toHaveCount(2);
@@ -95,8 +95,8 @@ test('clearing a saved translation and deleting a phrase both persist', async ({
 
   await page.getByRole('button', { name: 'Dịch theo cụm từ', exact: true }).click();
   await expect(page.getByText('Need advice', { exact: true })).toBeVisible();
-  page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: 'Xóa', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Xóa bản dịch' }).getByRole('button', { name: 'Xóa bản dịch' }).click();
   await expect(page.getByText('Need advice', { exact: true })).toHaveCount(0);
   await fit(page);
 });

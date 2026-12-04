@@ -255,10 +255,10 @@ export default function NewsletterAdmin({ initialView = "contacts", viewRequest,
       {sending && <button className="admin-btn" onClick={() => { stop.current = true; }}>Tạm dừng sau đợt hiện tại</button>}
       {!ready ? <p className="admin-muted">Cần kết nối API email để tải dữ liệu. Nếu có lỗi, kiểm tra cấu hình rồi bấm Tải lại.</p> : (
         <>
-          <EmailTabs current={view} reviewCount={reviewCount} onOpen={(key) => (["mail-review", "export"].includes(key) ? onOpenEmailTab?.(key) : setView(key))} />
+          <EmailTabs current={view} reviewCount={reviewCount} onOpen={(key) => (["contacts", "write", "history"].includes(key) ? setView(key) : onOpenEmailTab?.(key))} />
 
           {view === "write" && <div className="admin-email-panel">
-          <p className="admin-context-note">Thư tự động (xác nhận đơn, đang giao, cảm ơn, chào mừng đăng ký…) được sửa tại Đơn hàng › Thư tự động.</p>
+          <p className="admin-context-note">Thư tự động (xác nhận đơn, đang giao, cảm ơn, chào mừng đăng ký…) sửa ở tab <button type="button" className="admin-template-link" onClick={() => onOpenEmailTab?.("mail-auto")}>Thư tự động</button>.</p>
           <MailWriter key={writerMode} title="Gửi thư cho người đăng ký" allowedModes={[writerMode]} mode={writerMode} value={currentMessage} onChange={(message) => setWriterDrafts((drafts) => ({ ...drafts, [writerMode]: message }))} typeOptions={typeOptions} typeValue={writerType} onTypeChange={chooseType} disabled={busy} onSendPrivate={sendCampaign} privateSendLabel={recipientMode === "selected" ? `Gửi tới ${eligibleIds.length} email đã chọn` : "Kiểm tra nhóm và gửi"} privateSendDisabled={recipientMode === "selected" && !eligibleIds.length} privateRecipients={
             <fieldset className="newsletter-recipient-picker" disabled={busy}>
               <legend>Người nhận thư</legend>

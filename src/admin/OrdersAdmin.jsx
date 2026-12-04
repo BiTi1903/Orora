@@ -3,7 +3,6 @@ import { useConfirm } from "./confirm-context";
 import { ORDER_STATUSES as STATUSES } from "../lib/order-tracking";
 import { orderProductName } from "../lib/product-options";
 import OrderActivity from "./OrderActivity";
-import OrderMailHistory from "./OrderMailHistory";
 import OrderEmails from "./OrderEmails";
 import ModalDialog from "../components/ModalDialog";
 import OutlookCheck from "./OutlookCheck";
@@ -13,7 +12,10 @@ import { mailActorLabel } from "../lib/mail-templates";
 import { EMPTY_ORDER_FILTERS, filterOrderDetails, invalidMoneyRange } from "../lib/order-filters";
 import OrderCustomers from "./OrderCustomers";
 import { orderPaymentLabel } from "../lib/order-summary";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import PackingSlipSheet from "./PackingSlip";
+import { normalizePackingSlip, packingSlipPageSize } from "../lib/packing-slip";
 import RefundPanel from "./RefundPanel";
 import { PAYMENT_LABELS, formatProductPrice, formatVnd } from "../lib/commerce";
 import { effectiveMailState } from "../lib/mail-state";
@@ -28,6 +30,10 @@ const QUICK_STATUS_ACTIONS = {
   completed: [["cancelled", "Hủy đơn (khách trả hàng)", false]],
   cancelled: [],
 };
+// Mở trang Admin khác: khu Email (thư tự động, lịch sử thư đơn hàng) hoặc Cài đặt › Phiếu giao hàng.
+const openAdminPage = (tab) => window.dispatchEvent(new CustomEvent("orora-admin-navigate", { detail: { tab } }));
+// Cài đặt phiếu giao hàng nằm trong module riêng (Firestore) để trang Đơn hàng chỉ tải khi cần in.
+const loadSlipSettings = () => import("./packing-slip-api").then((api) => api.getPackingSlipSettings());
 export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingRequest, onOrderChanged, statusCounts, canUseNewsletter = true }) {
   const confirm = useConfirm();
   const cachedOrders = getAdminCache("orders");
@@ -36,11 +42,10 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
   const [sortCol, setSortCol] = useState("date");
   const [sortDir, setSortDir] = useState("desc");
   const [customerEmail, setCustomerEmail] = useState("");
-  const startAutomation = canUseNewsletter && initialMailDraft?.purpose === "automation";
-  const [view, setView] = useState(startAutomation ? "automation" : "orders");
+  const [view, setView] = useState("orders");
   const navigate = (key) => setView(key);
   const [mailRevision, setMailRevision] = useState(0);
-  const [composer, setComposer] = useState(initialMailDraft && initialMailDraft.purpose !== "automation" ? { draft: initialMailDraft } : null);
+  const [composer, setComposer] = useState(initialMailDraft ? { draft: initialMailDraft } : null);
   const [page, setPage] = useState(1);
   const [lastFilterKey, setLastFilterKey] = useState("");
   const [search, setSearch] = useState("");
@@ -55,13 +60,17 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
   const [ready, setReady] = useState(() => Boolean(cachedOrders));
   const [notice, setNotice] = useState(null);
   const [detail, setDetail] = useState(null);
+  const [picked, setPicked] = useState(() => new Set());
+  const [bulk, setBulk] = useState(null);
+  const [printJob, setPrintJob] = useState(null);
+  const slipSettings = useRef(null);
   const extended = useRef(false);
   const workRevision = useRef(0);
   const working = useRef(false);
   const sequence = useRef({ value: 0 });
   if (lastPendingRequest !== pendingRequest) {
     setLastPendingRequest(pendingRequest);
-    if (pendingRequest) { setView("orders"); setStatusFilter(pendingRequest?.allStatuses ? "all" : "new"); setSearch(""); setCustomerEmail(""); setFilters(EMPTY_ORDER_FILTERS); setMailFilter("all"); }
+    if (pendingRequest) { setView("orders"); setStatusFilter(pendingRequest?.allStatuses ? "all" : "new"); setSearch(pendingRequest.search || ""); setCustomerEmail(""); setFilters(EMPTY_ORDER_FILTERS); setMailFilter("all"); }
   }
   useEffect(() => { const tracker = sequence.current; return () => { tracker.value++; }; }, []);
   const mergeOrders = (incoming) => setOrders((items) => {
@@ -128,6 +137,18 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
       }
     });
   };
+  // Tìm nhanh (Ctrl+K) mở Đơn hàng kèm từ khóa (SĐT, mã đơn…): tìm luôn trên máy chủ.
+  useEffect(() => {
+    const keyword = String(pendingRequest?.search || "").trim();
+    if (!keyword) return;
+    const controller = new AbortController();
+    orderRequest(null, { q: keyword }, { signal: controller.signal }).then((data) => {
+      if (controller.signal.aborted) return;
+      if (Array.isArray(data?.orders) && data.orders.length) { mergeOrders(data.orders); setNotice({ text: `Tìm thấy ${data.orders.length} đơn khớp “${keyword}” trên máy chủ.` }); }
+      else setNotice({ text: `Không tìm thấy đơn nào khớp “${keyword}” trên máy chủ.` });
+    }).catch((error) => { if (!controller.signal.aborted) setNotice({ error: true, text: error.message }); });
+    return () => controller.abort();
+  }, [pendingRequest]); // eslint-disable-line react-hooks/exhaustive-deps -- chỉ chạy khi có yêu cầu mới.
   const showDetail = async (order) => {
     const current = ++sequence.current.value;
     setDetail({ order, mails: [], activities: [], nextActivityCursor: null, loading: true });
@@ -259,15 +280,13 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
     ["mail", "Thư xác nhận"],
   ];
   const filterKey = JSON.stringify([search, statusFilter, customerEmail, filters, mailFilter]);
-  if (filterKey !== lastFilterKey) { setLastFilterKey(filterKey); setPage(1); }
+  if (filterKey !== lastFilterKey) { setLastFilterKey(filterKey); setPage(1); if (picked.size) setPicked(new Set()); }
   const pageCount = Math.max(1, Math.ceil(visibleOrders.length / 25));
   const activePage = Math.min(page, pageCount);
   const pageOrders = visibleOrders.slice((activePage - 1) * 25, activePage * 25);
   const sectionTabs = [
     ["orders", "Danh sách đơn"],
     ["customers", "Khách hàng"],
-    ["history", "Lịch sử email"],
-    ...(canUseNewsletter ? [["automation", "Thư tự động"]] : []),
   ];
   const [checkingAllMails, setCheckingAllMails] = useState(false);
   const [mailScanSummary, setMailScanSummary] = useState(null);
@@ -342,14 +361,85 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
       setCheckingAllMails(false);
     }
   };
+  // Chọn nhiều đơn: xác nhận / chuyển Đang giao hàng loạt và in phiếu giao hàng.
+  const pickedOrders = visibleOrders.filter((order) => picked.has(order.id));
+  const pageIds = pageOrders.map((order) => order.id);
+  const allPagePicked = pageIds.length > 0 && pageIds.every((id) => picked.has(id));
+  const somePagePicked = pageIds.some((id) => picked.has(id));
+  // Ô "chọn cả trang": ở đầu cột bảng trên máy tính, ở trên danh sách thẻ đơn trên điện thoại (bảng ẩn tiêu đề cột).
+  const pageCheckbox = { checked: allPagePicked, disabled: !pageIds.length || busy, ref: (element) => { if (element) element.indeterminate = somePagePicked && !allPagePicked; }, onChange: (event) => togglePage(event.target.checked) };
+  const togglePick = (id, on) => setPicked((current) => { const next = new Set(current); if (on) next.add(id); else next.delete(id); return next; });
+  const togglePage = (on) => setPicked((current) => { const next = new Set(current); pageIds.forEach((id) => (on ? next.add(id) : next.delete(id))); return next; });
+  const confirmable = pickedOrders.filter((order) => order.status === "new");
+  const shippable = pickedOrders.filter((order) => order.status === "new" || order.status === "confirmed");
+  const hasPicked = picked.size > 0;
+  useEffect(() => {
+    if (!hasPicked || slipSettings.current) return;
+    loadSlipSettings().then((value) => { slipSettings.current = value; }).catch(() => {});
+  }, [hasPicked]);
+  const runBulk = async (status) => {
+    const targets = status === "confirmed" ? confirmable : shippable;
+    if (!targets.length || working.current) return;
+    const skipped = pickedOrders.length - targets.length;
+    const skipNote = skipped ? ` ${skipped} đơn đã chọn không ở trạng thái phù hợp sẽ được bỏ qua.` : "";
+    let message;
+    if (status === "confirmed") message = `Xác nhận ${targets.length} đơn đang chờ? Bước này không gửi email cho khách.${skipNote}`;
+    else {
+      const noTracking = targets.filter((order) => !String(order.trackingCode || "").trim()).length;
+      const withEmail = targets.filter((order) => order.customer?.email).length;
+      message = `Chuyển ${targets.length} đơn sang Đang giao? Hệ thống trừ kho (nếu chưa trừ)${withEmail ? ` và gửi email báo đang giao cho ${withEmail} khách` : ""}.${noTracking ? ` ${noTracking} đơn chưa có mã vận đơn nên thư sẽ không kèm mã vận đơn.` : ""}${skipNote}`;
+    }
+    const title = status === "confirmed" ? "Xác nhận nhiều đơn" : "Chuyển nhiều đơn sang Đang giao";
+    if (!await confirm(message, { title, confirmLabel: status === "confirmed" ? `Xác nhận ${targets.length} đơn` : `Chuyển ${targets.length} đơn` })) return;
+    await perform(async () => {
+      const failed = []; let done = 0; let mailIssues = 0;
+      setBulk({ title, done: 0, total: targets.length });
+      try {
+        for (const order of targets) {
+          try {
+            const result = await orderRequest({ id: order.id, status });
+            patchLocal(order.id, { status, ...(result.inventory ? { inventory: result.inventory } : {}) });
+            if (["failed", "unknown"].includes(result.mailState)) mailIssues++;
+            done++;
+          } catch (error) { failed.push({ id: order.id, text: `${order.code}: ${error.message}` }); }
+          setBulk((current) => current && { ...current, done: current.done + 1 });
+        }
+      } finally { setBulk(null); }
+      onOrderChanged?.();
+      setPicked(new Set(failed.map((item) => item.id)));
+      let text = `Đã ${status === "confirmed" ? "xác nhận" : "chuyển sang Đang giao"} ${done}/${targets.length} đơn.`;
+      if (mailIssues) text += ` ${mailIssues} thư báo đang giao chưa gửi được: xem Email › Thư cần xử lý.`;
+      if (failed.length) text += ` Chưa xử lý được (vẫn đang chọn): ${failed.map((item) => item.text).join("; ")}`;
+      setNotice({ error: failed.length > 0 || mailIssues > 0, text });
+    });
+  };
+  const printSlips = async () => {
+    if (!pickedOrders.length) return;
+    let settings = slipSettings.current;
+    if (!settings) {
+      try { settings = await loadSlipSettings(); slipSettings.current = settings; }
+      catch { settings = normalizePackingSlip(); setNotice({ error: true, text: "Không tải được cài đặt phiếu giao hàng, phiếu in dùng mẫu mặc định." }); }
+    }
+    setPrintJob({ orders: pickedOrders, settings });
+  };
+  useLayoutEffect(() => {
+    if (!printJob) return;
+    const root = document.documentElement;
+    const finish = () => setPrintJob(null);
+    root.classList.add("is-printing-slips");
+    window.addEventListener("afterprint", finish, { once: true });
+    window.print();
+    return () => { window.removeEventListener("afterprint", finish); root.classList.remove("is-printing-slips"); };
+  }, [printJob]);
   return <section aria-busy={busy || checkingAllMails}>
     <div className="admin-top"><div><h1>Đơn hàng</h1><p className="admin-muted">Tìm đơn theo mã, SĐT hoặc email; bấm vào tiêu đề cột để sắp xếp nhanh.</p></div>{view === "orders" && <div className="admin-actions admin-page-actions"><button className="admin-btn primary" disabled={busy || checkingAllMails} onClick={() => perform(async () => { const data = await fetchOrdersCached({ force: true }); extended.current = false; setOrders(data.orders); setCursor(data.nextCursor); setReady(true); onOrderChanged?.(); })}>Tải lại</button><MoreMenu label="Thêm thao tác đơn hàng">
       <button type="button" role="menuitem" disabled={busy || !visibleOrders.length} onClick={exportCsv}>Xuất CSV ({visibleOrders.length} đơn)</button>
       <button type="button" role="menuitem" aria-busy={checkingAllMails} disabled={busy || checkingAllMails} onClick={checkAllMails}>{checkingAllMails ? "Đang kiểm tra mail…" : "Kiểm tra mail 20 đơn gần nhất"}</button>
+      <button type="button" role="menuitem" onClick={() => openAdminPage("order-mails")}>Lịch sử thư đơn hàng (Email)</button>
+      <button type="button" role="menuitem" onClick={() => openAdminPage("packing-slip")}>Cài đặt phiếu giao hàng</button>
+      {canUseNewsletter && <button type="button" role="menuitem" onClick={() => openAdminPage("mail-auto")}>Sửa thư tự động (Email)</button>}
     </MoreMenu></div>}</div>
     <nav className="admin-section-tabs" aria-label="Các mục đơn hàng">{sectionTabs.map(([key, label]) => <button key={key} type="button" aria-current={view === key ? "page" : undefined} onClick={() => navigate(key)}>{label}</button>)}</nav>
-    {view === "automation" && canUseNewsletter && <OrderEmails canUseNewsletter={canUseNewsletter} initialDraft={initialMailDraft?.purpose === "automation" ? initialMailDraft : null} />}
-    {view === "history" && <OrderMailHistory refreshKey={mailRevision} onReuse={(draft, original) => setComposer({ draft, reused: true, original })} />}
     {view === "customers" && <OrderCustomers onViewOrders={(email, allOrders) => { extended.current = true; setOrders(allOrders); setCursor(null); setSearch(email); setFilters(EMPTY_ORDER_FILTERS); setMailFilter("all"); setCustomerEmail(email); setStatusFilter("all"); sequence.current.value++; setDetail(null); setReady(true); setView("orders"); }} />}
     {view === "orders" && <>
     {notice && !selected && <p role="status" className={notice.error ? "admin-error" : "admin-success"}>{notice.text}{mailScanSummary && ((mailScanSummary.bounced?.length || 0) + (mailScanSummary.failed?.length || 0) > 0) && mailFilter !== "error" && <>{" "}<button type="button" className="admin-btn" style={{ marginLeft: 8, minHeight: 28, padding: "2px 10px", fontSize: 12 }} onClick={() => setMailFilter("error")}>Lọc xem thư lỗi</button></>}</p>}
@@ -374,9 +464,19 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
       </details>
       {(invalidMoneyRange(filters.min, filters.max) || (filters.from && filters.to && filters.from > filters.to)) && <p className="admin-error" role="alert">Khoảng tiền hoặc khoảng ngày chưa hợp lệ.</p>}
       <p className="admin-muted">Tìm theo tên khách hoặc tên sản phẩm trên máy chủ trong 200 đơn gần nhất. Hiển thị {visibleOrders.length} / {orders.length} đơn đã tải{cursor ? ". Nhập mã đơn/SĐT rồi bấm Enter để tìm trực tiếp trên máy chủ, hoặc bấm Tải thêm đơn ở cuối bảng." : "."}</p>
-      <div className="admin-card admin-order-list-scroll" role="region" aria-label="Danh sách đơn hàng" tabIndex={0}><table className="admin-table"><thead><tr>{sortColumns.map(([key, label]) => <th key={key} aria-sort={sortCol === key ? (sortDir === "asc" ? "ascending" : "descending") : "none"}><button type="button" className={`admin-sort-btn${sortCol === key ? " is-active" : ""}`} onClick={() => toggleSort(key)}><span>{label}</span><span className="admin-sort-icon" aria-hidden="true">{sortCol === key ? (sortDir === "asc" ? "↑" : "↓") : "↕"}</span></button></th>)}<th /></tr></thead><tbody>
-        {pageOrders.map((order) => { const mailState = effectiveMailState(order.confirmationMail); return <tr key={order.id}><td data-label="Mã đơn"><strong>{order.code}</strong><br /><small>{date(order.createdAt)}</small></td><td data-label="Người mua">{order.customer.name}{order.customer.phone && <small className="order-summary-note"><a href={`tel:${order.customer.phone}`}>{order.customer.phone}</a></small>}</td><td data-label="Sản phẩm"><span>{orderProductName(order.product)}</span><small className="order-summary-note">SL: {order.quantity}</small></td><td data-label="Giá trị đơn">{order.totalAmount != null ? formatVnd(order.totalAmount) : order.subtotal != null ? <>{formatVnd(order.subtotal)}<small className="order-summary-note">Chưa chốt phí ship</small></> : "Cần báo giá"}</td><td data-label="Trạng thái"><span className={`order-state-badge ${order.status}`}>{STATUSES[order.status] || order.status}</span></td><td data-label="Thanh toán">{orderPaymentLabel(order)}</td><td data-label="Thư xác nhận"><span>{MAIL_STATES[mailState] || "Chưa có lịch sử"}</span>{order.customer?.email && ["failed", "unknown", "stuck"].includes(mailState) && <div className="admin-order-phone"><button type="button" className="admin-btn" disabled={busy} onClick={() => quickResendMail(order)}>{mailState === "stuck" ? "Gỡ kẹt mail" : "Gửi lại mail"}</button></div>}</td><td><button className="admin-btn" type="button" aria-label={`Xem đơn ${order.code}`} aria-expanded={selected?.id === order.id} onClick={() => showDetail(order)}>Xem chi tiết</button></td></tr>; })}
+      {pageIds.length > 0 && <label className="admin-check order-pick-all-mobile"><input type="checkbox" {...pageCheckbox} />Chọn tất cả đơn trên trang này</label>}
+      <div className="admin-card admin-order-list-scroll" role="region" aria-label="Danh sách đơn hàng" tabIndex={0}><table className="admin-table"><thead><tr><th className="order-pick-cell"><label className="order-pick-hit"><input type="checkbox" aria-label="Chọn tất cả đơn trên trang này" {...pageCheckbox} /></label></th>{sortColumns.map(([key, label]) => <th key={key} aria-sort={sortCol === key ? (sortDir === "asc" ? "ascending" : "descending") : "none"}><button type="button" className={`admin-sort-btn${sortCol === key ? " is-active" : ""}`} onClick={() => toggleSort(key)}><span>{label}</span><span className="admin-sort-icon" aria-hidden="true">{sortCol === key ? (sortDir === "asc" ? "↑" : "↓") : "↕"}</span></button></th>)}<th /></tr></thead><tbody>
+        {pageOrders.map((order) => { const mailState = effectiveMailState(order.confirmationMail); return <tr key={order.id} className={picked.has(order.id) ? "is-picked" : undefined}><td className="order-pick-cell"><label className="order-pick-hit"><input type="checkbox" aria-label={`Chọn đơn ${order.code}`} checked={picked.has(order.id)} disabled={busy} onChange={(event) => togglePick(order.id, event.target.checked)} /></label></td><td className="order-code-cell" data-label="Mã đơn"><strong>{order.code}</strong><br /><small>{date(order.createdAt)}</small></td><td data-label="Người mua">{order.customer.name}{order.customer.phone && <small className="order-summary-note"><a href={`tel:${order.customer.phone}`}>{order.customer.phone}</a></small>}</td><td data-label="Sản phẩm"><span>{orderProductName(order.product)}</span><small className="order-summary-note">SL: {order.quantity}</small></td><td data-label="Giá trị đơn">{order.totalAmount != null ? formatVnd(order.totalAmount) : order.subtotal != null ? <>{formatVnd(order.subtotal)}<small className="order-summary-note">Chưa chốt phí ship</small></> : "Cần báo giá"}</td><td data-label="Trạng thái"><span className={`order-state-badge ${order.status}`}>{STATUSES[order.status] || order.status}</span></td><td data-label="Thanh toán">{orderPaymentLabel(order)}</td><td data-label="Thư xác nhận"><span>{MAIL_STATES[mailState] || "Chưa có lịch sử"}</span>{order.customer?.email && ["failed", "unknown", "stuck"].includes(mailState) && <div className="admin-order-phone"><button type="button" className="admin-btn" disabled={busy} onClick={() => quickResendMail(order)}>{mailState === "stuck" ? "Gỡ kẹt mail" : "Gửi lại mail"}</button></div>}</td><td><button className="admin-btn" type="button" aria-label={`Xem đơn ${order.code}`} aria-expanded={selected?.id === order.id} onClick={() => showDetail(order)}>Xem chi tiết</button></td></tr>; })}
       </tbody></table>{!visibleOrders.length && <p className="admin-muted">{orders.length ? "Không có đơn phù hợp với bộ lọc." : "Chưa có đơn hàng."}</p>}</div>
+      {hasPicked && <div className="order-bulk-bar" role="region" aria-label="Thao tác với đơn đã chọn" aria-busy={Boolean(bulk)}>
+        <p className="order-bulk-count" aria-live="polite">{bulk ? `${bulk.title}: ${bulk.done}/${bulk.total} đơn…` : `Đã chọn ${pickedOrders.length} đơn`}</p>
+        <div className="admin-actions">
+          <button type="button" className="admin-btn primary" disabled={busy || !confirmable.length} onClick={() => runBulk("confirmed")}>Xác nhận đơn ({confirmable.length})</button>
+          <button type="button" className="admin-btn primary" disabled={busy || !shippable.length} onClick={() => runBulk("shipping")}>Chuyển Đang giao ({shippable.length})</button>
+          <button type="button" className="admin-btn" disabled={busy || !pickedOrders.length} onClick={printSlips}>In phiếu giao hàng ({pickedOrders.length})</button>
+          <button type="button" className="admin-btn" disabled={busy} onClick={() => setPicked(new Set())}>Bỏ chọn</button>
+        </div>
+      </div>}
       {pageCount > 1 && <div className="admin-pagination" aria-label="Phân trang đơn hàng"><span>Trang {activePage} / {pageCount} · {visibleOrders.length} đơn phù hợp</span><div className="admin-actions"><button type="button" className="admin-btn" disabled={activePage <= 1} onClick={() => setPage(activePage - 1)}>Trang trước</button><button type="button" className="admin-btn" disabled={activePage >= pageCount} onClick={() => setPage(activePage + 1)}>Trang sau</button></div></div>}
       {statusPage?.status===statusFilter && statusPage.cursor && <button className="admin-btn" disabled={busy} onClick={()=>perform(async()=>{
         const data=await orderRequest(null,{status:statusFilter,cursor:statusPage.cursor});
@@ -490,6 +590,7 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
     </article></ModalDialog>}
     </>}
     {composer && <ModalDialog title="Gửi email đơn hàng" className="admin-order-modal" onClose={() => setComposer(null)}>{composer.reused && <p className="admin-context-note">{composer.original ? "Đã chép mẫu vào thư mới. Chọn đơn và kiểm tra nội dung trước khi gửi." : "Nội dung được chép từ thư cũ. Kiểm tra lại tên khách, mã đơn, địa chỉ và số tiền trước khi gửi."}</p>}<OrderEmails purpose="send" canUseNewsletter={canUseNewsletter} initialDraft={composer.draft} initialOrderId={composer.orderId || ""} onSent={(order) => { patchLocal(order.id, order); setMailRevision((value) => value + 1); }} /></ModalDialog>}
+    {printJob && createPortal(<div className="packing-slip-print"><style>{`@page { size: ${packingSlipPageSize(printJob.settings.paper)}; margin: ${printJob.settings.paper === "label" ? "3mm" : "8mm"}; }`}</style><PackingSlipSheet orders={printJob.orders} settings={printJob.settings} /></div>, document.body)}
     {mailPreview && <MailPreviewDialog title="Thư của đơn hàng" message={mailPreview} onClose={() => setMailPreview(null)} metadata={<><p>Gửi tới: {mailPreview.recipient}</p><p>Tài khoản thao tác: {mailActorLabel(mailPreview)}</p>{mailPreview.errorCode && <p className="admin-error">Mã lỗi: {mailPreview.errorCode}{mailPreview.errorMessage ? ` · ${mailPreview.errorMessage}` : ""}</p>}</>} />}
   </section>;
 }

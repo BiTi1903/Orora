@@ -1,6 +1,6 @@
 // Font chữ toàn site: mặc định mọi chữ dùng 2 họ chữ thương hiệu (tiêu đề / nội dung) theo vai trò,
 // thay cho font chọn lẻ từng phần. Admin đổi 2 họ chữ hoặc chuyển sang "Tùy chỉnh từng phần" trong
-// Trang chủ › Navbar › Font chữ toàn site (lưu ở navStyles.surfaces). Dữ liệu đã lưu không bị sửa:
+// Giao diện web › Navbar › Font chữ toàn site (lưu ở navStyles.surfaces). Dữ liệu đã lưu không bị sửa:
 // trang thật và bản xem trước áp quy tắc này lúc hiển thị.
 
 export const BRAND_FONT_DEFAULTS = Object.freeze({

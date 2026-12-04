@@ -7,6 +7,7 @@ const GROUPS = [
     items: [
       { key: "payments", label: "Thanh toán", text: "Kết nối PayOS, phương thức thanh toán, tự hủy đơn chưa thanh toán." },
       { key: "shipping", label: "Phí vận chuyển", text: "Bật tính ship theo địa chỉ, phí theo tỉnh/phường, ngưỡng miễn phí." },
+      { key: "packing-slip", label: "Phiếu giao hàng", text: "Người gửi, lời nhắn, khổ giấy và kiểu chữ của phiếu in từ trang Đơn hàng." },
     ],
   },
   {
