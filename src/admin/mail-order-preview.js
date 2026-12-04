@@ -18,9 +18,39 @@ export const SAMPLE_PREVIEW_ORDER = {
   totalAmount: 280000,
   paymentMethod: "cod",
   paymentStatus: "unpaid",
+  status: "confirmed",
   trackingCode: "",
   createdAt: new Date().toISOString(),
 };
+
+export function sampleOrderForStage(stage = "") {
+  if (stage === "payment_confirmed") {
+    return { ...SAMPLE_PREVIEW_ORDER, paymentMethod: "bank_transfer", paymentStatus: "paid", status: "confirmed" };
+  }
+  if (stage === "payment_reminder") {
+    return { ...SAMPLE_PREVIEW_ORDER, paymentMethod: "bank_transfer", paymentStatus: "unpaid", status: "new" };
+  }
+  if (stage === "shipping") {
+    return { ...SAMPLE_PREVIEW_ORDER, paymentMethod: "cod", paymentStatus: "unpaid", status: "shipping", trackingCode: "GHTK889900" };
+  }
+  if (stage === "delivered" || stage === "review_invite") {
+    return { ...SAMPLE_PREVIEW_ORDER, paymentMethod: "cod", paymentStatus: "paid", status: "completed" };
+  }
+  if (stage === "cancelled") {
+    return { ...SAMPLE_PREVIEW_ORDER, paymentMethod: "cod", paymentStatus: "unpaid", status: "cancelled" };
+  }
+  if (stage === "refunded") {
+    return {
+      ...SAMPLE_PREVIEW_ORDER,
+      paymentMethod: "bank_transfer",
+      paymentStatus: "refunded",
+      status: "cancelled",
+      refundedAmount: 280000,
+      refunds: [{ amount: 280000, method: "bank_transfer" }],
+    };
+  }
+  return SAMPLE_PREVIEW_ORDER;
+}
 
 export function previewOrderVariables(text, order, tracking) {
   if (!text) return "";

@@ -629,9 +629,9 @@ export function renderOrderEmailHtml({
           ${frame.showOrderSteps ? (() => {
             const activeStep = Number(frame.orderActiveStep) || 1;
             const steps = [
-              frame.orderStep1 || "1. Đã tiếp nhận",
-              frame.orderStep2 || "2. Xác nhận & đóng gói",
-              frame.orderStep3 || "3. Giao hàng tận nơi",
+              frame.orderStep1 || "1. Đã xác nhận",
+              frame.orderStep2 || "2. Đang giao hàng",
+              frame.orderStep3 || "3. Hoàn tất",
             ];
             return `<!-- 3-Step Order Journey -->
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;padding-top:14px;border-top:1px dashed ${frame.cardBorder};">

@@ -15,6 +15,7 @@ import { randomUUID, createHash } from "node:crypto";
 import { DEFAULT_WELCOME, validateMessage, withUnsubscribe } from "./newsletter-content.js";
 import { renderBrandedEmailHtml, renderWelcomeEmailHtml } from "../src/lib/mail-html.js";
 import { ORDER_AUTOMATION_STAGES, findMailPreset } from "../src/lib/mail-presets.js";
+import { normalizeOrderMailRules } from "../src/lib/order-mail-rules.js";
 
 const millis = (value) => value?.toMillis?.() ?? (value ? new Date(value).getTime() : 0);
 const publicContact = (doc) => ({
@@ -130,10 +131,11 @@ export function createNewsletterAdminHandler({ getDb, verifyToken, sendMail, loo
         let query = contacts.orderBy("__name__").limit(50);
         if (cursor) query = query.startAfter(cursor);
         const extraStages = ORDER_AUTOMATION_STAGES.filter((item) => item.stage !== "received");
-        const [page, welcome, history, orderTemplate, workerStatus, ...stageDocs] = await Promise.all([
+        const [page, welcome, history, orderTemplate, workerStatus, orderMailRulesSnap, ...stageDocs] = await Promise.all([
           query.get(), settings.get(), campaigns.orderBy("createdAt", "desc").limit(20).get(),
           db.collection("newsletterSettings").doc("orderConfirmation").get(),
           db.collection("newsletterSettings").doc("campaignWorker").get(),
+          db.collection("newsletterSettings").doc("orderMailRules").get(),
           ...extraStages.map((item) => db.collection("newsletterTemplates").doc(item.presetId).get()),
         ]);
         const receivedTemplate = orderTemplate.exists ? { ...validateOrderTemplate(orderTemplate.data()), ...templateIdentity(orderTemplate.data()) } : DEFAULT_ORDER_MESSAGE;
@@ -145,6 +147,7 @@ export function createNewsletterAdminHandler({ getDb, verifyToken, sendMail, loo
             ? { ...validateOrderTemplate(snap.data()), templateId: snap.id, templateName: snap.data()?.name || preset?.name || item.label, templateRevision: snap.data()?.revision || 1 }
             : (preset ? validateOrderTemplate(preset) : DEFAULT_ORDER_MESSAGE);
         });
+        const orderMailRules = normalizeOrderMailRules(orderMailRulesSnap.exists ? orderMailRulesSnap.data() : {});
         const emailCache = new Map();
         const campaignHistory = await Promise.all(history.docs.map(async (doc) => {
           const data = doc.data();
@@ -163,6 +166,7 @@ export function createNewsletterAdminHandler({ getDb, verifyToken, sendMail, loo
           nextCursor: page.docs.length === 50 ? page.docs.at(-1).id : null,
           orderTemplate: receivedTemplate,
           orderAutomations,
+          orderMailRules,
           welcome: welcome.exists ? { ...validateMessage(welcome.data()), ...templateIdentity(welcome.data()) } : DEFAULT_WELCOME,
           campaigns: await resolveMailActors(campaignHistory, lookupUser),
         });
@@ -326,6 +330,67 @@ export function createNewsletterAdminHandler({ getDb, verifyToken, sendMail, loo
           });
         });
         return reply(200, { message: `Đã lưu mẫu thư tự động "${stageMeta.label}".` });
+      }
+      if (body.action === "saveOrderMailRules") {
+        const ref = db.collection("newsletterSettings").doc("orderMailRules");
+        const nextRules = await db.runTransaction(async (tx) => {
+          const current = await tx.get(ref);
+          const merged = normalizeOrderMailRules({
+            ...(current.exists ? current.data() : {}),
+            ...(body.rules && typeof body.rules === "object" ? body.rules : {}),
+          });
+          tx.set(ref, { ...merged, updatedAt: new Date(), updatedBy: user.uid });
+          return merged;
+        });
+        return reply(200, { orderMailRules: nextRules, message: "Đã lưu quy tắc gửi thư đơn hàng tự động." });
+      }
+      if (body.action === "syncDefaultOrderTemplates") {
+        const targetStages = body.all === true
+          ? ORDER_AUTOMATION_STAGES
+          : ORDER_AUTOMATION_STAGES.filter((item) => item.stage === body.stage);
+        if (!targetStages.length) return reply(400, { message: "Chọn loại mẫu thư cần đồng bộ." });
+        const synced = {};
+        const now = new Date();
+        for (const stageMeta of targetStages) {
+          const preset = findMailPreset(stageMeta.presetId);
+          if (!preset) continue;
+          const message = validateOrderTemplate(preset);
+          if (stageMeta.stage === "received") {
+            await db.collection("newsletterSettings").doc("orderConfirmation").set({
+              ...message,
+              updatedAt: now,
+              updatedBy: user.uid,
+            });
+            synced.received = message;
+          } else {
+            const ref = db.collection("newsletterTemplates").doc(stageMeta.presetId);
+            await db.runTransaction(async (tx) => {
+              const saved = await tx.get(ref);
+              const previous = saved.data() || {};
+              tx.set(ref, {
+                ...previous,
+                name: preset.name,
+                kind: previous.kind || preset.kind || "private",
+                ...message,
+                design: message.design || null,
+                ...mailActor(user),
+                revision: saved.exists ? (previous.revision || 1) + 1 : 1,
+                usageTracked: saved.exists ? previous.usageTracked === true : false,
+                sentCount: previous.sentCount || 0,
+                usedRevisions: previous.usedRevisions || [],
+                createdAt: saved.exists ? previous.createdAt : now,
+                updatedAt: now,
+              });
+            });
+            synced[stageMeta.stage] = message;
+          }
+        }
+        return reply(200, {
+          synced,
+          message: body.all === true
+            ? "Đã đồng bộ toàn bộ mẫu thư đơn hàng về chuẩn mới (1. Đã xác nhận · 2. Đang giao hàng · 3. Hoàn tất)."
+            : `Đã đồng bộ mẫu “${targetStages[0].label}” về chuẩn mới.`,
+        });
       }
       if (body.action === "saveWelcome") {
         const message = validateMessage(body);

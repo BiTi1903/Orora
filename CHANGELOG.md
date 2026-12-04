@@ -1,3 +1,21 @@
+## 04/12/2026 — Chuẩn hóa 3 bước mẫu thư đơn hàng (1. Đã xác nhận · 2. Đang giao hàng · 3. Hoàn tất) và thêm quy tắc gửi tự động theo sự kiện & loại thanh toán
+
+- **Lý do**: Thanh tiến trình 3 bước trên các mẫu thư đơn hàng đang đặt tên và tô sáng lệch nhau (vd. mẫu Đang giao hàng hiển thị bước 3, mẫu Cảm ơn lại ghi 3 bước khác), bản xem trước trong form soạn thư chỉ dùng 1 đơn COD mẫu chung, và quản trị viên chưa có tùy chọn bật/tắt, chọn thời điểm gửi hoặc lọc loại thanh toán (COD / Chuyển khoản) cho từng mẫu thư tự động.
+- **Thay đổi chính**:
+  - **Đồng bộ thanh tiến trình 3 bước chuẩn** (`src/lib/mail-design.js`, `src/lib/mail-html.js`, `src/lib/mail-presets.js`):
+    - Chuẩn hóa toàn bộ mẫu thư đơn hàng và form chỉnh (`Khung và màu email › Mã đơn`) về cùng 3 bước: **`1. Đã xác nhận`** · **`2. Đang giao hàng`** · **`3. Hoàn tất`** (Hoàn tất chính là thư Cảm ơn sau khi nhận hàng).
+    - Sửa bước đang sáng (`orderActiveStep`): mẫu **1. Đã xác nhận đơn** & **Đã thanh toán (PayOS)** sáng bước `1`; mẫu **2. Đang giao hàng** sáng bước `2` (`✓ 1. Đã xác nhận` · `✓ 2. Đang giao hàng` · `3. Hoàn tất`); mẫu **3. Hoàn tất (Cảm ơn)** sáng đủ 3 bước (`✓` cả 3 bước); mẫu **Nhắc thanh toán** tắt thanh tiến trình mặc định vì đơn chưa thanh toán.
+    - Thêm nút **Đồng bộ mẫu này** và **Đồng bộ tất cả mẫu chuẩn** trong `Admin › Email / Đơn hàng › Thư tự động` (`OrderEmails.jsx`, `server/newsletter-admin.js` action `syncDefaultOrderTemplates`) để cập nhật nhanh các mẫu đã lưu cũ trong Firestore về chuẩn mới.
+  - **Xem trước đúng trạng thái từng mẫu trong form** (`src/admin/mail-order-preview.js`, `src/admin/MailWriter.jsx`):
+    - Thêm `sampleOrderForStage(stage)` để khung xem trước hiển thị đúng đơn minh họa theo loại thư đang chọn (Đã thanh toán, Chờ chuyển khoản có khung ngân hàng, Đang giao kèm mã vận đơn, Hoàn tất, Đã hủy, Đã hoàn tiền).
+  - **Quy tắc gửi tự động theo thời điểm & loại thanh toán** (`src/lib/order-mail-rules.js` mới, `src/admin/OrderEmails.jsx`, `server/newsletter-admin.js`, `server/orders.js`, `src/styles/admin.css`):
+    - Cho phép bật/tắt gửi tự động từng mẫu thư đơn hàng, chọn thời điểm gửi (vd. *Ngay khi khách đặt đơn* hoặc *Khi Admin chuyển sang Đã xác nhận*; hủy đơn chọn gửi tay hay gửi mọi lần hủy), chọn loại thanh toán áp dụng (*Tất cả*, *COD & Chuyển khoản thủ công*, *Chỉ COD*, *Chỉ Chuyển khoản*), và chỉnh số phút chờ gửi **Nhắc thanh toán** (`5–1440` phút).
+    - Server (`server/orders.js`) đọc `newsletterSettings/orderMailRules` để áp dụng thật trên các luồng: tạo đơn, fallback PayOS, webhook PayOS, nhắc thanh toán, tự hủy quá hạn, đổi trạng thái đơn và hoàn tiền.
+- **Kiểm tra**:
+  - `npm run check`: đạt (370/370 unit test qua, gồm bộ test mới `tests/order-mail-rules.test.js` và cập nhật `tests/mail-html.test.js`; ESLint sạch; Vite build và kiểm tra dung lượng gói đạt).
+  - Giới hạn: chưa chạy Playwright trực tiếp trên VM này do môi trường chưa cài sẵn binary Chromium của Playwright; đã đối chiếu `qa/admin-confirm.spec.js` giữ nguyên các nhãn và selector.
+- **Database**: Thêm tài liệu tùy chọn `newsletterSettings/orderMailRules` khi quản trị viên bấm lưu quy tắc gửi (chưa lưu thì dùng mặc định giữ nguyên hành vi cũ); không đổi cấu trúc bảng hiện có.
+
 ## 04/12/2026 — Bấm sản phẩm mở nhanh, hết giật; bỏ con trỏ "Xem" + nút hút chuột, cánh hoa rơi, 14 ngôi sao lấp lánh và chữ cực quang ở Hero
 
 - **Lý do**: Chủ shop thấy mở trang sản phẩm hơi lag và yêu cầu bỏ con trỏ "Xem" + nút hút theo chuột (mục 7 vừa làm). Chủ shop cũng yêu cầu xóa các hiệu ứng không dùng: nút Bật/Tắt cánh hoa (tạo dải trắng lẻ loi dưới Footer khi bật cánh hoa), chữ tiêu đề Hero chạy màu cực quang + quầng mờ đổi màu phía sau, 14 ngôi sao Sparkles nhấp nháy.
