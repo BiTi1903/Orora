@@ -1,3 +1,20 @@
+## 04/12/2026 — Nâng cấp Thống kê (Hôm nay/Hôm qua, GMV, dung tích, hoàn tiền), Phân khúc VIP & Visual Builder (toàn trang chủ, đổi thứ tự, bản chụp)
+
+- **Lý do**: Bổ sung trọn vẹn các hạng mục nâng cấp Admin theo chuẩn thương hiệu D2C cao cấp trên nền giao diện Admin gọn mới (`da519af`), giữ nguyên 100% giao diện trang khách mặc định.
+- **Thay đổi chính**:
+  - **Thống kê & Tổng quan** (`src/lib/analytics.js`, `server/analytics.js`, `src/admin/analytics-metrics.js`, `src/admin/AnalyticsDashboard.jsx`, `src/admin/Dashboard.jsx`, `src/admin/SalesReport.jsx`):
+    - Sửa `paidOrderSummary` và truy vấn `untrackedDays` trừ `refundedAmount` đồng nhất với `paidRevenue`.
+    - Bổ sung tham số `offset` và mốc **Hôm nay** (ở cả `Tổng quan` và `Thống kê`), **Hôm qua** (ở `Thống kê`) kèm so sánh kỳ liền trước.
+    - Bổ sung khối **Doanh thu đặt hàng (GMV)**, **COD / Chờ thanh toán**, **Khách mua lặp lại (`repeatRate`)** và bảng **Theo dung tích / phiên bản (`variants`)** trong `Chi tiết bán hàng` + xuất CSV.
+  - **Phân khúc khách hàng VIP & Nhắc tái mua** (`src/admin/OrderCustomers.jsx`, `src/styles/admin.css`): thêm bộ lọc 1 chạm *Tất cả · Mua lặp lại ≥ 2 đơn · Khách VIP · Sắp hết sản phẩm (30–45 ngày)* và nhãn phân khúc trên từng khách hàng.
+  - **Cầu nối nhanh Sản phẩm ↔ Chỉnh sửa giao diện** (`src/admin/ProductsAdmin.jsx`, `src/admin/builder/VisualBuilder.jsx`): thêm nút **Chỉnh giao diện trang SP ↗** mở thẳng mục `Chi tiết SP` (`productdetail`) trong Visual Builder.
+  - **Visual Builder nâng cao & Đổi thứ tự mục Trang chủ** (`src/lib/page-sections.js`, `src/admin/builder/save-sections.js`, `src/App.jsx`, `src/admin/builder/VisualBuilder.jsx`, `src/admin/builder/VisualBuilder.css`):
+    - Thêm chế độ **Xem toàn trang chủ liền mạch** (`Mục đang chọn` | `Toàn trang chủ`) cho phép bấm trực tiếp từng khối để chỉnh sửa.
+    - Cho phép **đổi thứ tự các mục thân Trang chủ (`↑ / ↓`)** lưu vào khóa tùy chọn `homeSectionOrder` và áp dụng thật tại `src/App.jsx` (khi chưa cấu hình vẫn giữ nguyên 100% thứ tự hiện tại).
+    - Thêm **Bản chụp giao diện (`Bản chụp`)** lưu tối đa 8 bản trong trình duyệt (tự động chụp khi lưu + lưu thủ công + khôi phục 1 chạm vào bản nháp).
+- **Kiểm tra đã chạy**: `npm run check` (366 unit tests, ESLint 0 lỗi / 0 cảnh báo, Vite build và kiểm tra giới hạn bundle).
+- **Ảnh hưởng database**: Tương thích ngược hoàn toàn; thêm khóa tùy chọn `homeSectionOrder` trên tài liệu `homeContent` khi Admin đổi thứ tự mục Trang chủ.
+
 ## 04/12/2026 — Admin gọn hơn: menu trái có biểu tượng, gom nút phụ vào "⋯", màu & font chung, thống kê một định nghĩa
 
 - **Lý do**: Chủ shop gửi danh sách góp ý giao diện Admin (menu trái, Đơn hàng, Sản phẩm, Chỉnh giao diện, Thống kê, Tổng quan) và yêu cầu "làm những phần này"; kèm yêu cầu trước đó "nút nhỏ lại" ở khối mua hàng.

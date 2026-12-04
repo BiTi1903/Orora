@@ -120,3 +120,41 @@ test('sales report returns daily revenue with the same definition as totals and 
   assert.equal(previous.revenue,300000);assert.equal(previous.orders,1);assert.equal(previous.from,'2026-10-27');assert.equal(previous.to,'2026-11-02');
   const plain=await call(undefined,{query:{days:'7',sales:'1'}});assert.equal(plain.body.sales.previous,undefined);
 });
+
+test('partial refunds match between series and salesReport; GMV, COD pending, repeat buyers, variants and offset work',async()=>{
+  const {db,call}=setup();
+  const yesterday=time-86400000;
+  await db.collection('orders').doc('o1').set({
+    createdAt:new Date(time),paymentStatus:'paid',status:'completed',totalAmount:500000,refundedAmount:100000,
+    customer:{email:'vip@example.com'},
+    items:[{id:'p1',name:'White Gel',optionLabel:'50ml',unitPrice:500000,quantity:1}],
+  });
+  await db.collection('orders').doc('o2').set({
+    createdAt:new Date(time+1000),paymentStatus:'unpaid',status:'new',totalAmount:300000,
+    customer:{email:'vip@example.com'},
+    items:[{id:'p1',name:'White Gel',optionLabel:'30ml',unitPrice:300000,quantity:1}],
+  });
+  await db.collection('orders').doc('o-prev').set({
+    createdAt:new Date(yesterday),paymentStatus:'paid',status:'completed',totalAmount:200000,
+    customer:{email:'other@example.com'},
+    items:[{id:'p1',name:'White Gel',optionLabel:'30ml',unitPrice:200000,quantity:1}],
+  });
+  const todayRes=await call(null,{query:{days:'1',sales:'1',compare:'1'}});
+  assert.equal(todayRes.statusCode,200);
+  assert.equal(todayRes.body.series[0].paidAmount,400000);
+  assert.equal(todayRes.body.sales.totals.revenue,400000);
+  assert.equal(todayRes.body.sales.summary.gmv,700000);
+  assert.equal(todayRes.body.sales.summary.codPendingOrders,1);
+  assert.equal(todayRes.body.sales.summary.codPendingAmount,300000);
+  assert.equal(todayRes.body.sales.summary.uniqueBuyers,1);
+  assert.equal(todayRes.body.sales.summary.repeatBuyers,1);
+  assert.equal(todayRes.body.sales.summary.repeatRate,100);
+  assert.equal(todayRes.body.sales.variants.length,2);
+  assert.equal(todayRes.body.sales.previous.revenue,200000);
+  assert.equal(todayRes.body.sales.previous.orders,1);
+
+  const yestRes=await call(null,{query:{days:'1',offset:'1',sales:'1'}});
+  assert.equal(yestRes.statusCode,200);
+  assert.equal(yestRes.body.series[0].day,'2026-11-08');
+  assert.equal(yestRes.body.series[0].paidAmount,200000);
+});

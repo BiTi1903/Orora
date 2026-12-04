@@ -64,6 +64,44 @@ export const PAGE_SECTIONS = [
   },
 ];
 
+export const DEFAULT_HOME_SECTION_ORDER = Object.freeze([
+  "about",
+  "productneeds",
+  "collection",
+  "lookbook",
+  "philosophy",
+  "features",
+  "reviews",
+  "newsletter",
+]);
+
+export function resolveHomeSectionOrder(customOrder, lookbookPlacement) {
+  if (Array.isArray(customOrder) && customOrder.length > 0) {
+    const allowed = new Set(DEFAULT_HOME_SECTION_ORDER);
+    const seen = new Set();
+    const result = [];
+    for (const key of customOrder) {
+      if (allowed.has(key) && !seen.has(key)) {
+        seen.add(key);
+        result.push(key);
+      }
+    }
+    for (const key of DEFAULT_HOME_SECTION_ORDER) {
+      if (!seen.has(key)) result.push(key);
+    }
+    return result;
+  }
+  const base = DEFAULT_HOME_SECTION_ORDER.filter((key) => key !== "lookbook");
+  const idx =
+    lookbookPlacement === "beforeCollection"
+      ? base.indexOf("collection")
+      : lookbookPlacement === "beforeReviews"
+        ? base.indexOf("reviews")
+        : base.indexOf("collection") + 1;
+  base.splice(idx >= 0 ? idx : 3, 0, "lookbook");
+  return base;
+}
+
 export function sectionIsEnabled(settings, key) {
   const field = PAGE_SECTIONS.find(section => section.key === key)?.settingsKey;
   return field ? settings?.[field]?.enabled !== false : settings?.sectionVisibility?.[key] !== false;

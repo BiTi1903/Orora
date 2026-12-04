@@ -25,7 +25,13 @@ import {
 import { normalizeSearch } from "../../lib/catalog-filters";
 import useDraftGuard from "../../hooks/useDraftGuard";
 import { createNav } from "./navbar-state";
-import { PAGE_SECTIONS as SECTION_LIST, PAGE_SECTION_GROUPS, sectionIsEnabled } from "../../lib/page-sections";
+import {
+  PAGE_SECTIONS as SECTION_LIST,
+  PAGE_SECTION_GROUPS,
+  DEFAULT_HOME_SECTION_ORDER,
+  resolveHomeSectionOrder,
+  sectionIsEnabled,
+} from "../../lib/page-sections";
 import { loadContentFonts } from "../../lib/font-loading";
 import { ThemeSettingsPanel } from "./NavbarPanels";
 import { DEFAULT_PRODUCT_NEEDS, DEFAULT_PRODUCT_FAQ } from "../../lib/product-discovery";
@@ -65,7 +71,7 @@ import About from "../../components/About";
 import Hero from "../../components/Hero";
 import Collection from "../../components/Collection";
 import ProductDetail from "../../components/ProductDetail";
-import { Testimonials, Features, Newsletter } from "../../components/Extras";
+import { Marquee, Testimonials, Features, Newsletter } from "../../components/Extras";
 
 import Footer from "../../components/Footer";
 import Navbar from "../../components/Navbar";
@@ -84,6 +90,37 @@ import {
 } from "./builder-updaters";
 import { DEFAULT_ABOUT } from "./defaults";
 
+const SNAPSHOT_STORAGE_KEY = "orora.builder.snapshots.v1";
+const MAX_SNAPSHOTS = 8;
+
+function readBuilderSnapshots() {
+  try {
+    const raw = localStorage.getItem(SNAPSHOT_STORAGE_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list.filter((item) => item && item.id && item.data) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeBuilderSnapshots(list) {
+  try {
+    localStorage.setItem(SNAPSHOT_STORAGE_KEY, JSON.stringify(list.slice(0, MAX_SNAPSHOTS)));
+  } catch {
+    /* Storage quota is optional */
+  }
+}
+
+function createBuilderSnapshotEntry(data, label = "") {
+  const now = Date.now();
+  return {
+    id: `${now}-${Math.random().toString(36).slice(2, 6)}`,
+    label: label.trim() || `Bản lưu ${new Date(now).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`,
+    at: now,
+    data: structuredClone(data),
+  };
+}
+
 export default function VisualBuilder({
   workspace = "home",
   requestedStoreSection = "links",
@@ -93,6 +130,11 @@ export default function VisualBuilder({
   const [compactPane, setCompactPane] = useState("edit");
   const [previewDevice, setPreviewDevice] = useState("desktop");
   const [previewZoom, setPreviewZoom] = useState("fit");
+  const [previewScope, setPreviewScope] = useState("section");
+  const [homeSectionOrder, setHomeSectionOrder] = useState(null);
+  const [snapshots, setSnapshots] = useState(() => readBuilderSnapshots());
+  const [snapshotsOpen, setSnapshotsOpen] = useState(false);
+  const [snapshotName, setSnapshotName] = useState("");
   const [reloadVersion, setReloadVersion] = useState(0);
   const [savedSnapshot, setSavedSnapshot] = useState("");
   const [mediaUploads, setMediaUploads] = useState({});
@@ -145,6 +187,20 @@ export default function VisualBuilder({
   const sampleProducts = PREVIEW_PRODUCTS;
   const detailProduct = (previewProductId && discoveryProducts.find((item) => item.id === previewProductId)) || PREVIEW_PRODUCTS[0];
   const isEnabled = (key) => sectionIsEnabled({ ...discovery, sectionVisibility }, key);
+  const resolvedHomeOrder = useMemo(
+    () => resolveHomeSectionOrder(homeSectionOrder, discovery.lookbook?.homePlacement),
+    [homeSectionOrder, discovery.lookbook?.homePlacement],
+  );
+  const moveHomeSection = (key, delta) => {
+    const idx = resolvedHomeOrder.indexOf(key);
+    const target = idx + delta;
+    if (idx < 0 || target < 0 || target >= resolvedHomeOrder.length) return;
+    const next = [...resolvedHomeOrder];
+    [next[idx], next[target]] = [next[target], next[idx]];
+    setEditVersion((value) => value + 1);
+    dirtySections.current.add("visibility");
+    setHomeSectionOrder(next);
+  };
   const toggleSection = (key) => {
     setEditVersion((value) => value + 1);
     const field = SECTION_LIST.find((section) => section.key === key)?.settingsKey;
@@ -156,7 +212,12 @@ export default function VisualBuilder({
       }));
     else setSectionVisibility((current) => ({ ...current, [key]: current[key] === false }));
   };
-  const storeTarget = requestedStoreSection === "tracking" ? "ordertracking" : "shoplinks";
+  const storeTarget =
+    requestedStoreSection === "tracking"
+      ? "ordertracking"
+      : SECTION_LIST.some((section) => section.key === requestedStoreSection)
+        ? requestedStoreSection
+        : "shoplinks";
   const storeRequest = workspace === "store" ? storeTarget + requestedStoreVersion : "";
   const [lastRequest, setLastRequest] = useState(storeRequest);
   const [activeSection, setActiveSection] = useState(storeRequest ? storeTarget : "hero");
@@ -209,6 +270,7 @@ export default function VisualBuilder({
       body: { fontFamily: data?.navStyles?.surfaces?.fontBody },
     });
     setSectionVisibility(data?.sectionVisibility || {});
+    setHomeSectionOrder(Array.isArray(data?.homeSectionOrder) && data.homeSectionOrder.length ? data.homeSectionOrder : null);
     setDiscovery({
       lookbook: normalizeLookbook(data?.lookbook),
       productNeeds: { ...DEFAULT_PRODUCT_NEEDS, ...data?.productNeeds },
@@ -422,6 +484,7 @@ export default function VisualBuilder({
         philosophy,
       }),
       sectionVisibility,
+      ...(homeSectionOrder ? { homeSectionOrder } : {}),
       ...discovery,
     }),
     [
@@ -437,9 +500,38 @@ export default function VisualBuilder({
       navbar,
       philosophy,
       sectionVisibility,
+      homeSectionOrder,
       discovery,
     ],
   );
+  const captureSnapshot = (label = "") => {
+    const entry = createBuilderSnapshotEntry(payload, label);
+    setSnapshots((current) => {
+      const next = [entry, ...current].slice(0, MAX_SNAPSHOTS);
+      writeBuilderSnapshots(next);
+      return next;
+    });
+  };
+  const restoreSnapshot = async (entry) => {
+    if (!entry?.data) return;
+    if (!await confirm(`Khôi phục bản chụp “${entry.label}” vào bản nháp? Bạn có thể xem trước trước khi bấm Lưu tất cả.`, {
+      title: "Khôi phục bản chụp giao diện",
+      confirmLabel: "Khôi phục vào bản nháp",
+    })) return;
+    hydrate(entry.data);
+    SECTION_LIST.forEach(({ key }) => dirtySections.current.add(key));
+    dirtySections.current.add("visibility");
+    setEditVersion((value) => value + 1);
+    setSnapshotsOpen(false);
+    setMessage({ type: "success", text: `Đã nạp bản chụp “${entry.label}” vào bản nháp. Bấm Lưu tất cả để áp dụng ra website.` });
+  };
+  const removeSnapshot = (id) => {
+    setSnapshots((current) => {
+      const next = current.filter((item) => item.id !== id);
+      writeBuilderSnapshots(next);
+      return next;
+    });
+  };
   const serializedPayload = useMemo(() => JSON.stringify(payload), [payload]);
   const isDirty = !loading && !loadError && Boolean(savedSnapshot) && serializedPayload !== savedSnapshot;
   const markDraftSaved = useDraftGuard(payload, { enabled: !loading && !loadError, busy: saving, dirty: isDirty });
@@ -568,6 +660,7 @@ export default function VisualBuilder({
       }
       await saveHomeContent(patch);
       baseline.current = mergeSavedValues(baseline.current || {}, patch);
+      captureSnapshot();
       markDraftSaved();
       clearHistory();
       setSavedSnapshot(serializedPayload);
@@ -640,6 +733,63 @@ export default function VisualBuilder({
           <button type="button" className="admin-btn" disabled={!canUndo || saving || loadError} onClick={() => replayEdit(undo)}>Hoàn tác</button>
           <button type="button" className="admin-btn" disabled={!canRedo || saving || loadError} onClick={() => replayEdit(redo)}>Làm lại</button>
           <SiteStyleMenu surfaces={typographySurfaces} disabled={saving || loadError} onPatch={patchSiteStyle} />
+          <div className="builder-snapshot-wrap">
+            <button
+              type="button"
+              className="admin-btn"
+              aria-expanded={snapshotsOpen}
+              disabled={saving || loadError}
+              onClick={() => setSnapshotsOpen((open) => !open)}
+            >
+              Bản chụp ({snapshots.length})
+            </button>
+            {snapshotsOpen && (
+              <div className="builder-snapshot-popover" role="dialog" aria-label="Bản chụp giao diện">
+                <div className="builder-snapshot-head">
+                  <strong>Bản lưu nhanh giao diện</strong>
+                  <button type="button" className="admin-btn" onClick={() => setSnapshotsOpen(false)}>Đóng</button>
+                </div>
+                <div className="builder-snapshot-create">
+                  <input
+                    type="text"
+                    value={snapshotName}
+                    onChange={(event) => setSnapshotName(event.target.value)}
+                    placeholder="Tên bản chụp (vd. Trước Tết)…"
+                    maxLength={60}
+                  />
+                  <button
+                    type="button"
+                    className="admin-btn primary"
+                    onClick={() => {
+                      captureSnapshot(snapshotName);
+                      setSnapshotName("");
+                      setMessage({ type: "success", text: "Đã lưu bản chụp giao diện." });
+                    }}
+                  >
+                    Lưu bản chụp
+                  </button>
+                </div>
+                {snapshots.length === 0 ? (
+                  <p className="admin-muted">Chưa có bản chụp nào. Hệ thống tự lưu mỗi khi bấm Lưu tất cả.</p>
+                ) : (
+                  <ul className="builder-snapshot-list">
+                    {snapshots.map((entry) => (
+                      <li key={entry.id}>
+                        <div>
+                          <strong>{entry.label}</strong>
+                          <small>{new Date(entry.at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</small>
+                        </div>
+                        <div className="builder-snapshot-actions">
+                          <button type="button" className="admin-btn" onClick={() => restoreSnapshot(entry)}>Khôi phục</button>
+                          <button type="button" className="admin-btn danger" aria-label={`Xóa bản chụp ${entry.label}`} onClick={() => removeSnapshot(entry.id)}>×</button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
           {canResetActive && <MoreMenu label="Thao tác khác cho mục này" align="left"><button type="button" role="menuitem" className="is-danger" disabled={saving || loadError} onClick={resetActive}>Khôi phục mặc định mục này…</button></MoreMenu>}
         </div>
 
@@ -729,7 +879,7 @@ export default function VisualBuilder({
           )}
           <div className="builder-section-list">
             {PAGE_SECTION_GROUPS.map((group) => {
-              const items = SECTION_LIST.filter(
+              let items = SECTION_LIST.filter(
                 (section) =>
                   (section.group || "home") === group.key &&
                   (normalizeSearch(section.label).includes(normalizeSearch(sectionSearch)) ||
@@ -737,11 +887,26 @@ export default function VisualBuilder({
                       matchesInspectorSearch(option.label, sectionSearch),
                     )),
               );
+              if (group.key === "home" && !sectionSearch.trim()) {
+                const fixedTop = ["navbar", "hero", "ticker"];
+                const rank = (key) => {
+                  const topIdx = fixedTop.indexOf(key);
+                  if (topIdx >= 0) return topIdx;
+                  if (key === "footer") return 999;
+                  const bodyIdx = resolvedHomeOrder.indexOf(key);
+                  return bodyIdx >= 0 ? 10 + bodyIdx : 500;
+                };
+                items = [...items].sort((a, b) => rank(a.key) - rank(b.key));
+              }
               if (!items.length) return null;
               return (
                 <div className="builder-section-group" key={group.key}>
                   <div className="builder-section-group-title">{group.label}</div>
-                  {items.map((section) => (
+                  {items.map((section) => {
+                    const orderIdx = DEFAULT_HOME_SECTION_ORDER.includes(section.key)
+                      ? resolvedHomeOrder.indexOf(section.key)
+                      : -1;
+                    return (
                     <div className="builder-section-row" key={section.key}>
                       <button
                         type="button"
@@ -774,6 +939,28 @@ export default function VisualBuilder({
 
                         {activeSection === section.key && <span className="builder-dot" />}
                       </button>
+                      {orderIdx >= 0 && !sectionSearch.trim() && (
+                        <div className="builder-section-order" aria-label={`Đổi vị trí ${section.label}`}>
+                          <button
+                            type="button"
+                            title="Đẩy lên trên"
+                            aria-label={`Đẩy ${section.label} lên trên`}
+                            disabled={orderIdx === 0 || loading || loadError || saving}
+                            onClick={() => moveHomeSection(section.key, -1)}
+                          >
+                            ↑
+                          </button>
+                          <button
+                            type="button"
+                            title="Đẩy xuống dưới"
+                            aria-label={`Đẩy ${section.label} xuống dưới`}
+                            disabled={orderIdx === resolvedHomeOrder.length - 1 || loading || loadError || saving}
+                            onClick={() => moveHomeSection(section.key, 1)}
+                          >
+                            ↓
+                          </button>
+                        </div>
+                      )}
                       {!section.hideVisibilityToggle && (
                         <button
                           type="button"
@@ -794,29 +981,48 @@ export default function VisualBuilder({
                         </button>
                       )}
                     </div>
-                  ))}
+                  );
+                  })}
                 </div>
               );
             })}
           </div>
           <p className="builder-visibility-help">
-            Bấm biểu tượng con mắt để ẩn/hiện mục trên website. Bấm Lưu để áp dụng; nội dung vẫn được giữ.
+            Dùng ↑ / ↓ để đổi thứ tự các mục Trang chủ; bấm con mắt để ẩn/hiện. Bấm Lưu để áp dụng.
           </p>
         </aside>
 
         <div className="builder-canvas">
           <div className="builder-canvas-head">
             <span>
-              {!SECTION_LIST.find((section) => section.key === activeSection)?.hideVisibilityToggle &&
-              !isEnabled(activeSection)
-                ? "Mục này đang tắt trên website · Vẫn có thể chỉnh sửa tại đây"
-                : "Xem trước thay đổi"}
+              {previewScope === "fullhome"
+                ? "Xem liền mạch toàn bộ Trang chủ · Bấm vào khối bất kỳ để chỉnh sửa"
+                : !SECTION_LIST.find((section) => section.key === activeSection)?.hideVisibilityToggle &&
+                  !isEnabled(activeSection)
+                  ? "Mục này đang tắt trên website · Vẫn có thể chỉnh sửa tại đây"
+                  : "Xem trước thay đổi"}
             </span>
 
-            {["policies","categories","shoplinks","ordertracking"].includes(activeSection) &&
+            {["policies","categories","shoplinks","ordertracking"].includes(activeSection) && previewScope !== "fullhome" &&
               <button type="button" className="admin-btn" onClick={() => switchSection(activeSection)}>Chỉnh mục này</button>}
             <div className="builder-preview-controls" role="group" aria-label="Điều khiển xem trước">
-              {!SECTION_LIST.find((section) => section.key === activeSection)?.hideVisibilityToggle && (
+              <div className="builder-scope-switch" role="group" aria-label="Phạm vi xem trước">
+                <button
+                  type="button"
+                  aria-pressed={previewScope === "section"}
+                  onClick={() => setPreviewScope("section")}
+                >
+                  Mục đang chọn
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={previewScope === "fullhome"}
+                  onClick={() => setPreviewScope("fullhome")}
+                >
+                  Toàn trang chủ
+                </button>
+              </div>
+              {previewScope !== "fullhome" && !SECTION_LIST.find((section) => section.key === activeSection)?.hideVisibilityToggle && (
                 <div className="builder-preview-visibility">
                   <button
                     type="button"
@@ -831,7 +1037,7 @@ export default function VisualBuilder({
                 </div>
               )}
               <div className="builder-device" role="group" aria-label="Thiết bị và tỉ lệ">
-                {activeSection === "productdetail" && discoveryProducts.length > 0 && (
+                {previewScope !== "fullhome" && activeSection === "productdetail" && discoveryProducts.length > 0 && (
                   <label className="builder-zoom-label">
                     SP xem trước
                     <select
@@ -894,7 +1100,64 @@ export default function VisualBuilder({
             selectedKey={selected}
             surfaces={navbar.navStyles?.surfaces}
           >
-            {activeSection === "theme" ? (
+            {previewScope === "fullhome" ? (
+              <div className="builder-fullpage-home">
+                {isEnabled("navbar") && (
+                  <div
+                    className={`builder-fullpage-slot${activeSection === "navbar" ? " is-active" : ""}`}
+                    onClickCapture={() => { if (activeSection !== "navbar") switchSection("navbar"); }}
+                  >
+                    <Navbar preview previewData={typed(navbar)} selectedElement={activeSection === "navbar" ? selected : ""} onSelect={(el) => { switchSection("navbar"); selectElement(el); }} />
+                  </div>
+                )}
+                {isEnabled("hero") && (
+                  <div
+                    className={`builder-fullpage-slot${activeSection === "hero" ? " is-active" : ""}`}
+                    onClickCapture={() => { if (activeSection !== "hero") switchSection("hero"); }}
+                  >
+                    <Hero preview previewData={typed(hero)} selectedElement={activeSection === "hero" ? selected : ""} onSelect={(el) => { switchSection("hero"); selectElement(el); }} />
+                  </div>
+                )}
+                {isEnabled("ticker") && (
+                  <div
+                    className={`builder-fullpage-slot${activeSection === "ticker" ? " is-active" : ""}`}
+                    onClickCapture={() => { if (activeSection !== "ticker") switchSection("ticker"); }}
+                  >
+                    <Marquee preview previewData={typed(ticker)} />
+                  </div>
+                )}
+                {resolvedHomeOrder.map((key) => {
+                  if (!isEnabled(key)) return null;
+                  let node = null;
+                  if (key === "about") node = <About preview previewData={typed(about)} selectedElement={activeSection === "about" ? selected : ""} onSelect={(el) => { switchSection("about"); selectElement(el); }} />;
+                  else if (key === "productneeds") node = <ProductNeedsView preview value={typed({ ...discovery.productNeeds, enabled: true }, ["productNeeds"])} products={discoveryProducts} loading={discoveryLoading} />;
+                  else if (key === "collection") node = <Collection preview previewData={typed({ ...collection, navStyles: navbar.navStyles, sectionVisibility })} selectedElement={activeSection === "collection" ? selected : ""} onSelect={(el) => { switchSection("collection"); selectElement(el); }} sampleProducts={sampleProducts.slice(0, 3)} />;
+                  else if (key === "lookbook") node = <LookbookView preview value={typed({ ...discovery.lookbook, enabled: true }, ["lookbook"])} products={discoveryProducts} />;
+                  else if (key === "philosophy") node = <ScrollText preview previewData={typed(philosophy)} selectedElement={activeSection === "philosophy" ? selected : ""} onSelect={(el) => { switchSection("philosophy"); selectElement(el); }} />;
+                  else if (key === "features") node = <Features preview previewData={typed(features)} selectedElement={activeSection === "features" ? selected : ""} onSelect={(el) => { switchSection("features"); selectElement(el); }} />;
+                  else if (key === "reviews") node = <Testimonials preview previewData={typed(reviews)} selectedElement={activeSection === "reviews" ? selected : ""} onSelect={(el) => { switchSection("reviews"); selectElement(el); }} />;
+                  else if (key === "newsletter") node = <Newsletter preview previewData={typed(newsletter)} selectedElement={activeSection === "newsletter" ? selected : ""} onSelect={(el) => { switchSection("newsletter"); selectElement(el); }} />;
+                  if (!node) return null;
+                  return (
+                    <div
+                      key={key}
+                      className={`builder-fullpage-slot${activeSection === key ? " is-active" : ""}`}
+                      onClickCapture={() => { if (activeSection !== key) switchSection(key); }}
+                    >
+                      {node}
+                    </div>
+                  );
+                })}
+                {isEnabled("footer") && (
+                  <div
+                    className={`builder-fullpage-slot${activeSection === "footer" ? " is-active" : ""}`}
+                    onClickCapture={() => { if (activeSection !== "footer") switchSection("footer"); }}
+                  >
+                    <Footer preview previewData={typed(footer)} selectedElement={activeSection === "footer" ? selected : ""} onSelect={(el) => { switchSection("footer"); selectElement(el); }} />
+                  </div>
+                )}
+              </div>
+            ) : activeSection === "theme" ? (
               <>
                 <Hero preview previewData={typed(hero)} />
                 <Collection

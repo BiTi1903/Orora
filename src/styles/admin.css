@@ -1385,3 +1385,21 @@ button.kpi-card:hover { border-color:var(--ad-line-rose, #f0d6e1); box-shadow:0 
   box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ad-primary, #b8446d);
   transform: scale(1.08);
 }
+
+/* Customer VIP & Replenishment segments */
+.admin-customer-segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.admin-customer-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+.admin-badge.is-warm {
+  background: #fff4e5;
+  color: #9a5400;
+}

@@ -80,9 +80,9 @@ export function keyMetrics(report) {
   };
 }
 
-export function useAnalyticsReport(days, revision = 0) {
+export function useAnalyticsReport(days, revision = 0, offset = 0) {
   const [state, setState] = useState({ key: null });
-  const key = `${days}:${revision}`;
+  const key = `${days}:${offset}:${revision}`;
   useEffect(() => {
     let alive = true;
     const controller = new AbortController();
@@ -90,7 +90,13 @@ export function useAnalyticsReport(days, revision = 0) {
       try {
         const token = await auth?.currentUser?.getIdToken();
         if (!token) throw Error("Vui lòng đăng nhập lại.");
-        const response = await fetch(`/api/analytics?days=${days}&sales=1&compare=1`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal, cache: "no-store" });
+        const qs = new URLSearchParams({
+          days: String(days),
+          sales: "1",
+          compare: "1",
+          ...(offset > 0 ? { offset: String(offset) } : {}),
+        });
+        const response = await fetch(`/api/analytics?${qs}`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal, cache: "no-store" });
         const result = await response.json().catch(() => { throw Error("Chưa kết nối được API thống kê. Vui lòng thử lại sau."); });
         if (!response.ok) throw Error(result.message || "Chưa tải được thống kê.");
         if (!validAnalyticsReport(result, days)) throw Error("Dữ liệu thống kê chưa đầy đủ hoặc không hợp lệ. Vui lòng tải lại.");
@@ -100,6 +106,6 @@ export function useAnalyticsReport(days, revision = 0) {
       }
     }, 120);
     return () => { alive = false; clearTimeout(timer); controller.abort(); };
-  }, [days, key]);
+  }, [days, offset, key]);
   return state.key === key ? state : { key, loading: true };
 }
