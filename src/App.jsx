@@ -8,7 +8,7 @@ import MobileGlass from './components/MobileGlass';
 import MobileShopNav from "./components/MobileShopNav";
 import SiteAnalytics from "./components/SiteAnalytics";
 
-import { sectionIsEnabled } from "./lib/page-sections";
+import { resolveHomeSectionOrder, sectionIsEnabled } from "./lib/page-sections";
 import ProductNeeds from "./components/ProductDiscovery";
 import useHomeContent from "./hooks/useHomeContent";
 import { lazy, Suspense, useEffect, useRef } from "react";
@@ -136,18 +136,20 @@ function App() {
                 {visible("ticker") && <Marquee />}
               </div>
 
-              {visible("about") && <About />}
+              {(() => {
+                const blocks = {
+                  about: visible("about") ? <About key="about" /> : null,
+                  productneeds: visible("productneeds") ? <ProductNeeds key="productneeds" /> : null,
+                  collection: visible("collection") ? <Collection key="collection" /> : null,
+                  lookbook: visible("lookbook") ? <Lookbook key="lookbook" /> : null,
+                  philosophy: visible("philosophy") ? <ScrollText key="philosophy" /> : null,
+                  features: visible("features") ? <Features key="features" /> : null,
+                  reviews: visible("reviews") ? <Testimonials key="reviews" /> : null,
+                  newsletter: visible("newsletter") ? <Newsletter key="newsletter" /> : null,
+                };
+                return resolveHomeSectionOrder(home.homeSectionOrder, home.lookbook?.homePlacement).map((key) => blocks[key]);
+              })()}
 
-              {visible("productneeds") && <ProductNeeds />}
-              {visible("lookbook") && home.lookbook?.homePlacement === "beforeCollection" && <Lookbook />}
-              {visible("collection") && <Collection />}
-              {visible("lookbook") && (!home.lookbook?.homePlacement || !["beforeCollection", "beforeReviews"].includes(home.lookbook.homePlacement)) && <Lookbook />}
-              {visible("philosophy") && <ScrollText />}
-
-              {visible("features") && <Features />}
-              {visible("lookbook") && home.lookbook?.homePlacement === "beforeReviews" && <Lookbook />}
-                 {visible("reviews") && <Testimonials />}
-   {visible("newsletter") && <Newsletter />}
               {visible("footer") && <Footer />}
 <CursorSparkle enabled={home.navStyles?.surfaces?.cursorSparkle === true} />
 {!home.loading && <Petals settings={home.navStyles?.surfaces?.petals} />}

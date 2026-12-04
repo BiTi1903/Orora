@@ -79,3 +79,17 @@ test('navigationLabel preserves user-entered English labels verbatim in Vietname
   }
 });
 
+test('resolveHomeSectionOrder preserves default layout and applies custom admin order', async () => {
+  const { resolveHomeSectionOrder, DEFAULT_HOME_SECTION_ORDER } = await import('../src/lib/page-sections.js');
+  assert.deepEqual(resolveHomeSectionOrder(null, null), [...DEFAULT_HOME_SECTION_ORDER]);
+  const beforeCol = resolveHomeSectionOrder(null, 'beforeCollection');
+  assert.equal(beforeCol.indexOf('lookbook') + 1, beforeCol.indexOf('collection'));
+  const custom = resolveHomeSectionOrder(['collection', 'about', 'unknown_key']);
+  assert.equal(custom[0], 'collection');
+  assert.equal(custom[1], 'about');
+  assert.equal(custom.length, DEFAULT_HOME_SECTION_ORDER.length);
+  const payload = editedSectionPayload({ homeSectionOrder: custom, sectionVisibility: { about: true }, other: 1 }, ['visibility']);
+  assert.deepEqual(payload.homeSectionOrder, custom);
+  assert.equal(payload.other, undefined);
+});
+

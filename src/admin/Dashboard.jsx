@@ -51,10 +51,10 @@ export default function Dashboard({ pendingCount, statusCounts, onOpenOrder, onO
   ].filter(Boolean);
   return <section className="admin-overview">
     <div className="admin-top">
-      <div><h1>Tổng quan</h1><p className="admin-muted">Kết quả bán hàng {days} ngày gần nhất so với {days} ngày trước đó.</p></div>
+      <div><h1>Tổng quan</h1><p className="admin-muted">{days === 1 ? "Kết quả bán hàng hôm nay so với hôm qua." : `Kết quả bán hàng ${days} ngày gần nhất so với ${days} ngày trước đó.`}</p></div>
       <div className="admin-actions">
         <div className="analytics-presets" role="group" aria-label="Khoảng thời gian tổng quan">
-          {[7, 30].map((value) => <button key={value} type="button" aria-pressed={days === value} onClick={() => setDays(value)}>{value} ngày</button>)}
+          {[[1, "Hôm nay"], [7, "7 ngày"], [30, "30 ngày"]].map(([value, label]) => <button key={value} type="button" aria-pressed={days === value} onClick={() => setDays(value)}>{label}</button>)}
         </div>
         {onOpenAnalytics && <button type="button" className="admin-btn" onClick={onOpenAnalytics}>Xem thống kê</button>}
       </div>

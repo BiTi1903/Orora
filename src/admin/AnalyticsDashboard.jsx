@@ -5,10 +5,12 @@ import { InfoTip, KpiCard, KpiRow } from "./AnalyticsKit";
 import { METRIC_HELP, formatAxisCount, formatAxisMoney, formatCount, formatPct, keyMetrics, useAnalyticsReport } from "./analytics-metrics";
 
 const PRESETS = [
-  { days: 7, label: "7 ngày" },
-  { days: 14, label: "14 ngày" },
-  { days: 30, label: "30 ngày" },
-  { days: 90, label: "90 ngày" },
+  { key: "today", days: 1, offset: 0, label: "Hôm nay" },
+  { key: "yesterday", days: 1, offset: 1, label: "Hôm qua" },
+  { key: "7d", days: 7, offset: 0, label: "7 ngày" },
+  { key: "14d", days: 14, offset: 0, label: "14 ngày" },
+  { key: "30d", days: 30, offset: 0, label: "30 ngày" },
+  { key: "90d", days: 90, offset: 0, label: "90 ngày" },
 ];
 
 const TRAFFIC_FIELDS = [
@@ -571,9 +573,12 @@ function TopRevenueProducts({ products }) {
 }
 
 export default function AnalyticsDashboard() {
-  const [days, setDays] = useState(7);
+  const [rangeKey, setRangeKey] = useState("7d");
+  const range = PRESETS.find((preset) => preset.key === rangeKey) || PRESETS[2];
+  const days = range.days;
+  const offset = range.offset;
   const [revision, setRevision] = useState(0);
-  const state = useAnalyticsReport(days, revision);
+  const state = useAnalyticsReport(days, revision, offset);
   const busy = Boolean(state.loading);
   const error = state.error || "";
   const data = state.data || null;
@@ -593,7 +598,7 @@ export default function AnalyticsDashboard() {
   const maxClicks = Math.max(1, ...interest.map((p) => Math.max(p.clicks || 0, p.views || 0)));
   const compareLabel = "so với kỳ trước";
 
-  const selectRange = (nextDays) => { if (nextDays !== days) setDays(nextDays); };
+  const selectRange = (nextKey) => { if (nextKey !== rangeKey) setRangeKey(nextKey); };
 
   const exportCsv = () => {
     if (!series.length) return;
@@ -606,7 +611,7 @@ export default function AnalyticsDashboard() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `orora-thong-ke-${days}ngay.csv`;
+    link.download = `orora-thong-ke-${range.key}.csv`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
@@ -624,7 +629,7 @@ export default function AnalyticsDashboard() {
         <div className="analytics-controls">
           <div className="analytics-presets" role="group" aria-label="Chọn khoảng thời gian">
             {PRESETS.map((preset) => (
-              <button key={preset.days} type="button" aria-pressed={days === preset.days} onClick={() => selectRange(preset.days)}>{preset.label}</button>
+              <button key={preset.key} type="button" aria-pressed={rangeKey === preset.key} onClick={() => selectRange(preset.key)}>{preset.label}</button>
             ))}
           </div>
           {series.length > 0 && <button type="button" className="admin-btn" onClick={exportCsv}>Xuất CSV</button>}

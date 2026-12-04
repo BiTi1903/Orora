@@ -3,7 +3,7 @@ const FIELDS = {
   productneeds: ["productNeeds"],
   productfaq: ["productFaq"],
   productcare: ["productCareGuide"],
-  visibility: ["sectionVisibility"],
+  visibility: ["sectionVisibility", "homeSectionOrder"],
   navbar: ["navLogo", "navLinks", "navStyles", "translations"],
   hero: ["heroEyebrow", "heroTitle", "heroSeoHeading", "heroDescription", "heroRotator", "heroRotatorPrefix", "heroRotatorSuffix", "heroStyles", "heroButtonText", "heroButtonLink", "shopButtonText", "shopButtonLink", "heroImage", "heroImageMobile", "heroChip1", "heroChip2", "heroChip3", "heroGlassCards", "heroRingText", "heroScrollText"],
   about: ["storyLabel", "storyTitle", "storyHighlight", "storyText", "storyImage", "storyImages", "storyStats", "aboutBuilder", "aboutStyles"],

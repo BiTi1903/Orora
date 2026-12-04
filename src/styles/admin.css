@@ -1398,3 +1398,20 @@ button.kpi-card:hover { border-color:var(--ad-line-rose, #f0d6e1); box-shadow:0 
 .order-status-steps li.is-current > span { border-color: var(--ad-primary); box-shadow: 0 0 0 4px rgba(184, 68, 109, .16); }
 .order-status-steps li.is-current { color: var(--ad-ink); font-weight: 600; }
 .order-status-cancelled { margin: 4px 0 12px; padding: 8px 12px; border-radius: 8px; background: #fbe6ec; color: #9a3358; font-weight: 600; }
+/* Customer VIP & Replenishment segments */
+.admin-customer-segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.admin-customer-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+.admin-badge.is-warm {
+  background: #fff4e5;
+  color: #9a5400;
+}

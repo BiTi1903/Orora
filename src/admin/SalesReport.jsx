@@ -8,20 +8,24 @@ const csvCell = (value) => {
   return /[",\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 };
 
-// Bảng chi tiết theo sản phẩm, nguồn khách và mã ưu đãi (số tổng nằm ở các thẻ chỉ số phía trên).
+// Bảng chi tiết theo sản phẩm, dung tích, nguồn khách và mã ưu đãi (số tổng nằm ở các thẻ chỉ số phía trên).
 export default function SalesReport({ days, sales }) {
-  const { products, sources, promotions } = sales;
+  const { products, variants = [], sources, promotions, summary } = sales;
   const exportCsv = () => {
     const rows = [
       ["Báo cáo bán hàng", `${days} ngày`], [],
       ["Theo sản phẩm"], ["Sản phẩm", "Lượt xem", "Đơn", "Số lượng", "Tỷ lệ chuyển đổi (%)", "Doanh thu thực nhận"],
       ...products.map((item) => [item.name, item.views, item.orders, item.units, item.conversion ?? "", item.revenue]), [],
+      ...(variants.length ? [
+        ["Theo dung tích / phiên bản"], ["Sản phẩm", "Dung tích", "Đơn", "Số lượng", "Doanh thu thực nhận"],
+        ...variants.map((item) => [item.name, item.optionLabel, item.orders, item.units, item.revenue]), [],
+      ] : []),
       ["Theo nguồn khách"], ["Nguồn", "Đơn", "Đơn đã thanh toán", "Doanh thu", "Tỷ trọng (%)", "Chiến dịch"],
       ...sources.map((item) => [item.label, item.orders, item.paidOrders, item.revenue, item.share ?? "", item.campaigns.join(" ")]), [],
       ["Theo mã ưu đãi"], ["Mã", "Đơn", "Đơn đã thanh toán", "Tổng giảm", "Doanh thu"],
       ...promotions.map((item) => [item.code, item.orders, item.paidOrders, item.discount, item.revenue]),
     ];
-    const blob = new Blob(["﻿" + rows.map((row) => row.map(csvCell).join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob(["\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     link.download = `orora-bao-cao-ban-hang-${days}ngay.csv`;
@@ -30,11 +34,25 @@ export default function SalesReport({ days, sales }) {
   };
   return <section className="admin-card sales-report">
     <div className="admin-top"><div><h2>Chi tiết bán hàng</h2><p className="admin-muted">Doanh thu và tỷ lệ chuyển đổi dùng cùng cách tính với các thẻ chỉ số phía trên.</p></div><button type="button" className="admin-btn" onClick={exportCsv}>Xuất CSV báo cáo</button></div>
+    {summary && (
+      <div className="sales-kpis">
+        <div><span>Doanh thu đặt hàng (GMV)</span><strong>{formatVnd(summary.gmv || 0)}</strong><small>Gồm mọi đơn chưa hủy</small></div>
+        <div><span>COD / Chờ thanh toán</span><strong>{formatVnd(summary.codPendingAmount || 0)}</strong><small>{num(summary.codPendingOrders || 0)} đơn chưa thu tiền</small></div>
+        <div><span>Khách mua lặp lại</span><strong>{summary.repeatRate != null ? pct(summary.repeatRate) : "0%"}</strong><small>{summary.uniqueBuyers ? `${num(summary.repeatBuyers)}/${num(summary.uniqueBuyers)} khách ≥ 2 đơn` : "Chưa có khách đặt trong kỳ"}</small></div>
+      </div>
+    )}
     <h3>Theo sản phẩm</h3>
     <div className="analytics-data-scroll"><table className="admin-table analytics-table">
       <thead><tr><th>Sản phẩm</th><th className="num">Lượt xem</th><th className="num">Đơn</th><th className="num">SL bán</th><th className="num">Chuyển đổi <small>(đơn/lượt xem)</small></th><th className="num">Doanh thu</th></tr></thead>
       <tbody>{products.length ? products.map((item) => <tr key={item.id}><td>{item.name}</td><td className="num">{num(item.views)}</td><td className="num">{num(item.orders)}</td><td className="num">{num(item.units)}</td><td className="num">{pct(item.conversion)}</td><td className="num">{formatVnd(item.revenue)}</td></tr>) : <tr><td colSpan={6} className="admin-muted">Chưa có đơn hoặc lượt xem sản phẩm trong khoảng này.</td></tr>}</tbody>
     </table></div>
+    {variants.length > 0 && <>
+      <h3>Theo dung tích / phiên bản</h3>
+      <div className="analytics-data-scroll"><table className="admin-table analytics-table">
+        <thead><tr><th>Sản phẩm</th><th>Dung tích</th><th className="num">Đơn</th><th className="num">SL bán</th><th className="num">Doanh thu</th></tr></thead>
+        <tbody>{variants.map((item) => <tr key={`${item.id}::${item.optionLabel}`}><td>{item.name}</td><td><span className="admin-badge off">{item.optionLabel}</span></td><td className="num">{num(item.orders)}</td><td className="num">{num(item.units)}</td><td className="num">{formatVnd(item.revenue)}</td></tr>)}</tbody>
+      </table></div>
+    </>}
     <h3>Nguồn khách</h3>
     <div className="analytics-data-scroll"><table className="admin-table analytics-table">
       <thead><tr><th>Nguồn</th><th className="num">Đơn</th><th className="num">Đã TT</th><th className="num">Doanh thu</th><th className="num">Tỷ trọng</th><th>Chiến dịch</th></tr></thead>
