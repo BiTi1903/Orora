@@ -5,12 +5,11 @@ import '../styles/product-card-actions.css';
 import { formatProductPrice } from "../lib/commerce";
 import { mobileImageVars, imageFrameMetrics, imageFrameBorderStyle } from "../lib/image-layout";
 import { memo, useEffect, useRef } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { flushSync } from "react-dom";
+import { Link, useLocation } from "react-router-dom";
 import { splitColor, toCss } from "../lib/typography";
 import ProductSlideshow from "./ProductSlideshow";
 import { cdnSrc, CARD, responsiveImage } from "../lib/image-cdn";
-import { prepareProductDetail, navigateWithImage } from "../lib/product-navigation";
+import { prepareProductDetail } from "../lib/product-navigation";
 import { useLocale, translatePhrase } from "../lib/i18n";
 
 function ProductCard({
@@ -39,7 +38,6 @@ function ProductCard({
   const locale = useLocale();
   const tr = (val) => (!preview && locale !== "vi" ? translatePhrase(val, locale) : val);
   const location = useLocation();
-  const navigate = useNavigate();
   const catalogState = location.pathname === "/" ? { catalogSearch: location.search } : undefined;
   const mobile=styles.mobileActions||{};
   const desktop=styles.desktopActions||{},desktopPrice=desktop.price||{};
@@ -126,13 +124,8 @@ function ProductCard({
     preview && selectedElement === key ? "builder-selected" : "";
 
   const prepare = () => { if (!preview) prepareProductDetail(image); };
-  const openDetail = (event) => {
-    if (preview) return;
-    const img = frameRef.current?.querySelector("img");
-    if (!navigateWithImage(event, { image, img, go: () => flushSync(() => navigate(`/product/${slug}`, { state: catalogState })) })) prepare();
-  };
-  // Chạm (pointerdown) là bắt đầu tải trang chi tiết + ảnh, trước khi nhấc tay.
-  const intentProps = { onPointerEnter: event => { if (event.pointerType === "mouse") prepare(); }, onPointerDown: prepare, onFocus: prepare, onClick: openDetail };
+  // Chạm (pointerdown) là bắt đầu tải trang chi tiết + ảnh, trước khi nhấc tay; điều hướng qua chuyển trang mượt thống nhất của StorefrontRouter.
+  const intentProps = { onPointerEnter: event => { if (event.pointerType === "mouse") prepare(); }, onPointerDown: prepare, onFocus: prepare, onClick: prepare };
   const ImageWrap = preview ? "div" : Link;
   const imageProps = preview
     ? {}

@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Router, UNSAFE_createBrowserHistory as createBrowserHistory } from "react-router-dom";
-import { imageTransitionActive } from "../lib/product-navigation";
 import { getLocale, setLocale } from "../lib/i18n";
 import { localeBase, localeFromPath, localizedPath } from "../lib/locale-path";
 
@@ -24,7 +23,7 @@ const isAdminPath = (pathname) => /^\/admin(?:\/|$)/.test(pathname);
 // View Transitions, không bật giảm chuyển động. Vuốt lùi trên điện thoại đã có hiệu ứng riêng nên bỏ qua.
 function pageTransitionAllowed(previous, next, action) {
   if (typeof document === "undefined" || typeof document.startViewTransition !== "function") return false;
-  if (!document.documentElement.hasAttribute("data-page-transition") || imageTransitionActive()) return false;
+  if (!document.documentElement.hasAttribute("data-page-transition")) return false;
   if (previous.pathname === next.pathname || isAdminPath(previous.pathname) || isAdminPath(next.pathname)) return false;
   if (document.visibilityState !== "visible" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
   return !(action === "POP" && window.matchMedia("(hover: none)").matches);

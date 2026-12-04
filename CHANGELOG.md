@@ -1,3 +1,14 @@
+## 04/12/2026 — Bỏ hiệu ứng kéo ảnh ngang khi mở sản phẩm, dùng chuyển trang mượt chuẩn editorial
+
+- **Lý do**: Hiệu ứng phóng/kéo ảnh sản phẩm ngang màn hình (`orora-product-image` View Transition) gây méo tỷ lệ ảnh và thiếu tinh tế; chủ shop yêu cầu bỏ và chuyển sang kiểu chuyển trang mượt gọn gàng như các website thương hiệu cao cấp.
+- **Thay đổi chính**:
+  - `src/lib/product-navigation.js`, `src/components/ProductCard.jsx`, `src/styles/product-detail.css`: Bỏ `navigateWithImage`, `imageTransitionActive` và quy tắc CSS `view-transition-name: orora-product-image`. Giữ nguyên cơ chế tải sẵn mã trang chi tiết và ảnh sản phẩm khi rảnh / lúc chạm (`prefetchProductDetail`, `prepareProductDetail`) để mở trang tức thì.
+  - `src/components/StorefrontRouter.jsx`, `src/styles/page-motion.css`: Toàn bộ luồng chuyển từ thẻ sản phẩm sang trang chi tiết đi qua hiệu ứng chuyển trang thống nhất (mờ dần + nổi nhẹ lên êm với đường cong `cubic-bezier(.22, 1, .36, 1)`, thanh điều hướng trên và thanh dưới đứng yên). Vẫn chỉnh được kiểu chuyển trang (*Nổi nhẹ lên* / *Mờ dần* / *Trượt ngang*), thời gian và bật/tắt trong **Admin › Thiết kế toàn trang › Chuyển trang và thanh tải**.
+  - `src/admin/builder/SurfaceSettings.jsx`: Gỡ công tắc thừa *"Ảnh sản phẩm chuyển mượt sang trang chi tiết"* và cập nhật dòng hướng dẫn trỏ xuống mục *Chuyển trang và thanh tải* ngay bên dưới.
+- **Kiểm tra**:
+  - `npm run check`: đạt (367/367 unit test qua, ESLint sạch, Vite build và giới hạn dung lượng gói đạt).
+- **Database**: không thay đổi cấu trúc, không ghi dữ liệu.
+
 ## 04/12/2026 — Chat AI: đổi model OpenAI mặc định sang GPT-6 Luna (`gpt-6-luna`)
 
 - **Lý do**: Chủ shop yêu cầu chuyển model Chat AI sang GPT-6 Luna (`gpt-6-luna`).
