@@ -1,8 +1,8 @@
 import SalesReport from "./SalesReport";
-import { validAnalyticsReport } from "../lib/analytics";
-import { useEffect, useId, useState } from "react";
-import { auth } from "../lib/firebaseAuth";
+import { useId, useState } from "react";
 import { formatVnd } from "../lib/commerce";
+import { InfoTip, KpiCard, KpiRow } from "./AnalyticsKit";
+import { METRIC_HELP, formatAxisCount, formatAxisMoney, formatCount, formatPct, keyMetrics, useAnalyticsReport } from "./analytics-metrics";
 
 const PRESETS = [
   { days: 7, label: "7 ngày" },
@@ -13,14 +13,12 @@ const PRESETS = [
 
 const TRAFFIC_FIELDS = [
   { key: "pageViews", label: "Lượt xem", color: "#b8446d" },
-  { key: "visitors", label: "Khách/ngày", color: "#4f7cac" },
+  { key: "visitors", label: "Khách", color: "#4f7cac" },
   { key: "productClicks", label: "Bấm sản phẩm", color: "#d4832a" },
 ];
 
 const shortDay = (day) => `${day.slice(8)}/${day.slice(5, 7)}`;
 const fullDay = (day) => day.split("-").reverse().join("/");
-const compact = (n) =>
-  new Intl.NumberFormat("vi-VN", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 
 function niceCeiling(peak, money = false) {
   const floor = money ? 100000 : 4;
@@ -71,7 +69,7 @@ function RevenueBarChart({ series }) {
     <div className="admin-card analytics-chart-card">
       <div className="analytics-card-head">
         <div>
-          <h3>Giá trị đơn đã thanh toán theo ngày đặt</h3>
+          <h3>Doanh thu theo ngày <InfoTip text={METRIC_HELP.revenue} label="Doanh thu" /></h3>
           <p className="analytics-card-sub">
             Tổng kỳ: <strong>{formatVnd(totalRevenue)}</strong>
             {peak > 0 ? ` · Ngày cao nhất: ${formatVnd(peak)}` : ""}
@@ -80,7 +78,7 @@ function RevenueBarChart({ series }) {
         <div className="analytics-legend">
           <span>
             <i style={{ background: "#b8446d" }} />
-            Doanh thu (đ)
+            Doanh thu
           </span>
         </div>
       </div>
@@ -125,7 +123,7 @@ function RevenueBarChart({ series }) {
                       strokeDasharray={ratio === 0 ? undefined : "4 4"}
                     />
                     <text x={padLeft - 8} y={yPos + 4} textAnchor="end">
-                      {compact(tickVal)}
+                      {formatAxisMoney(tickVal)}
                     </text>
                   </g>
                 );
@@ -328,8 +326,8 @@ function TrafficLineChart({ series }) {
     <div className="admin-card analytics-chart-card">
       <div className="analytics-card-head">
         <div>
-          <h3>Lượt truy cập &amp; tương tác sản phẩm</h3>
-          <p className="analytics-card-sub">Bấm vào nhãn bên phải để bật/tắt từng đường dữ liệu</p>
+          <h3>Lượt truy cập</h3>
+          <p className="analytics-card-sub">Bấm nhãn để bật/tắt từng đường</p>
         </div>
         <div className="analytics-legend" role="group" aria-label="Bật tắt đường dữ liệu truy cập">
           {TRAFFIC_FIELDS.map((field) => {
@@ -389,7 +387,7 @@ function TrafficLineChart({ series }) {
                       strokeDasharray={ratio === 0 ? undefined : "4 4"}
                     />
                     <text x={padLeft - 8} y={yPos + 4} textAnchor="end">
-                      {compact(tickVal)}
+                      {formatAxisCount(tickVal)}
                     </text>
                   </g>
                 );
@@ -523,86 +521,86 @@ function TrafficLineChart({ series }) {
   );
 }
 
+const FUNNEL_COLORS = ["#b8446d", "#c45a80", "#d07394", "#dc8ea9", "#5f8f6b"];
+
+function PurchaseFunnel({ steps, funnel }) {
+  const first = steps[0]?.value || 0;
+  return <div className="admin-card analytics-funnel">
+    <div className="analytics-card-head"><div>
+      <h3>Phễu mua hàng <InfoTip text="Mỗi bước là số lượt trong kỳ. % bên phải = so với bước ngay trước. Khách bấm “Mua ngay” có thể bỏ qua bước giỏ hàng." label="Phễu mua hàng" /></h3>
+      <p className="analytics-card-sub">Từ lượt ghé thăm đến đơn đã thanh toán</p>
+    </div></div>
+    <ol className="funnel-steps">
+      {steps.map((step, index) => {
+        const previous = index ? steps[index - 1].value : null;
+        const width = first > 0 ? Math.max(3, Math.min(100, (step.value / first) * 100)) : 0;
+        return <li key={step.key}>
+          <span className="funnel-label">{step.label}</span>
+          <span className="funnel-bar"><i style={{ width: `${width}%`, background: FUNNEL_COLORS[index] }} /></span>
+          <strong className="funnel-value">{formatCount(step.value)}</strong>
+          <span className="funnel-rate">{index > 0 && previous > 0 ? formatPct((step.value / previous) * 100) : ""}</span>
+        </li>;
+      })}
+    </ol>
+    {funnel && <details className="analytics-notes"><summary>Xem theo thiết bị</summary>
+      <div className="analytics-data-scroll"><table className="admin-table analytics-table"><thead><tr><th>Bước</th><th className="num">Điện thoại</th><th className="num">Máy tính</th></tr></thead><tbody>
+        {Object.entries({ product_view: "Xem sản phẩm", add_cart: "Thêm vào giỏ", checkout_start: "Mở trang đặt hàng", order_success: "Đặt hàng thành công" }).map(([key, label]) => <tr key={key}><th>{label}</th><td className="num">{formatCount(funnel.mobile?.[key])}</td><td className="num">{formatCount(funnel.desktop?.[key])}</td></tr>)}
+      </tbody></table></div>
+    </details>}
+  </div>;
+}
+
+function TopRevenueProducts({ products }) {
+  const top = (products || []).filter((item) => item.revenue > 0).slice(0, 8);
+  const max = Math.max(1, ...top.map((item) => item.revenue));
+  return <div className="admin-card">
+    <div className="analytics-card-head"><div>
+      <h3>Sản phẩm bán chạy <InfoTip text="Xếp theo doanh thu. Doanh thu của đơn nhiều sản phẩm được chia theo giá trị từng dòng." label="Sản phẩm bán chạy" /></h3>
+      <p className="analytics-card-sub">Theo doanh thu trong kỳ</p>
+    </div></div>
+    {!top.length ? <p className="admin-muted">Chưa có đơn đã thanh toán trong kỳ này.</p> : <div className="analytics-products">
+      {top.map((item, index) => <div className="analytics-product-row" key={item.id}>
+        <div className="analytics-product-title">
+          <span className="analytics-product-name"><em className={`analytics-rank${index < 3 ? " is-top" : ""}`}>#{index + 1}</em>{item.name}</span>
+          <strong>{formatVnd(item.revenue)} · {formatCount(item.units)} sp</strong>
+        </div>
+        <div className="analytics-bar is-revenue"><i style={{ width: `${Math.max(4, Math.round((item.revenue / max) * 100))}%` }} /></div>
+      </div>)}
+    </div>}
+  </div>;
+}
+
 export default function AnalyticsDashboard() {
   const [days, setDays] = useState(7);
   const [revision, setRevision] = useState(0);
-  const [liveData, setData] = useState(null);
-  const [busy, setBusy] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let alive = true;
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      (async () => {
-        try {
-          const token = await auth?.currentUser?.getIdToken();
-          if (!token) throw Error("Vui lòng đăng nhập lại.");
-          const response = await fetch(`/api/analytics?days=${days}`, {
-            headers: { Authorization: `Bearer ${token}` },
-            signal: controller.signal,
-            cache: "no-store",
-          });
-          const result = await response.json().catch(() => {
-            throw Error("Chưa kết nối được API thống kê. Vui lòng thử lại sau.");
-          });
-          if (!response.ok) throw Error(result.message || "Chưa tải được thống kê.");
-          if (!validAnalyticsReport(result, days))
-            throw Error("Dữ liệu thống kê chưa đầy đủ hoặc không hợp lệ. Vui lòng tải lại.");
-          if (alive) setData(result);
-        } catch (cause) {
-          if (alive && cause.name !== "AbortError") setError(cause.message);
-        } finally {
-          if (alive) setBusy(false);
-        }
-      })();
-    }, 150);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [days, revision]);
-
-  const data = liveData;
+  const state = useAnalyticsReport(days, revision);
+  const busy = Boolean(state.loading);
+  const error = state.error || "";
+  const data = state.data || null;
   const series = data?.series || [];
-  const hasTraffic = series.some((day) => day.pageViews != null);
-  const trafficDays = series.filter((day) => day.pageViews != null).length;
-  const total = (key) => series.reduce((sum, day) => sum + (day[key] || 0), 0);
-  const paidAmount = total("paidAmount");
-  const paidOrders = total("paidOrders");
-  const pageViews = total("pageViews");
-  const visitors = total("visitors");
-  const productClicks = total("productClicks");
-  const orderDays = series.filter((day) => (day.paidOrders || 0) > 0).length;
-  const aov = paidOrders > 0 ? Math.round(paidAmount / paidOrders) : 0;
-  const avgViews = trafficDays > 0 ? Math.round(pageViews / trafficDays) : 0;
-  const viewsPerVisitor = visitors > 0 ? (pageViews / visitors).toFixed(1) : "—";
-  const clickRate = pageViews > 0 ? ((productClicks / pageViews) * 100).toFixed(1) : null;
-  const conversionRate = hasTraffic && visitors > 0 ? ((paidOrders / visitors) * 100).toFixed(2) : null;
-  const maxClicks = Math.max(1, ...(data?.products || []).map((p) => Math.max(p.clicks || 0, p.views || 0)));
+  const metrics = keyMetrics(data);
+  const daily = data?.sales?.daily?.length === series.length ? data.sales.daily : null;
+  const chartSeries = daily ? series.map((day, index) => ({ ...day, paidAmount: daily[index].revenue, paidOrders: daily[index].paidOrders })) : series;
+  const funnelTotal = (stage) => (data?.funnel ? (data.funnel.mobile?.[stage] || 0) + (data.funnel.desktop?.[stage] || 0) : 0);
+  const funnelSteps = [
+    { key: "visitors", label: "Khách truy cập", value: metrics.visitors },
+    { key: "clicks", label: "Bấm vào sản phẩm", value: metrics.productClicks },
+    { key: "cart", label: "Thêm vào giỏ", value: funnelTotal("add_cart") },
+    { key: "orders", label: "Đặt hàng", value: metrics.orders },
+    { key: "paid", label: "Đã thanh toán", value: metrics.paidOrders },
+  ];
+  const interest = data?.products || [];
+  const maxClicks = Math.max(1, ...interest.map((p) => Math.max(p.clicks || 0, p.views || 0)));
+  const compareLabel = "so với kỳ trước";
 
-  const selectRange = (nextDays) => {
-    if (nextDays === days) return;
-    setBusy(true);
-    setError("");
-    setData(null);
-    setDays(nextDays);
-  };
+  const selectRange = (nextDays) => { if (nextDays !== days) setDays(nextDays); };
 
   const exportCsv = () => {
     if (!series.length) return;
-    const header = ["Ngày", "Giá trị đơn đã thanh toán theo ngày đặt (VND)", "Đơn đã thanh toán", "Lượt xem", "Khách/ngày", "Bấm sản phẩm"];
-    const rows = [...series]
-      .reverse()
-      .map((day) => [
-        fullDay(day.day),
-        day.paidAmount || 0,
-        day.paidOrders || 0,
-        day.pageViews ?? "",
-        day.visitors ?? "",
-        day.productClicks ?? "",
-      ]);
+    const header = ["Ngày", "Doanh thu (VND)", "Đơn hàng", "Đơn đã thanh toán", "Lượt xem", "Khách", "Bấm sản phẩm"];
+    const rows = [...chartSeries].reverse().map((day, index) => [
+      fullDay(day.day), day.paidAmount || 0, daily ? daily[series.length - 1 - index].orders : "", day.paidOrders || 0, day.pageViews ?? "", day.visitors ?? "", day.productClicks ?? "",
+    ]);
     const csv = `\uFEFF${[header, ...rows].map((row) => row.map(csvSafeCell).join(",")).join("\n")}`;
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -618,167 +616,75 @@ export default function AnalyticsDashboard() {
       <div className="analytics-toolbar">
         <p className="admin-muted analytics-meta" role={busy ? "status" : undefined}>
           {busy
-            ? "Đang tổng hợp thống kê thực tế…"
+            ? "Đang tổng hợp thống kê…"
             : data
-              ? `Cập nhật ${new Date(data.updatedAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })} · Giờ Việt Nam${Number.isInteger(data.documentsRead) ? ` · ${data.documentsRead} tài liệu` : ""}`
+              ? `Cập nhật ${new Date(data.updatedAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })} · Giờ Việt Nam`
               : "Số liệu thực tế theo ngày Việt Nam"}
         </p>
         <div className="analytics-controls">
           <div className="analytics-presets" role="group" aria-label="Chọn khoảng thời gian">
             {PRESETS.map((preset) => (
-              <button
-                key={preset.days}
-                type="button"
-                aria-pressed={days === preset.days}
-                onClick={() => selectRange(preset.days)}
-              >
-                {preset.label}
-              </button>
+              <button key={preset.days} type="button" aria-pressed={days === preset.days} onClick={() => selectRange(preset.days)}>{preset.label}</button>
             ))}
           </div>
-          {series.length > 0 && (
-            <button type="button" className="admin-btn" onClick={exportCsv}>
-              Xuất CSV
-            </button>
-          )}
-          <button
-            type="button"
-            className="admin-btn"
-            aria-busy={busy}
-            disabled={busy}
-            onClick={() => {
-              setBusy(true);
-              setError("");
-              setData(null);
-              setRevision((n) => n + 1);
-            }}
-          >
-            Làm mới
-          </button>
+          {series.length > 0 && <button type="button" className="admin-btn" onClick={exportCsv}>Xuất CSV</button>}
+          <button type="button" className="admin-btn" aria-busy={busy} disabled={busy} onClick={() => setRevision((n) => n + 1)}>Làm mới</button>
         </div>
       </div>
 
-      {error && (
-        <p className="admin-error" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <p className="admin-error" role="alert">{error}</p>}
 
-      {busy && !data && (
+      {busy && (
         <div className="analytics-skeleton" aria-hidden="true">
-          <div className="analytics-kpis">
-            {Array.from({ length: 6 }).map((_, idx) => (
-              <div className="admin-card analytics-skeleton-card" key={idx} />
-            ))}
-          </div>
-          {data?.funnel&&<section className="admin-card"><h3>Hành trình mua hàng</h3>
-            <p className="admin-muted">Lượt thao tác ghi nhận từ khi bật đo lường. Khách mua ngay có thể bỏ qua giỏ hàng.</p>
-            <table className="admin-table"><thead><tr><th>Bước</th><th>Điện thoại</th><th>Máy tính / tablet</th></tr></thead><tbody>
-              {Object.entries({product_view:"Xem sản phẩm",add_cart:"Thêm vào giỏ",checkout_start:"Mở checkout",order_success:"Nhận xác nhận đặt đơn"}).map(([key,label])=><tr key={key}><th>{label}</th><td>{data.funnel.mobile[key]}</td><td>{data.funnel.desktop[key]}</td></tr>)}
-            </tbody></table></section>}
-          <div className="analytics-charts">
-            <div className="admin-card analytics-skeleton-chart" />
-            <div className="admin-card analytics-skeleton-chart" />
-          </div>
+          <div className="kpi-row">{Array.from({ length: 4 }).map((_, idx) => <div className="admin-card analytics-skeleton-card" key={idx} />)}</div>
+          <div className="analytics-charts"><div className="admin-card analytics-skeleton-chart" /><div className="admin-card analytics-skeleton-chart" /></div>
         </div>
       )}
 
-      {data && (
+      {data && !busy && (
         <>
-          <div className="analytics-kpis">
-            {[
-              [
-                "Giá trị đơn đã thanh toán theo ngày đặt",
-                formatVnd(paidAmount),
-                paidOrders > 0 ? `TB ${formatVnd(aov)} / đơn` : "Chưa phát sinh đơn thanh toán",
-                true,
-              ],
-              [
-                "Đơn đã thanh toán",
-                paidOrders.toLocaleString("vi-VN"),
-                `${orderDays}/${series.length} ngày có đơn`,
-                false,
-              ],
-              [
-                "Lượt xem trang",
-                hasTraffic ? pageViews.toLocaleString("vi-VN") : "—",
-                hasTraffic ? `TB ${avgViews.toLocaleString("vi-VN")} lượt/ngày` : "Chưa có dữ liệu truy cập",
-                false,
-              ],
-              [
-                "Tổng lượt khách theo ngày",
-                hasTraffic ? visitors.toLocaleString("vi-VN") : "—",
-                hasTraffic && visitors > 0
-                  ? `${viewsPerVisitor} lượt xem/lượt khách · có thể lặp qua nhiều ngày`
-                  : "Cộng số khách mỗi ngày (giờ Việt Nam)",
-                false,
-              ],
-              [
-                "Lượt bấm sản phẩm",
-                hasTraffic ? productClicks.toLocaleString("vi-VN") : "—",
-                clickRate !== null ? `CTR ${clickRate}% trên lượt xem` : "Từ danh sách sản phẩm",
-                false,
-              ],
-              [
-                "Đơn đã thanh toán / lượt khách theo ngày",
-                conversionRate !== null ? `${conversionRate}%` : "—",
-                "Phụ thuộc thời điểm thu tiền (nhất là COD)",
-                false,
-              ],
-            ].map(([label, value, sub, highlight]) => (
-              <div className={`admin-card${highlight ? " is-primary" : ""}`} key={label}>
-                <span className="admin-muted">{label}</span>
-                <strong>{value}</strong>
-                <small className="analytics-kpi-sub">{sub}</small>
-              </div>
-            ))}
+          <KpiRow metrics={metrics} />
+          <div className="kpi-row is-secondary">
+            <KpiCard label="Khách truy cập" help={METRIC_HELP.visitors} value={formatCount(metrics.visitors)} change={metrics.change.visitors} compareLabel={compareLabel} trend={metrics.trend.visitors} note={metrics.hasTraffic ? undefined : "Chưa có dữ liệu truy cập"} />
+            <KpiCard label="Lượt xem trang" help={METRIC_HELP.pageViews} value={formatCount(metrics.pageViews)} change={metrics.change.pageViews} compareLabel={compareLabel} trend={metrics.trend.pageViews} note={metrics.hasTraffic ? undefined : "Chưa có dữ liệu truy cập"} />
           </div>
 
-          {total("unpricedPaid") > 0 && (
-            <p className="admin-context-note">
-              Có {total("unpricedPaid")} đơn đã thanh toán nhưng chưa chốt tổng tiền (chưa cộng vào doanh thu).
-            </p>
+          {series.reduce((sum, day) => sum + (day.unpricedPaid || 0), 0) > 0 && (
+            <p className="admin-context-note">Có {series.reduce((sum, day) => sum + (day.unpricedPaid || 0), 0)} đơn đã thanh toán nhưng chưa chốt tổng tiền (chưa cộng vào doanh thu).</p>
           )}
 
-          {data?.funnel&&<section className="admin-card"><h3>Hành trình mua hàng</h3>
-            <p className="admin-muted">Lượt thao tác ghi nhận từ khi bật đo lường. Khách mua ngay có thể bỏ qua giỏ hàng.</p>
-            <table className="admin-table"><thead><tr><th>Bước</th><th>Điện thoại</th><th>Máy tính / tablet</th></tr></thead><tbody>
-              {Object.entries({product_view:"Xem sản phẩm",add_cart:"Thêm vào giỏ",checkout_start:"Mở checkout",order_success:"Nhận xác nhận đặt đơn"}).map(([key,label])=><tr key={key}><th>{label}</th><td>{data.funnel.mobile[key]}</td><td>{data.funnel.desktop[key]}</td></tr>)}
-            </tbody></table></section>}
           <div className="analytics-charts">
-            <RevenueBarChart series={series} />
+            <RevenueBarChart series={chartSeries} />
             <TrafficLineChart series={series} />
           </div>
+
+          <div className="analytics-charts">
+            <PurchaseFunnel steps={funnelSteps} funnel={data.funnel} />
+            <TopRevenueProducts products={data.sales?.products} />
+          </div>
+
+          {data.sales && <SalesReport days={days} sales={data.sales} />}
 
           <div className="admin-card">
             <div className="analytics-card-head">
               <div>
-                <h3>Sản phẩm được quan tâm</h3>
-                <p className="analytics-card-sub">Xếp hạng theo lượt bấm &amp; lượt xem trang chi tiết</p>
+                <h3>Sản phẩm được xem nhiều</h3>
+                <p className="analytics-card-sub">Theo lượt bấm và lượt xem trang chi tiết</p>
               </div>
-              <span className="admin-muted">Top {Math.min(20, data.products.length)} sản phẩm</span>
             </div>
-            {!data.products.length ? (
-              <p className="admin-muted">Chưa ghi nhận lượt bấm hoặc xem sản phẩm trong khoảng này.</p>
+            {!interest.length ? (
+              <p className="admin-muted">Chưa ghi nhận lượt bấm hoặc xem sản phẩm trong kỳ này.</p>
             ) : (
               <div className="analytics-products">
-                {data.products.map((product, index) => {
+                {interest.map((product, index) => {
                   const score = Math.max(product.clicks || 0, product.views || 0);
-                  const pct = Math.max(4, Math.round((score / maxClicks) * 100));
                   return (
                     <div className="analytics-product-row" key={product.id || product.path}>
                       <div className="analytics-product-title">
-                        <span className="analytics-product-name">
-                          <em className={`analytics-rank${index < 3 ? " is-top" : ""}`}>#{index + 1}</em>
-                          {product.name}
-                        </span>
-                        <strong>
-                          {(product.clicks || 0).toLocaleString("vi-VN")} bấm · {(product.views || 0).toLocaleString("vi-VN")} xem
-                        </strong>
+                        <span className="analytics-product-name"><em className={`analytics-rank${index < 3 ? " is-top" : ""}`}>#{index + 1}</em>{product.name}</span>
+                        <strong>{formatCount(product.clicks)} bấm · {formatCount(product.views)} xem</strong>
                       </div>
-                      <div className="analytics-bar">
-                        <i style={{ width: `${pct}%` }} />
-                      </div>
+                      <div className="analytics-bar"><i style={{ width: `${Math.max(4, Math.round((score / maxClicks) * 100))}%` }} /></div>
                     </div>
                   );
                 })}
@@ -786,58 +692,34 @@ export default function AnalyticsDashboard() {
             )}
           </div>
 
-          <SalesReport days={days} />
-
           <details className="admin-filter-panel">
-            <summary>Xem bảng số liệu chi tiết từng ngày ({series.length} ngày)</summary>
+            <summary>Bảng số liệu từng ngày ({series.length} ngày)</summary>
             <div className="analytics-data-scroll">
               <table className="admin-table analytics-table">
-                <thead>
-                  <tr>
-                    <th>Ngày</th>
-                    <th className="num">Doanh thu</th>
-                    <th className="num">Đơn TT</th>
-                    <th className="num">Lượt xem</th>
-                    <th className="num">Khách</th>
-                    <th className="num">Bấm SP</th>
-                  </tr>
-                </thead>
+                <thead><tr><th>Ngày</th><th className="num">Doanh thu</th><th className="num">Đơn TT</th><th className="num">Lượt xem</th><th className="num">Khách</th><th className="num">Bấm SP</th></tr></thead>
                 <tbody>
-                  {[...series].reverse().map((day) => (
+                  {[...chartSeries].reverse().map((day) => (
                     <tr key={day.day}>
                       <td>{fullDay(day.day)}</td>
                       <td className="num">{formatVnd(day.paidAmount || 0)}</td>
-                      <td className="num">{(day.paidOrders || 0).toLocaleString("vi-VN")}</td>
-                      <td className="num">{day.pageViews != null ? day.pageViews.toLocaleString("vi-VN") : "—"}</td>
-                      <td className="num">{day.visitors != null ? day.visitors.toLocaleString("vi-VN") : "—"}</td>
-                      <td className="num">{day.productClicks != null ? day.productClicks.toLocaleString("vi-VN") : "—"}</td>
+                      <td className="num">{formatCount(day.paidOrders)}</td>
+                      <td className="num">{day.pageViews != null ? formatCount(day.pageViews) : "Chưa đo"}</td>
+                      <td className="num">{day.visitors != null ? formatCount(day.visitors) : "Chưa đo"}</td>
+                      <td className="num">{day.productClicks != null ? formatCount(day.productClicks) : "Chưa đo"}</td>
                     </tr>
                   ))}
                 </tbody>
-                <tfoot>
-                  <tr>
-                    <th>Tổng cộng</th>
-                    <th className="num">{formatVnd(paidAmount)}</th>
-                    <th className="num">{paidOrders.toLocaleString("vi-VN")}</th>
-                    <th className="num">{hasTraffic ? pageViews.toLocaleString("vi-VN") : "—"}</th>
-                    <th className="num">{hasTraffic ? visitors.toLocaleString("vi-VN") : "—"}</th>
-                    <th className="num">{hasTraffic ? productClicks.toLocaleString("vi-VN") : "—"}</th>
-                  </tr>
-                </tfoot>
+                <tfoot><tr><th>Tổng cộng</th><th className="num">{formatVnd(metrics.revenue)}</th><th className="num">{formatCount(metrics.paidOrders)}</th><th className="num">{formatCount(metrics.pageViews)}</th><th className="num">{formatCount(metrics.visitors)}</th><th className="num">{formatCount(metrics.productClicks)}</th></tr></tfoot>
               </table>
             </div>
           </details>
 
           <details className="analytics-notes">
-            <summary>Ghi chú cách tính số liệu</summary>
-            <p className="admin-muted">
-              Toàn bộ biểu đồ hiển thị 100% số liệu thực tế từ hệ thống (không chèn số liệu minh họa).
-              Doanh thu tính theo ngày đặt đối với đơn đã thanh toán (gồm phí giao hàng, loại đơn đã hủy).
-              Dấu “—” là ngày chưa có dữ liệu truy cập. Không tính trang admin và bot tự động.{" "}
-              {data.recordedSince
-                ? `Bắt đầu ghi nhận truy cập từ ${fullDay(data.recordedSince)}.`
-                : "Website sẽ tự ghi nhận khi khách ghé thăm."}
-            </p>
+            <summary>Cách tính số liệu</summary>
+            <ul className="admin-muted analytics-definitions">
+              {Object.entries({ "Doanh thu": METRIC_HELP.revenue, "Đơn hàng": METRIC_HELP.orders, "Tỷ lệ chuyển đổi": METRIC_HELP.conversion, "Giá trị TB/đơn": METRIC_HELP.aov, "Khách truy cập": METRIC_HELP.visitors }).map(([label, text]) => <li key={label}><b>{label}:</b> {text.replace(/^[^=]+= /, "")}</li>)}
+              <li>Số liệu thực tế từ hệ thống, không tính trang admin và bot. {data.recordedSince ? `Ghi nhận truy cập từ ${fullDay(data.recordedSince)}.` : "Website sẽ tự ghi nhận khi khách ghé thăm."}</li>
+            </ul>
           </details>
         </>
       )}

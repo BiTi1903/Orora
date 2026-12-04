@@ -51,6 +51,8 @@ import { DEFAULT_RETURN_POLICY } from "../../lib/return-policy";
 import { editedSectionPayload, changedValues, mergeSavedValues } from "./save-sections";
 import { applyBrandTypography, brandTypography } from "../../lib/brand-typography";
 import { BrandTypographyContext } from "./brand-typography-context";
+import SiteStyleMenu from "./SiteStyleSettings";
+import MoreMenu from "../MoreMenu";
 import { TypePresetContext } from "./typography-tools";
 import PreviewFrame from "./PreviewFrame";
 import { PREVIEW_PRODUCTS } from "./preview-products";
@@ -480,6 +482,12 @@ export default function VisualBuilder({
   const typographySurfaces = navbar?.navStyles?.surfaces;
   const typed = (value, scope = []) => applyBrandTypography(value, typographySurfaces, { scope });
   const typographyMode = brandTypography(typographySurfaces).mode;
+  const patchSiteStyle = (next) => {
+    if (saving || loadError) return;
+    setEditVersion((value) => value + 1);
+    dirtySections.current.add("navbar");
+    setNavbar((current) => ({ ...current, navStyles: { ...current.navStyles, surfaces: { ...current.navStyles?.surfaces, ...next } } }));
+  };
   const savedTypePresets = typographySurfaces?.typePresets;
   // Bộ kiểu tự lưu nằm trong navStyles.surfaces.typePresets: sửa ở bất kỳ phần nào cũng đánh dấu Navbar cần lưu.
   const typePresetApi = useMemo(() => {
@@ -618,7 +626,8 @@ export default function VisualBuilder({
         <div className="builder-history-actions" aria-label="Hoàn tác và khôi phục">
           <button type="button" className="admin-btn" disabled={!canUndo || saving || loadError} onClick={() => replayEdit(undo)}>Hoàn tác</button>
           <button type="button" className="admin-btn" disabled={!canRedo || saving || loadError} onClick={() => replayEdit(redo)}>Làm lại</button>
-          {canResetActive && <button type="button" className="admin-btn" disabled={saving || loadError} onClick={resetActive}>Khôi phục mặc định mục này</button>}
+          <SiteStyleMenu surfaces={typographySurfaces} disabled={saving || loadError} onPatch={patchSiteStyle} />
+          {canResetActive && <MoreMenu label="Thao tác khác cho mục này" align="left"><button type="button" role="menuitem" className="is-danger" disabled={saving || loadError} onClick={resetActive}>Khôi phục mặc định mục này…</button></MoreMenu>}
         </div>
 
         <div ref={saveBar} className="builder-toolbar-actions" aria-label="Lưu thay đổi giao diện">
@@ -757,7 +766,9 @@ export default function VisualBuilder({
                     disabled={loading || loadError || saving || section.disabled}
                     onClick={() => toggleSection(section.key)}
                   >
-                    <span className="builder-visibility-dot" aria-hidden="true" />
+                    {isEnabled(section.key)
+                      ? <svg className="builder-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                      : <svg className="builder-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>}
                     <span className="builder-visibility-label">
                       {isEnabled(section.key) ? "Đang hiện" : "Đang ẩn"}
                     </span>
@@ -767,7 +778,7 @@ export default function VisualBuilder({
             ))}
           </div>
           <p className="builder-visibility-help">
-            Tắt để ẩn mục trên website. Bấm Lưu để áp dụng; nội dung vẫn được giữ.
+            Bấm biểu tượng con mắt để ẩn/hiện mục trên website. Bấm Lưu để áp dụng; nội dung vẫn được giữ.
           </p>
         </aside>
 
@@ -815,24 +826,30 @@ export default function VisualBuilder({
                 )}
                 <button
                   type="button"
+                  className="builder-device-btn"
                   aria-pressed={previewDevice === "desktop"}
+                  title="Xem trước trên Desktop"
                   onClick={() => setPreviewDevice("desktop")}
                 >
-                  Desktop
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Desktop</span>
                 </button>
                 <button
                   type="button"
+                  className="builder-device-btn"
                   aria-pressed={previewDevice === "tablet"}
+                  title="Xem trước trên Tablet"
                   onClick={() => setPreviewDevice("tablet")}
                 >
-                  Tablet
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg><span>Tablet</span>
                 </button>
                 <button
                   type="button"
+                  className="builder-device-btn"
                   aria-pressed={previewDevice === "mobile"}
+                  title="Xem trước trên Mobile"
                   onClick={() => setPreviewDevice("mobile")}
                 >
-                  Mobile
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><span>Mobile</span>
                 </button>
                 <label className="builder-zoom-label">
                   Tỉ lệ xem

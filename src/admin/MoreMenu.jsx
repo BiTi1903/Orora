@@ -1,0 +1,21 @@
+import { useEffect, useRef } from "react";
+
+// Menu "⋯" gọn: gom các thao tác phụ để mỗi khu vực chỉ còn một nút chính.
+// Bấm ra ngoài hoặc nhấn Esc thì đóng; bấm một mục cũng tự đóng.
+export default function MoreMenu({ label = "Thêm thao tác", className = "", align = "right", children }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const close = (event) => {
+      const node = ref.current;
+      if (!node?.open) return;
+      if (event.type === "keydown" ? event.key === "Escape" : !node.contains(event.target)) node.open = false;
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", close); };
+  }, []);
+  return <details ref={ref} className={`admin-more-menu is-${align} ${className}`.trim()}>
+    <summary className="admin-btn admin-more-trigger" aria-label={label} title={label}><span aria-hidden="true">⋯</span></summary>
+    <div className="admin-more-panel" role="menu" onClick={(event) => { if (event.target.closest("button:not([data-keep-open]), a")) ref.current.open = false; }}>{children}</div>
+  </details>;
+}

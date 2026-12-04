@@ -65,14 +65,17 @@ function orderLines(order){
   return order.product?[{id:order.product.id,name:order.product.name,unitPrice:order.product.unitPrice,quantity:order.quantity}]:[];
 }
 // Báo cáo bán hàng theo sản phẩm, mã ưu đãi, nguồn khách + tỷ lệ chuyển đổi.
-export function salesReport(orders,{visitors=null,productViews=new Map()}={}){
+export function salesReport(orders,{visitors=null,productViews=new Map(),days=null}={}){
   const live=orders.filter(order=>order.status!=='cancelled');
   const products=new Map(),promos=new Map(),sources=new Map();
+  // Doanh thu + số đơn theo ngày đặt (giờ Việt Nam), cùng định nghĩa với tổng: dùng cho biểu đồ và sparkline.
+  const daily=Array.isArray(days)?new Map(days.map(day=>[day,{day,orders:0,paidOrders:0,revenue:0}])):null;
   let revenue=0,paidOrders=0;
   for(const order of live){
     const amount=paidRevenue(order);
     const paid=amount>0||(order.paymentStatus==='paid'&&order.status!=='cancelled');
     if(paid){revenue+=amount;paidOrders+=1;}
+    if(daily){const time=order.createdAt?.toMillis?.()??new Date(order.createdAt).getTime();const entry=Number.isFinite(time)?daily.get(analyticsDay(time)):null;if(entry){entry.orders+=1;if(paid){entry.paidOrders+=1;entry.revenue+=amount;}}}
     const lines=orderLines(order);
     const gross=lines.reduce((sum,line)=>sum+(Number.isSafeInteger(line.unitPrice)?line.unitPrice*line.quantity:0),0);
     for(const line of lines){
@@ -99,6 +102,7 @@ export function salesReport(orders,{visitors=null,productViews=new Map()}={}){
     products:[...products.values()].map(entry=>({...entry,conversion:rate(entry.orders,entry.views)})).sort((a,b)=>b.revenue-a.revenue||b.orders-a.orders||b.views-a.views).slice(0,50),
     promotions:[...promos.values()].sort((a,b)=>b.revenue-a.revenue||b.orders-a.orders),
     sources:[...sources.values()].map(({campaigns,...entry})=>({...entry,campaigns:[...campaigns].slice(0,10),share:rate(entry.revenue,revenue)})).sort((a,b)=>b.revenue-a.revenue||b.orders-a.orders),
+    ...(daily?{daily:[...daily.values()]}:{}),
   };
 }
 async function scanOrders(db,start,end,fields){
@@ -113,7 +117,21 @@ async function scanOrders(db,start,end,fields){
   }while(cursor);
   return {orders,read};
 }
-async function report(db,time,days,{sales=false}={}){
+const SALES_FIELDS=['createdAt','status','paymentStatus','totalAmount','refundedAmount','items','product','quantity','promotionCode','discount','source','paymentMethod'];
+// Tổng của kỳ liền trước (cùng số ngày) để hiện % thay đổi.
+async function previousTotals(db,time,days,recordedSince){
+  const window=analyticsWindow(time-days*86400000,days);
+  const [daily,{orders,read}]=await Promise.all([
+    db.collection('siteAnalyticsDaily').where('day','>=',window.days[0]).where('day','<=',window.days.at(-1)).limit(91).get(),
+    scanOrders(db,window.start,window.end,SALES_FIELDS),
+  ]);
+  const measured=Boolean(recordedSince&&window.days.at(-1)>=recordedSince);
+  const sum=key=>daily.docs.reduce((total,doc)=>total+(Number(doc.data()[key])||0),0);
+  const visitors=measured?sum('visitors'):null;
+  const totals=salesReport(orders,{visitors}).totals;
+  return {totals:{...totals,pageViews:measured?sum('pageViews'):null,productClicks:measured?sum('productClicks'):null},read:read+daily.docs.length,from:window.days[0],to:window.days.at(-1)};
+}
+async function report(db,time,days,{sales=false,compare=false}={}){
   const window=analyticsWindow(time,days);
   const [daily,metrics,catalog,first]=await Promise.all([
     db.collection('siteAnalyticsDaily').where('day','>=',window.days[0]).where('day','<=',window.days.at(-1)).limit(91).get(),
@@ -185,10 +203,11 @@ async function report(db,time,days,{sales=false}={}){
   let salesData;
   if(sales){
     const start=new Date(`${window.days[0]}T00:00:00+07:00`).getTime(),end=new Date(`${window.days.at(-1)}T00:00:00+07:00`).getTime()+86400000;
-    const {orders,read}=await scanOrders(db,start,end,['createdAt','status','paymentStatus','totalAmount','refundedAmount','items','product','quantity','promotionCode','discount','source','paymentMethod']);
-    documentsRead+=read;
+    const [{orders,read},previous]=await Promise.all([scanOrders(db,start,end,SALES_FIELDS),compare?previousTotals(db,time,days,recordedSince):null]);
+    documentsRead+=read+(previous?.read||0);
     const visitorsTotal=recordedSince?series.reduce((sum,day)=>sum+(day.visitors||0),0):null;
-    salesData=salesReport(orders,{visitors:visitorsTotal,productViews:new Map([...ranking.values()].filter(item=>item.id).map(item=>[item.id,item.views]))});
+    salesData=salesReport(orders,{visitors:visitorsTotal,days:window.days,productViews:new Map([...ranking.values()].filter(item=>item.id).map(item=>[item.id,item.views]))});
+    if(previous)salesData.previous={...previous.totals,from:previous.from,to:previous.to};
   }
   return {series,funnel,documentsRead,products:[...ranking.values()].sort((a,b)=>b.clicks-a.clicks||b.views-a.views).slice(0,20),recordedSince,updatedAt:time,...(salesData?{sales:salesData}:{})};
 }
@@ -209,7 +228,7 @@ export function createAnalyticsHandler({getDb,verifyToken,env=process.env,now=()
       if(req.method!=='GET'){res.setHeader('Allow','GET, POST');throw fail(405,'Phương thức không được hỗ trợ.');}
       await requireAdmin(req,{verifyToken,getDb,env,primaryEnvKey:'ORDER_ADMIN_UIDS',deniedMessage:'Tài khoản chưa được cấp quyền xem thống kê.'});
       const days=Number(req.query?.days||7);if(!Number.isInteger(days)||days<1||days>90)throw fail(400,'Chọn khoảng từ 1 đến 90 ngày.');
-      return res.status(200).json(await report(getDb(),now(),days,{sales:req.query?.sales==='1'}));
+      return res.status(200).json(await report(getDb(),now(),days,{sales:req.query?.sales==='1',compare:req.query?.compare==='1'}));
     }catch(error){return res.status(error.publicError?error.status:503).json({message:error.publicError?error.message:'Chưa tải được thống kê. Vui lòng thử lại sau.'});}
   };
 }

@@ -1,5 +1,6 @@
 import {storefrontLayout} from './storefront-layout';
 import {brandTypography} from './brand-typography';
+import {brandColorVariables} from './brand-colors';
 const FLAGS = ['header', 'chat', 'top', 'tabs', 'close', 'buttons', 'frames', 'rims'];
 // Hiệu ứng cao cấp (bật mặc định, tắt được trong Admin): vệt sáng ảnh, chuyển ảnh sang trang chi tiết, ánh nhũ nút Đặt hàng.
 export const PREMIUM_FLAGS = {sheen: 'premium-sheen', viewTransition: 'view-transition', ctaShimmer: 'cta-shimmer'};
@@ -44,6 +45,8 @@ export function applyGlassSurfaces(root, settings = {}) {
     variables['--font-display'] = `${type.display}, Georgia, "Times New Roman", serif`;
     variables['--font-body'] = `${type.body}, "Segoe UI", Arial, sans-serif`;
   }
+  // Màu chung toàn site: chỉ ghi đè khi admin đã chọn.
+  Object.assign(variables, brandColorVariables(settings));
   for (const [key, value] of Object.entries(variables)) root.style.setProperty(key, value);
   return () => {
     root.removeAttribute('data-storefront-finish');

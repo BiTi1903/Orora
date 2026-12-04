@@ -1,6 +1,8 @@
 import TodayTasks from "./TodayTasks";
 import { useEffect, useState } from "react";
-import { explainError, getProducts } from "../lib/api";
+import { getProducts } from "../lib/api";
+import { KpiRow } from "./AnalyticsKit";
+import { keyMetrics, useAnalyticsReport } from "./analytics-metrics";
 
 const backupRuns = "https://api.github.com/repos/BiTi1903/Orora/actions/workflows/firestore-backup.yml/runs";
 async function latestBackup(successOnly) {
@@ -28,41 +30,41 @@ function BackupStatus(){
   </details>;
 }
 
+function KpiSkeleton() {
+  return <div className="kpi-row analytics-skeleton" aria-hidden="true">{Array.from({ length: 4 }).map((_, idx) => <div className="admin-card analytics-skeleton-card" key={idx} />)}</div>;
+}
+
 export default function Dashboard({ pendingCount, statusCounts, onOpenOrder, onOpenOrders, onOpenProducts, onOpenInventory, onOpenAnalytics, revision }) {
+  const [days, setDays] = useState(7);
   const [count, setCount] = useState(null);
-  const [error, setError] = useState("");
+  const report = useAnalyticsReport(days);
   useEffect(() => {
     let alive = true;
-    getProducts().then((products) => { if (alive) setCount(products.length); })
-      .catch((err) => { if (alive) setError(explainError(err)); });
+    getProducts().then((products) => { if (alive) setCount(products.length); }).catch(() => {});
     return () => { alive = false; };
   }, []);
   const inProgressCount = statusCounts ? (statusCounts.confirmed || 0) + (statusCounts.shipping || 0) : null;
-  const completedCount = statusCounts?.completed ?? null;
+  const quick = [
+    pendingCount != null && { key: "pending", label: "Đơn chờ xác nhận", value: pendingCount, hot: pendingCount > 0, open: () => onOpenOrders?.(false) },
+    inProgressCount != null && { key: "progress", label: "Đang xử lý & giao", value: inProgressCount, open: () => onOpenOrders?.(true) },
+    count != null && { key: "products", label: "Sản phẩm", value: count, open: onOpenProducts },
+  ].filter(Boolean);
   return <section className="admin-overview">
     <div className="admin-top">
-      <h1>Tổng quan</h1>
-      {onOpenAnalytics && <button type="button" className="admin-btn" onClick={onOpenAnalytics}>Xem thống kê</button>}
+      <div><h1>Tổng quan</h1><p className="admin-muted">Kết quả bán hàng {days} ngày gần nhất so với {days} ngày trước đó.</p></div>
+      <div className="admin-actions">
+        <div className="analytics-presets" role="group" aria-label="Khoảng thời gian tổng quan">
+          {[7, 30].map((value) => <button key={value} type="button" aria-pressed={days === value} onClick={() => setDays(value)}>{value} ngày</button>)}
+        </div>
+        {onOpenAnalytics && <button type="button" className="admin-btn" onClick={onOpenAnalytics}>Xem thống kê</button>}
+      </div>
     </div>
-    {error && <p className="admin-error" role="alert">Không tải được sản phẩm: {error}</p>}
-    <div className="admin-grid admin-overview-grid">
-      <button type="button" className="admin-card admin-stat" onClick={onOpenProducts}>
-        <span className="admin-muted">Sản phẩm</span>
-        <strong>{count ?? (error ? "—" : "…")}</strong>
-      </button>
-      <button type="button" className={`admin-card admin-stat${pendingCount > 0 ? " is-highlight" : ""}`} onClick={() => onOpenOrders?.(false)}>
-        <span className="admin-muted">Đơn chờ xác nhận</span>
-        <strong>{pendingCount ?? "—"}</strong>
-      </button>
-      <button type="button" className="admin-card admin-stat" onClick={() => onOpenOrders?.(true)}>
-        <span className="admin-muted">Đang xử lý & giao</span>
-        <strong>{inProgressCount ?? "—"}</strong>
-      </button>
-      <button type="button" className="admin-card admin-stat" onClick={() => onOpenOrders?.(true)}>
-        <span className="admin-muted">Đơn hoàn tất</span>
-        <strong>{completedCount ?? "—"}</strong>
-      </button>
-    </div>
+    {report.loading ? <KpiSkeleton /> : report.error
+      ? <p className="admin-context-note" role="status">Chưa tải được số liệu bán hàng: {report.error}</p>
+      : <KpiRow metrics={keyMetrics(report.data)} onOpen={onOpenAnalytics} />}
+    {quick.length > 0 && <div className="admin-quick-stats" role="group" aria-label="Việc cần theo dõi">
+      {quick.map((item) => <button key={item.key} type="button" className={`admin-quick-stat${item.hot ? " is-highlight" : ""}`} onClick={item.open}><span>{item.label}</span><strong>{item.value}</strong></button>)}
+    </div>}
     <TodayTasks onOpenOrder={onOpenOrder} onOpenInventory={onOpenInventory} revision={revision} />
     <BackupStatus />
   </section>;

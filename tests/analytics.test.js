@@ -105,3 +105,18 @@ test('shopping journey counts events by device and deduplicates retries',async()
   assert.deepEqual(funnel.mobile,{product_view:1,add_cart:0,checkout_start:1,order_success:1});
   assert.equal(funnel.desktop.add_cart,1);
 });
+test('sales report returns daily revenue with the same definition as totals and the previous period for comparison',async()=>{
+  const {db,call}=setup();await call(event());
+  await db.collection('orders').doc('now-paid').set({createdAt:new Date(time),paymentStatus:'paid',status:'completed',totalAmount:500000,refundedAmount:100000,product:{id:'a',name:'Gel',unitPrice:500000},quantity:1});
+  await db.collection('orders').doc('now-unpaid').set({createdAt:new Date(time),paymentStatus:'unpaid',status:'new',totalAmount:200000,product:{id:'a',name:'Gel',unitPrice:200000},quantity:1});
+  await db.collection('orders').doc('now-cancelled').set({createdAt:new Date(time),paymentStatus:'paid',status:'cancelled',totalAmount:900000,product:{id:'a',name:'Gel',unitPrice:900000},quantity:1});
+  await db.collection('orders').doc('before').set({createdAt:new Date(time-8*86400000),paymentStatus:'paid',status:'completed',totalAmount:300000,product:{id:'a',name:'Gel',unitPrice:300000},quantity:1});
+  const res=await call(undefined,{query:{days:'7',sales:'1',compare:'1'}});
+  assert.equal(res.statusCode,200);
+  const {daily,totals,previous}=res.body.sales;
+  assert.equal(daily.length,7);
+  assert.deepEqual(daily.at(-1),{day:'2026-11-09',orders:2,paidOrders:1,revenue:400000});
+  assert.equal(daily.reduce((sum,day)=>sum+day.revenue,0),totals.revenue,'chart and KPI share one revenue definition');
+  assert.equal(previous.revenue,300000);assert.equal(previous.orders,1);assert.equal(previous.from,'2026-10-27');assert.equal(previous.to,'2026-11-02');
+  const plain=await call(undefined,{query:{days:'7',sales:'1'}});assert.equal(plain.body.sales.previous,undefined);
+});

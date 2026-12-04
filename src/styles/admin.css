@@ -1261,3 +1261,114 @@
 .builder-premium-cta { position: relative; overflow: hidden; display: inline-flex; align-items: center; min-height: 42px; padding: 10px 20px; border-radius: 999px; background: var(--store-button-pink, #b53c77); color: #fff; font-weight: 600; font-size: 13px; }
 .builder-premium-cta.has-shimmer::after { content: ""; position: absolute; top: -2px; bottom: -2px; left: 0; width: 45%; pointer-events: none; background: linear-gradient(105deg, rgb(255 255 255 / 0) 0%, rgb(255 255 255 / var(--cta-shimmer-strength)) 50%, rgb(255 255 255 / 0) 100%); transform: translateX(-110%); animation: orora-cta-shimmer var(--cta-shimmer-cycle) ease-in-out .5s infinite; }
 @keyframes orora-cta-shimmer { 0% { transform: translateX(-110%); } 18%, 100% { transform: translateX(240%); } }
+
+/* ---- Menu trái 2.0: không khung từng nhóm, có biểu tượng, tài khoản gọn ở đáy ---- */
+.admin-side { gap: 18px; background: #fffdfe; box-shadow: none; }
+.admin-brand { border-bottom: 0; padding-bottom: 4px; }
+.admin-nav { gap: 18px; }
+.admin-nav-group { gap: 2px; padding: 0; border: 0; border-radius: 0; background: none; }
+.admin-nav-title { margin: 0 12px 6px; padding: 0; border: 0; font-size: 10.5px; font-weight: 700; letter-spacing: .12em; color: #a2899a; }
+.admin-nav button { justify-content: flex-start; gap: 11px; min-height: 38px; padding: 8px 12px; color: #5d4b56; }
+.admin-nav button .admin-nav-label { flex: 1; min-width: 0; }
+.admin-nav-icon { flex: 0 0 18px; color: #a2899a; transition: color .15s ease; }
+.admin-nav button:hover { background: #fbf3f6; }
+.admin-nav button:hover .admin-nav-icon { color: var(--ad-primary); }
+.admin-nav button.active { background: #fcecf2; box-shadow: none; font-weight: 600; }
+.admin-nav button.active .admin-nav-icon { color: var(--ad-primary-strong); }
+
+.admin-side-bottom { gap: 0; padding: 10px 0 0; border-top: 1px solid #f3e4ea; }
+.admin-account { position: relative; }
+.admin-account > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 8px; border-radius: var(--ad-r-md); list-style: none; cursor: pointer; }
+.admin-account > summary::-webkit-details-marker { display: none; }
+.admin-account > summary:hover, .admin-account[open] > summary { background: #fbf3f6; }
+.admin-avatar { flex: 0 0 32px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #f7c6d8, #d9729a); color: #fff; font-weight: 700; font-size: 14px; }
+.admin-account-email { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: #5d4b56; }
+.admin-account-chevron { flex: 0 0 14px; color: #a2899a; transition: transform .15s ease; }
+.admin-account:not([open]) .admin-account-chevron { transform: rotate(180deg); }
+.admin-account-panel { display: grid; gap: 8px; padding: 10px 6px 4px; }
+.admin-account-full { margin: 0; font-size: 12px; color: var(--a-muted); overflow-wrap: anywhere; }
+.admin-account-panel .admin-btn { width: 100%; min-height: 44px; font-weight: 600; }
+.admin-account-panel .admin-uid { font-size: 12px; }
+
+@media (min-width: 801px) {
+  /* Dải biểu tượng khi đang chỉnh giao diện: vẫn bấm được từng mục, rê chuột hiện tên. */
+  .admin-shell[data-side-collapsed="true"] .admin-nav { display: flex; gap: 10px; }
+  .admin-shell[data-side-collapsed="true"] .admin-nav-title,
+  .admin-shell[data-side-collapsed="true"] .admin-nav-label { display: none; }
+  .admin-shell[data-side-collapsed="true"] .admin-nav button { justify-content: center; width: 44px; min-height: 40px; padding: 0; }
+  .admin-shell[data-side-collapsed="true"] .admin-nav button .admin-order-count { position: absolute; top: 1px; right: 1px; min-width: 16px; margin: 0; padding: 0 4px; font-size: 10px; line-height: 16px; }
+  .admin-shell[data-side-collapsed="true"] .admin-nav-group + .admin-nav-group { padding-top: 10px; border-top: 1px solid #f3e4ea; }
+}
+@media (max-width: 800px) {
+  .admin-side-bottom { border-top: 0; }
+  .admin-account > summary { min-height: 44px; }
+}
+
+/* Menu "⋯" dùng chung + bộ lọc dạng phân đoạn (04/12/2026) */
+.admin-more-menu { position:relative; display:inline-block; }
+.admin-more-menu > summary { list-style:none; cursor:pointer; min-width:40px; justify-content:center; font-size:18px; line-height:1; letter-spacing:.04em; }
+.admin-more-menu > summary::-webkit-details-marker { display:none; }
+.admin-more-menu[open] > summary { background:#fcecf2; border-color:#ecc6d6; }
+.admin-more-panel { position:absolute; top:calc(100% + 6px); z-index:40; display:grid; gap:2px; min-width:220px; width:max-content; max-width:min(320px, 86vw); padding:6px; border:1px solid var(--ad-line-rose, #f0d6e1); border-radius:var(--ad-r-md, 10px); background:var(--ad-surface, #fff); box-shadow:0 14px 34px rgba(58,21,38,.14); }
+.admin-more-menu.is-right .admin-more-panel { right:0; }
+.admin-more-menu.is-left .admin-more-panel { left:0; }
+.admin-more-panel > button, .admin-more-panel > a { display:flex; align-items:center; gap:8px; width:100%; min-height:38px; padding:8px 12px; border:0; border-radius:8px; background:transparent; color:var(--ad-ink, #2c1a22); font:inherit; font-size:14px; text-align:left; text-decoration:none; cursor:pointer; white-space:nowrap; }
+.admin-more-panel > button:hover:not(:disabled), .admin-more-panel > a:hover { background:#fcecf2; }
+.admin-more-panel > button:disabled { opacity:.5; cursor:not-allowed; }
+.admin-more-panel > button.is-danger { color:#9a3358; }
+.admin-more-panel > button.is-danger:hover:not(:disabled) { background:#fbe6ec; }
+.admin-more-panel > hr { width:100%; margin:4px 0; border:0; border-top:1px solid #f1e2e8; }
+.admin-more-panel > p { margin:4px 12px 2px; font-size:12px; line-height:1.45; white-space:normal; }
+.admin-page-actions { align-items:center; }
+.admin-segmented { display:inline-flex; align-items:stretch; }
+.admin-segmented .admin-segment-btn { border-radius:0; margin-left:-1px; background:#fff; color:var(--ad-muted, #6d5a62); box-shadow:none; }
+.admin-segmented .admin-segment-btn:first-child { border-radius:999px 0 0 999px; margin-left:0; }
+.admin-segmented .admin-segment-btn:last-child { border-radius:0 999px 999px 0; }
+.admin-segmented .admin-segment-btn[aria-pressed="true"] { position:relative; z-index:1; background:#fcecf2; border-color:#e6bccd; color:#8e2f55; font-weight:600; }
+.admin-table th, .admin-sort-btn > span { white-space:nowrap; }
+.product-row-actions .admin-more-menu > summary { min-height:36px; }
+
+/* Thẻ chỉ số (Tổng quan + Thống kê), giải thích (i), phễu mua hàng — 04/12/2026 */
+.kpi-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:16px; }
+.kpi-row.is-secondary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.kpi-card { position:relative; display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:6px; min-width:0; padding:16px 18px 12px; text-align:left; font:inherit; color:inherit; overflow:visible; }
+button.kpi-card { cursor:pointer; transition:border-color .16s ease, box-shadow .16s ease, transform .16s ease; }
+button.kpi-card:hover { border-color:var(--ad-line-rose, #f0d6e1); box-shadow:0 6px 16px rgba(58,22,40,.06); transform:translateY(-1px); }
+.kpi-card.is-primary { background:linear-gradient(180deg,#fff8fb,#fff); border-color:color-mix(in srgb,var(--ad-primary) 28%,var(--a-line, #eadde3)); }
+.kpi-label { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:500; color:var(--ad-muted, #6d5a62); }
+.kpi-value { font-size:26px; font-weight:600; line-height:1.15; font-variant-numeric:tabular-nums; color:var(--ad-ink); overflow-wrap:anywhere; }
+.kpi-card.is-primary .kpi-value { color:var(--ad-primary); }
+.kpi-change { font-size:12px; color:var(--ad-muted, #6d5a62); }
+.kpi-change b { font-weight:600; font-variant-numeric:tabular-nums; }
+.kpi-change.is-up b { color:#2f7a4f; }
+.kpi-change.is-down b { color:#b2364f; }
+.kpi-change.is-flat b { color:var(--ad-muted, #6d5a62); }
+.kpi-spark { display:block; width:100%; height:36px; margin-top:2px; overflow:visible; }
+.admin-info { position:relative; display:inline-flex; }
+.admin-info-btn { display:inline-grid; place-items:center; width:17px; height:17px; padding:0; border:1px solid #dccbd3; border-radius:50%; background:#fff; color:#8a7280; font:600 10.5px/1 Georgia, serif; font-style:italic; cursor:help; }
+.admin-info-btn:hover, .admin-info-btn:focus-visible { border-color:var(--ad-primary); color:var(--ad-primary); outline:none; }
+.admin-info-tip { position:absolute; left:50%; bottom:calc(100% + 8px); z-index:50; width:max-content; max-width:min(280px, 78vw); padding:9px 11px; border-radius:8px; background:#2c1a22; color:#fff; font-size:12px; font-weight:400; font-style:normal; line-height:1.45; text-align:left; white-space:normal; box-shadow:0 10px 24px rgba(0,0,0,.18); display:none; transform:translateX(-50%); pointer-events:none; }
+.admin-info:hover .admin-info-tip, .admin-info-btn:focus-visible + .admin-info-tip, .admin-info-btn:focus + .admin-info-tip { display:block; }
+.kpi-row .kpi-card:nth-child(odd) .admin-info-tip { left:-40px; transform:none; }
+.kpi-row .kpi-card:nth-child(even) .admin-info-tip { left:auto; right:-40px; transform:none; }
+.analytics-card-head h3 { display:inline-flex; align-items:center; gap:6px; }
+.analytics-charts + .analytics-charts { margin-top:16px; }
+.analytics-funnel .funnel-steps { display:grid; gap:12px; margin:4px 0 8px; padding:0; list-style:none; }
+.funnel-steps li { display:grid; grid-template-columns:minmax(110px,150px) minmax(0,1fr) auto 56px; align-items:center; gap:10px; font-size:13px; }
+.funnel-label { color:var(--ad-ink-soft, #5a4650); }
+.funnel-bar { height:10px; border-radius:999px; background:#f6edf1; overflow:hidden; }
+.funnel-bar i { display:block; height:100%; border-radius:inherit; transition:width .3s ease; }
+.funnel-value { font-variant-numeric:tabular-nums; text-align:right; }
+.funnel-rate { font-size:12px; color:var(--ad-muted, #6d5a62); text-align:right; font-variant-numeric:tabular-nums; }
+.analytics-bar.is-revenue i { background:linear-gradient(90deg,#e8a0b8,#b8446d); }
+.analytics-definitions { margin:8px 0 0; padding-left:18px; display:grid; gap:6px; }
+.admin-quick-stats { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 18px; }
+.admin-quick-stat { display:inline-flex; align-items:center; gap:10px; min-height:38px; padding:6px 8px 6px 14px; border:1px solid var(--ad-line, #eadde3); border-radius:999px; background:#fff; color:var(--ad-ink); font:inherit; font-size:13px; cursor:pointer; }
+.admin-quick-stat strong { min-width:26px; padding:2px 8px; border-radius:999px; background:#f6eef2; font-variant-numeric:tabular-nums; text-align:center; }
+.admin-quick-stat.is-highlight { border-color:#e6bccd; background:#fff8fb; }
+.admin-quick-stat.is-highlight strong { background:var(--ad-primary); color:#fff; }
+.admin-overview .admin-top .analytics-presets button { min-height:32px; }
+@media (max-width:1100px) { .kpi-row { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:560px) { .kpi-row { gap:10px; } .kpi-card { padding:12px 12px 8px; } .kpi-value { font-size:20px; } .funnel-steps li { grid-template-columns:minmax(0,1fr) auto 48px; } .funnel-bar { grid-column:1 / -1; grid-row:2; } }
+/* Các nút dạng menu/tài khoản không cần dấu "+" của khối gập chung. */
+.admin-account > summary::after, .admin-more-menu > summary::after, .builder-site-style > summary::after { content: none !important; display: none !important; }

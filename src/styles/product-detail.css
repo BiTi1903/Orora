@@ -2144,7 +2144,7 @@ html[data-cta-shimmer] :is(.purchase-website, .website-order-submit, .product-de
   width: 100%;
   max-width: none;
   min-width: 0;
-  min-height: var(--cta-height, 52px);
+  min-height: var(--cta-height, 46px);
   padding: 0 18px;
   border-radius: var(--cta-radius, 14px);
   font: 600 14px/1.2 var(--font-body);
@@ -2201,8 +2201,8 @@ html[data-cta-shimmer] :is(.purchase-website, .website-order-submit, .product-de
 .is-luxury-purchase .purchase-channels-row .product-consultation-toggle,
 .is-luxury-purchase .purchase-channels-row > .purchase-social a {
   width: 100%;
-  min-height: 44px;
-  padding: 9px 10px !important;
+  min-height: 40px;
+  padding: 7px 10px !important;
   border: 1px solid color-mix(in srgb, var(--plum) 14%, transparent);
   border-radius: var(--cta-radius, 12px);
   background: transparent;
@@ -2231,7 +2231,7 @@ html[data-cta-shimmer] :is(.purchase-website, .website-order-submit, .product-de
 .product-detail .purchase-cta-pair .purchase-cta-buy,
 .product-detail-shell .purchase-cta-pair .purchase-cta-buy {
   max-width: none;
-  min-height: var(--cta-height, 52px);
+  min-height: var(--cta-height, 46px);
   padding: 0 18px !important;
   border-radius: var(--cta-radius, 14px);
   background: var(--store-button-pink);

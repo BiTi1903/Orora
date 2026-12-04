@@ -41,7 +41,7 @@ export default function PurchaseOptionsSettings({ value = {}, onChange, initialG
                 <input maxLength={40} value={value[key] || ""} placeholder={placeholder} onChange={(event) => onChange({ [key]: event.target.value })} />
               </label>
             ))}
-            <UnitNumber label="Chiều cao 2 nút mua (px)" min={40} max={64} value={value.ctaHeight ?? ""} placeholder="52" onChange={(event) => onChange({ ctaHeight: event.target.value === "" ? "" : Number(event.target.value) })} />
+            <UnitNumber label="Chiều cao 2 nút mua (px)" min={40} max={64} value={value.ctaHeight ?? ""} placeholder="46" onChange={(event) => onChange({ ctaHeight: event.target.value === "" ? "" : Number(event.target.value) })} />
             <UnitNumber label="Bo góc nút mua và kênh phụ (px)" min={0} max={32} value={value.ctaRadius ?? ""} placeholder="14" onChange={(event) => onChange({ ctaRadius: event.target.value === "" ? "" : Number(event.target.value) })} />
             <ColorField label="Màu chữ kênh phụ (Tư vấn · Facebook · TikTok)" value={value.channelColor || ""} onChange={(color) => onChange({ channelColor: color })} />
             <ColorField label="Màu nhấn khi rê chuột kênh phụ" value={value.channelHoverColor || ""} onChange={(color) => onChange({ channelHoverColor: color })} />

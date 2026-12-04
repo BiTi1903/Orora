@@ -1,3 +1,41 @@
+## 04/12/2026 — Admin gọn hơn: menu trái có biểu tượng, gom nút phụ vào "⋯", màu & font chung, thống kê một định nghĩa
+
+- **Lý do**: Chủ shop gửi danh sách góp ý giao diện Admin (menu trái, Đơn hàng, Sản phẩm, Chỉnh giao diện, Thống kê, Tổng quan) và yêu cầu "làm những phần này"; kèm yêu cầu trước đó "nút nhỏ lại" ở khối mua hàng.
+- **Menu trái** (`src/admin/AdminApp.jsx`, `src/styles/admin.css`):
+  - Bỏ khung quanh từng nhóm, thêm biểu tượng cho từng mục; mục đang mở tô nền hồng nhạt.
+  - Tài khoản thu thành nút nhỏ ở đáy (ảnh đại diện chữ cái + email); bấm mở ra UID, "Xem website", "Đăng xuất".
+  - Vào Chỉnh giao diện thì menu tự thu thành thanh biểu tượng (trừ khi người dùng đã bấm mở rộng trước đó).
+- **Đơn hàng** (`src/admin/OrdersAdmin.jsx`):
+  - Chỉ giữ 1 nút chính "Tải lại"; "Xuất CSV", "Kiểm tra mail 20 đơn gần nhất", "Kết nối Webhook PayOS" vào menu "⋯".
+  - Bộ lọc "Mọi email / Mail lỗi / Chưa gửi mail" thành nhóm phân đoạn, mục đang chọn tô hồng nhạt thay cho nền hồng đậm.
+  - Tiêu đề cột không xuống dòng; cột đầu đổi thành "Mã đơn".
+- **Sản phẩm** (`src/admin/ProductsAdmin.jsx`): nút "Xóa" chuyển vào menu "⋯" của từng dòng ("Xóa sản phẩm…"), vẫn hỏi xác nhận như cũ.
+- **Menu "⋯" dùng chung** (`src/admin/MoreMenu.jsx` mới): đóng khi bấm ra ngoài, nhấn Esc hoặc chọn một mục.
+- **Chỉnh giao diện** (`src/admin/builder/VisualBuilder.jsx`, `VisualBuilder.css`, `SiteStyleSettings.jsx` mới, `NavbarPanels.jsx`):
+  - "Khôi phục mặc định mục này" chuyển vào menu "⋯" cạnh Hoàn tác / Làm lại.
+  - Công tắc hồng ở danh sách mục thay bằng biểu tượng con mắt mờ; mục đang ẩn hiện con mắt gạch chéo nền hồng nhạt. Nút "Đang bật/Đang tắt" trên khung xem trước cũng chỉ nổi bật khi mục đang tắt.
+  - Nút mới "Màu & font chung" trên thanh công cụ: màu nhấn, màu chữ chính, màu nền trang và 2 font toàn site ở một chỗ, xem trước ngay. Ô "Font chữ toàn site" trong Navbar dùng lại cùng thành phần.
+  - Nút đổi thiết bị xem trước (Desktop / Tablet / Mobile) có biểu tượng, gọn dạng phân đoạn.
+- **Màu chung trên website** (`src/lib/brand-colors.js` mới, `src/lib/glass-surfaces.js`): khi admin chọn màu thì ghi đè các biến `--rose-deep`, `--rose`, `--store-button-pink`, `--plum`, `--bg`… cho mọi chỗ chưa có màu riêng; để trống thì giữ nguyên bảng màu gốc. Trang thật và bản xem trước dùng cùng hàm.
+- **Thống kê** (`src/admin/AnalyticsDashboard.jsx`, `SalesReport.jsx`, `AnalyticsKit.jsx` và `analytics-metrics.js` mới):
+  - Một định nghĩa duy nhất cho Doanh thu (đơn đã thanh toán, không tính đơn hủy, trừ hoàn tiền, theo ngày đặt) và Tỷ lệ chuyển đổi (đơn không hủy ÷ khách truy cập); mỗi chỉ số có nút (i) giải thích.
+  - 4 thẻ chính: Doanh thu, Đơn hàng, Tỷ lệ chuyển đổi, Giá trị TB/đơn; thêm Khách truy cập, Lượt xem trang. Mỗi thẻ có % thay đổi so với kỳ trước (tỷ lệ dùng "điểm %") và biểu đồ nhỏ theo ngày.
+  - % thống nhất dấu phẩy, 1 chữ số thập phân; trục tiền hiện "250k", "1,5tr".
+  - Phễu mua hàng: Khách truy cập → Bấm vào sản phẩm → Thêm vào giỏ → Đặt hàng → Đã thanh toán, có % so với bước trước; bảng theo thiết bị để trong mục mở rộng.
+  - Biểu đồ "Sản phẩm bán chạy" theo doanh thu. Giữ bảng nguồn khách và mã ưu đãi (gộp vào "Chi tiết bán hàng", bỏ các ô tổng trùng lặp). Bỏ dòng "Top 0 sản phẩm".
+  - Trang chỉ gọi API một lần (trước đây 2 lần).
+- **Tổng quan** (`src/admin/Dashboard.jsx`): 4 thẻ chỉ số giống trang Thống kê (chọn 7 hoặc 30 ngày), có % so với kỳ trước và biểu đồ nhỏ; bỏ dấu "—". Đơn chờ xác nhận / Đang xử lý / Sản phẩm thành các nút nhỏ, chỉ hiện khi đã có số. Danh sách việc cần xử lý nằm ngay dưới.
+- **API thống kê** (`server/analytics.js`): `?sales=1` trả thêm `sales.daily` (doanh thu, đơn, đơn đã thanh toán theo từng ngày, cùng cách tính với tổng); `&compare=1` trả thêm `sales.previous` là tổng của kỳ liền trước cùng số ngày. Chỉ đọc thêm đơn hàng và số truy cập của kỳ trước khi có `compare=1`.
+- **Khối mua hàng – nút nhỏ lại** (`src/styles/product-detail.css`, `PurchaseOptionsSettings.jsx`): chiều cao mặc định 2 nút mua từ 52px còn 46px; nút Tư vấn / Facebook / TikTok từ 44px còn 40px. Vẫn chỉnh được trong Admin (40–64px).
+- **Kiểm tra**:
+  - `npm run check` đạt (364 test, lint, build, bundle). Thêm test màu chung: chỉ ghi đè biến CSS khi admin chọn màu hợp lệ. Thêm test API: doanh thu theo ngày cộng lại bằng tổng, kỳ trước đúng khoảng ngày, không có `compare` thì không trả kỳ trước.
+  - Playwright các spec admin/builder (`admin-appearance`, `admin-consistency`, `admin-navigation`, `builder-spacing`, `builder-stability`, `visual-builder-focus`, `translation-admin`, `dashboard-tasks`) ở width-390 và 1440: đạt.
+  - Thêm kiểm tra trong `admin-appearance`: menu "⋯" mở/đóng bằng Esc, con mắt ẩn/hiện đổi trạng thái và màu, đổi màu nhấn trong "Màu & font chung" áp ngay vào khung xem trước và đánh dấu "Có thay đổi chưa lưu". Test trang Admin nay chờ mục tải xong mới kiểm tra (trước đây chụp lúc "Đang tải mục quản trị…").
+  - Lần chạy đầu phát hiện trang Tổng quan bị tràn ngang ở 390px do bong bóng (i); đã sửa và chạy lại đạt.
+  - Đã xem ảnh chụp Tổng quan, Thống kê (390, 1440), Đơn hàng, Chỉnh giao diện và bảng Màu & font chung (1440). Số liệu trong ảnh là dữ liệu giả của test.
+  - Toàn bộ Playwright (width-390, 1440): đang chạy lúc commit này; kết quả ghi ở bản cập nhật kế tiếp của mục này.
+- **Database**: Không cần chuyển dữ liệu. `navStyles.surfaces` (tài liệu `settings/home`) có thêm khóa tùy chọn `brandAccent`, `brandInk`, `brandBackground`. Không thêm collection hay chỉ mục mới.
+
 ## 04/12/2026 — Trang sản phẩm: khối mua hàng bố cục "sang – xịn – mịn"
 
 - **Lý do**: Chủ shop gửi bố cục khối mua theo chuẩn các thương hiệu skincare cao cấp: một luồng dọc, không lặp giá, 2 nút song song có chữ, kênh phụ chia 3 cột đều cùng tông trầm.

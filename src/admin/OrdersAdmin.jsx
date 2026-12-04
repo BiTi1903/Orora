@@ -8,6 +8,7 @@ import OrderMailHistory from "./OrderMailHistory";
 import OrderEmails from "./OrderEmails";
 import ModalDialog from "../components/ModalDialog";
 import OutlookCheck from "./OutlookCheck";
+import MoreMenu from "./MoreMenu";
 import MailPreviewDialog from "./MailPreviewDialog";
 import { mailActorLabel } from "../lib/mail-templates";
 import { EMPTY_ORDER_FILTERS, filterOrderDetails, invalidMoneyRange } from "../lib/order-filters";
@@ -250,7 +251,7 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
     return diff !== 0 ? diff * dir : (b.createdAt - a.createdAt || a.id.localeCompare(b.id));
   });
   const sortColumns = [
-    ["date", "Mã đơn / Ngày đặt"],
+    ["date", "Mã đơn"],
     ["customer", "Người mua"],
     ["product", "Sản phẩm"],
     ["amount", "Giá trị đơn"],
@@ -357,7 +358,13 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
     }
   };
   return <section aria-busy={busy || checkingAllMails || connectingPayos}>
-    <div className="admin-top"><div><h1>Đơn hàng</h1><p className="admin-muted">Tìm đơn theo mã, SĐT hoặc email; bấm vào tiêu đề cột để sắp xếp nhanh.</p></div>{view === "orders" && <div className="admin-actions"><button type="button" className="admin-btn" disabled={busy || !visibleOrders.length} onClick={exportCsv}>Xuất CSV ({visibleOrders.length})</button><button type="button" className="admin-btn" aria-busy={checkingAllMails} disabled={busy || checkingAllMails} onClick={checkAllMails}>{checkingAllMails ? "Đang kiểm tra mail…" : "Kiểm tra mail 20 đơn gần nhất"}</button><button className="admin-btn" disabled={busy || checkingAllMails} onClick={() => perform(async () => { const data = await fetchOrdersCached({ force: true }); extended.current = false; setOrders(data.orders); setCursor(data.nextCursor); setReady(true); onOrderChanged?.(); })}>Tải lại</button><details className="admin-setup-menu"><summary className="admin-btn">Cài đặt thanh toán</summary><div className="admin-setup-menu-panel"><p className="admin-muted">Chỉ cần làm một lần sau khi nhập hoặc đổi khóa PayOS trên Vercel.</p><button type="button" className="admin-btn" aria-busy={connectingPayos} disabled={busy || connectingPayos} onClick={connectPayosWebhook}>{connectingPayos ? "Đang kết nối PayOS…" : "Kết nối Webhook PayOS"}</button></div></details></div>}</div>
+    <div className="admin-top"><div><h1>Đơn hàng</h1><p className="admin-muted">Tìm đơn theo mã, SĐT hoặc email; bấm vào tiêu đề cột để sắp xếp nhanh.</p></div>{view === "orders" && <div className="admin-actions admin-page-actions"><button className="admin-btn primary" disabled={busy || checkingAllMails} onClick={() => perform(async () => { const data = await fetchOrdersCached({ force: true }); extended.current = false; setOrders(data.orders); setCursor(data.nextCursor); setReady(true); onOrderChanged?.(); })}>Tải lại</button><MoreMenu label="Thêm thao tác đơn hàng">
+      <button type="button" role="menuitem" disabled={busy || !visibleOrders.length} onClick={exportCsv}>Xuất CSV ({visibleOrders.length} đơn)</button>
+      <button type="button" role="menuitem" aria-busy={checkingAllMails} disabled={busy || checkingAllMails} onClick={checkAllMails}>{checkingAllMails ? "Đang kiểm tra mail…" : "Kiểm tra mail 20 đơn gần nhất"}</button>
+      <hr />
+      <p className="admin-muted">Cài đặt thanh toán — chỉ cần làm một lần sau khi nhập hoặc đổi khóa PayOS trên Vercel.</p>
+      <button type="button" role="menuitem" aria-busy={connectingPayos} disabled={busy || connectingPayos} onClick={connectPayosWebhook}>{connectingPayos ? "Đang kết nối PayOS…" : "Kết nối Webhook PayOS"}</button>
+    </MoreMenu></div>}</div>
     <nav className="admin-section-tabs" aria-label="Các mục đơn hàng">{sectionTabs.map(([key, label]) => <button key={key} type="button" aria-current={view === key ? "page" : undefined} onClick={() => navigate(key)}>{label}</button>)}</nav>
     {view === "automation" && canUseNewsletter && <OrderEmails canUseNewsletter={canUseNewsletter} initialDraft={initialMailDraft?.purpose === "automation" ? initialMailDraft : null} />}
     {view === "history" && <OrderMailHistory refreshKey={mailRevision} onReuse={(draft, original) => setComposer({ draft, reused: true, original })} />}
@@ -371,7 +378,7 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
         <div className="admin-field"><label htmlFor="order-filter-payment">Thanh toán</label><select id="order-filter-payment" value={filters.payment} onChange={(event) => setFilters({ ...filters, payment: event.target.value })}><option value="all">Tất cả thanh toán</option><option value="paid">Đã thanh toán</option><option value="unpaid">Chưa thu tiền</option></select></div>
         <div className="admin-actions order-mail-quick-filters" role="group" aria-label="Lọc nhanh email">
           {search.trim() && <button type="button" className="admin-btn" disabled={busy} onClick={() => searchOnServer()}>Tìm trên máy chủ</button>}
-          {[["all","Mọi email"],["error","Mail lỗi"],["unsent","Chưa gửi mail"]].map(([id,label])=><button key={id} type="button" className={`admin-btn ${mailFilter===id?"primary":""}`} aria-pressed={mailFilter===id} onClick={()=>setMailFilter(id)}>{label}</button>)}
+          <span className="admin-segmented">{[["all","Mọi email"],["error","Mail lỗi"],["unsent","Chưa gửi mail"]].map(([id,label])=><button key={id} type="button" className="admin-btn admin-segment-btn" aria-pressed={mailFilter===id} onClick={()=>setMailFilter(id)}>{label}</button>)}</span>
           {(search || customerEmail || statusFilter !== "all" || mailFilter !== "all" || Object.keys(EMPTY_ORDER_FILTERS).some((key) => filters[key] !== EMPTY_ORDER_FILTERS[key])) && <button type="button" className="admin-btn" onClick={() => { setFilters(EMPTY_ORDER_FILTERS); setSearch(""); setCustomerEmail(""); setStatusFilter("all"); setMailFilter("all"); }}>Xóa bộ lọc</button>}
         </div>
       </div>

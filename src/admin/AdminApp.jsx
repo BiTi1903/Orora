@@ -34,6 +34,25 @@ const GROUPS = [
   { title: "Khách hàng", items: [["reviews", "Đánh giá"], ["newsletter", "Email"], ["mail-review", "Thư cần xử lý"], ["chat", "Chat AI"], ["export", "Xuất danh sách email"]] },
 ];
 
+/* Biểu tượng nét mảnh cho từng mục menu (24×24, stroke). */
+const NAV_ICONS = {
+  dashboard: "M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z",
+  analytics: "M4 20V10m6 10V4m6 16v-7m4 7H3",
+  orders: "M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0",
+  promotions: "M20 12v8H4v-8M2 7h20v5H2zM12 22V7m0 0H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zm0 0h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z",
+  inventory: "M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10",
+  shipping: "M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm10 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  home: "M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
+  products: "M9 3h6v4H9zM7 7h10l1 14H6zM10 12h4",
+  translations: "M4 5h8M8 3v2m-2 0c0 4 3 7 6 8M10 5c0 4-3 7-6 8m9 8 4-9 4 9m-6.5-3h5",
+  reviews: "M12 3l2.7 5.6 6.3.9-4.5 4.4 1 6.1L12 17l-5.5 3 1-6.1L3 9.5l6.3-.9z",
+  newsletter: "M3 6h18v12H3zM3 7l9 6 9-6",
+  "mail-review": "M3 6h18v12H3zM3 7l9 6 9-6M18 3v4",
+  chat: "M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z",
+  export: "M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3",
+};
+const NavIcon = ({ name }) => <svg className="admin-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={NAV_ICONS[name]} /></svg>;
+
 const sharesBuilder = (from,to) => [from,to].every(key => key === "home" || key === "store");
 
 const ALL_TABS = [...GROUPS.flatMap((group) => group.items.map(([key]) => key)), "store"]; // Legacy store URLs open the builder.
@@ -115,7 +134,8 @@ function AdminWorkspace({ user }) {
   const compactMenu = () => typeof window !== "undefined" && window.matchMedia?.("(max-width: 800px)").matches;
   const [menuOpen, setMenuOpen] = useState(() => !compactMenu());
   // Trình chỉnh giao diện cần nhiều chỗ: trên máy tính có thể thu menu quản trị thành dải hẹp (nhớ trên thiết bị).
-  const [sideCollapsed, setSideCollapsed] = useState(() => { try { return localStorage.getItem("orora.admin.sideCollapsed") === "1"; } catch { return false; } });
+  // Mặc định thu thành dải biểu tượng để phần xem trước rộng hơn; chỉ mở rộng khi người dùng đã chọn mở.
+  const [sideCollapsed, setSideCollapsed] = useState(() => { try { return localStorage.getItem("orora.admin.sideCollapsed") !== "0"; } catch { return true; } });
   const toggleSide = () => setSideCollapsed((value) => { const next = !value; try { localStorage.setItem("orora.admin.sideCollapsed", next ? "1" : "0"); } catch { /* Storage is optional. */ } return next; });
   const [storeSection, setStoreSection] = useState("links");
   const [storeVersion, setStoreVersion] = useState(0);
@@ -242,26 +262,35 @@ function AdminWorkspace({ user }) {
     <div className="admin-shell" data-side-collapsed={sideCollapsed && (tab === "home" || tab === "store") ? "true" : undefined}>
       <aside className="admin-side" data-menu-open={menuOpen}>
         <div className="admin-brand">ORORA</div>
-        {(tab === "home" || tab === "store") && <button type="button" className="admin-btn admin-side-collapse" aria-expanded={!sideCollapsed} aria-controls="admin-menu admin-account" onClick={toggleSide} title={sideCollapsed ? "Hiện menu quản trị" : "Thu gọn menu quản trị để có thêm chỗ chỉnh giao diện"}>{sideCollapsed ? "☰" : "« Thu gọn"}</button>}
+        {(tab === "home" || tab === "store") && <button type="button" className="admin-btn admin-side-collapse" aria-expanded={!sideCollapsed} aria-controls="admin-menu admin-account" onClick={toggleSide} aria-label={sideCollapsed ? "Mở rộng menu" : "Thu gọn"} title={sideCollapsed ? "Mở rộng menu quản trị" : "Thu gọn menu quản trị để có thêm chỗ chỉnh giao diện"}>{sideCollapsed ? "»" : "« Thu gọn"}</button>}
         <button type="button" className="admin-btn admin-menu-toggle" aria-expanded={menuOpen} aria-controls="admin-menu admin-account" onClick={() => setMenuOpen(open => !open)}>{menuOpen ? "Thu gọn menu" : "Mở menu"}</button>
         <nav id="admin-menu" className="admin-nav" aria-label="Menu quản trị">
           {GROUPS.map(({ title, items }) => (
             <div className="admin-nav-group" key={title || "main"} role="group" aria-label={title || undefined}>
               {title && <span className="admin-nav-title" aria-hidden="true">{title}</span>}
               {items.map(([key, label]) => (
-                <button key={key} aria-label={label} aria-describedby={key === "orders" && orderBadgeShown ? "admin-pending-order-count" : undefined} aria-current={(tab === key || (tab === "store" && key === "home")) ? "page" : undefined} className={(tab === key || (tab === "store" && key === "home")) ? "active" : ""} onPointerEnter={() => prefetchAdminTab(key)} onFocus={() => prefetchAdminTab(key)} onClick={() => { if (compactMenu()) setMenuOpen(false); navigate(key); }}>
-                  {label}{key === "mail-review" && reviewCount > 0 && <span className="admin-order-count" aria-label={reviewCount+" thư cần xử lý"}>{reviewCount}</span>}{key === "reviews" && productReviewCount > 0 && <span className="admin-order-count" aria-label={productReviewCount+" đánh giá chờ duyệt"}>{productReviewCount}</span>}{key === "orders" && <OrderBadge notifications={notifications} />}
+                <button key={key} aria-label={label} title={label} aria-describedby={key === "orders" && orderBadgeShown ? "admin-pending-order-count" : undefined} aria-current={(tab === key || (tab === "store" && key === "home")) ? "page" : undefined} className={(tab === key || (tab === "store" && key === "home")) ? "active" : ""} onPointerEnter={() => prefetchAdminTab(key)} onFocus={() => prefetchAdminTab(key)} onClick={() => { if (compactMenu()) setMenuOpen(false); navigate(key); }}>
+                  <NavIcon name={key} /><span className="admin-nav-label">{label}</span>{key === "mail-review" && reviewCount > 0 && <span className="admin-order-count" aria-label={reviewCount+" thư cần xử lý"}>{reviewCount}</span>}{key === "reviews" && productReviewCount > 0 && <span className="admin-order-count" aria-label={productReviewCount+" đánh giá chờ duyệt"}>{productReviewCount}</span>}{key === "orders" && <OrderBadge notifications={notifications} />}
                 </button>
               ))}
             </div>
           ))}
         </nav>
         <div id="admin-account" className="admin-side-bottom">
-          <span className="admin-muted">{user.email}</span>
-          <details className="admin-muted admin-uid"><summary>Mã tài khoản (UID)</summary><span>{user.uid}</span></details>
-          <a href="/" target="_blank" rel="noopener noreferrer" className="admin-btn">Xem website</a>
-          {signOutError && <p className="admin-error" role="alert">{signOutError}</p>}
-          <button className="admin-btn" onClick={async () => { if (!dirtyRegistry.hasChanges() || await confirm("Bạn có thay đổi chưa lưu. Đăng xuất và bỏ những thay đổi này?", { title: "Đăng xuất", confirmLabel: "Đăng xuất", danger: true })) { setSignOutError(""); try { clearAdminCache(); await signOut(auth); } catch { setSignOutError("Chưa thể đăng xuất lúc này. Vui lòng thử lại."); } } }}>Đăng xuất</button>
+          <details className="admin-account">
+            <summary aria-label={`Tài khoản ${user.email || ""}`.trim()} title={user.email || "Tài khoản"}>
+              <span className="admin-avatar" aria-hidden="true">{(user.email || "A").trim().charAt(0).toUpperCase()}</span>
+              <span className="admin-account-email">{user.email || "Tài khoản quản trị"}</span>
+              <svg className="admin-account-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+            </summary>
+            <div className="admin-account-panel">
+              <p className="admin-account-full">{user.email}</p>
+              <details className="admin-muted admin-uid"><summary>Mã tài khoản (UID)</summary><span>{user.uid}</span></details>
+              <a href="/" target="_blank" rel="noopener noreferrer" className="admin-btn">Xem website ↗</a>
+              {signOutError && <p className="admin-error" role="alert">{signOutError}</p>}
+              <button className="admin-btn" onClick={async () => { if (!dirtyRegistry.hasChanges() || await confirm("Bạn có thay đổi chưa lưu. Đăng xuất và bỏ những thay đổi này?", { title: "Đăng xuất", confirmLabel: "Đăng xuất", danger: true })) { setSignOutError(""); try { clearAdminCache(); await signOut(auth); } catch { setSignOutError("Chưa thể đăng xuất lúc này. Vui lòng thử lại."); } } }}>Đăng xuất</button>
+            </div>
+          </details>
         </div>
       </aside>
 

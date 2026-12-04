@@ -1,5 +1,6 @@
 import TranslationHelp from "./TranslationHelp";
 import { useConfirm } from "./confirm-context";
+import MoreMenu from "./MoreMenu";
 import useDraftGuard from "../hooks/useDraftGuard";
 import PriceInput from "./PriceInput";
 import { formatProductPrice, parseVndPrice } from "../lib/commerce";
@@ -291,7 +292,7 @@ export default function ProductsAdmin() {
                         </select>
                         {categorySaving === p.id && <span role="status" className="admin-muted">Đang lưu…</span>}
                         <button className="admin-btn" disabled={busy || uploading || !!categorySaving} onClick={() => edit(p)}>Sửa</button>
-                        <button className="admin-btn danger" disabled={busy || uploading || !!categorySaving} onClick={() => del(p)}>Xóa</button>
+                        <MoreMenu label={`Thao tác khác cho ${p.name}`}><button type="button" role="menuitem" className="is-danger" disabled={busy || uploading || !!categorySaving} onClick={() => del(p)}>Xóa sản phẩm…</button></MoreMenu>
                       </div>
                     </td>
                   </tr>
