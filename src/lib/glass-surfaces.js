@@ -71,29 +71,30 @@ export function applyGlassSurfaces(root, settings = {}) {
   };
 }
 
-export function watchGlassTabs(doc) {
-  const viewport = doc.defaultView;
-  let frame;
+// React callback ref: measure only the tab bar mounted in this document or preview.
+export function watchGlassTabs(nav) {
+  if (!nav) return;
+  const view = nav.ownerDocument.defaultView;
+  let frame = 0;
   const measure = () => {
-    doc.querySelectorAll('.product-information-nav').forEach(nav => {
-      const active = nav.querySelector('[aria-selected="true"], [aria-current="location"]');
-      if (!active) return;
-      for (const [key, value] of Object.entries({x: active.offsetLeft, y: active.offsetTop, w: active.offsetWidth, h: active.offsetHeight})) {
-        nav.style.setProperty(`--tab-${key}`, `${value}px`);
-      }
-    });
+    frame = 0;
+    const active = nav.querySelector('[aria-selected="true"], [aria-current="location"]');
+    if (!active) return;
+    for (const [key,value] of Object.entries({x:active.offsetLeft,y:active.offsetTop,w:active.offsetWidth,h:active.offsetHeight})) {
+      nav.style.setProperty(`--tab-${key}`, `${value}px`);
+    }
   };
-  const update = () => {
-    viewport.cancelAnimationFrame(frame);
-    frame = viewport.requestAnimationFrame(measure);
-  };
-  const observer = new viewport.MutationObserver(update);
-  observer.observe(doc.getElementById('root') || doc.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['aria-current','aria-selected']});
-  viewport.addEventListener('resize', update);
+  const schedule = () => { if (!frame) frame = view.requestAnimationFrame(measure); };
+  const resize = new view.ResizeObserver(schedule);
+  resize.observe(nav);
+  const changes = new view.MutationObserver(schedule);
+  changes.observe(nav,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-selected','aria-current']});
+  view.addEventListener('resize',schedule);
   measure();
   return () => {
-    observer.disconnect();
-    viewport.cancelAnimationFrame(frame);
-    viewport.removeEventListener('resize', update);
+    changes.disconnect();
+    resize.disconnect();
+    view.removeEventListener('resize',schedule);
+    view.cancelAnimationFrame(frame);
   };
 }

@@ -1,3 +1,10 @@
+## 04/12/2026 — Giảm công việc khi cuộn trên Home và chi tiết sản phẩm
+
+- Thẻ nội dung trên mobile dùng nền hồng nhạt và viền thay cho blur nền. Giảm số lớp kính nổi chồng nhau. Đốm nền dùng radial-gradient tĩnh; ảnh sản phẩm bỏ will-change thường trực.
+- Navbar dùng chiều cao đo sẵn; trên Home, menu dưới dùng chung một lịch đo cho hiển thị và chọn mục. Lưu vị trí section khi bố cục thay đổi. ChatHint dùng IntersectionObserver cho va chạm; thanh tab tự theo dõi DOM cục bộ cả ở preview.
+- Hero desktop dịch ảnh bằng transform; card hiện theo nhóm một lần. Hero và ticker tạm dừng khi khuất. Cô lập bố cục các khối sâu và cho trình duyệt trì hoãn render footer ngoài màn hình.
+- 372 unit test, lint, build và kiểm tra bundle đạt. Chromium 390/1440 px đã kiểm tra thanh điều hướng, carousel, tab, gợi ý chat, hero/ticker dừng và chạy lại. Trong fixture cuộn 1.500 px qua 75 bước, không đọc lại bounding rect của các section sau khi bố cục ổn định, mục Sản phẩm được chọn đúng ở 390 px. Chưa đo FPS/VRAM trên điện thoại thật. Không thay đổi database.
+
 ## 04/12/2026 — Admin đợt 3: gộp Email, "Giao diện web", xử lý nhiều đơn + in phiếu giao hàng, menu điện thoại dạng ngăn kéo, phí ship mặc định, Tìm nhanh Ctrl+K
 
 - **Lý do**: Chủ shop rà lại Admin và yêu cầu 6 mục ①–⑥ bên dưới.

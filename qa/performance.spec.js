@@ -135,3 +135,21 @@ test('pink story rises and product photos stay horizontally aligned with scrolli
  await page.emulateMedia({reducedMotion:'reduce'});
  await expect(story).toHaveCSS('translate','none');
 });
+
+test('hero and ticker pause offscreen and resume when revisited',async({page})=>{
+ const markup="R.createElement(R.Fragment,null,R.createElement(Hero),R.createElement(Marquee),R.createElement('div',{style:{height:'300vh'}}))";
+ await mount(page,`import Hero from '/src/components/Hero.jsx';import {Marquee} from '/src/components/Extras.jsx';${render(markup)}`,{
+  'hooks/useHomeContent.js':"export default function home(){return {loading:false,heroTitle:'ORORA',marqueeWords:['ORORA']}}",
+ });
+ const hero=page.locator('.hero'),ticker=page.locator('.marquee-track');
+ await expect(hero).not.toHaveAttribute('data-offscreen','true');
+ await ticker.scrollIntoViewIfNeeded();
+ await expect(ticker).toHaveCSS('animation-play-state','running');
+ await page.evaluate(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'instant'}));
+ await expect(hero).toHaveAttribute('data-offscreen','true');
+ await expect(ticker).toHaveCSS('animation-play-state','paused');
+ await ticker.scrollIntoViewIfNeeded();
+ await expect(ticker).toHaveCSS('animation-play-state','running');
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+ await expect(hero).not.toHaveAttribute('data-offscreen','true');
+});

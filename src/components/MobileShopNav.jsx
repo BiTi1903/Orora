@@ -32,25 +32,16 @@ export default function MobileShopNav({preview=false,previewData}){
  const items=mobileNavItems(s).filter(item=>preview || sectionIsEnabled(home,"ordertracking") || !item.to?.startsWith("/tra-cuu-don-hang")).map(item=>({...item,label:preview?item.label:navigationLabel(item.label,locale)}));
  if(home.navStyles?.cart?.enabled!==false)items.push({id:'cart',icon:'products',to:'/#cart',label:tr(home.navStyles?.cart?.copy?.label||'Giỏ hàng')});
  const [passedTicker,setPassedTicker]=useState(false);
- const gated=!safari&&!preview&&location.pathname==='/'&&s.afterTicker!==false;
+ const [mobile,setMobile]=useState(()=>window.matchMedia('(max-width:768px)').matches);
+ useEffect(()=>{
+  const media=window.matchMedia('(max-width:768px)');
+  const update=()=>setMobile(media.matches);
+  media.addEventListener('change',update);
+  return()=>media.removeEventListener('change',update);
+ },[]);
+ const gated=mobile&&s.enabled!==false&&!safari&&!preview&&location.pathname==='/'&&s.afterTicker!==false;
  const safariToolbar=useSafariToolbar(preview);
  const waiting=(gated&&!passedTicker)||safariToolbar;
- useEffect(()=>{
-  if(!gated)return;
-  let frame;const observed=new WeakSet();const sizes=new ResizeObserver(()=>schedule());
-  let content=null;
-  const measure=()=>{
-   const boundary=document.querySelector('.marquee')||document.querySelector('.hero');
-   if(boundary&&content){content.disconnect();content=null;}
-   for(const target of [boundary,document.querySelector('.hero'),nav.current])if(target&&!observed.has(target)){observed.add(target);sizes.observe(target);}
-   const room=window.innerHeight-(nav.current?.offsetHeight||s.height)-Math.max(0,Math.min(48,Number(s.revealGap??12)));
-   setPassedTicker(window.scrollY>8&&(boundary?boundary.getBoundingClientRect().bottom<=room:!home.loading));
-  };
-  const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(measure);};
-  schedule();window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);
-  if(!document.querySelector('.marquee')&&!document.querySelector('.hero')){content=new MutationObserver(schedule);content.observe(document.querySelector('main')||document.getElementById('root')||document.body,{subtree:true,childList:true});}
-  return()=>{cancelAnimationFrame(frame);sizes.disconnect();content?.disconnect();window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);};
- },[gated,home.loading,s.height,s.revealGap]);
  const enabled=s.enabled!==false&&sectionIsEnabled(home,'navbar')&&!location.pathname.startsWith('/admin')&&(!home.loading||home.shellReady)&&items.length>0;
  useLayoutEffect(()=>{
   if(preview)return;
@@ -61,33 +52,51 @@ export default function MobileShopNav({preview=false,previewData}){
  const signature=JSON.stringify(items);
  const [scrollActive,setScrollActive]=useState(null);
  const scrollLockUntil=useRef(0);
- const isHomePage=!preview&&location.pathname==='/';
+ const isHomePage=mobile&&s.enabled!==false&&!preview&&location.pathname==='/';
  useEffect(()=>{
-  if(!isHomePage)return;
-  const anchorItems=items.filter(item=>item.id!=='cart'&&item.to.startsWith('/#')&&item.to.length>2);
-  if(!anchorItems.length)return;
-  let frame;
-  const detect=()=>{
-   if(Date.now()<scrollLockUntil.current)return;
-   if(window.scrollY<100){setScrollActive({key:location.key,to:'/'});return;}
-   const threshold=window.innerHeight*0.4;
-   let matched='/';
-   const positioned=anchorItems.map(item=>{
-    const el=document.getElementById(item.to.slice(2));
-    return el?{to:item.to,top:el.getBoundingClientRect().top}:null;
-   }).filter(Boolean).sort((a,b)=>a.top-b.top);
-   for(const entry of positioned){
-    if(entry.top<=threshold)matched=entry.to;
+  if(!isHomePage||!enabled)return;
+  const links=items.filter(item=>item.id!=='cart'&&item.to.startsWith('/#')&&item.to.length>2);
+  let frame=0,layoutDirty=true,boundaryEnd=null,threshold=0;
+  let positions=[],scrolled=false;
+  const sizes=new ResizeObserver(refresh);
+  const main=document.querySelector('main')||document.body;
+  function measure(){
+   frame=0;
+   const y=window.scrollY;
+   if(layoutDirty){
+    layoutDirty=false;
+    const boundary=main.querySelector('.marquee')||main.querySelector('.hero');
+    boundaryEnd=boundary ? boundary.getBoundingClientRect().bottom+y : null;
+    threshold=window.innerHeight-(nav.current?.offsetHeight||s.height)-Math.max(0,Math.min(48,Number(s.revealGap??12)));
+    positions=links.flatMap(item=>{
+     const el=document.getElementById(item.to.slice(2));
+     return el?[{to:item.to,top:el.getBoundingClientRect().top+y}]:[];
+    }).sort((a,b)=>a.top-b.top);
+    sizes.observe(main);
+    for(const child of main.children)sizes.observe(child);
+    if(boundary)sizes.observe(boundary);
+    if(nav.current)sizes.observe(nav.current);
    }
-   setScrollActive({key:location.key,to:matched});
-  };
-  const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(detect);};
-  if(!location.hash||window.scrollY>=100)schedule();
-  window.addEventListener('scroll',schedule,{passive:true});
-  window.addEventListener('resize',schedule);
-  return()=>{cancelAnimationFrame(frame);window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);};
+   if(gated)setPassedTicker(y>8&&(boundaryEnd===null?!home.loading:boundaryEnd-y<=threshold));
+   if(Date.now()<scrollLockUntil.current||(!scrolled&&!y&&location.hash))return;
+   let to='/';
+   if(y>=100)for(const entry of positions){
+    if(entry.top>y+window.innerHeight*.4)break;
+    to=entry.to;
+   }
+   setScrollActive(previous=>previous?.key===location.key&&previous.to===to?previous:{key:location.key,to});
+  }
+  function schedule(){if(!frame)frame=requestAnimationFrame(measure);}
+  function refresh(){layoutDirty=true;schedule();}
+  function onScroll(){scrolled=true;schedule();}
+  const structure=new MutationObserver(refresh);
+  structure.observe(main,{childList:true});
+  schedule();
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('resize',refresh);
+  return()=>{cancelAnimationFrame(frame);sizes.disconnect();structure.disconnect();window.removeEventListener('scroll',onScroll);window.removeEventListener('resize',refresh);};
  // eslint-disable-next-line react-hooks/exhaustive-deps
- },[isHomePage,signature,location.key,location.hash]);
+ },[isHomePage,enabled,gated,signature,location.key,location.hash,home.loading,s.height,s.revealGap]);
  const scrollActiveTo=scrollActive?.key===location.key?scrollActive.to:null;
  const activeTo=isHomePage?(scrollActiveTo??(location.pathname+location.hash)):(location.pathname+location.hash);
  useLayoutEffect(()=>{

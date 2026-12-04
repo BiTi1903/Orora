@@ -1,11 +1,12 @@
 import {localizedPath} from "../lib/locale-path";
 import {useClassicLayout} from '../lib/storefront-layout';
 import {navigationLabel,useLocale} from "../lib/i18n";
+import useVisiblePlayback from "../hooks/useVisiblePlayback";
 import ButtonIcon from "./ButtonIcon";
 import useHeroFonts from "../hooks/useHeroFonts";
 import {toCss} from "../lib/typography";
 import {heroImageSources} from "../lib/image-cdn";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import useHomeContent from "../hooks/useHomeContent";
 
 function Hero({
@@ -14,6 +15,8 @@ function Hero({
   selectedElement = "",
   onSelect,
 }) {
+  const section = useRef(null);
+  const playing = useVisiblePlayback(section,!preview);
   const classic = useClassicLayout();
   const locale=useLocale();
   const heroHref = href => {
@@ -83,7 +86,7 @@ function Hero({
   const mobileChipsTextCss = toCss(mcCfg.text, { responsive: true });
 
   useEffect(() => {
-    if (preview || reducedMotion || fontState === "pending" || words.length < 2) return;
+    if (!playing || preview || reducedMotion || fontState === "pending" || words.length < 2) return;
 
     const t = setInterval(
       () => setI((v) => (v + 1) % words.length),
@@ -91,7 +94,7 @@ function Hero({
     );
 
     return () => clearInterval(t);
-  }, [words.length, preview,fontState,reducedMotion]);
+  }, [words.length, playing,preview,fontState,reducedMotion]);
 
   const handleMove = (e) => {
     if (preview || reducedMotion) return;
@@ -147,6 +150,8 @@ function Hero({
 
   return (
     <section
+      ref={section}
+      data-offscreen={!preview && !playing || undefined}
       data-paused={reducedMotion || undefined}
       data-font-state={fontState}
       style={!classic ? {"--desktop-copy-position": `${hs.desktopCopyPosition ?? 56}%`, "--mobile-copy-position": `${hs.mobileCopyPosition ?? 60}%`, "--hero-desktop-action-gap": `${shared.desktopBottomGap ?? 16}px`, "--hero-mobile-action-gap": `${shared.mobileBottomGap ?? 12}px`} : undefined}

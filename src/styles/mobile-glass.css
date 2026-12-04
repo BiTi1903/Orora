@@ -1,6 +1,7 @@
 /* Glass appearance is restricted to mobile screens. */
 @media(max-width:768px) {
  html[data-glass-header] .navbar,html[data-glass-chat] .chat-button,html[data-glass-top] .back-to-top,html[data-glass-tabs] .product-information-nav:not([data-tab-count="1"]),html[data-glass-close] :is(.orora-modal-heading > button,.drawer-close) { background:#fffafc; background:color-mix(in srgb,#fffafc var(--surface-opacity,78%),transparent); backdrop-filter:blur(var(--surface-blur,18px)) saturate(150%); -webkit-backdrop-filter:blur(var(--surface-blur,18px)) saturate(150%); border:1px solid #ffffffbb; box-shadow:inset 0 1px 0 #ffffffe0,0 4px 18px #68243e12; }
+ html[data-glass-chat] .chat-button,html[data-glass-top] .back-to-top { backdrop-filter:none; -webkit-backdrop-filter:none; background-color:#fffafc; }
  html[data-glass-chat] .chat-button { color:var(--rose-deep); }
  html[data-glass-chat] .chat-button::before { display:none; }
  html[data-glass-top] .back-to-top { color:var(--rose-deep); }
@@ -30,19 +31,20 @@ html:where(:not([data-orora-layout="classic"]))[data-glass-buttons] #root :is(bu
 html:where([data-orora-layout="classic"])[data-glass-frames] #root :is(.product-detail-gallery,.product-detail-info,.product-information,.product-assurances,.product-slogan-card,.product-slogan,.product-care-guide,.product-care-item,.related-product-sidebar,.related-products-sidebar,.gallery-image,.feature-card,.testimonial-card,.product-reviews,.newsletter,.orora-modal:not(.order-tracking-modal),.orora-chat-channel-chooser) {
  background-color:#fffafc;
  background-color:color-mix(in srgb,#fffafc max(var(--surface-opacity,88%), 88%),transparent);
- backdrop-filter:blur(min(var(--surface-frame-blur,4px), 5px)) saturate(110%);
- -webkit-backdrop-filter:blur(min(var(--surface-frame-blur,4px), 5px)) saturate(110%);
+ backdrop-filter:none;
+ -webkit-backdrop-filter:none;
  border:1px solid #f0dde6;
  box-shadow:0 6px 20px #3a15260a;
 }
 html:where(:not([data-orora-layout="classic"]))[data-glass-frames] #root :is(.product-detail-info,.product-information,.product-assurances,.product-slogan-card,.product-slogan,.product-care-guide,.product-care-item,.related-product-sidebar,.related-products-sidebar,.feature-card,.testimonial-card,.product-reviews,.newsletter,.orora-modal:not(.order-tracking-modal),.orora-chat-channel-chooser) {
  background-color:#fffafc;
  background-color:color-mix(in srgb,#fffafc max(var(--surface-opacity,88%), 88%),transparent);
- backdrop-filter:blur(min(var(--surface-frame-blur,4px), 5px)) saturate(110%);
- -webkit-backdrop-filter:blur(min(var(--surface-frame-blur,4px), 5px)) saturate(110%);
+ backdrop-filter:none;
+ -webkit-backdrop-filter:none;
  border:1px solid #f0dde6;
  box-shadow:0 6px 20px #3a15260a;
 }
+ html[data-glass-frames] #root :is(.orora-modal:not(.order-tracking-modal),.orora-chat-channel-chooser) { backdrop-filter:blur(var(--surface-frame-blur,4px)); -webkit-backdrop-filter:blur(var(--surface-frame-blur,4px)); }
 @supports not (backdrop-filter:blur(1px)) { html[data-glass-frames] #root :is(.orora-modal:not(.order-tracking-modal),.product-detail-info,.product-information) { background-color:#fffafc; } }
 @media(prefers-reduced-transparency:reduce) { html[data-glass-frames] #root :is(.product-detail-info,.product-information,.orora-modal:not(.order-tracking-modal),.newsletter,.orora-chat-panel) { background-color:#fffafc; backdrop-filter:none; } }
 html[data-glass-buttons] #root :is(.buy-button,.newsletter button[type="submit"]) { background-color:var(--store-button-pink-dark); background-image:linear-gradient(180deg,#ffffff14,transparent 60%); color:#fff; font-weight:600; text-shadow:none; }

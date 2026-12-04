@@ -384,3 +384,12 @@ html[data-orora-layout="pink"] .newsletter {
     }
   }
 }
+
+.home-testimonials, .newsletter { contain: layout paint; }
+.footer:not(.footer--preview) {
+  content-visibility:auto;
+  contain-intrinsic-block-size:auto 400px;
+}
+@media(max-width:768px) {
+  .footer:not(.footer--preview) { contain-intrinsic-block-size:auto 680px; }
+}

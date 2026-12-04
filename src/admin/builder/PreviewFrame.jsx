@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {installButtonPressFeedback} from "../../lib/button-press";
 import {installLineBreaks} from "../../lib/line-breaks";
-import {applyGlassSurfaces,watchGlassTabs} from "../../lib/glass-surfaces";
+import {applyGlassSurfaces} from "../../lib/glass-surfaces";
 import "../../styles/mobile-glass.css";
 
 const STATIC_STYLE = `
@@ -80,10 +80,9 @@ export default function PreviewFrame({ device, children, surfaces, zoom="fit", s
   useEffect(() => {
     if (!frameDocument) return;
     const clear=applyGlassSurfaces(frameDocument.documentElement, JSON.parse(surfaceKey));
-    const stopTabs=watchGlassTabs(frameDocument);
     const stopPress=installButtonPressFeedback(frameDocument,JSON.parse(surfaceKey));
     const stopBreaks=installLineBreaks(frameDocument);
-    return()=>{stopBreaks();stopPress();stopTabs();clear();};
+    return()=>{stopBreaks();stopPress();clear();};
   }, [frameDocument, surfaceKey]);
 
   useEffect(()=>{

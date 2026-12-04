@@ -6,9 +6,25 @@ export default function ChatHint({ open, dismissed, settings, anchor, position, 
  const hint=useRef(null);
  useLayoutEffect(()=>{
   if(!visible||open||dismissed||settings.hintEnabled===false)return;
+  const node=hint.current,button=anchor.current;
+  if(!node||!button)return;
+  const collisions=new Set();
+  let observer,selector,frame=0;
+  const show=()=>{
+   node.style.visibility=collisions.size?'hidden':'visible';
+   node.inert=collisions.size>0;
+  };
+  const observeTree=(element,adding)=>{
+   if(element.nodeType!==1)return;
+   const targets=[...element.querySelectorAll(selector)];
+   if(element.matches(selector))targets.push(element);
+   for(const target of targets){
+    if(adding)observer.observe(target);
+    else {observer.unobserve(target);collisions.delete(target);}
+   }
+  };
   const place=()=>{
-   const node=hint.current,button=anchor.current;
-   if(!node||!button)return;
+   frame=0;
    const rect=button.getBoundingClientRect(),box=node.getBoundingClientRect();
    const view=window.visualViewport,left=view?.offsetLeft||0,width=view?.width||innerWidth;
    const x=Math.max(left+12,Math.min(rect.right-box.width,left+width-box.width-12));
@@ -17,14 +33,32 @@ export default function ChatHint({ open, dismissed, settings, anchor, position, 
    node.style.top=below?'calc(100% + 18px)':'auto';
    node.style.bottom=below?'auto':'calc(100% + 18px)';
    const placed=node.getBoundingClientRect();
-   // Ẩn tạm hộp nhắc khi nó đè lên giá/nút mua/chân trang (điện thoại) hoặc ảnh thu nhỏ ở trang sản phẩm (mọi màn hình).
-   const collision=[...document.querySelectorAll(innerWidth<=768?'.product-price,.product-card-actions,.hero-actions,.catalog-toolbar,.footer,.product-detail-thumbs-wrap':'.product-detail-thumbs-wrap')].some(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&r.left<placed.right&&r.right>placed.left&&r.top<placed.bottom&&r.bottom>placed.top;});
-   node.style.visibility=collision?'hidden':'visible';node.inert=collision;
+   observer?.disconnect();
+   collisions.clear();
+   selector=innerWidth<=768?'.product-price,.product-card-actions,.hero-actions,.catalog-toolbar,.footer,.product-detail-thumbs-wrap':'.product-detail-thumbs-wrap';
+   observer=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+     if(entry.isIntersecting&&entry.intersectionRect.width&&entry.intersectionRect.height)collisions.add(entry.target);
+     else collisions.delete(entry.target);
+    }
+    show();
+   },{rootMargin:[-placed.top,placed.right-document.documentElement.clientWidth,placed.bottom-document.documentElement.clientHeight,-placed.left].map(n=>Math.round(n)+'px').join(' ')});
+   observeTree(document.body,true);
+   show();
   };
+  const schedule=()=>{if(!frame)frame=requestAnimationFrame(place);};
   place();
-  let frame;const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(place);};
-  window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',place);window.visualViewport?.addEventListener('resize',place);
-  return()=>{cancelAnimationFrame(frame);window.removeEventListener('scroll',schedule);window.removeEventListener('resize',place);window.visualViewport?.removeEventListener('resize',place);};
+  const changes=new MutationObserver(records=>{
+   for(const record of records){
+    record.removedNodes.forEach(n=>observeTree(n,false));
+    record.addedNodes.forEach(n=>observeTree(n,true));
+   }
+   show();
+  });
+  changes.observe(document.body,{childList:true,subtree:true});
+  const size=new ResizeObserver(schedule);size.observe(button);size.observe(node);
+  window.addEventListener('resize',schedule);window.visualViewport?.addEventListener('resize',schedule);
+  return()=>{cancelAnimationFrame(frame);observer.disconnect();changes.disconnect();size.disconnect();window.removeEventListener('resize',schedule);window.visualViewport?.removeEventListener('resize',schedule);};
  },[visible,open,dismissed,settings.hintEnabled,anchor,position]);
  useEffect(()=>{
   if(open||settings.hintEnabled===false)return;
