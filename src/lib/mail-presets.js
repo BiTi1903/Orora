@@ -286,12 +286,12 @@ export const BUILTIN_MAIL_PRESETS = [
 ];
 
 export const ORDER_AUTOMATION_STAGES = [
-  { stage: "received", presetId: "builtin-order-confirmation", label: "1. Đã xác nhận đơn", hint: "Gửi tự động khi nhận/xác nhận đơn hàng (tùy chọn gửi ngay lúc đặt hay khi Admin xác nhận, và chọn loại thanh toán áp dụng bên dưới)." },
-  { stage: "payment_confirmed", presetId: "builtin-payment-confirmed", label: "Đã thanh toán (PayOS)", hint: "Gửi tự động khi PayOS hoặc Admin xác nhận đơn đã nhận tiền." },
-  { stage: "payment_reminder", presetId: "builtin-payment-reminder", label: "Nhắc thanh toán", hint: "Gửi tự động cho đơn chuyển khoản chưa thanh toán sau số phút đã chọn kèm thông tin chuyển khoản." },
+  { stage: "received", presetId: "builtin-order-confirmation", label: "1. Đã xác nhận đơn", hint: "Gửi tự động ngay khi khách đặt đơn COD hoặc khi đơn chuyển khoản dùng VietQR tĩnh." },
+  { stage: "payment_confirmed", presetId: "builtin-payment-confirmed", label: "Đã thanh toán (PayOS)", hint: "Gửi tự động ngay khi PayOS hoặc Admin xác nhận đơn chuyển khoản đã nhận tiền." },
+  { stage: "payment_reminder", presetId: "builtin-payment-reminder", label: "Nhắc thanh toán", hint: "Gửi tự động cho đơn chuyển khoản chưa thanh toán sau 5 phút kèm thông tin chuyển khoản." },
   { stage: "shipping", presetId: "builtin-order-shipping", label: "2. Đang giao hàng", hint: "Gửi tự động khi Admin chuyển trạng thái đơn sang Đang giao (kèm mã vận đơn, sáng bước 2)." },
   { stage: "delivered", presetId: "builtin-order-thankyou", label: "3. Hoàn tất (Cảm ơn)", hint: "Gửi tự động khi Admin đánh dấu Hoàn tất đơn hàng — sáng đủ 3 bước và gửi lời cảm ơn khách." },
-  { stage: "cancelled", presetId: "builtin-order-cancelled", label: "Thông báo hủy đơn", hint: "Gửi khi hủy đơn (chỉnh quy tắc gửi và loại thanh toán áp dụng ngay bên dưới)." },
+  { stage: "cancelled", presetId: "builtin-order-cancelled", label: "Thông báo hủy đơn", hint: "Gửi khi Admin hủy đơn và chọn gửi email thông báo cho khách (hoặc đơn quá hạn thanh toán)." },
   { stage: "cart_reminder", presetId: "builtin-cart-reminder", label: "Nhắc giỏ hàng", hint: "Tự gửi một lần khi khách nhập email ở form đặt hàng nhưng chưa đặt sau N giờ (chỉnh số giờ và bật/tắt ngay bên dưới). Biến {{cartUrl}} là link mở lại giỏ hàng." },
   { stage: "review_invite", presetId: "builtin-review-invite", label: "Mời đánh giá", hint: "Tự gửi sau khi đơn hoàn tất N ngày (chỉnh ở Admin › Đánh giá) kèm link gửi đánh giá riêng của đơn." },
   { stage: "refunded", presetId: "builtin-order-refunded", label: "Thông báo hoàn tiền", hint: "Gửi khi Admin ghi nhận hoàn tiền và chọn gửi email cho khách." },

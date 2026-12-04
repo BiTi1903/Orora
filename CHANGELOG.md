@@ -1,3 +1,14 @@
+## 04/12/2026 — Gỡ nút đồng bộ mẫu và khung quy tắc gửi tự động ở Thư tự động (giữ nguyên chuẩn 3 bước & xem trước theo loại thư)
+
+- **Lý do**: Chủ shop đã đồng bộ xong các mẫu thư đơn hàng sang chuẩn 3 bước (`1. Đã xác nhận` · `2. Đang giao hàng` · `3. Hoàn tất`) và yêu cầu gỡ nút đồng bộ cùng khung quy tắc gửi để giao diện gọn gàng.
+- **Thay đổi chính**:
+  - Gỡ nút **Đồng bộ mẫu này / Đồng bộ tất cả mẫu chuẩn** và khung **Quy tắc gửi tự động** khỏi `src/admin/OrderEmails.jsx`, CSS liên quan trong `src/styles/admin.css` và các action `saveOrderMailRules` / `syncDefaultOrderTemplates` trong `server/newsletter-admin.js`.
+  - Gỡ đọc `orderMailRules` khỏi `server/orders.js` (trở về luồng gửi chuẩn mặc định), xóa file `src/lib/order-mail-rules.js` và `tests/order-mail-rules.test.js`.
+  - Cập nhật câu mô tả ngắn trong `src/lib/mail-presets.js`. Giữ nguyên bộ 3 bước chuẩn (`1. Đã xác nhận` · `2. Đang giao hàng` · `3. Hoàn tất`), bước sáng đúng cho từng mẫu và bản xem trước theo loại thư (`sampleOrderForStage`).
+- **Kiểm tra**:
+  - `npm run check`: đạt (367/367 unit test qua, ESLint sạch, Vite build và giới hạn dung lượng gói đạt).
+- **Database**: không đổi cấu trúc, không ghi thêm dữ liệu (nếu trước đó có lưu `newsletterSettings/orderMailRules` thì hệ thống không đọc nữa).
+
 ## 04/12/2026 — Chuẩn hóa 3 bước mẫu thư đơn hàng (1. Đã xác nhận · 2. Đang giao hàng · 3. Hoàn tất) và thêm quy tắc gửi tự động theo sự kiện & loại thanh toán
 
 - **Lý do**: Thanh tiến trình 3 bước trên các mẫu thư đơn hàng đang đặt tên và tô sáng lệch nhau (vd. mẫu Đang giao hàng hiển thị bước 3, mẫu Cảm ơn lại ghi 3 bước khác), bản xem trước trong form soạn thư chỉ dùng 1 đơn COD mẫu chung, và quản trị viên chưa có tùy chọn bật/tắt, chọn thời điểm gửi hoặc lọc loại thanh toán (COD / Chuyển khoản) cho từng mẫu thư tự động.
