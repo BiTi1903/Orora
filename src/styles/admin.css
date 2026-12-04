@@ -1456,4 +1456,8 @@ button.kpi-card:hover { border-color:var(--ad-line-rose, #f0d6e1); box-shadow:0 
   .analytics-presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; }
   .analytics-presets button { padding:6px 4px; }
 }
+.newsletter-buyer-row { cursor:pointer; }
+.newsletter-buyer-link { border:0; padding:0; background:transparent; color:var(--ad-primary, #b8446d); font:inherit; font-weight:600; text-align:left; cursor:pointer; }
+.newsletter-buyer-row:hover .newsletter-buyer-link, .newsletter-buyer-link:hover { text-decoration:underline; }
+
 

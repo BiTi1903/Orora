@@ -1,3 +1,13 @@
+## 04/12/2026 — Email › Người đặt hàng: bỏ cột "Đơn gần nhất" và bấm vào mở nhanh đơn hàng theo email
+
+- **Lý do**: Chủ shop muốn bảng **Email › Người đặt hàng** gọn hơn (bỏ cột "Đơn gần nhất") và khi bấm vào một email/dòng thì chuyển thẳng sang mục **Đơn hàng** có sẵn địa chỉ email đó trong ô tìm kiếm để xem nhanh toàn bộ đơn của khách.
+- **Thay đổi chính**:
+  - `src/admin/NewsletterAdmin.jsx`, `src/styles/admin.css`: Bỏ cột **Đơn gần nhất** khỏi bảng **Người đặt hàng**; biến từng dòng và địa chỉ email thành nút bấm mở nhanh danh sách đơn hàng của email đó.
+  - `src/admin/AdminApp.jsx`, `src/admin/OrdersAdmin.jsx`: Truyền `onOpenOrdersByEmail` từ `AdminApp` sang `NewsletterAdmin`; khi mở **Đơn hàng** kèm `pendingRequest.search`, tự chuyển bộ lọc về **Tất cả trạng thái**, điền sẵn email vào ô tìm kiếm và gọi thêm `customerEmail` từ server để nạp đủ cả các đơn cũ hơn của email đó.
+- **Kiểm tra**:
+  - `npm run check`: đạt (367/367 unit test qua, ESLint sạch, Vite build và giới hạn dung lượng gói đạt).
+- **Database**: không thay đổi cấu trúc hay ghi dữ liệu; chỉ đọc thêm truy vấn đơn hàng theo `customerEmail` khi bấm chuyển từ bảng Người đặt hàng.
+
 ## 04/12/2026 — Gỡ nút đồng bộ mẫu và khung quy tắc gửi tự động ở Thư tự động (giữ nguyên chuẩn 3 bước & xem trước theo loại thư)
 
 - **Lý do**: Chủ shop đã đồng bộ xong các mẫu thư đơn hàng sang chuẩn 3 bước (`1. Đã xác nhận` · `2. Đang giao hàng` · `3. Hoàn tất`) và yêu cầu gỡ nút đồng bộ cùng khung quy tắc gửi để giao diện gọn gàng.

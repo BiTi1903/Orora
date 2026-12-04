@@ -43,7 +43,7 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
   const [composer, setComposer] = useState(initialMailDraft && initialMailDraft.purpose !== "automation" ? { draft: initialMailDraft } : null);
   const [page, setPage] = useState(1);
   const [lastFilterKey, setLastFilterKey] = useState("");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(pendingRequest?.search || "");
   const [bouncedIds, setBouncedIds] = useState([]);
   const [mailFilter, setMailFilter] = useState("all");
   const [statusPage,setStatusPage]=useState(null);
@@ -61,7 +61,7 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
   const sequence = useRef({ value: 0 });
   if (lastPendingRequest !== pendingRequest) {
     setLastPendingRequest(pendingRequest);
-    if (pendingRequest) { setView("orders"); setStatusFilter(pendingRequest?.allStatuses ? "all" : "new"); setSearch(""); setCustomerEmail(""); setFilters(EMPTY_ORDER_FILTERS); setMailFilter("all"); }
+    if (pendingRequest) { setView("orders"); setStatusFilter(pendingRequest?.allStatuses ? "all" : "new"); setSearch(pendingRequest.search || ""); setCustomerEmail(""); setFilters(EMPTY_ORDER_FILTERS); setMailFilter("all"); }
   }
   useEffect(() => { const tracker = sequence.current; return () => { tracker.value++; }; }, []);
   const mergeOrders = (incoming) => setOrders((items) => {
@@ -87,6 +87,15 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
     }).catch((error) => { if (alive) setNotice({ error: true, text: error.message }); });
     return () => { alive = false; };
   }, [refreshKey]);
+  useEffect(() => {
+    const emailQuery = typeof pendingRequest?.search === "string" ? pendingRequest.search.trim().toLowerCase() : "";
+    if (!emailQuery || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailQuery)) return;
+    const controller = new AbortController();
+    orderRequest(null, { customerEmail: emailQuery }, { signal: controller.signal }).then((data) => {
+      if (!controller.signal.aborted && Array.isArray(data?.orders)) mergeOrders(data.orders);
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [pendingRequest]);
   useEffect(() => {
     if (statusFilter === "all") return;
     const controller = new AbortController();
