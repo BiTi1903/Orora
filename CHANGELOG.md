@@ -1,3 +1,14 @@
+## 05/12/2026 — Bỏ nút "Gọi khách" ở Việc cần xử lý
+
+- **Lý do**: Chủ shop yêu cầu bỏ nút "Gọi khách" trên từng đơn trong Việc cần xử lý (Admin → Tổng quan).
+- **Thay đổi**: `src/admin/TodayTasks.jsx` bỏ nút và trường SĐT chỉ dùng cho nút đó. `src/styles/admin.css` bỏ 2 quy tắc `.admin-task-call`. Mã đơn vẫn bấm mở chi tiết đơn; SĐT xem và gọi được trong chi tiết đơn như trước.
+- **Admin**: không có tuỳ chọn hiển thị liên quan cần thêm.
+- **Kiểm tra**:
+  - `npx eslint src qa server tests --quiet`: đạt.
+  - `npm run check`: thoát mã 0, 376 unit test đạt.
+  - Playwright đầy đủ (width-390, width-1440): đang chạy, sẽ cập nhật kết quả.
+- **Database**: không thay đổi.
+
 ## 05/12/2026 — Dọn mã đợt 2: bỏ phần tính toán chết, gộp hàm trùng, sửa tài liệu thống kê
 
 - **Lý do**: Chủ shop gửi danh sách rà soát thêm (file chết, hàm/hằng chết, CSS mồ côi, code trùng) và nhắc dọn cùng lúc module số liệu minh hoạ, test của nó và tài liệu thống kê. Không đổi giao diện, không đổi hành vi.

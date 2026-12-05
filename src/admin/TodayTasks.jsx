@@ -29,7 +29,6 @@ function taskRows(kind, page) {
       reason: kind==='payments' ? ({cancelled:'Tiền về sau khi hủy', underpaid:'Chuyển thiếu tiền', already_paid:'Có thêm giao dịch sau khi đã thanh toán',inventory_shortage:'Đã nhận tiền nhưng thiếu tồn kho'})[o.payos?.exception?.type] : 'Chưa xác nhận',
       detail:kind==='payments' ? [formatVnd(o.payos.exception.amount),o.payos.exception.reference].filter(Boolean).join(' · ') : undefined,
       customerName: o.customer?.name || '',
-      phone: o.customer?.phone || '',
       totalAmount: o.totalAmount ?? null,
     }));
   }
@@ -140,7 +139,6 @@ function TaskGroup({ kind, onOpenOrder, revision }) {
                   <div className="admin-task-foot">
                     <span className={`admin-task-tag${isOrders ? '' : ' is-warn'}`}>{r.reason}</span>
                     {r.detail && <small className="admin-task-detail">{r.detail}</small>}
-                    {r.phone && <a className="admin-task-call" href={`tel:${r.phone}`}>Gọi khách</a>}
                   </div>
                 </li>
               ))}
