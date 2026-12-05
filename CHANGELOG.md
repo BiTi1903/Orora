@@ -17,7 +17,8 @@
 - **Kiểm tra**:
   - `npx eslint src qa server tests --quiet`: đạt.
   - `npm run check`: thoát mã 0, 377 unit test đạt (thêm `tests/seo.test.js`: HTML trang sản phẩm tải trước đúng URL ảnh theo cỡ màn hình, bỏ qua URL không phải https, mã hoá ký tự đặc biệt).
-  - Playwright đầy đủ (width-390, width-1440): đang chạy, cập nhật kết quả ở commit sau.
+  - Playwright đầy đủ (width-390, width-1440): 430 đạt, 23 bỏ qua (do thiết lập sẵn), 1 lỗi: `qa/ui-efficiency.spec.js` "scroll text does no offscreen layout work…" ở width-390 (đếm được 1 lần đọc vị trí thay vì 0). Lần sửa này không đụng tới ScrollText. Chạy lại riêng file đó 5 lần mỗi chiều rộng: 30/30 đạt (bài đó 10/10), nên ghi nhận là lỗi chập chờn khi máy kiểm thử chạy nặng.
+  - Đo lại bằng Chromium với bản build mới thay vào trang thật (dữ liệu thật, chặn mọi yêu cầu ghi), các số liệu ở trên.
 - **Database**: không thay đổi.
 
 ## 05/12/2026 — Giao diện cửa hàng: giỏ hàng, form đặt hàng, trang sản phẩm, chính sách, tra cứu bằng SĐT, footer, hiệu suất
