@@ -33,3 +33,6 @@ test-results/
 
 # Archived source copies
 /Orora.zip
+
+# Nhật ký thay đổi chỉ giữ ngoài git (xem AGENTS.md)
+CHANGELOG.md
