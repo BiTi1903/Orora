@@ -1,3 +1,34 @@
+## 05/12/2026 — Hai nút mua bằng nhau trên máy tính; chỉnh kiểu chữ dòng báo miễn phí giao hàng
+
+- **Lý do**: Chủ shop yêu cầu:
+  - Nút "Thêm vào giỏ" và "Mua ngay" ở trang chi tiết trên máy tính phải rộng bằng nhau. Trước đây, đo trên ororavn.com ở 1440 px: 190 px và 256 px.
+  - Dòng "đã được miễn phí giao hàng" trong giỏ hàng và form đặt hàng chưa có chỗ chỉnh kiểu chữ. Mặc định phải là Noto Serif cỡ 14.
+- **Thay đổi**:
+  - Hai nút mua (`product-detail.css`, `ProductDetail.jsx`):
+    - Mặc định chia hai cột bằng nhau.
+    - Màn ≤ 380 px vẫn xếp một cột như cũ.
+  - Admin › Tuỳ chọn mua › Bố cục khối mua hàng: thêm ô "Độ rộng 2 nút mua" (Bằng nhau / Nút Mua ngay rộng hơn — kiểu cũ), lưu ở `purchaseOptions.ctaWidth`.
+  - Dòng báo miễn phí giao hàng:
+    - Thêm `src/lib/free-ship-style.js`: kiểu mặc định Noto Serif 14px, gộp với kiểu đã lưu, tự nạp font.
+    - Giỏ hàng (`FreeShipProgress.jsx`) và form đặt hàng (`OrderFormFields.jsx`) áp kiểu này lên dòng báo, cả khi chưa đạt và đã đạt.
+  - Admin, bộ chỉnh kiểu chữ có sẵn: font, cỡ máy tính/điện thoại, độ đậm, màu, căn chữ, khoảng cách.
+    - Giỏ hàng › Thanh miễn phí giao hàng trong giỏ: thêm "Kiểu chữ dòng báo miễn phí giao hàng"; khung xem trước đổi theo.
+    - Form đặt hàng › Báo miễn phí vận chuyển: thêm "Kiểu chữ dòng báo miễn phí vận chuyển"; xem trước form đổi theo.
+- **Kiểm tra**:
+  - Bản build mới chạy trên dữ liệu thật ororavn.com (chặn mọi yêu cầu ghi): hai nút 223,5 px / 223,5 px ở 1440 px và 145,3 px / 145,3 px ở 1024 px.
+  - Thêm test:
+    - `qa/product-cta-width.spec.js`: mặc định bằng nhau; chọn "Nút Mua ngay rộng hơn" thì nút Mua ngay rộng hơn; chọn lại thì bằng nhau.
+    - `qa/premium-effects.spec.js`: chữ giỏ hàng mặc định Noto Serif 14px; đổi cỡ trong Admin thì giỏ và xem trước đổi theo.
+    - `qa/checkout-free-shipping.spec.js`: tương tự cho form đặt hàng.
+  - `npx eslint src qa server tests --quiet`: đạt.
+  - `npm run check`: thoát mã 0, 377 unit test đạt.
+  - Playwright đầy đủ (width-390, width-1440): đang chạy, sẽ cập nhật kết quả.
+- **Database**: không đổi cấu trúc. Thêm trường tuỳ chọn:
+  - `purchaseOptions.ctaWidth`
+  - `purchaseOptions.freeShipText` (form đặt hàng)
+  - `navStyles.cart.freeShipText` (giỏ hàng)
+  - Chưa lưu thì dùng mặc định: hai nút bằng nhau, chữ Noto Serif 14px.
+
 ## 05/12/2026 — Form đặt hàng báo rõ khi đơn được miễn phí vận chuyển
 
 - **Lý do**: Chủ shop yêu cầu: đơn đạt ngưỡng miễn phí vận chuyển thì form đặt hàng phải cho khách biết. Trước đây dòng Phí ship chỉ hiện "0 đ", kèm một dòng chữ nhỏ dưới ô địa chỉ. Khi chưa chọn địa chỉ thì không báo gì dù tạm tính đã vượt ngưỡng.

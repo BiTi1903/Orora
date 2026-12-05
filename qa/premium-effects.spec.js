@@ -57,3 +57,23 @@ test('opened popup drops its leftover transform so phone scrolling stays smooth,
  await page.keyboard.press('Escape');
  await expect(page.getByText('Đã đóng')).toBeVisible();
 });
+
+// Dòng báo miễn phí giao hàng trong giỏ: mặc định Noto Serif 14px, chỉnh kiểu chữ trong Admin và giỏ thật đọc theo.
+test('cart free shipping text defaults to Noto Serif 14px and follows the Admin typography',async({page})=>{
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ await mount(page,`import '/src/styles/shop-cart.css';import CartSettings from '/src/admin/builder/CartSettings.jsx';import Bar from '/src/components/FreeShipProgress.jsx';
+ function Fixture(){const [navbar,setNavbar]=R.useState({});return R.createElement(R.Fragment,null,R.createElement('aside',null,R.createElement(CartSettings,{navbar,onChange:patch=>setNavbar(value=>({...value,...patch}))})),R.createElement('main',{className:'shop-cart'},R.createElement(Bar,{shipping:{freeAbove:400000},total:450000,settings:navbar.navStyles?.cart||{}})));}
+ ${render('R.createElement(Fixture)')}`,{
+  'hooks/useProducts.js':'export default function products(){return {products:[],loading:false}}',
+ });
+ const text=page.locator('main .cart-free-ship p');
+ await expect(text).toHaveText('Tuyệt! Đơn đã đạt mức miễn phí giao hàng 🎉');
+ await expect(text).toHaveCSS('font-size','14px');
+ expect(await text.evaluate(el=>getComputedStyle(el).fontFamily)).toContain('Noto Serif');
+ const typo=page.locator('.builder-setting-group',{has:page.getByText('Kiểu chữ dòng báo miễn phí giao hàng',{exact:true})}).last();
+ await expect(typo.getByLabel('Font',{exact:true})).toHaveValue('Noto Serif');
+ await typo.getByLabel('Cỡ chữ máy tính',{exact:true}).fill('16');
+ await expect(text).toHaveCSS('font-size','16px');
+ await expect(page.locator('aside [data-admin-preview].cart-free-ship p')).toHaveCSS('font-size','16px');
+ expect(errors).toEqual([]);
+});

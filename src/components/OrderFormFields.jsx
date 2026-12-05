@@ -7,6 +7,7 @@ import {PAYMENT_LABELS,formatVnd} from '../lib/commerce';
 import {toCss} from '../lib/typography';
 import {CHECKOUT_COPY,checkoutSubmitStyle} from '../lib/checkout-presentation';
 import {cdnSrc,THUMB} from '../lib/image-cdn';
+import {freeShipTextCss} from '../lib/free-ship-style';
 import {translatePhrase,useLocale} from '../lib/i18n';
 import '../styles/checkout.css';
 import { builderMark } from '../lib/builder-selection';
@@ -203,7 +204,7 @@ function OrderFormFields({promo,onEdit,product,items=null,subtotal,options,varia
      {promo?.message&&<p role="alert">{tr(promo.message)}</p>}
      {promo?.applied&&<div className="checkout-gift-saving" role="status"><span>{label('promotionSavings')}<small>{promo.applied.code}</small></span><strong>−{formatVnd(promo.applied.discount)}</strong></div>}
     </div>
-    {freeShipText&&<p className={`checkout-free-ship${freeShip.reached?' is-reached':''}`} role="status">{freeShipText}</p>}
+    {freeShipText&&<p className={`checkout-free-ship${freeShip.reached?' is-reached':''}`} role="status" style={freeShipTextCss(appearance.freeShipText)}>{freeShipText}</p>}
     {shipping.fee!==null&&<div className="order-summary"><span>{tr('Tạm tính')}</span><strong>{itemTotal}</strong></div>}
     <div className="order-summary"><span>{label('shippingFeeLabel')}</span>{shipping.freeShipping?<strong className="checkout-shipping-free">{shipping.waivedFee>0&&<s>{formatVnd(shipping.waivedFee)}</s>}<span>{label('shippingFreeLabel')}</span></strong>:<strong>{shipping.fee===null?tr(shipping.reason||label('shippingUnknownLabel')):formatVnd(shipping.fee)}</strong>}</div>
     <div className="order-summary checkout-total"><span>{shipping.fee===null?label('subtotalPendingLabel'):label('totalLabel')}</span><strong style={summaryTotalStyle}>{displayTotal}</strong></div>

@@ -3,6 +3,7 @@ import {CART_COPY} from '../../lib/cart-copy';
 import {CART_MODAL_FIELDS} from '../../lib/cart-presentation';
 import {CHECKOUT_COPY,CHECKOUT_RECEIPT_COPY,CHECKOUT_FRAME_FIELDS,CHECKOUT_EXTRA_FIELDS,RECEIPT_FRAME_FIELDS} from '../../lib/checkout-presentation';
 import { UnitNumber,SettingGroup,StyleTypographyBlock,ColorField} from './ui';
+import {freeShipTextStyle} from '../../lib/free-ship-style';
 import {InspectorGroup} from './Inspector';
 import CartSettings from './CartSettings';
 
@@ -295,6 +296,7 @@ export function OrderFormBuilderSettings({selected,productDetail,onChange}){
     {labelField('freeShipRemainingLabel','Chữ khi chưa đạt ngưỡng ({{amount}} là số tiền còn thiếu)')}
     <ColorField label="Màu nền dòng báo" value={value.freeShipBackground||'#eaf6ee'} onChange={freeShipBackground=>patch({freeShipBackground})}/>
     <ColorField label="Màu chữ dòng báo và chữ Miễn phí" value={value.freeShipColor||'#1f6b3f'} onChange={freeShipColor=>patch({freeShipColor})}/>
+    <StyleTypographyBlock title="Kiểu chữ dòng báo miễn phí vận chuyển" style={freeShipTextStyle(value.freeShipText)} onStyleChange={next=>patch({freeShipText:{...freeShipTextStyle(value.freeShipText),...next}})}/>
    </SettingGroup>
    <SettingGroup title="Nhãn mã quà và tổng tiền">
     {labelField('promotionLabel','Nhãn mã quà')}{labelField('promotionApply','Nút áp dụng mã')}{labelField('promotionSavings','Nhãn số tiền tiết kiệm')}

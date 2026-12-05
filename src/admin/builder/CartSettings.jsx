@@ -3,6 +3,7 @@ import {CART_BUTTON_FIELDS,CART_SELECTION_FIELDS,CART_TOAST_FIELDS} from '../../
 import useProducts from '../../hooks/useProducts';
 import {cdnSrc,THUMB} from '../../lib/image-cdn';
 import {toCss} from '../../lib/typography';
+import {freeShipTextCss,freeShipTextStyle} from '../../lib/free-ship-style';
 import CartButton from '../../components/CartButton';
 import CartSelectionDialog from '../../components/CartSelectionDialog';
 import CartToast from '../../components/CartToast';
@@ -104,8 +105,9 @@ export default function CartSettings({navbar,onChange}){
    {[['freeShipRemaining','Chữ khi chưa đạt (dùng {{amount}} cho số tiền còn thiếu)'],['freeShipReached','Chữ khi đã đạt']].map(([key,label])=><label className="builder-field" key={key}>{label}<input value={value.copy?.[key]??FREE_SHIP_COPY[key]} onChange={event=>patch({copy:{...value.copy,[key]:event.target.value}})}/></label>)}
    <ColorField label="Màu thanh" value={value.freeShipBarColor||'#b53c77'} onChange={freeShipBarColor=>patch({freeShipBarColor})}/>
    <ColorField label="Màu nền thanh" value={value.freeShipTrackColor||'#f6dde8'} onChange={freeShipTrackColor=>patch({freeShipTrackColor})}/>
+   <StyleTypographyBlock title="Kiểu chữ dòng báo miễn phí giao hàng" style={freeShipTextStyle(value.freeShipText)} onStyleChange={next=>patch({freeShipText:{...freeShipTextStyle(value.freeShipText),...next}})}/>
    <div data-admin-preview className="cart-free-ship" style={{'--free-ship-bar':value.freeShipBarColor||undefined,'--free-ship-track':value.freeShipTrackColor||undefined}}>
-    <p>{(value.copy?.freeShipRemaining??FREE_SHIP_COPY.freeShipRemaining).replace(/\{\{amount\}\}/g,'120.000 đ')}</p>
+    <p style={freeShipTextCss(value.freeShipText)}>{(value.copy?.freeShipRemaining??FREE_SHIP_COPY.freeShipRemaining).replace(/\{\{amount\}\}/g,'120.000 đ')}</p>
     <div className="cart-free-ship-track"><span style={{width:'70%'}}/></div>
    </div>
    <small className="builder-help">Mức miễn phí giao hàng chỉnh ở Admin › Giao hàng. Thanh chỉ hiện khi đã đặt mức miễn phí.</small>

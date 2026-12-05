@@ -16,6 +16,13 @@ test('checkout tells the shopper the order ships free and the wording is editabl
  await expect(fee.locator('s')).toHaveText('25.000 đ');
  await expect(fee).toContainText('Miễn phí');
  await expect(page.locator('.checkout-total')).toContainText('349.000 đ');
+ // Kiểu chữ dòng báo: mặc định Noto Serif 14px, Admin đổi cỡ thì xem trước đổi theo.
+ await expect(banner).toHaveCSS('font-size','14px');
+ expect(await banner.evaluate(el=>getComputedStyle(el).fontFamily)).toContain('Noto Serif');
+ const typo=page.locator('.builder-setting-group',{has:page.getByText('Kiểu chữ dòng báo miễn phí vận chuyển',{exact:true})}).last();
+ await expect(typo.getByLabel('Font',{exact:true})).toHaveValue('Noto Serif');
+ await typo.getByLabel('Cỡ chữ máy tính',{exact:true}).fill('17');
+ await expect(banner).toHaveCSS('font-size','17px');
  await page.getByLabel('Chữ khi đơn đã được miễn phí vận chuyển',{exact:true}).fill('Đơn này được freeship');
  await page.getByLabel('Chữ ở dòng phí giao khi được miễn phí',{exact:true}).fill('0 đồng');
  await expect(banner).toHaveText('Đơn này được freeship');

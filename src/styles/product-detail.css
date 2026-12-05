@@ -2047,13 +2047,15 @@ html[data-cta-shimmer] :is(.purchase-website, .website-order-submit, .product-de
 .is-luxury-purchase .product-quantity-row { justify-content: space-between; }
 .is-luxury-purchase .purchase-options { margin-top: 22px; }
 
+/* Hai nút Thêm vào giỏ / Mua ngay: mặc định rộng bằng nhau (Admin › Tuỳ chọn mua › Độ rộng 2 nút mua). */
 .purchase-cta-pair {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   width: 100%;
   margin: 0 0 26px;
 }
+.purchase-cta-pair[data-cta-width="buy-wide"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
 .purchase-cta-pair > :only-child { grid-column: 1 / -1; }
 .purchase-cta-pair > button {
   display: inline-flex;
@@ -2142,7 +2144,7 @@ html[data-cta-shimmer] :is(.purchase-website, .website-order-submit, .product-de
   transform: none;
 }
 @media (max-width: 380px) {
-  .purchase-cta-pair { grid-template-columns: minmax(0, 1fr); }
+  .purchase-cta-pair, .purchase-cta-pair[data-cta-width="buy-wide"] { grid-template-columns: minmax(0, 1fr); }
   .is-luxury-purchase .purchase-channels-row > .purchase-social a,
   .is-luxury-purchase .purchase-channels-row .product-consultation-toggle { font-size: 12px; padding-inline: 6px !important; }
 }

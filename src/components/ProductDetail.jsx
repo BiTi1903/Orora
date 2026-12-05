@@ -493,7 +493,7 @@ function ProductDetail({
     ...toCss(purchase.addToCartStyle, { responsive: true }),
   };
   const ctaPair = showMobileBuy && (
-    <div className="purchase-cta-pair" style={{
+    <div className="purchase-cta-pair" data-cta-width={purchase.ctaWidth === "buy-wide" ? "buy-wide" : "equal"} style={{
       ...(purchase.ctaHeight != null && purchase.ctaHeight !== "" ? { "--cta-height": `${Math.max(40, Math.min(64, Number(purchase.ctaHeight)))}px` } : {}),
       ...(purchase.ctaRadius != null && purchase.ctaRadius !== "" ? { "--cta-radius": `${Math.max(0, Math.min(32, Number(purchase.ctaRadius)))}px` } : {}),
     }}>
