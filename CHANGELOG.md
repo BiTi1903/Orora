@@ -23,7 +23,7 @@
 - **Kiểm tra**:
   - `npx eslint src qa server tests --quiet`: đạt.
   - `npm run check`: thoát mã 0, 376 unit test đạt (bớt 1 do xoá test của `analytics-demo`), build và kiểm tra dung lượng bundle đạt.
-  - Playwright đầy đủ (width-390, width-1440): đang chạy, cập nhật kết quả ở commit sau.
+  - Playwright đầy đủ (width-390, width-1440): 429 đạt, 23 bỏ qua (do thiết lập sẵn), 0 lỗi (bớt 2 bài do xoá `qa/purchase-subtotal.spec.js`).
 - **Database**: không thay đổi.
 
 ## 05/12/2026 — Rà hiệu suất trang chủ, trang sản phẩm và các form
