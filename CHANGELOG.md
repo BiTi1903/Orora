@@ -22,7 +22,7 @@
     - `qa/checkout-free-shipping.spec.js`: tương tự cho form đặt hàng.
   - `npx eslint src qa server tests --quiet`: đạt.
   - `npm run check`: thoát mã 0, 377 unit test đạt.
-  - Playwright đầy đủ (width-390, width-1440): đang chạy, sẽ cập nhật kết quả.
+  - Playwright đầy đủ (width-390, width-1440): 437 đạt, 23 bỏ qua (do thiết lập sẵn), 0 lỗi.
 - **Database**: không đổi cấu trúc. Thêm trường tuỳ chọn:
   - `purchaseOptions.ctaWidth`
   - `purchaseOptions.freeShipText` (form đặt hàng)
