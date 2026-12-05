@@ -1,3 +1,30 @@
+## 05/12/2026 — Form đặt hàng báo rõ khi đơn được miễn phí vận chuyển
+
+- **Lý do**: Chủ shop yêu cầu: đơn đạt ngưỡng miễn phí vận chuyển thì form đặt hàng phải cho khách biết. Trước đây dòng Phí ship chỉ hiện "0 đ", kèm một dòng chữ nhỏ dưới ô địa chỉ. Khi chưa chọn địa chỉ thì không báo gì dù tạm tính đã vượt ngưỡng.
+- **Kiểm tra phí ship tỉnh còn lại** (chủ shop báo chưa cập nhật): cấu hình trong Firestore đã có phí mặc định và tính ship đang bật. Form trên ororavn.com chọn Đồng Nai (tỉnh không có phí riêng) tính đúng phí mặc định. Không phát hiện lỗi; không đổi mã cho phần này.
+- **Thay đổi**:
+  - Khung tổng tiền có dòng báo phía trên Tạm tính, hiện ngay cả khi chưa chọn địa chỉ:
+    - Đã vượt ngưỡng: "🎉 Đơn của bạn được miễn phí vận chuyển" (nền xanh nhạt, viền trái).
+    - Chưa vượt: "Mua thêm {{amount}} để được miễn phí vận chuyển".
+    - Ẩn khi địa chỉ đã chọn thuộc khu vực chưa giao.
+  - Dòng Phí ship khi được miễn: phí gốc gạch ngang và chữ "Miễn phí" thay cho "0 đ". Bỏ dòng chữ nhỏ trùng ý dưới ô địa chỉ.
+  - `src/lib/shipping.js`:
+    - `shippingFeeFor` trả thêm `freeShipping` và `waivedFee` (phí gốc được miễn). Số tiền phí không đổi, máy chủ vẫn tính như cũ.
+    - Thêm `freeShippingProgress` (đã đạt / còn thiếu bao nhiêu).
+  - Các file: `OrderForm.jsx`, `OrderFormFields.jsx`, `checkout-presentation.js`, `checkout.css`.
+- **Admin** (Giao diện web › Form đặt hàng › Tóm tắt phí giao & tổng tiền):
+  - Thêm chữ ở dòng phí giao khi được miễn phí.
+  - Thêm nhóm "Báo miễn phí vận chuyển": chữ khi đã đạt, chữ khi chưa đạt (`{{amount}}` là số tiền còn thiếu; xoá trắng để ẩn), màu nền và màu chữ.
+  - Khung xem trước có thêm tình huống "Đạt miễn phí giao hàng".
+- **Kiểm tra**:
+  - Đo trên ororavn.com với bản build mới (dữ liệu thật, chặn mọi yêu cầu ghi), ở 1440 px và 390 px:
+    - 2 sản phẩm (698.000 đ): dòng báo hiện trước và sau khi chọn địa chỉ; Phí ship hiện "~~25.000 đ~~ Miễn phí"; tổng 698.000 đ.
+    - 1 sản phẩm (349.000 đ): hiện "Mua thêm 51.001 đ…"; phí 25.000 đ.
+  - Thêm unit test trong `tests/shipping.test.js` và `qa/checkout-free-shipping.spec.js` (chữ, màu, ẩn khi xoá trắng; xem trước đổi theo).
+  - `npx eslint src qa server tests --quiet`: đạt. `npm run check`: thoát mã 0, 377 unit test đạt.
+  - Playwright đầy đủ (width-390, width-1440): đang chạy, sẽ cập nhật kết quả.
+- **Database**: không đổi cấu trúc. Thêm trường tuỳ chọn trong cấu hình form đặt hàng (`formLabels.shippingFreeLabel`, `formLabels.freeShipReachedLabel`, `formLabels.freeShipRemainingLabel`, `freeShipBackground`, `freeShipColor`); chưa lưu thì dùng chữ và màu mặc định.
+
 ## 05/12/2026 — Ô tăng giảm số lượng ở trang chi tiết nằm giữa hàng
 
 - **Lý do**: Chủ shop muốn ô − / số / + ở trang chi tiết sản phẩm kéo gần lại, nằm giữa. Trên trang thật, ô bị đẩy sát mép phải, cách xa nhãn "Số lượng" (máy tính khoảng 290 px).

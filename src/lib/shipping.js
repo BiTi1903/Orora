@@ -12,14 +12,21 @@ export const hasShippingTariff=settings=>defaultShippingFee(settings)!==null||Ob
 // null means not quoted; zero explicitly means free shipping.
 // Thứ tự ưu tiên: phí riêng phường/xã → phí chung tỉnh/thành → phí mặc định cho các tỉnh/thành còn lại.
 export function shippingFeeFor(settings, provinceCode, wardCode, subtotal=null) {
-  if (settings?.enabled !== true && provinceCode && wardCode && qualifies(settings,subtotal)) return {fee:0,reason:"Đơn đã đạt ngưỡng miễn phí vận chuyển."};
+  if (settings?.enabled !== true && provinceCode && wardCode && qualifies(settings,subtotal)) return {fee:0,reason:"Đơn đã đạt ngưỡng miễn phí vận chuyển.",freeShipping:true};
   if (settings?.enabled !== true) return { fee: null, reason: "Phí giao hàng sẽ được xác nhận sau." };
   if (!provinceCode || !wardCode) return { fee: null, reason: "Chọn địa chỉ để tính phí giao hàng." };
   const province = settings.provinces?.[provinceCode];
   const override = province?.wardFees?.[wardCode];
   const fee = override !== undefined && override !== null ? override : validShippingFee(province?.fee) ? province.fee : defaultShippingFee(settings);
-  if(validShippingFee(fee) && qualifies(settings,subtotal))return {fee:0,reason:"Đơn đã đạt ngưỡng miễn phí vận chuyển."};
+  if(validShippingFee(fee) && qualifies(settings,subtotal))return {fee:0,reason:"Đơn đã đạt ngưỡng miễn phí vận chuyển.",freeShipping:true,waivedFee:fee};
   return validShippingFee(fee) ? { fee, reason: "" } : { fee: null, reason: "Chưa có phí giao hàng cho địa chỉ này. Vui lòng liên hệ ORORA." };
+}
+
+// Trạng thái miễn phí ship theo tạm tính để form đặt hàng báo cho khách (kể cả khi chưa chọn địa chỉ). null = không có ngưỡng.
+export function freeShippingProgress(settings,subtotal){
+ const threshold=freeShippingThreshold(settings);
+ if(!validShippingFee(threshold)||threshold<=0||!Number.isSafeInteger(subtotal))return null;
+ return {threshold,reached:subtotal>threshold,remaining:Math.max(0,threshold+1-subtotal)};
 }
 
 export function freeShippingMessage(settings,subtotal) {

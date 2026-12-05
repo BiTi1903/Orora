@@ -36,6 +36,9 @@ export const CHECKOUT_COPY={
  summaryHeading:'Tóm tắt đơn hàng',
  shippingFeeLabel:'Phí giao hàng',
  shippingUnknownLabel:'Chọn tỉnh và phường để tính phí',
+ shippingFreeLabel:'Miễn phí',
+ freeShipReachedLabel:'🎉 Đơn của bạn được miễn phí vận chuyển',
+ freeShipRemainingLabel:'Mua thêm {{amount}} để được miễn phí vận chuyển',
  promotionLabel:'Mã quà', promotionApply:'Áp dụng', promotionSavings:'Bạn tiết kiệm',
  subtotalPendingLabel:'Tạm tính (chưa gồm phí giao)',
  totalLabel:'Tổng thanh toán',
@@ -132,6 +135,8 @@ export function checkoutStyle(value={}){
   ...(value.summaryBackground?{'--checkout-summary-bg':value.summaryBackground}:{}),
   ...(value.summaryBorderColor?{'--checkout-summary-border':value.summaryBorderColor}:{}),
   ...(value.accentColor?{'--checkout-accent':value.accentColor}:{}),
+  ...(value.freeShipBackground?{'--checkout-free-bg':value.freeShipBackground}:{}),
+  ...(value.freeShipColor?{'--checkout-free-color':value.freeShipColor}:{}),
  };
 }
 export function checkoutSubmitStyle(appearance={},busy=false){

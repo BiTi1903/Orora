@@ -8,7 +8,7 @@ import {defaultPurchaseVariant} from "../lib/purchase-defaults";
 import { MAX_ORDER_QUANTITY, productVolumeOptions, selectedVolumeOption, volumePriceText } from "../lib/product-options";
 import ModalDialog from "./ModalDialog";
 import useAddressOptions from "../hooks/useAddressOptions";
-import { shippingFeeFor } from "../lib/shipping";
+import { shippingFeeFor, freeShippingProgress } from "../lib/shipping";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { availablePaymentMethods, parseVndPrice } from "../lib/commerce";
 import { useLocale, translatePhrase } from "../lib/i18n";
@@ -107,7 +107,7 @@ export default function OrderForm({ product, cartItems, home, onClose, selection
     ? (normalizedItems.some((item) => item.unitPrice === null) ? null : normalizedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0))
     : (unitPrice === null ? null : unitPrice * (Number(quantity) || 0));
   const shipping = useMemo(() => shippingFeeFor(home.shippingSettings, provinceCode, wardCode,subtotal), [home.shippingSettings, provinceCode, wardCode,subtotal]);
-  const shippingProp = useMemo(() => ({ ...shipping, blocked: home.shippingSettings?.enabled === true && shipping.fee === null }), [shipping, home.shippingSettings?.enabled]);
+  const shippingProp = useMemo(() => ({ ...shipping, blocked: home.shippingSettings?.enabled === true && shipping.fee === null, freeShip: freeShippingProgress(home.shippingSettings, subtotal) }), [shipping, home.shippingSettings, subtotal]);
   const [code,setCode] = useState('');
   const [quote,setQuote] = useState(null);
   const [promoMessage,setPromoMessage] = useState('');

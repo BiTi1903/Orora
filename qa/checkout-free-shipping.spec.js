@@ -1,0 +1,26 @@
+import {test,expect} from '@playwright/test';
+import {mount,render,fit} from './fixtures';
+
+// Form đặt hàng báo rõ khi đơn đạt ngưỡng miễn phí vận chuyển; chữ và màu chỉnh trong Admin, xem trước đổi theo.
+test('checkout tells the shopper the order ships free and the wording is editable in Admin',async({page})=>{
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ await mount(page,`import {OrderFormBuilderSettings} from '/src/admin/builder/FormBuilderPanels.jsx';import Preview from '/src/components/OrderFormPreview.jsx';function Fixture(){const [productDetail,setDetail]=R.useState({});return R.createElement(R.Fragment,null,R.createElement('aside',null,R.createElement(OrderFormBuilderSettings,{selected:'ofSummary',productDetail,onChange:patch=>setDetail(value=>({...value,...patch}))})),R.createElement(Preview,{appearance:productDetail.purchaseOptions||{}}))};${render('R.createElement(Fixture)')}`,{
+  'hooks/useHomeContent.js':'export default ()=>({shippingSettings:{enabled:true,freeAbove:400000,defaultFee:25000,provinces:{}}})',
+ });
+ const banner=page.locator('.checkout-free-ship');
+ await expect(banner).toHaveText('Mua thêm 51.001 đ để được miễn phí vận chuyển');
+ await page.getByRole('combobox',{name:'Giao hàng',exact:true}).selectOption('free');
+ await expect(banner).toHaveText('🎉 Đơn của bạn được miễn phí vận chuyển');
+ await expect(banner).toHaveClass(/is-reached/);
+ const fee=page.locator('.order-summary').filter({hasText:'Phí giao hàng'});
+ await expect(fee.locator('s')).toHaveText('25.000 đ');
+ await expect(fee).toContainText('Miễn phí');
+ await expect(page.locator('.checkout-total')).toContainText('349.000 đ');
+ await page.getByLabel('Chữ khi đơn đã được miễn phí vận chuyển',{exact:true}).fill('Đơn này được freeship');
+ await page.getByLabel('Chữ ở dòng phí giao khi được miễn phí',{exact:true}).fill('0 đồng');
+ await expect(banner).toHaveText('Đơn này được freeship');
+ await expect(fee).toContainText('0 đồng');
+ await page.getByLabel('Chữ khi đơn đã được miễn phí vận chuyển',{exact:true}).fill('');
+ await expect(banner).toHaveCount(0);
+ await fit(page);expect(errors).toEqual([]);
+});

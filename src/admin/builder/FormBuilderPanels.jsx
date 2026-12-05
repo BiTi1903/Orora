@@ -287,6 +287,16 @@ export function OrderFormBuilderSettings({selected,productDetail,onChange}){
    <SettingGroup title="Tóm tắt phí giao & tổng tiền">
     {labelField('shippingFeeLabel','Nhãn Phí giao hàng')}
     {labelField('shippingUnknownLabel','Chữ khi chưa chọn địa chỉ')}
+    {labelField('shippingFreeLabel','Chữ ở dòng phí giao khi được miễn phí')}
+   </SettingGroup>
+   <SettingGroup title="Báo miễn phí vận chuyển">
+    <p className="builder-help" data-spacing="flush">Hiện trên dòng Tạm tính khi tạm tính vượt ngưỡng miễn phí trong Phí vận chuyển. Xoá trắng ô chữ để ẩn dòng đó.</p>
+    {labelField('freeShipReachedLabel','Chữ khi đơn đã được miễn phí vận chuyển')}
+    {labelField('freeShipRemainingLabel','Chữ khi chưa đạt ngưỡng ({{amount}} là số tiền còn thiếu)')}
+    <ColorField label="Màu nền dòng báo" value={value.freeShipBackground||'#eaf6ee'} onChange={freeShipBackground=>patch({freeShipBackground})}/>
+    <ColorField label="Màu chữ dòng báo và chữ Miễn phí" value={value.freeShipColor||'#1f6b3f'} onChange={freeShipColor=>patch({freeShipColor})}/>
+   </SettingGroup>
+   <SettingGroup title="Nhãn mã quà và tổng tiền">
     {labelField('promotionLabel','Nhãn mã quà')}{labelField('promotionApply','Nút áp dụng mã')}{labelField('promotionSavings','Nhãn số tiền tiết kiệm')}
     {labelField('subtotalPendingLabel','Nhãn tổng khi chưa có phí ship')}
     {labelField('totalLabel','Nhãn Tổng thanh toán')}

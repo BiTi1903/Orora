@@ -54,6 +54,10 @@ function OrderFormFields({promo,onEdit,product,items=null,subtotal,options,varia
   if (typeof copy[key] !== 'string' || !copy[key].trim()) copy[key]=CHECKOUT_COPY[key];
  }
  const label=(key)=>tr(typeof copy[key]==='string'&&copy[key].trim()?copy[key]:CHECKOUT_COPY[key]);
+ // Báo miễn phí ship theo tạm tính. Admin xoá trắng chữ thì ẩn dòng đó (khác các nhãn khác: trống không lấy chữ mặc định).
+ const freeShip=shipping.blocked&&provinceCode&&wardCode?null:shipping.freeShip;
+ const ownCopy=key=>typeof appearance.formLabels?.[key]==='string'?appearance.formLabels[key].trim():CHECKOUT_COPY[key];
+ const freeShipText=!freeShip?'':freeShip.reached?(ownCopy('freeShipReachedLabel')?tr(ownCopy('freeShipReachedLabel')):''):(ownCopy('freeShipRemainingLabel')?tr(ownCopy('freeShipRemainingLabel')).replace(/\{\{amount\}\}/g,formatVnd(freeShip.remaining)):'');
  const {headingStyle,productNameStyle,pricePillStyle,helpTextStyle,selectionStyle,paymentOptionStyle,summaryTextStyle,summaryTotalStyle,consentStyle,formTextStyle}=useMemo(()=>({
   headingStyle:toCss(appearance.formHeadingStyle,{responsive:true}),
   productNameStyle:toCss(appearance.productNameStyle,{responsive:true}),
@@ -157,7 +161,7 @@ function OrderFormFields({promo,onEdit,product,items=null,subtotal,options,varia
      {addresses.error&&<div className="order-error order-error-action" role="alert"><span>{addresses.error}</span><button type="button" className="order-retry-btn" onClick={addresses.retry}>Tải lại địa chỉ</button></div>}
      <label>{label('addressDetailLabel')}<textarea name="addressDetail" rows={2} defaultValue={savedProfile.addressDetail||''} onChange={e=>storeProfile(e.currentTarget.form,remember)} required minLength={5} maxLength={350} autoComplete="street-address" readOnly={preview} tabIndex={preview?-1:undefined} placeholder={label('addressDetailPlaceholder')}/>{feedback.note("addressDetail")}</label>
      {addressError&&(!provinceCode||!wardCode||shipping.blocked)&&<p className="order-error" role="alert">{!provinceCode||!wardCode?feedback.message("address"):shipping.reason||"Chưa tính được phí giao hàng cho địa chỉ này."}</p>}
-     {(shipping.fee!==null||preview)&&(shipping.reason||(preview&&!provinceCode&&label('addressHint')))&&!addressError&&<p className="order-help checkout-shipping-note" style={helpTextStyle}>{shipping.reason||label('addressHint')}</p>}
+     {(shipping.fee!==null||preview)&&!shipping.freeShipping&&(shipping.reason||(preview&&!provinceCode&&label('addressHint')))&&!addressError&&<p className="order-help checkout-shipping-note" style={helpTextStyle}>{shipping.reason||label('addressHint')}</p>}
     </div>
    </section>
    <section className="checkout-section checkout-card">
@@ -199,8 +203,9 @@ function OrderFormFields({promo,onEdit,product,items=null,subtotal,options,varia
      {promo?.message&&<p role="alert">{tr(promo.message)}</p>}
      {promo?.applied&&<div className="checkout-gift-saving" role="status"><span>{label('promotionSavings')}<small>{promo.applied.code}</small></span><strong>−{formatVnd(promo.applied.discount)}</strong></div>}
     </div>
+    {freeShipText&&<p className={`checkout-free-ship${freeShip.reached?' is-reached':''}`} role="status">{freeShipText}</p>}
     {shipping.fee!==null&&<div className="order-summary"><span>{tr('Tạm tính')}</span><strong>{itemTotal}</strong></div>}
-    <div className="order-summary"><span>{label('shippingFeeLabel')}</span><strong>{shipping.fee===null?tr(shipping.reason||label('shippingUnknownLabel')):formatVnd(shipping.fee)}</strong></div>
+    <div className="order-summary"><span>{label('shippingFeeLabel')}</span>{shipping.freeShipping?<strong className="checkout-shipping-free">{shipping.waivedFee>0&&<s>{formatVnd(shipping.waivedFee)}</s>}<span>{label('shippingFreeLabel')}</span></strong>:<strong>{shipping.fee===null?tr(shipping.reason||label('shippingUnknownLabel')):formatVnd(shipping.fee)}</strong>}</div>
     <div className="order-summary checkout-total"><span>{shipping.fee===null?label('subtotalPendingLabel'):label('totalLabel')}</span><strong style={summaryTotalStyle}>{displayTotal}</strong></div>
    </section>
    <label {...mark('ofConsent','order-consent')} style={consentStyle} onClick={preview&&onSelect?event=>{event.preventDefault();pick('ofConsent',event);}:undefined}><input name="consent" type="checkbox" required tabIndex={preview?-1:undefined}/><span>{label('consentText')} {<a href="/chinh-sach" target="_blank" rel="noopener noreferrer" className="order-consent-link" onClick={event=>event.stopPropagation()}>(Chính sách bảo mật & đổi trả)</a>}</span></label>

@@ -622,6 +622,11 @@
 .checkout-gift-saving { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem .8rem; padding: .8rem 1rem; border-radius: .8rem; color: #78264e; background: #fae8ef; border-inline-start: 3px solid var(--checkout-accent, #a2396b); }
 .checkout-gift-saving span { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .checkout-gift-saving small { display: block; font-weight: 450; }
+/* Báo miễn phí vận chuyển ở khung tổng tiền (Admin › Form đặt hàng › Tóm tắt › Báo miễn phí vận chuyển). */
+.checkout-free-ship { margin: .2rem 0 .1rem; padding: .7rem .9rem; border-radius: .8rem; font-size: .92em; line-height: 1.45; color: var(--checkout-accent, #a2396b); background: color-mix(in srgb, var(--checkout-accent, #a2396b) 8%, #fff); }
+.checkout-free-ship.is-reached { font-weight: 600; color: var(--checkout-free-color, #1f6b3f); background: var(--checkout-free-bg, #eaf6ee); border-inline-start: 3px solid var(--checkout-free-color, #1f6b3f); }
+.checkout-form .order-summary .checkout-shipping-free { display: inline-flex; align-items: baseline; gap: .45rem; color: var(--checkout-free-color, #1f6b3f); }
+.checkout-form .order-summary .checkout-shipping-free s { font-weight: 400; color: var(--plum-soft, #8b6b7a); }
 .checkout-gift-saving strong { font-size: 1.35em; font-weight: 750; font-variant-numeric: tabular-nums; }
 .payment-app-panel { display:grid; gap:12px; width:min(100%,360px); padding:14px; border:1px solid #edd9e1; border-radius:14px; background:#fffafd; text-align:left; }
 .payment-app-modes { display:grid; grid-template-columns:1fr 1fr; gap:3px; padding:3px; background:#f4e9ee; border-radius:10px; }

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { addressProvinces, addressWards, resolveDeliveryAddress, createAddressesHandler } from "../server/addresses.js";
-import { shippingFeeFor } from "../src/lib/shipping.js";
+import { shippingFeeFor, freeShippingProgress } from "../src/lib/shipping.js";
 import { createOrderHandler } from "../server/orders.js";
 import { renderOrderMessage, validateOrderTemplate } from "../server/order-mail.js";
 import { hasOrderTokens } from "../src/lib/template-kinds.js";
@@ -83,4 +83,16 @@ test("orders in a province without its own tariff use the saved default fee on t
   assert.equal(result.statusCode, 201); assert.equal(result.body.shippingFee, 28000); assert.equal(result.body.totalAmount, 528000);
   await db.collection("settings").doc("home").set({ shippingSettings: { enabled: true, freeAbove: null, provinces: { "79": { fee: 30000 } } } });
   assert.equal((await call({ ...body(), provinceCode: "01", wardCode: "00004", expectedShippingFee: 28000 })).statusCode, 400);
+});
+
+test("free shipping progress tells the order form when the subtotal passes the threshold", () => {
+  const settings = { enabled: true, freeAbove: 400000, defaultFee: 25000, provinces: {} };
+  assert.deepEqual(freeShippingProgress(settings, 349000), { threshold: 400000, reached: false, remaining: 51001 });
+  assert.deepEqual(freeShippingProgress(settings, 698000), { threshold: 400000, reached: true, remaining: 0 });
+  assert.equal(freeShippingProgress({ ...settings, freeAbove: null }, 698000), null);
+  assert.equal(freeShippingProgress(settings, null), null);
+  const free = shippingFeeFor(settings, "75", "1", 698000);
+  assert.equal(free.fee, 0); assert.equal(free.freeShipping, true); assert.equal(free.waivedFee, 25000);
+  const paid = shippingFeeFor(settings, "75", "1", 349000);
+  assert.equal(paid.fee, 25000); assert.equal(paid.freeShipping, undefined);
 });
