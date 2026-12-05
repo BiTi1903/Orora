@@ -8,6 +8,7 @@ const PREMIUM_FLAGS = {sheen: 'premium-sheen', viewTransition: 'view-transition'
 // Kiểu chuyển trang (Admin › Chuyển trang): mờ dần, nổi lên, trượt ngang.
 export const PAGE_TRANSITION_STYLES = [['rise', 'Nổi nhẹ lên'], ['fade', 'Mờ dần'], ['slide', 'Trượt ngang']];
 export const pageTransitionStyle = (settings = {}) => PAGE_TRANSITION_STYLES.some(([key]) => key === settings.pageTransitionStyle) ? settings.pageTransitionStyle : 'rise';
+export const HOME_SPACE_DEFAULTS = Object.freeze({desktop: 56, mobile: 36, dividerColor: '#f0d5e1'});
 // Use the same finish in the storefront and the isolated builder preview.
 export function applyGlassSurfaces(root, settings = {}) {
   for (const name of FLAGS) root.toggleAttribute(`data-glass-${name}`, settings[name] !== false);
@@ -44,6 +45,11 @@ export function applyGlassSurfaces(root, settings = {}) {
     '--skeleton-speed': `${bounded(settings.skeletonSpeed, 1.5, .8, 3)}s`,
     '--skeleton-radius': `${bounded(settings.skeletonRadius, 14, 0, 28)}px`,
   };
+  // Khoảng cách đều giữa các mục trang chủ và đường kẻ phân cách (Admin › Giao diện chung).
+  variables['--home-space'] = `${bounded(settings.homeSpace, HOME_SPACE_DEFAULTS.desktop, 16, 160)}px`;
+  variables['--home-space-mobile'] = `${bounded(settings.homeSpaceMobile, HOME_SPACE_DEFAULTS.mobile, 12, 120)}px`;
+  variables['--home-divider-color'] = settings.homeDividerColor || HOME_SPACE_DEFAULTS.dividerColor;
+  root.toggleAttribute('data-home-dividers', settings.homeDivider !== false);
   if (settings.topProgressColor) variables['--top-progress-color'] = settings.topProgressColor;
   if (settings.skeletonBase) variables['--skeleton-base'] = settings.skeletonBase;
   if (settings.skeletonShine) variables['--skeleton-shine'] = settings.skeletonShine;
@@ -61,6 +67,7 @@ export function applyGlassSurfaces(root, settings = {}) {
     root.removeAttribute('data-orora-layout');
     root.removeAttribute('data-page-transition-style');
     root.removeAttribute('data-skeleton-static');
+    root.removeAttribute('data-home-dividers');
     for (const name of FLAGS) root.removeAttribute(`data-glass-${name}`);
     for (const attr of Object.values(PREMIUM_FLAGS)) root.removeAttribute(`data-${attr}`);
     for (const key of Object.keys(variables)) root.style.removeProperty(key);

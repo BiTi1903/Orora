@@ -7,7 +7,7 @@ const modules={
 };
 const fixture=`import {flushSync} from '/qa/runtime.js';window.__flushSync=flushSync;import Cart from '/src/components/ShopCart.jsx';import Nav from '/src/components/MobileShopNav.jsx';${render("R.createElement(R.Fragment,null,R.createElement('main',{style:{height:2400}},'Nội dung'),R.createElement(Cart),R.createElement(Nav))")}`;
 
-async function mountPausedCart(page,withoutSource=false){
+async function mountPausedCart(page,withoutSource=false,extraModules={}){
  await page.addInitScript(()=>{
   const animate=Element.prototype.animate;
   Element.prototype.animate=function(...args){
@@ -16,7 +16,7 @@ async function mountPausedCart(page,withoutSource=false){
    return animation;
   };
  });
- await mount(page,fixture,modules);
+ await mount(page,fixture,{...modules,...extraModules});
  if(page.viewportSize().width<=768)await page.evaluate(()=>window.scrollTo(0,200));
  const trigger=page.locator('[data-cart-target]:visible').last();
  await expect(trigger).toBeVisible();
@@ -37,11 +37,11 @@ async function sample(cart,progress){
  },progress);
 }
 
-test('cart slides in from the right or bottom edge without scaling',async({page})=>{
+// Giỏ mở từ dưới lên trên cả điện thoại và máy tính (mặc định).
+test('cart slides up from the bottom edge without scaling',async({page})=>{
  const {cart}=await mountPausedCart(page);
- const mobile=page.viewportSize().width<=768;
  const first=await sample(cart,0),mid=await sample(cart,.5),end=await sample(cart,1);
- const axis=mobile?'y':'x',dimension=mobile?'height':'width';
+ const axis='y',dimension='height';
  const box=await cart.boundingBox();
  expect(first.scale).toBe(1);
  expect(first[axis]).toBeGreaterThan(mid[axis]);
@@ -66,7 +66,7 @@ for(const progress of [.38,1])test(`cart reverses the same motion back to the sc
  });
  expect(returned.scale).toBe(1);
  const viewport=page.viewportSize();
- expect(viewport.width<=768?returned.y:returned.x).toBeGreaterThan(viewport.width<=768?viewport.height:viewport.width);
+ expect(returned.y).toBeGreaterThan(viewport.height);
  await cart.evaluate(dialog=>dialog.getAnimations()[0].finish());
  await expect(cart).toHaveCount(0);
 });
@@ -123,4 +123,16 @@ test('closing before the first opening frame removes the cart without jumping to
  await sample(cart,0);
  await cart.getByRole('button',{name:'Đóng cửa sổ',exact:true}).evaluate(button=>button.click());
  await expect(cart).toHaveCount(0);
+});
+
+// Admin › Giỏ hàng trên máy tính mở kiểu "Trượt từ mép phải": máy tính giữ ngăn kéo bên phải, điện thoại vẫn từ dưới lên.
+test('Admin can keep the desktop cart sliding in from the right edge',async({page})=>{
+ const {cart}=await mountPausedCart(page,false,{'hooks/useHomeContent.js':'export default function home(){return {loading:false,navStyles:{cart:{desktopPlacement:"right"},mobile:{showBottomBar:true,safariLayout:"bar",afterTicker:false}}}}'});
+ const mobile=page.viewportSize().width<=768;
+ const first=await sample(cart,0),end=await sample(cart,1);
+ const axis=mobile?'y':'x',dimension=mobile?'height':'width';
+ const box=await cart.boundingBox();
+ expect(first[axis]).toBeGreaterThan(end[axis]);
+ expect(end[axis]+box[dimension]/2).toBeCloseTo(page.viewportSize()[dimension],0);
+ if(!mobile)expect(box.height).toBeCloseTo(page.viewportSize().height,0);
 });

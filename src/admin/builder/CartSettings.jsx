@@ -118,6 +118,7 @@ export default function CartSettings({navbar,onChange}){
     {value.animation!==false&&<UnitNumber label={"Thời gian bay vào giỏ (ms)"} min={400} max={1200} step={50} value={Math.max(400,Math.min(1200,Number(value.flyDuration)||750))} onChange={event=>patch({flyDuration:Number(event.target.value)})}/>}
     {value.animation!==false&&<label><input type="checkbox" role="switch" checked={value.flySparkle!==false} onChange={event=>patch({flySparkle:event.target.checked})}/>Lấp lánh ở nút giỏ khi sản phẩm bay tới</label>}
     <label><input type="checkbox" role="switch" checked={value.popupAnimation!==false} onChange={event=>patch({popupAnimation:event.target.checked})}/>Mở giỏ hàng từ nút giỏ hàng</label>
+    <label className="builder-field">Giỏ hàng trên máy tính mở kiểu<select value={value.desktopPlacement==='right'?'right':'bottom'} onChange={event=>patch({desktopPlacement:event.target.value})}><option value="bottom">Bật từ dưới lên (như điện thoại)</option><option value="right">Trượt từ mép phải</option></select></label>
     <UnitNumber label={"Thời gian mở giỏ (ms)"} min={200} max={700} step={20} value={Math.max(200,Math.min(700,Number(value.popupDuration)||420))} onChange={event=>patch({popupDuration:Number(event.target.value)})}/>
     <ColorField label="Màu nhấn giỏ hàng" value={value.accent||'#b8446d'} onChange={accent=>patch({accent})}/>
     {Object.entries(CART_COPY).filter(([key])=>!['label','buyNow','choose','volume','quantity','add','chooseHelp','added','viewCart'].includes(key)).map(([key,fallback])=>copy(key,fallback))}

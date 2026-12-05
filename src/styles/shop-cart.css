@@ -143,8 +143,10 @@ body:has(dialog[open]:not(.shop-cart)) .desktop-cart { visibility:hidden; }
 @keyframes orora-free-ship-glow { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(260%); } }
 @media (prefers-reduced-motion: reduce) { .cart-free-ship-track > span { transition: none; } .cart-free-ship.is-reached .cart-free-ship-track > span::after { animation: none; } }
 
+/* Giỏ trên máy tính: mặc định bật từ dưới lên giữa màn hình như điện thoại; Admin chọn "Trượt từ mép phải" thì giữ kiểu ngăn kéo cũ. */
 @media(min-width:769px) {
-  dialog.shop-cart.orora-modal[open] { inset:0 0 0 auto; margin:0; height:100dvh; max-height:100dvh; box-sizing:border-box; border-radius:0; }
+  dialog.shop-cart.orora-modal[open]:not(.is-preview) { inset:auto 0 0 0; margin:0 auto; height:auto; max-height:min(88dvh,900px); box-sizing:border-box; border-bottom:0; border-radius:var(--cart-modalRadius,20px) var(--cart-modalRadius,20px) 0 0; }
+  dialog.shop-cart.orora-modal[open][data-desktop-placement="right"]:not(.is-preview) { inset:0 0 0 auto; margin:0; height:100dvh; max-height:100dvh; border-bottom:1px solid var(--cart-modal-border,#ebe4e8); border-radius:0; }
 }
 /* Một màu nền cho cả giỏ: đầu, thân và chân giỏ cùng màu (admin chỉnh ở "Nền khung giỏ"). */
 dialog.shop-cart.orora-modal { background:var(--cart-modal-bg,#ffffff); }

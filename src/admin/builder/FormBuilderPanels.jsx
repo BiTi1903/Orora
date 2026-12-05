@@ -128,6 +128,7 @@ export function CartFormSectionSettings({navbar,onChange}){
    <SettingGroup title="Khung hộp thoại">
     <label><input type="checkbox" role="switch" checked={cart.enabled!==false} onChange={event=>patch({enabled:event.target.checked})}/>Hiện giỏ hàng trên website</label>
     <NumberList fields={CART_MODAL_FIELDS.slice(0,3)} value={cart} onChange={patch}/>
+    <label className="builder-field">Giỏ hàng trên máy tính mở kiểu<select value={cart.desktopPlacement==='right'?'right':'bottom'} onChange={event=>patch({desktopPlacement:event.target.value})}><option value="bottom">Bật từ dưới lên (như điện thoại)</option><option value="right">Trượt từ mép phải</option></select></label>
     <ColorField label="Màu nền hộp thoại" value={cart.modalBackground||'#ffffff'} onChange={modalBackground=>patch({modalBackground})}/>
     <ColorField label="Màu nền thanh tiêu đề" value={cart.headerBackground||cart.modalBackground||'#ffffff'} onChange={headerBackground=>patch({headerBackground})}/>
     <ColorField label="Màu viền hộp thoại" value={cart.modalBorderColor||'#efd7e1'} onChange={modalBorderColor=>patch({modalBorderColor})}/>

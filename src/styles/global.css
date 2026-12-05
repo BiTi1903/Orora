@@ -221,3 +221,20 @@ html[data-secondary-shimmer] #root :is(.buy-button, .newsletter button[type="sub
 @media (prefers-reduced-motion: reduce) {
   html[data-secondary-shimmer] #root :is(.buy-button, .newsletter button[type="submit"])::after { animation: none; display: none; }
 }
+
+/* Khoảng cách đều giữa các mục trang chủ (Admin › Giao diện chung › Khoảng cách các mục trang chủ).
+   Mục dạng khung (gợi ý nhu cầu, đăng ký nhận tin) dùng lề ngoài; mục tràn ngang dùng đệm trong. Đệm admin chỉnh riêng từng mục (inline) vẫn thắng.
+   Áp cả cho xem trước toàn trang trong Admin, nơi mỗi mục nằm trong một .builder-fullpage-slot. */
+:is(#root main, #root .builder-fullpage-slot) > :is(.about, .collection, .lookbook-section, .scroll-text, .ex-section) { padding-top: var(--home-space, 56px); padding-bottom: var(--home-space, 56px); }
+:is(#root main, #root .builder-fullpage-slot) > :is(.product-discovery, .newsletter) { margin-top: var(--home-space, 56px); margin-bottom: var(--home-space, 56px); }
+#root main > :is(.about, .product-discovery, .collection, .lookbook-section, .scroll-text, .ex-section, .newsletter) + .footer,
+#root .builder-fullpage-slot + .builder-fullpage-slot > .footer { padding-top: var(--home-space, 56px); }
+@media (max-width: 768px) {
+  :is(#root main, #root .builder-fullpage-slot) > :is(.about, .collection, .lookbook-section, .scroll-text, .ex-section) { padding-top: var(--home-space-mobile, 36px); padding-bottom: var(--home-space-mobile, 36px); }
+  :is(#root main, #root .builder-fullpage-slot) > :is(.product-discovery, .newsletter) { margin-top: var(--home-space-mobile, 36px); margin-bottom: var(--home-space-mobile, 36px); }
+  #root main > :is(.about, .product-discovery, .collection, .lookbook-section, .scroll-text, .ex-section, .newsletter) + .footer,
+  #root .builder-fullpage-slot + .builder-fullpage-slot > .footer { padding-top: var(--home-space-mobile, 36px); }
+}
+/* Đường kẻ mảnh giữa các mục tràn ngang để ranh giới rõ ràng. */
+html[data-home-dividers] #root main > :is(.home-first-screen, .about, .product-discovery, .collection, .lookbook-section, .scroll-text, .ex-section, .newsletter) + :is(.about, .collection, .lookbook-section, .scroll-text, .ex-section, .footer),
+html[data-home-dividers] #root .builder-fullpage-slot + .builder-fullpage-slot > :is(.about, .collection, .lookbook-section, .scroll-text, .ex-section, .footer) { border-top: 1px solid var(--home-divider-color, #f0d5e1); }

@@ -9,6 +9,7 @@ import { BUILDER_COLOR_DEFAULTS } from "../controls/color-defaults";
 import { FONT_OPTIONS, NON_VI_NATIVE_FONTS, toBareFontFamily } from "../../lib/typography";
 import { brandTypography } from "../../lib/brand-typography";
 import { SiteColorFields } from "./SiteStyleSettings";
+import { HOME_SPACE_DEFAULTS } from "../../lib/glass-surfaces";
 
 export function NavbarSettings({ selected, navbar, onChange, onStyleChange }) {
   const fieldId = useId();
@@ -110,6 +111,13 @@ export function ThemeSettingsPanel({ navbar, onChange }) {
             <option value="pink">Bố cục mới — chữ hồng, không khung</option>
           </select>
         </label>
+      </InspectorGroup>
+      <InspectorGroup title="Khoảng cách các mục trang chủ">
+        <UnitNumber label="Khoảng đệm trên/dưới mỗi mục — máy tính (px)" min={16} max={160} value={surfaces.homeSpace ?? HOME_SPACE_DEFAULTS.desktop} onChange={(e) => patch({ homeSpace: Number(e.target.value) })} />
+        <UnitNumber label="Khoảng đệm trên/dưới mỗi mục — điện thoại (px)" min={12} max={120} value={surfaces.homeSpaceMobile ?? HOME_SPACE_DEFAULTS.mobile} onChange={(e) => patch({ homeSpaceMobile: Number(e.target.value) })} />
+        <small className="builder-help">Khoảng cách giữa hai mục bằng 2 lần số này. Mục nào đã chỉnh đệm riêng thì giữ số riêng đó.</small>
+        <label className="admin-check"><input type="checkbox" role="switch" checked={surfaces.homeDivider !== false} onChange={(e) => patch({ homeDivider: e.target.checked })} />Đường kẻ mảnh phân cách giữa các mục</label>
+        {surfaces.homeDivider !== false && <ColorField label="Màu đường kẻ phân cách" value={surfaces.homeDividerColor || HOME_SPACE_DEFAULTS.dividerColor} onChange={(homeDividerColor) => patch({ homeDividerColor })} />}
       </InspectorGroup>
       <InspectorGroup title="Hiệu ứng và icon nút">
         <SurfaceSettings value={surfaces} onChange={patch} />
