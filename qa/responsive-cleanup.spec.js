@@ -27,7 +27,7 @@ test('builder uses one responsive layout at the tablet breakpoint',async({page})
  }
 });
 
-test('cart docks as a bottom sheet on phones, a right drawer on desktop, and quantity inputs avoid iOS text zoom',async({page})=>{
+test('cart docks as a bottom sheet on phones and desktop, and quantity inputs avoid iOS text zoom',async({page})=>{
  await page.addInitScript(()=>localStorage.setItem('orora-cart-v1',JSON.stringify([{id:'1',variantId:'',quantity:1}])));
  await mount(page,`import Cart from '/src/components/ShopCart.jsx';${render("R.createElement(Cart)")}`,{
   ...mocks,
@@ -37,9 +37,10 @@ test('cart docks as a bottom sheet on phones, a right drawer on desktop, and qua
  const cart=page.getByRole('dialog',{name:'Giỏ hàng',exact:true});await expect(cart).toBeVisible();
  await cart.evaluate(async dialog=>{await Promise.all(dialog.getAnimations().map(animation=>animation.finished));});
  const box=await cart.boundingBox(),{width,height}=page.viewportSize();
- expect(box.x).toBeGreaterThanOrEqual(0);expect(Math.abs(box.x+box.width-width)).toBeLessThan(1);
- if(width<=768){expect(box.x).toBeLessThan(1);expect(Math.abs(box.y+box.height-height)).toBeLessThan(1);}
- else{expect(box.width).toBeLessThan(width/2);expect(Math.abs(box.height-height)).toBeLessThan(1);}
+ // Giỏ sát đáy màn hình ở mọi cỡ: điện thoại tràn ngang, máy tính nằm giữa và không cao hết màn hình.
+ expect(Math.abs(box.y+box.height-height)).toBeLessThan(1);
+ if(width<=768){expect(box.x).toBeLessThan(1);expect(Math.abs(box.x+box.width-width)).toBeLessThan(1);}
+ else{expect(Math.abs(box.x+box.width/2-width/2)).toBeLessThan(1);expect(box.width).toBeLessThan(width/2);expect(box.height).toBeLessThan(height);}
  const remove=await cart.locator('.cart-row-remove').boundingBox(),price=await cart.locator('.cart-line-price').boundingBox();
  expect(remove.y+remove.height<=price.y+1||remove.x>=price.x+price.width-1).toBe(true);
  await expect(cart.getByRole('spinbutton')).toHaveCSS('font-size','16px');
