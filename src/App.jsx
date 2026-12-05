@@ -40,6 +40,8 @@ import "./App.css";
 // Trang quản trị chỉ tải khi vào /admin
 // Đã tải sẵn (lib/product-navigation) thì trả kết quả ngay để React hiện trang chi tiết luôn, không nháy khung chờ.
 const ProductDetail=lazy(()=>{const loaded=loadedProductDetail();return loaded?{then:resolve=>resolve(loaded)}:loadProductDetail();});
+// Mở thẳng trang sản phẩm: tải mã trang chi tiết song song với cấu hình, không đợi cấu hình xong mới bắt đầu tải.
+if(typeof window!=="undefined"&&/^\/(?:(?:en|jp)\/)?product\/[^/]+/.test(window.location.pathname))loadProductDetail().catch(()=>{});
 const OrderTracking=lazy(()=>import("./components/OrderTracking"));
 const PolicyPage=lazy(()=>import("./components/PolicyPage"));
 const ReviewPage=lazy(()=>import("./components/ReviewPage"));

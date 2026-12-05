@@ -68,3 +68,20 @@ test('product schema uses validated numeric VND prices and never invents manufac
  }
  const seo=pageSeo('/product/gel',{},[{id:'gel',name:'Gel',price:'Liên hệ',brand:'Bodyplex'}]);const product=seo.structuredData['@graph'].find(item=>item['@type']==='Product');assert.equal(product.offers,undefined);assert.equal(product.brand.name,'Bodyplex');
 });
+
+test('product page HTML preloads the exact main image size the detail page will request', async () => {
+  const { productImagePreloads } = await import('../server/storefront-page.js');
+  const { productMainImage } = await import('../src/lib/image-cdn.js');
+  const src = ' https://res.cloudinary.com/demo/image/upload/v1/bottle.png ';
+  const html = productImagePreloads(src);
+  for (const [width, media] of [[390, '(max-width: 600px)'], [1024, 'and (max-width: 1200px)'], [1440, '(min-width: 1200.02px)']]) {
+    const url = productMainImage(src.trim(), width);
+    assert.ok(html.includes(`href="${url}"`), `missing ${url}`);
+    assert.ok(html.includes(media));
+  }
+  assert.equal((html.match(/rel="preload"/g) || []).length, 3);
+  assert.equal(productImagePreloads('https://cdn.example.com/a.jpg'), '<link rel="preload" as="image" fetchpriority="high" href="https://cdn.example.com/a.jpg">');
+  assert.equal(productImagePreloads('javascript:alert(1)'), '');
+  assert.equal(productImagePreloads(''), '');
+  assert.ok(!productImagePreloads('https://x.com/a.jpg?"><script>').includes('"><script>'));
+});

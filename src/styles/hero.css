@@ -379,14 +379,15 @@
   height: 45px;
   background: var(--rose);
   opacity: 0.7;
+  transform-origin: top;
   animation: scrollLine 2s infinite;
 }
 
+/* Chỉ dùng transform (chạy trên GPU). Đổi transform-origin trong keyframe bắt trình duyệt tính lại kiểu mỗi khung hình. */
 @keyframes scrollLine {
-  0%   { transform: scaleY(0); transform-origin: top; }
-  50%  { transform: scaleY(1); transform-origin: top; }
-  51%  { transform-origin: bottom; }
-  100% { transform: scaleY(0); transform-origin: bottom; }
+  0%   { transform: translateY(0) scaleY(0); }
+  50%  { transform: translateY(0) scaleY(1); }
+  100% { transform: translateY(100%) scaleY(0); }
 }
 
 /* =====================================================
@@ -492,7 +493,8 @@
 .hero[data-font-state="fallback"] :is(.hero-title,.hero-rotator,.hero-btn,.description,.small-text) { font-family:inherit; }
 
 /* Decode the actual image before a short opacity reveal; never replace the frame. */
-.hero-media { position:absolute; inset:0; z-index:0; pointer-events:none; opacity:0; transition:opacity .22s ease; }
+/* Bắt đầu từ .01 chứ không phải 0: Chrome bỏ qua ảnh opacity 0 khi đo LCP, ảnh Hero bị tính là hiện muộn 1–3 giây dù đã hiện. */
+.hero-media { position:absolute; inset:0; z-index:0; pointer-events:none; opacity:.01; transition:opacity .22s ease; }
 .hero-media.is-ready { opacity:1; }
 .hero-media img { display:block; width:100%; height:100%; object-fit:cover; object-position:center; }
 @media(prefers-reduced-motion:reduce) { .hero-media { transition:none; } }

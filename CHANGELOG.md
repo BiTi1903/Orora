@@ -1,3 +1,25 @@
+## 05/12/2026 — Rà hiệu suất trang chủ, trang sản phẩm và các form
+
+- **Lý do**: Chủ shop yêu cầu rà lại độ mượt và chỗ giật ở trang chủ, trang chi tiết sản phẩm và các form. Đo trên ororavn.com bằng Chromium (iPhone 13 với CPU giả lập chậm 4 lần, và máy tính 1440 px), rồi đo lại bản sửa với dữ liệu thật (mã mới thay vào trang thật, chặn mọi yêu cầu ghi).
+- **Trang sản phẩm nhảy bố cục khi tải** (`global.css`): khung chờ dùng `margin-top`. Margin này lọt qua `#root` và `body`, đẩy cả trang xuống 104 px rồi giật lên khi trang thật hiện (CLS máy tính 1,07, điện thoại 0,12). Đổi sang `padding-top` và cho khung chờ cao ít nhất một màn hình để chân trang không lộ ra rồi bị đẩy xuống. Khung chờ các trang khác (`.route-loading`) sửa tương tự. Sau sửa CLS khoảng 0,003 trên cả hai kích thước.
+- **Trang chủ tính lại kiểu ở mọi khung hình dù đứng yên** (`hero.css`): vạch "cuộn xuống" ở Hero đổi `transform-origin` trong keyframe, thuộc tính không chạy trên GPU, nên trình duyệt tính lại kiểu khoảng 60 lần/giây suốt lúc ở đầu trang. Viết lại chỉ bằng `transform` (trượt + co giãn), hình chạy như cũ. Sau sửa: khoảng 0 lần/giây khi đứng yên. Rà cả 53 keyframe: các hiệu ứng lặp vô hạn còn lại trên trang cửa hàng đã chạy bằng transform/opacity (vệt sáng khung chờ dùng `background-position` chỉ chạy lúc đang tải).
+- **Ảnh Hero bị tính là hiện muộn (LCP)** (`hero.css`): ảnh mờ dần từ `opacity: 0`. Chrome bỏ qua phần tử opacity 0 khi đo LCP nên ghi nhận trễ 1–3 giây sau khi ảnh đã hiện. Bắt đầu từ `.01` (mắt thường không thấy khác): LCP còn khoảng 30–80 ms sau khi ảnh sẵn sàng.
+- **Ảnh chính trang sản phẩm tải sớm hơn** (`server/storefront-page.js`, `App.jsx`):
+  - HTML trang sản phẩm có sẵn `<link rel="preload">` cho ảnh chính, đúng cỡ trang sẽ dùng (800/1200/1800 px theo bề ngang màn hình), đặt sau thẻ viewport để điện thoại chọn đúng cỡ (đặt trước thì điện thoại tính theo 980 px và tải nhầm ảnh 1200).
+  - Vào thẳng trang sản phẩm thì tải mã trang chi tiết ngay, song song với cấu hình, thay vì đợi cấu hình xong.
+  - Đo: ảnh bắt đầu tải ở khoảng 0,3–0,7 giây thay vì khoảng 2 giây, và chỉ tải một lần. Trang chi tiết vẫn đợi cấu hình đầy đủ mới hiện để không hiện kiểu mặc định rồi đổi.
+- **Kết quả đo điện thoại (CPU chậm 4 lần), trước → sau**:
+  - Cuộn trang chủ xuống: khung hình chậm 10 → 1, khung chậm nhất 133 → 50 ms, thời gian tính bố cục 236 → 33 ms.
+  - Cuộn trang sản phẩm xuống: khung hình chậm 4 → 0.
+  - Mở/đóng menu, giỏ hàng, form đặt hàng, gõ và cuộn trong form: khung hình p95 khoảng 16,8 ms. Lần đầu mở form đặt hàng còn một tác vụ khoảng 160 ms (dựng form lần đầu; khoá cuộn chỉ tốn khoảng 12 ms), lần đầu mở giỏ khoảng 100 ms.
+- **Chưa làm**: lúc dữ liệu trực tiếp từ Firestore về, React dựng lại cả trang trong một tác vụ (khoảng 270 ms ở CPU chậm 4 lần). Muốn chia nhỏ phải đổi cơ chế nạp dữ liệu dùng chung, rủi ro cao nên để lần sau.
+- **Admin**: không thêm tuỳ chọn hiển thị mới. Các chỉnh sửa chỉ đổi cách trình duyệt vẽ và tải, giao diện và các thiết lập trong Admin giữ nguyên.
+- **Kiểm tra**:
+  - `npx eslint src qa server tests --quiet`: đạt.
+  - `npm run check`: thoát mã 0, 377 unit test đạt (thêm `tests/seo.test.js`: HTML trang sản phẩm tải trước đúng URL ảnh theo cỡ màn hình, bỏ qua URL không phải https, mã hoá ký tự đặc biệt).
+  - Playwright đầy đủ (width-390, width-1440): đang chạy, cập nhật kết quả ở commit sau.
+- **Database**: không thay đổi.
+
 ## 05/12/2026 — Giao diện cửa hàng: giỏ hàng, form đặt hàng, trang sản phẩm, chính sách, tra cứu bằng SĐT, footer, hiệu suất
 
 - **Lý do**: Chủ shop rà giao diện trên điện thoại và gửi danh sách lỗi: icon giỏ trên thanh đầu trang xấu, nút đổi ngôn ngữ chiếm chỗ (đã có trong menu 3 gạch), dấu × trong giỏ đè lên giá, giỏ trên điện thoại không đều màu, form đặt đơn phủ kín màn hình, ô tăng giảm số lượng rời rạc, khoảng trống cuối trang sản phẩm quá lớn, mũi tên ảnh phụ đè lên ảnh mờ, trang Điều khoản/Chính sách trình bày lệch, muốn tra cứu đơn bằng SĐT, muốn vệt sáng cho nút Xem và Đăng ký, footer thiếu icon mạng xã hội và liên hệ, và rà lại chỗ gây giật.

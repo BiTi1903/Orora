@@ -110,7 +110,7 @@ button[aria-busy="true"]::before {
 @keyframes orora-action-pulse { 50% { opacity:.35; } }
 @media(prefers-reduced-motion:reduce) { button[aria-busy="true"]::before { animation:none; } }
 @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
-.route-loading { width:min(360px,80vw); min-height:60vh; margin:100px auto 0; }
+.route-loading { box-sizing:border-box; width:min(360px,80vw); min-height:100vh; min-height:100svh; margin:0 auto; padding-top:100px; }
 
 /* Keep form controls inside the visible viewport when a mobile keyboard pans it. */
 @media(max-width:768px) {
@@ -146,7 +146,13 @@ button[aria-busy="true"]::before {
 
 .product-route-skeleton {
   width:min(1180px,calc(100% - 32px));
-  margin:calc(var(--nav-height,76px) + 28px) auto 56px;
+  /* Đệm trên bằng padding: margin-top của phần tử đầu tiên lọt qua #root và body, đẩy cả trang xuống rồi giật lên khi nội dung thật hiện (nhảy bố cục). */
+  margin:0 auto 56px;
+  padding-top:calc(var(--nav-height,76px) + 28px);
+  /* Cao ít nhất một màn hình để chân trang không lộ ra rồi bị đẩy xuống khi trang thật hiện. */
+  box-sizing:border-box;
+  min-height:100vh;
+  min-height:100svh;
   display:grid;
   grid-template-columns:minmax(0,1.05fr) minmax(0,0.95fr);
   gap:36px;
@@ -167,7 +173,7 @@ button[aria-busy="true"]::before {
   .product-route-skeleton {
     grid-template-columns:minmax(0,1fr);
     gap:20px;
-    margin-top:calc(var(--nav-height,64px) + 16px);
+    padding-top:calc(var(--nav-height,64px) + 16px);
   }
   .product-route-skeleton-image { aspect-ratio:1 / 1; }
 }
