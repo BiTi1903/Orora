@@ -1,4 +1,5 @@
 import {toCss} from './typography.js';
+import {boundedOrDefault as bounded} from './bounded.js';
 
 export const CHECKOUT_COPY={
  discardTitle:'Bỏ thông tin đặt hàng vừa nhập?', keepEditing:'Tiếp tục nhập', discardForm:'Đóng form',
@@ -112,10 +113,6 @@ export const RECEIPT_FRAME_FIELDS=[
  ['receiptBannerRadius','Bo góc khung mã đơn (px)',16,0,32],
  ['receiptCardRadius','Bo góc thẻ chi tiết (px)',15,0,28],
 ];
-const bounded=(value,fallback,min,max)=>{
- const n=value==null||value===''?fallback:Number(value);
- return Math.max(min,Math.min(max,Number.isFinite(n)?n:fallback));
-};
 export function checkoutStyle(value={}){
  return {
   '--checkout-bg':value.formBackground||'#fffafb',

@@ -16,7 +16,7 @@ export function receiptLines(order,home={}){
   ['Liên hệ ORORA',contact],
  ].filter(([,value])=>value!==undefined&&value!==null&&value!=='').map(([label,value])=>`${label}: ${value}`);
 }
-export function receiptFileName(order){
+function receiptFileName(order){
  return `ORORA-${String(order.code).replace(/[^a-z0-9_-]/gi,'')}.png`;
 }
 export async function renderOrderReceiptBlob(order,home={}){
@@ -31,7 +31,7 @@ export async function renderOrderReceiptBlob(order,home={}){
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw new Error('Không tạo được ảnh.');
  return blob;
 }
-export function canShareOrderReceipt(){
+function canShareOrderReceipt(){
  if(typeof navigator==='undefined'||typeof navigator.share!=='function'||typeof navigator.canShare!=='function'||typeof File!=='function')return false;
  try{return Boolean(navigator.canShare({files:[new File([new Uint8Array([0])],'receipt.png',{type:'image/png'})]}));}catch{return false;}
 }

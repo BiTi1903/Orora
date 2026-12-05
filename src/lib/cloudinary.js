@@ -150,5 +150,4 @@ export async function uploadVideo(file, { onProgress, signal } = {}) {
    Ảnh upload bị cố định w_1200 + q_auto. Tự xin lại bản phù hợp từng chỗ dùng
    (chỉ áp dụng cho link Cloudinary, link khác giữ nguyên).
    c_limit = không phóng to quá kích thước ảnh gốc. */
-export {THUMB,CARD,MAIN,cdnSrc} from "./image-cdn.js";
 

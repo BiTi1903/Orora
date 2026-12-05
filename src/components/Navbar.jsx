@@ -17,6 +17,7 @@ import { productPath } from "../lib/product-identity";
 import { cdnSrc, THUMB } from "../lib/image-cdn";
 import { toCss } from "../lib/typography";
 import { STOREFRONT_LANGUAGES_ENABLED, SUPPORTED_LOCALES, useLocale, setLocale, translatePhrase } from "../lib/i18n";
+import { builderSelection } from "../lib/builder-selection";
 
 const DEFAULT_LINKS = [
   { label: "Về Chúng Tôi", href: "/#about" },
@@ -323,15 +324,7 @@ function Navbar({
   const toggleMenu = () => setMenuPath(menuOpen ? null : location.pathname);
   const closeMenu = () => setMenuPath(null);
 
-  const select = (key) => (e) => {
-    if (!preview || !onSelect) return;
-    e.preventDefault();
-    e.stopPropagation();
-    onSelect(key);
-  };
-
-  const selectedClass = (key) =>
-    preview && selectedElement === key ? "builder-selected" : "";
+  const { select, selectedClass } = builderSelection(preview, selectedElement, onSelect);
 
   return (
     <>

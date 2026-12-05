@@ -129,14 +129,6 @@
   box-sizing: border-box;
 }
 
-/* Ép chiều dọc khi chỉnh trong builder */
-.gallery-image.gallery-image--fixed-h {
-  aspect-ratio: auto !important;
-  height: var(--pc-height) !important;
-  min-height: var(--pc-height) !important;
-  max-height: var(--pc-height) !important;
-}
-
 .gallery-image img {
   width: 100%;
   height: 100%;

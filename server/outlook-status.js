@@ -1,4 +1,4 @@
-const millis = (value) => value?.toMillis?.() ?? (value ? new Date(value).getTime() : 0);
+import { millis } from "./values.js";
 const failure = (code) => new Error(code);
 const plain = (value) => String(value || "").replace(/<\/?[a-z][^<>@]*>/gi, " ").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&amp;/gi, "&").replace(/&nbsp;/gi, " ");
 const escaped = (value) => String(value).replace(/'/g, "''");

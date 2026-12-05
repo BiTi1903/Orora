@@ -1,8 +1,8 @@
 import {parseVndPrice} from './commerce.js';
 import {productVolumeOptions,volumePriceText} from './product-options.js';
-export const CATALOG_QUERY_KEYS=['category','q','min','max','volume','price','sort','view','page'];
+const CATALOG_QUERY_KEYS=['category','q','min','max','volume','price','sort','view','page'];
 export const normalizeSearch=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLocaleLowerCase('vi').trim();
-export const volumeKey=value=>normalizeSearch(value).replace(/\s+/g,'');
+const volumeKey=value=>normalizeSearch(value).replace(/\s+/g,'');
 const money=value=>/^\d{1,10}$/.test(String(value))&&Number(value)<=1_000_000_000?String(Number(value)):'';
 export function catalogFilters(value={}){
  const contact=value.price==='contact';
@@ -14,7 +14,7 @@ export function writeCatalogFilters(search,value){
  for(const key of CATALOG_QUERY_KEYS){const v=s[key];if(v!==''&&v!=='all'&&v!=='default'&&v!=='auto'&&!(key==='page'&&v===1))params.set(key,String(v));}
  return params.toString();
 }
-export function productCatalogPrices(product){
+function productCatalogPrices(product){
  const options=productVolumeOptions(product),values=(options.length?options.map(option=>volumePriceText(product,option)):[product.price]).map(parseVndPrice);
  return {values:values.filter(value=>value!==null),unknown:values.some(value=>value===null)};
 }

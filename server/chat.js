@@ -22,7 +22,7 @@ Gợi ý tối đa 3 sản phẩm đang công khai, chọn productIds có trong 
 Giá chính xác được hiển thị trong thẻ sản phẩm từ dữ liệu cửa hàng. Khi nói về giá/dung tích phải bám giá đã cung cấp, phân biệt giá sản phẩm với phí ship. Không suy đoán dung tích khách chưa chọn.
 Đưa ra tối đa 3 gợi ý câu hỏi tiếp theo bằng tiếng Việt, mỗi gợi ý không quá 90 ký tự. Answer dùng văn bản thường, có thể xuống dòng; không dùng bảng hoặc cú pháp Markdown.`;
 
-export function readChatMessages(body) {
+function readChatMessages(body) {
   if (!body || !Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > CHAT_HISTORY_LIMIT) throw fail("Cuộc trò chuyện quá dài. Hãy bắt đầu cuộc trò chuyện mới.", 400);
   const messages = body.messages.map((m) => {
     if (!m || !["user", "assistant"].includes(m.role) || typeof m.content !== "string" || !m.content.trim() || m.content.length > CHAT_MESSAGE_LIMIT) throw fail(`Tin nhắn chỉ nhận văn bản tối đa ${CHAT_MESSAGE_LIMIT} ký tự.`, 400);
@@ -53,7 +53,7 @@ async function reserveRequest(db, req, env, useAI, now) {
   });
 }
 
-export async function requestOpenAI({ knowledge, messages, env, fetchImpl = fetch }) {
+async function requestOpenAI({ knowledge, messages, env, fetchImpl = fetch }) {
   const ranked = rankedChatProducts(knowledge, messages);
   const context = {
     currentProductId: knowledge.currentProduct?.id || null,

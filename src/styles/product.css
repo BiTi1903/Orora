@@ -184,15 +184,13 @@
   .collection .collection-header { margin-bottom: 28px; }
   .collection .product-description:empty { display: none; }
   .collection .gallery-item { width: 100% !important; margin: 0 !important; padding: 0; }
-  :where(html[data-orora-layout="classic"]) .collection .gallery-image,
-  :where(html[data-orora-layout="classic"]) .collection .gallery-image.gallery-image--fixed-h {
+  :where(html[data-orora-layout="classic"]) .collection .gallery-image{
     width: 100% !important; height: var(--mobile-image-height, auto) !important;
     min-height: 0 !important; max-height: none !important;
     aspect-ratio: var(--mobile-image-aspect, 1 / 1) !important; border-radius: var(--mobile-image-radius, 16px) !important;
     border-width: 3px !important;
   }
-  :where(html:not([data-orora-layout="classic"])) .collection .gallery-image,
-  :where(html:not([data-orora-layout="classic"])) .collection .gallery-image.gallery-image--fixed-h {
+  :where(html:not([data-orora-layout="classic"])) .collection .gallery-image{
     width: var(--mobile-image-width, 96%) !important; margin-inline: auto !important; height: var(--mobile-image-height, auto) !important;
     min-height: 0 !important; max-height: none !important;
     aspect-ratio: var(--mobile-image-aspect, 1 / 1) !important; border-radius: var(--mobile-image-radius, 16px) !important;

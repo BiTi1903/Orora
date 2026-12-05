@@ -4,7 +4,7 @@ import {parseVndPrice} from "./commerce.js";
 import { findProductByRoute, productPath } from "./product-identity.js";
 import { productImages } from "./product-content.js";
 export const SITE_URL = "https://ororavn.com";
-export const SITE_NAME = "ORORA";
+const SITE_NAME = "ORORA";
 const compact = (value) => String(value || "").replace(/\s+/g, " ").trim();
 const imageUrl = (value) => {
   try { const url = new URL(value, SITE_URL); return ["http:", "https:"].includes(url.protocol) ? url.href : null; } catch { return null; }

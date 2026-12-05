@@ -5,7 +5,8 @@ import { formatVnd, PAYMENT_LABELS } from '../lib/commerce';
 import {trackingCopy,trackingStyle} from '../lib/order-tracking-copy';
 import { useLocale, translatePhrase } from '../lib/i18n';
 import { resolveBank, transferPayload } from '../lib/vietqr';
-const date = value => value == null ? 'Chưa cập nhật' : new Date(value).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
+import { vnDateTime } from '../lib/vn-date';
+const date = value => vnDateTime(value, 'Chưa cập nhật');
 const steps = ['new','confirmed','shipping','completed'];
 export default function OrderTrackingDetails({ order, copy: suppliedCopy, styles={}, home={} }) {
  const locale = useLocale();

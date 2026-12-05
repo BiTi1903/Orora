@@ -7,6 +7,7 @@ import "../styles/extras.css";
 import useHomeContent from "../hooks/useHomeContent";
 import { toCss } from "../lib/typography";
 import { useLocale, translatePhrase } from "../lib/i18n";
+import { builderSelection } from "../lib/builder-selection";
 
 /* ---------- Hook: hiện dần khi cuộn tới ---------- */
 
@@ -111,15 +112,7 @@ export function Features({
   const fs = c.featuresStyles || {};
   const css = (key) => toCss(fs[key], { responsive: true });
 
-  const select = (key) => (e) => {
-    if (!preview || !onSelect) return;
-    e.preventDefault();
-    e.stopPropagation();
-    onSelect(key);
-  };
-
-  const selectedClass = (key) =>
-    preview && selectedElement === key ? "builder-selected" : "";
+  const { select, selectedClass } = builderSelection(preview, selectedElement, onSelect);
 
   const LabelWrap = preview ? "div" : Reveal;
   const TitleWrap = preview ? "div" : Reveal;
@@ -207,15 +200,7 @@ export function Testimonials({
   const reviews = c.reviews?.length ? c.reviews : [];
   const ts = c.testimonialsStyles || {};
 
-  const select = (key) => (e) => {
-    if (!preview || !onSelect) return;
-    e.preventDefault();
-    e.stopPropagation();
-    onSelect(key);
-  };
-
-  const selectedClass = (key) =>
-    preview && selectedElement === key ? "builder-selected" : "";
+  const { select, selectedClass } = builderSelection(preview, selectedElement, onSelect);
 
   const LabelWrap = preview ? "div" : Reveal;
   const TitleWrap = preview ? "div" : Reveal;
@@ -359,15 +344,7 @@ export function Newsletter({
     } finally {clearTimeout(timeout);}
   };
 
-  const select = (key) => (e) => {
-    if (!preview || !onSelect) return;
-    e.preventDefault();
-    e.stopPropagation();
-    onSelect(key);
-  };
-
-  const selectedClass = (key) =>
-    preview && selectedElement === key ? "builder-selected" : "";
+  const { select, selectedClass } = builderSelection(preview, selectedElement, onSelect);
 
   const css = (key) => ({ ...toCss(styles[key], { responsive: true }), ...(styles[key]?.background ? { background: styles[key].background } : {}), ...(styles[key]?.borderColor ? { borderColor: styles[key].borderColor } : {}), ...(styles[key]?.borderRadius != null && styles[key].borderRadius !== "" ? { borderRadius: `${Number(styles[key].borderRadius)}px` } : {}) });
 

@@ -20,7 +20,7 @@ import { PAYMENT_LABELS, formatVnd, parseVndPrice } from "../lib/commerce";
 import { effectiveMailState } from "../lib/mail-state";
 import { orderRequest, MAIL_STATES } from "./order-api";
 import { fetchOrdersCached, getAdminCache, setAdminCache } from "./admin-cache";
-const date = (value) => value ? new Date(value).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "—";
+import { vnDateTime as date } from "../lib/vn-date";
 const STATUS_RANK = { new: 0, confirmed: 1, shipping: 2, completed: 3, cancelled: 4 };
 const QUICK_STATUS_ACTIONS = {
   new: [["confirmed", "Xác nhận đơn", true], ["shipping", "Giao ngay", false], ["cancelled", "Hủy đơn", false]],

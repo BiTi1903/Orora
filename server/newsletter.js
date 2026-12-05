@@ -1,8 +1,8 @@
 import { reviewRecord } from "./mail-review.js";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { safeMailTracking } from "./mail-tracking.js";
 import { evaluateRateLimit, rateLimitDocRef, rateLimitSalt } from "./request-limits.js";
-const hash = (value) => createHash("sha256").update(value).digest("hex");
+import { sha256 as hash } from "./values.js";
 const SUCCESS_MESSAGE = "Đăng ký nhận tin thành công. Cảm ơn bạn đã quan tâm ORORA!";
 
 export function createSubscribeHandler({ getDb, sendWelcome, notifyStore, schedule, env = process.env, clock = Date.now }) {

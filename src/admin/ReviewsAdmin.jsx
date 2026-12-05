@@ -5,9 +5,9 @@ import { deleteField } from "firebase/firestore";
 import { REVIEW_PAGE_COPY, REVIEW_PAGE_FIELDS, reviewPageCopy } from "../lib/review-copy";
 import "../styles/review-page.css";
 import { useConfirm } from "./confirm-context";
+import { vnDateTime as date } from "../lib/vn-date";
 
 const TABS = [["pending", "Chờ duyệt"], ["approved", "Đang hiển thị"], ["rejected", "Đã từ chối"]];
-const date = (value) => (value ? new Date(value).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "—");
 
 function ReviewCard({ review, busy, onModerate }) {
   const [reply, setReply] = useState(review.reply || "");

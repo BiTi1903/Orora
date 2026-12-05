@@ -1,5 +1,5 @@
 export const MAIL_CODE_LIMIT = 30000;
-export const DEFAULT_MAIL_CODE = '<div style="padding:16px; background-color:#fff8fb;">\n  {{content}}\n</div>';
+const DEFAULT_MAIL_CODE = '<div style="padding:16px; background-color:#fff8fb;">\n  {{content}}\n</div>';
 
 export const MAIL_COLOR_THEMES = [
   {

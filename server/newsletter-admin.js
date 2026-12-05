@@ -16,8 +16,8 @@ import { DEFAULT_WELCOME, validateMessage, withUnsubscribe } from "./newsletter-
 import { renderBrandedEmailHtml, renderWelcomeEmailHtml } from "../src/lib/mail-html.js";
 import { ORDER_AUTOMATION_STAGES, findMailPreset } from "../src/lib/mail-presets.js";
 import { mergeCustomers } from "../src/lib/customers.js";
+import { millis } from "./values.js";
 
-const millis = (value) => value?.toMillis?.() ?? (value ? new Date(value).getTime() : 0);
 const publicContact = (doc) => ({
   id: doc.id, email: doc.data().email, status: doc.data().status,
   mailStatus: doc.data().mailStatus || "", outlook: doc.data().outlook || null, createdAt: millis(doc.data().createdAt),

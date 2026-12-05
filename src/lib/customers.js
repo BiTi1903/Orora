@@ -1,6 +1,6 @@
 // Khách hàng gộp: mỗi người một dòng, gộp người đăng ký nhận tin (newsletterSubscribers) và người đặt hàng (orders).
 // Khóa gộp là email; đơn cũ chưa có email được gộp theo SĐT (vào đúng người có cùng SĐT nếu người đó đã đặt bằng email).
-export const CUSTOMER_VIP_SPEND = 1_000_000;
+const CUSTOMER_VIP_SPEND = 1_000_000;
 const DAY_MS = 86_400_000;
 
 export const SUBSCRIPTION_LABELS = {
@@ -40,7 +40,7 @@ export const CUSTOMER_SORTS = [
   ["name", "Tên A–Z"],
 ];
 
-export const normalizeEmail = (value) => String(value || "").trim().toLowerCase();
+const normalizeEmail = (value) => String(value || "").trim().toLowerCase();
 export const normalizePhone = (value) => {
   const digits = String(value || "").replace(/\D+/g, "");
   return digits.startsWith("84") && digits.length >= 11 ? `0${digits.slice(2)}` : digits;

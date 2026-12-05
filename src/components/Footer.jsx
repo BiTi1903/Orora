@@ -5,6 +5,7 @@ import {footerCopy} from "../lib/footer-copy";
 import { contactLinks } from "../lib/contact";
 import useHomeContent from "../hooks/useHomeContent";
 import { toCss } from "../lib/typography";
+import { builderSelection } from "../lib/builder-selection";
 
 // Biểu tượng mạng xã hội (logo) và liên hệ ở chân trang. Màu, cỡ, bật/tắt chỉnh trong Admin › Chân trang.
 const FOOTER_ICONS = {
@@ -102,15 +103,7 @@ function Footer({
   const companyNumber =
     companyLabel(data.footerCompanyNumber);
 
-  const select = (key) => (e) => {
-    if (!preview || !onSelect) return;
-    e.preventDefault();
-    e.stopPropagation();
-    onSelect(key);
-  };
-
-  const selectedClass = (key) =>
-    preview && selectedElement === key ? "builder-selected" : "";
+  const { select, selectedClass } = builderSelection(preview, selectedElement, onSelect);
 
 
   const surface = fs.surface || {};

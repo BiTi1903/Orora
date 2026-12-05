@@ -1,6 +1,6 @@
 // Màu mặc định hiển thị trong bộ chỉnh admin (gợi ý/placeholder khi chưa lưu giá trị).
 // Chỉ là giá trị dự phòng của giao diện chỉnh — không ghi vào cấu hình nếu admin không đổi.
-export const ADMIN_COLOR_DEFAULTS = {
+const ADMIN_COLOR_DEFAULTS = {
   primary: "#b8446d",
   ink: "#3a1526",
   white: "#ffffff",

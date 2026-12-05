@@ -19,6 +19,7 @@ import useHomeContent from "../hooks/useHomeContent";
 import { toCss } from "../lib/typography";
 import ProductSkeleton from "./ProductSkeleton";
 import { prefetchProductDetail } from "../lib/product-navigation";
+import { builderSelection } from "../lib/builder-selection";
 
 function carouselMetrics(w, phoneCount) {
   return {
@@ -393,15 +394,7 @@ function Collection({
   const alignSelfMap = { left: "flex-start", center: "center", right: "flex-end" };
   const labelAlign = headStyles.label?.textAlign || "left";
 
-  const select = (key) => (e) => {
-    if (!preview || !onSelect) return;
-    e.preventDefault();
-    e.stopPropagation();
-    onSelect(key);
-  };
-
-  const selectedClass = (key) =>
-    preview && selectedElement === key ? "builder-selected" : "";
+  const { select, selectedClass } = builderSelection(preview, selectedElement, onSelect);
 
   /* Tiêu đề 1 ô: giữ xuống dòng, đổi màu N ký tự cuối (không tính \n) */
   const renderTitle = () => {

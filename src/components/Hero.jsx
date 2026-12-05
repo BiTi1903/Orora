@@ -8,6 +8,7 @@ import {toCss} from "../lib/typography";
 import {heroImageSources} from "../lib/image-cdn";
 import { useEffect, useRef, useState } from "react";
 import useHomeContent from "../hooks/useHomeContent";
+import { builderSelection } from "../lib/builder-selection";
 
 function Hero({
   preview = false,
@@ -130,15 +131,7 @@ function Hero({
     };
   }, [playing, preview, reducedMotion]);
 
-  const select = (key) => (e) => {
-    if (!preview || !onSelect) return;
-    e.preventDefault();
-    e.stopPropagation();
-    onSelect(key);
-  };
-
-  const selectedClass = (key) =>
-    preview && selectedElement === key ? "builder-selected" : "";
+  const { select, selectedClass } = builderSelection(preview, selectedElement, onSelect);
 
   const previewWord = words[0] || "";
 

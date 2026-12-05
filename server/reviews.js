@@ -2,12 +2,11 @@
 // admin duyệt rồi mới hiển thị trên trang sản phẩm (gắn nhãn "Đã mua hàng").
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { rateLimitSalt, reserveRequestBudget } from "./request-limits.js";
+import { isUuid as uuid, millis } from "./values.js";
 
 export const REVIEW_STATUSES = ["pending", "approved", "rejected"];
-export const REVIEW_INVITE_DEFAULTS = Object.freeze({ enabled: true, delayDays: 5 });
+const REVIEW_INVITE_DEFAULTS = Object.freeze({ enabled: true, delayDays: 5 });
 const MAX_TEXT = 1500;
-const uuid = (value) => typeof value === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value);
-const millis = (value) => value?.toMillis?.() ?? (value ? new Date(value).getTime() : 0);
 
 export function reviewInviteSettings(home = {}) {
   const raw = home?.reviewInvites || {};
@@ -40,7 +39,7 @@ export function reviewUrl(origin, orderId, env = process.env) {
 }
 
 // Sản phẩm trong đơn (gộp trùng); dùng chung cho trang gửi đánh giá và kiểm tra khi gửi.
-export function orderReviewItems(order = {}) {
+function orderReviewItems(order = {}) {
   const list = Array.isArray(order.items) && order.items.length ? order.items : order.product ? [{ ...order.product, quantity: order.quantity }] : [];
   const seen = new Map();
   for (const item of list) {

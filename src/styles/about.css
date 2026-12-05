@@ -49,53 +49,8 @@
   );
 }
 
-.about-image {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  transition: transform 1.4s var(--ease);
-}
-
-.about-image-wrapper:hover .about-image { transform: scale(1.03); }
 .about-image-wrapper .product-slideshow { border-radius: inherit; }
 .about-image-wrapper:hover .product-slideshow img.is-active { transform: scale(1.03); }
-
-/* HUY HIỆU NỔI */
-.about-badge {
-  position: absolute;
-  right: -30px;
-  bottom: 50px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 15px 22px 15px 16px;
-  background: rgba(255, 252, 253, 0.94);
-  border: 1px solid var(--line);
-  border-radius: 60px;
-  box-shadow: var(--shadow-soft);
-  backdrop-filter: blur(8px);
-  animation: badgeFloat 7s ease-in-out infinite alternate;
-}
-
-.about-badge b {
-  display: grid;
-  place-items: center;
-  width: 44px; height: 44px;
-  font-size: 20px;
-  color: #fff;
-  background: linear-gradient(135deg, var(--store-button-pink), var(--store-button-pink-dark));
-  border-radius: 50%;
-}
-
-.about-badge span {
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-@keyframes badgeFloat { to { transform: translateY(-5px); } }
 
 /* NỘI DUNG */
 .about-content { position: relative; flex: 1; min-width: 0; }
@@ -167,19 +122,17 @@
   /* !important để đè style inline width (%) do Visual Builder gắn vào */
   .about-visual { width: 100% !important; max-width: 520px; margin: 0 auto; }
   .about-image-wrapper { width: 100% !important; height: auto !important; aspect-ratio: 4 / 5; min-height: 380px; }
-  .about-badge { right: -10px; }
+
   .about-content { width: 100%; }
 }
 
 @media (max-width: 480px) {
   .about { padding: 52px 20px 48px; }
-  .about-badge { right: 8px; bottom: 30px; padding: 12px 18px 12px 14px; }
+
   .about-stats { gap: 26px; }
   .about-stats strong { font-size: 40px; }
 }
-.about-image-wrapper.builder-preview-image {
-  height: auto;
-}
+
 /* Mobile keeps a single CSS entrance per block; no nested scroll scrubbing. */
 @media(max-width:768px) {
  .about::before { filter:none; background:radial-gradient(circle,rgba(247,184,208,.3),transparent 70%); }

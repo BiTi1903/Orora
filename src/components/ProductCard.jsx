@@ -11,6 +11,8 @@ import ProductSlideshow from "./ProductSlideshow";
 import { cdnSrc, CARD, responsiveImage } from "../lib/image-cdn";
 import { prepareProductDetail } from "../lib/product-navigation";
 import { useLocale, translatePhrase } from "../lib/i18n";
+import { bounded } from "../lib/bounded";
+import { builderSelection } from "../lib/builder-selection";
 
 function ProductCard({
   productId,
@@ -41,7 +43,6 @@ function ProductCard({
   const catalogState = location.pathname === "/" ? { catalogSearch: location.search } : undefined;
   const mobile=styles.mobileActions||{};
   const desktop=styles.desktopActions||{},desktopPrice=desktop.price||{};
-  const bounded=(value,fallback,min,max)=>{const number=Number(value??fallback);return Math.max(min,Math.min(max,Number.isFinite(number)?number:fallback));};
   const desktopVars={'--mobile-card-price-size':`${bounded(mobile.priceSize,styles.price?.mobileFontSize||14,12,72)}px`,'--mobile-card-price-align':mobile.priceAlign||'left','--desktop-card-title-align':desktop.titleAlign||'left','--desktop-action-width':`${bounded(desktop.buttonWidth,104,72,180)}px`,'--desktop-action-gap':`${bounded(desktop.gap,10,4,24)}px`,'--desktop-action-radius':desktop.radius == null ? 'var(--shop-button-radius,26px)' : `${bounded(desktop.radius,14,0,28)}px`,'--desktop-action-bg':desktop.background||'var(--store-button-pink)','--desktop-action-color':desktop.color||'#ffffff','--desktop-action-font-size':`${bounded(desktop.fontSize,13,10,20)}px`,'--desktop-price-size':`${bounded(desktopPrice.fontSize,20,12,36)}px`,'--desktop-price-weight':desktopPrice.fontWeight||600,'--desktop-price-family':desktopPrice.fontFamily||'var(--font-body)','--desktop-price-style':desktopPrice.fontStyle||(desktopPrice.italic?'italic':'normal'),'--desktop-price-align':desktopPrice.textAlign||'left','--desktop-price-spacing':typeof desktopPrice.letterSpacing==='number'?`${desktopPrice.letterSpacing}px`:desktopPrice.letterSpacing||'0px','--desktop-price-line-height':desktopPrice.lineHeight||1.35,'--desktop-price-color':desktopPrice.color||styles.price?.color||'var(--rose-deep)'};
   const frameRef = useRef(null);
   const rectRef = useRef(null);
@@ -113,15 +114,7 @@ function ProductCard({
     el.style.setProperty("--ty", "0");
   };
 
-  const select = (key) => (e) => {
-    if (!preview || !onSelect) return;
-    e.preventDefault();
-    e.stopPropagation();
-    onSelect(key);
-  };
-
-  const selectedClass = (key) =>
-    preview && selectedElement === key ? "builder-selected" : "";
+  const { select, selectedClass } = builderSelection(preview, selectedElement, onSelect);
 
   const prepare = () => { if (!preview) prepareProductDetail(image); };
   // Chạm (pointerdown) là bắt đầu tải trang chi tiết + ảnh, trước khi nhấc tay; điều hướng qua chuyển trang mượt thống nhất của StorefrontRouter.

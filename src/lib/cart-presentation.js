@@ -1,4 +1,5 @@
 import {toCss} from './typography.js';
+import {boundedOrDefault as bounded} from './bounded.js';
 
 export const CART_BUTTON_FIELDS=[
  ['maxWidth','Chiều rộng tối đa nút (px)',240,80,360],
@@ -24,10 +25,6 @@ export const CART_MODAL_FIELDS=[
  ['imageRadius','Bo góc ảnh sản phẩm (px)',10,0,24],
  ['quantityRadius','Bo góc khung số lượng (px)',11,0,24],
 ];
-const bounded=(value,fallback,min,max)=>{
- const n=value==null||value===''?fallback:Number(value);
- return Math.max(min,Math.min(max,Number.isFinite(n)?n:fallback));
-};
 function variables(fields,value,prefix){return Object.fromEntries(fields.map(([key,,fallback,min,max])=>[`--${prefix}-${key}`,`${bounded(value[key],fallback,min,max)}px`]));}
 export function cartButtonStyle(settings={}){
  const value=settings.navbarButton||{};

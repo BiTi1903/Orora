@@ -29,7 +29,7 @@ export const formatAxisCount = (value) => (Math.abs(value) >= 1000 ? `${vi(value
 const rate = (part, whole) => (whole > 0 ? (part / whole) * 100 : 0);
 
 // So sánh với kỳ trước: % thay đổi tương đối; tỷ lệ thì dùng điểm %.
-export function changeOf(current, previous, { points = false } = {}) {
+function changeOf(current, previous, { points = false } = {}) {
   if (previous == null || current == null) return null;
   if (points) {
     const diff = current - previous;

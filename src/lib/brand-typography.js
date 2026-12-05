@@ -27,7 +27,7 @@ const WRAPPERS = new Set(["style", "styles", "text"]);
 const FUNCTIONAL_SCOPES = new Set(["purchaseOptions", "cart", "chatSettings"]);
 const SKIP_KEYS = new Set(["translationSheet", "translations", "phraseOverrides"]);
 
-export function fontRole(path) {
+function fontRole(path) {
   if (path.some((part) => FUNCTIONAL_SCOPES.has(part))) return "body";
   const joined = path.filter((part) => typeof part === "string" && part !== "style").join(".");
   if ([...DISPLAY_PATHS].some((item) => joined === item || joined.endsWith("." + item))) return "display";

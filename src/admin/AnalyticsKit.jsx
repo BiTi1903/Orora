@@ -10,7 +10,7 @@ export function InfoTip({ text, label = "Cách tính" }) {
   </span>;
 }
 
-export function Sparkline({ values = [], color = "#b8446d", label }) {
+function Sparkline({ values = [], color = "#b8446d", label }) {
   const gradient = useId();
   const width = 120, height = 36;
   if (values.length < 2) return <svg className="kpi-spark" viewBox={`0 0 ${width} ${height}`} aria-hidden="true" />;

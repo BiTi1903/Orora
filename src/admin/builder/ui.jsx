@@ -61,7 +61,7 @@ const ALIGN_OPTIONS = [
 ];
 
 /** Ô số có đơn vị (px, %) — gõ trực tiếp, để trống là dùng mặc định. */
-export function NumberStepField({ label, value, onChange, min, max, step = 1, suffix = "px", placeholder = "Mặc định", hint }) {
+function NumberStepField({ label, value, onChange, min, max, step = 1, suffix = "px", placeholder = "Mặc định", hint }) {
   const id = useId();
   const shown = value === "" || value === null || value === undefined || Number.isNaN(Number(value)) ? "" : value;
   return (

@@ -9,7 +9,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { ORDER_STATUSES } from '../lib/order-tracking';
 import { formatVnd, PAYMENT_LABELS } from '../lib/commerce';
 import { useLocale, translatePhrase } from '../lib/i18n';
-const date = value => value == null ? 'Chưa cập nhật' : new Date(value).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
+import { vnDateTime } from '../lib/vn-date';
+const date = value => vnDateTime(value, 'Chưa cập nhật');
 export default function OrderTracking() {
   const locale = useLocale();
   const tr = val => locale !== 'vi' ? translatePhrase(val, locale) : val;

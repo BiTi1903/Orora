@@ -7,12 +7,12 @@ const validQuantity = (value) => Number.isSafeInteger(value) && value >= 0 && va
 const fail = (message, status = 409) => Object.assign(new Error(message), { status });
 
 export const inventoryDocId = (productId, variantId = "") => (variantId ? `${productId}__${variantId}` : productId);
-export function parseInventoryId(docId) {
+function parseInventoryId(docId) {
   const sep = String(docId || "").indexOf("__");
   return sep > 0 ? { productId: docId.slice(0, sep), variantId: docId.slice(sep + 2) } : { productId: String(docId || ""), variantId: "" };
 }
 
-export function waitingQuantity(order) {
+function waitingQuantity(order) {
   // Paid orders whose stock could not be deducted keep their reservation until fulfilled or cancelled.
   if (order.inventory?.state === "pending_stock") return order.status !== "cancelled" && Number.isInteger(order.quantity) && order.quantity > 0 ? order.quantity : 0;
   return order.paymentStatus !== "paid" && !["cancelled", "shipping", "completed"].includes(order.status) && !["deducted", "restocked", "legacy_paid"].includes(order.inventory?.state) && Number.isInteger(order.quantity) && order.quantity > 0 ? order.quantity : 0;

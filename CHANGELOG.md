@@ -1,3 +1,31 @@
+## 05/12/2026 — Dọn mã: bỏ code không dùng, gộp đoạn trùng lặp
+
+- **Lý do**: Chủ shop yêu cầu rà toàn bộ mã, bỏ phần dư thừa, trùng lặp, không dùng. Rà bằng script tự viết (đồ thị import từ `src/main.jsx` và `api/`, đối chiếu class CSS với mã JSX/JS/server, so thân hàm giống nhau giữa các file). Không đổi giao diện, không đổi hành vi.
+- **Xoá file không dùng**:
+  - `src/components/PurchaseSubtotal.jsx` và `src/styles/purchase-subtotal.css`: không trang nào hiển thị (trang chi tiết đã có tạm tính riêng). Xoá kèm `qa/purchase-subtotal.spec.js` và 5 dòng CSS `.purchase-subtotal` trong `product-detail-mobile.css`.
+  - `src/lib/analytics-demo.js`: số liệu mẫu cho biểu đồ, không còn màn hình nào gọi. Xoá kèm `tests/analytics-display.test.js`.
+- **CSS không còn phần tử nào dùng** (14 file, chủ yếu `admin.css` và `VisualBuilder.css`, phần còn lại của các màn Email/Newsletter/Slogan/khung builder cũ trước khi thiết kế lại):
+  - Bỏ 299 selector có class không xuất hiện trong mã. Selector chỉ dùng class đó bên trong `:is()`/`:not()`/`:has()` được giữ để an toàn.
+  - Bỏ 5 `@keyframes` không còn quy tắc nào dùng (`badgeFloat`, `bob`, `slogan-float`, `slogan-pulse`, `slogan-twinkle`) và các dòng chú thích của khối đã xoá.
+  - CSS sau build: 517,7 KB → 490,2 KB.
+- **Gộp đoạn trùng lặp**:
+  - `src/lib/builder-selection.js`: hàm chọn phần tử trong khung xem trước Admin (`select`, `selectedClass`) trước chép giống hệt ở 10 chỗ (Hero, Navbar, Footer, Collection, ProductCard, ProductDetail, 3 khối trong Extras). `About` và `ScrollText` có cách chọn khác nên giữ nguyên.
+  - `src/lib/bounded.js`: hàm giới hạn số cấu hình chép ở 5 file (`button-press`, `glass-surfaces`, `cart-presentation`, `checkout-presentation`, `ProductCard`). Giữ đúng 2 cách xử lý ô trống như cũ (`bounded`, `boundedOrDefault`).
+  - `src/lib/vn-date.js`: định dạng ngày giờ Việt Nam chép ở 8 file Admin và trang tra cứu đơn. Chữ thay thế khi thiếu ngày giữ như cũ ("—", trống, "Chưa cập nhật"). Ngày sai định dạng nay hiện chữ thay thế thay vì "Invalid Date".
+  - `server/values.js`: `isUuid`, `sha256`, `millis` chép ở 6 file API.
+- **Export thừa**: bỏ chữ `export` ở 28 hàm/hằng chỉ dùng trong chính file đó. Bỏ 3 hằng không dùng trong `builder/options.js` (`SIZE_OPTIONS`, `LETTER_OPTIONS`, `LINE_OPTIONS`). Bỏ các dòng re-export không ai import trong `admin/controls/index.js` và `lib/cloudinary.js`.
+- **Đã rà, không đổi**:
+  - Thư viện trong `package.json`: đều đang dùng (riêng `@types/react`, `@types/react-dom` chỉ phục vụ gợi ý trong trình soạn thảo).
+  - Không còn `console.log`, `debugger`, TODO hay khối mã bị comment.
+  - `public/gallery3.jpg`, `public/icons.svg` không được mã nhắc tới, nhưng Admin cho dán đường dẫn ảnh dạng `/gallery1.jpg` và cấu hình Firestore có thể đang dùng nên giữ lại.
+  - Các hàm dịch `tr` trong 17 component khác nhau ở điều kiện bỏ qua (xem trước/Admin) nên giữ.
+- **Admin**: không thêm hay bớt tuỳ chọn nào.
+- **Kiểm tra**:
+  - `npx eslint src qa server tests --quiet`: đạt.
+  - `npm run check`: thoát mã 0, 376 unit test đạt (bớt 1 do xoá test của `analytics-demo`), build và kiểm tra dung lượng bundle đạt.
+  - Playwright đầy đủ (width-390, width-1440): đang chạy, cập nhật kết quả ở commit sau.
+- **Database**: không thay đổi.
+
 ## 05/12/2026 — Rà hiệu suất trang chủ, trang sản phẩm và các form
 
 - **Lý do**: Chủ shop yêu cầu rà lại độ mượt và chỗ giật ở trang chủ, trang chi tiết sản phẩm và các form. Đo trên ororavn.com bằng Chromium (iPhone 13 với CPU giả lập chậm 4 lần, và máy tính 1440 px), rồi đo lại bản sửa với dữ liệu thật (mã mới thay vào trang thật, chặn mọi yêu cầu ghi).

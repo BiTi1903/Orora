@@ -4,7 +4,7 @@ import { brandTypography } from "../../lib/brand-typography";
 import { BRAND_COLOR_DEFAULTS } from "../../lib/brand-colors";
 
 // Một chỗ chỉnh màu và font chung cho toàn website (lưu ở navStyles.surfaces).
-export function SiteFontFields({ surfaces = {}, patch }) {
+function SiteFontFields({ surfaces = {}, patch }) {
   const type = brandTypography(surfaces);
   const fonts = FONT_OPTIONS.filter((option) => option.value);
   return <>

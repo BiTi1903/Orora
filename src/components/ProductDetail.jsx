@@ -45,6 +45,7 @@ import RelatedProductsSidebar from "./RelatedProductsSidebar";
 import { cdnSrc, THUMB } from "../lib/image-cdn";
 import { productMainImage } from "../lib/image-cdn";
 import { localizeProduct, translatePhrase, useLocale } from "../lib/i18n";
+import { builderSelection } from "../lib/builder-selection";
 
 /* Giữ xuống dòng khi admin nhấn Enter — chèn <br /> thật, không phụ thuộc CSS */
 const renderLines = (text) =>
@@ -230,15 +231,7 @@ function ProductDetail({
     };
   }, [id, preview, loadVersion]);
 
-  const select = (key) => (e) => {
-    if (!preview || !onSelect) return;
-    e.preventDefault();
-    e.stopPropagation();
-    onSelect(key);
-  };
-
-  const selectedClass = (key) =>
-    preview && selectedElement === key ? "builder-selected" : "";
+  const { select, selectedClass } = builderSelection(preview, selectedElement, onSelect);
 
   // Giữ thứ tự ảnh cố định (không tráo thumbnail khi chọn) và hỗ trợ vuốt ngang trên mobile
   const images = productImages(product || {});

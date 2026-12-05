@@ -1,6 +1,6 @@
 import { toCss } from "./typography.js";
 
-export const SLOGAN_SYMBOLS = [
+const SLOGAN_SYMBOLS = [
   ["sparkle", "Lấp lánh"], ["star", "Ngôi sao"], ["heart", "Trái tim"],
   ["flower", "Bông hoa"], ["leaf", "Chiếc lá"], ["sun", "Mặt trời"],
   ["moon", "Mặt trăng"], ["diamond", "Kim cương"], ["quote", "Dấu trích dẫn"],

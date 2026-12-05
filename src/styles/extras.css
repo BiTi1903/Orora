@@ -104,23 +104,7 @@
   align-items: center; text-align: left;
   background: linear-gradient(180deg, var(--bg), var(--blush));
 }
-.story-visual { position: relative; height: 520px; }
-.arch {
-  position: absolute; inset: 0 20% 0 0;
-  border-radius: 999px 999px 28px 28px;
-  background: linear-gradient(160deg, #fff 0%, var(--petal) 55%, var(--rose-soft) 100%);
-  border: 6px solid #fff; box-shadow: var(--shadow-lift);
-  display: grid; place-items: center;
-  font-size: 90px; color: rgba(255, 255, 255, 0.95);
-}
-.arch span { animation: bob 7s ease-in-out infinite alternate; }
-.arch-small {
-  inset: auto 0 -20px auto; width: 42%; height: 46%;
-  background: linear-gradient(160deg, var(--rose-soft), var(--rose));
-  border-radius: 999px 999px 20px 20px;
-}
-@keyframes bob { to { transform: translateY(-6px) rotate(3deg); } }
-.story-p { margin-top: 26px; max-width: 520px; font-size: 16px; font-weight: 300; line-height: 1.9; color: var(--plum-soft); }
+
 .stats { margin-top: 44px; display: flex; gap: 44px; flex-wrap: wrap; }
 .stats strong { display: block; font-family: var(--font-display); font-size: 54px; font-weight: 600; color: var(--rose-deep); line-height: 1; }
 .stats span { font-size: 13px; color: var(--plum-soft); }
@@ -135,16 +119,7 @@
   border-top: 2px dashed var(--rose-soft);
 }
 .step { position: relative; }
-.step-n {
-  display: inline-grid; place-items: center;
-  width: 68px; height: 68px; margin-bottom: 22px;
-  font-family: var(--font-display); font-size: 26px; font-weight: 600;
-  color: var(--rose-deep); background: #fff;
-  border: 1px solid var(--rose-soft); border-radius: 50%;
-  box-shadow: 0 8px 20px rgba(58, 21, 38, 0.08);
-  transition: transform 0.35s var(--ease), background 0.35s, color 0.35s;
-}
-.step:hover .step-n { transform: scale(1.06); background: var(--rose); color: #fff; }
+
 .step h3 { font-family: var(--font-display); font-size: 28px; font-weight: 600; margin-bottom: 8px; }
 .step p { font-size: 14px; line-height: 1.7; color: var(--plum-soft); max-width: 260px; margin: 0 auto; }
 
@@ -316,7 +291,7 @@
 @media (max-width: 1000px) {
   .feature-grid { grid-template-columns: repeat(2, 1fr); }
   .story { grid-template-columns: 1fr; gap: 60px; }
-  .story-visual { height: 420px; max-width: 420px; margin: 0 auto; width: 100%; }
+
 }
 @media (max-width: 720px) {
   .ex-section { padding: 90px 20px; }

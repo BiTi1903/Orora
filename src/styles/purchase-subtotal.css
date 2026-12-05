@@ -1,8 +1,0 @@
-.purchase-subtotal { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 12px; padding:var(--subtotal-padding,10px); margin:12px 0 16px; border:1px solid #efd7e1; border-radius:var(--subtotal-radius,12px); background:#fff7fa; }
-.purchase-subtotal > div { display:grid; min-width:0; gap:2px; font-size:13px; color:var(--plum); }
-.purchase-subtotal small { color:var(--plum-soft); font-size:12px; line-height:1.5; }
-.purchase-subtotal strong { max-width:100%; color:var(--rose-deep); font:600 19px/1.35 var(--font-body); text-align:right; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
-.purchase-subtotal .purchase-subtotal-note { grid-column:1/-1; margin:0; }
-.purchase-subtotal.is-pending { grid-template-columns:minmax(0,1fr); }
-.purchase-subtotal.is-pending strong { font-size:13px; font-weight:400; line-height:1.5; text-align:left; }
-.product-price-variant { display:inline-block; font:400 13px/1.5 var(--font-body); color:var(--plum-soft); white-space:normal; }

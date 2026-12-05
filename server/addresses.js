@@ -1,5 +1,5 @@
 import { getAllProvinces, getCommunesByProvinceId } from "vietnam-divisions-js/v3";
-export const ADDRESS_VERSION = "vietnam-divisions-js@3.0.0/NQ202-2025";
+const ADDRESS_VERSION = "vietnam-divisions-js@3.0.0/NQ202-2025";
 let provincesPromise;
 const wards = new Map();
 export function addressProvinces() {

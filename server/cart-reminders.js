@@ -2,7 +2,7 @@
 // gửi đúng 1 email sau N giờ nếu khách vẫn chưa đặt đơn (theo phiên hoặc theo email).
 import { createHash } from "node:crypto";
 
-export const CART_REMINDER_DEFAULTS = Object.freeze({ enabled: true, delayHours: 2 });
+const CART_REMINDER_DEFAULTS = Object.freeze({ enabled: true, delayHours: 2 });
 const HOUR = 3600000;
 const validId = (value) => typeof value === "string" && /^[a-zA-Z0-9_-]{1,150}$/.test(value);
 

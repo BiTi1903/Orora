@@ -1,8 +1,4 @@
-const bounded = (value, fallback, min, max) => {
-  const number = Number(value ?? fallback);
-  return Math.max(min, Math.min(max, Number.isFinite(number) ? number : fallback));
-};
-
+import { bounded } from "./bounded.js";
 export function cancelButtonPress(button, id = 'orora-button-press') {
   button?.getAnimations().filter(animation => animation.id === id).forEach(animation => animation.cancel());
 }

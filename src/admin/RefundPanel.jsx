@@ -3,8 +3,8 @@ import { formatVnd } from "../lib/commerce";
 import { REFUND_METHODS } from "../lib/order-summary";
 import { mailActorLabel } from "../lib/mail-templates";
 import { useConfirm } from "./confirm-context";
+import { vnDateTime as date } from "../lib/vn-date";
 
-const date = (value) => (value ? new Date(value).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "—");
 
 // Hoàn tiền một phần hoặc toàn bộ cho đơn đã thanh toán; mọi lần hoàn được lưu lại kèm ghi chú.
 export default function RefundPanel({ order, busy, onRefund }) {

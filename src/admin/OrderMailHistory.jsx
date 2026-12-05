@@ -4,7 +4,7 @@ import { effectiveMailState } from "../lib/mail-state";
 import { groupMailTemplates, mailActorLabel } from "../lib/mail-templates";
 import { useEffect, useState } from "react";
 import { orderRequest, MAIL_STATES } from "./order-api";
-const date = (value) => value ? new Date(value).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "—";
+import { vnDateTime as date } from "../lib/vn-date";
 
 export default function OrderMailHistory({ onReuse, refreshKey = 0 }) {
   const [selected, setSelected] = useState(null);

@@ -15,7 +15,6 @@ import { mailActor, resolveMailActors } from "./mail-actor.js";
 import { deliverStatusMail, sendCartReminderMail, sendOrderConfirmation, sendPaymentConfirmedMail, sendPaymentReminderMail, sendReviewInviteMail, validOrderEmail } from "./order-mail.js";
 import { REVIEW_STATUSES, reviewInviteSettings } from "./reviews.js";
 import { cartReminderSettings, cleanDraftItems, subscriberId, HOUR } from "./cart-reminders.js";
-import { createHash } from "node:crypto";
 import { parseVndPrice, sameVndPrice, availablePaymentMethods, PAYMENT_LABELS } from "../src/lib/commerce.js";
 import { requireAdmin, resolveAdminPermissions } from "./admin-auth.js";
 import { REFUND_METHODS } from "../src/lib/order-summary.js";
@@ -24,9 +23,6 @@ import { normalizeTrackingPhone } from "../src/lib/order-tracking.js";
 import { allocatePayosOrderCode, cancelPayosPaymentLink, confirmPayosWebhook, createPayosPaymentLink, getPayosPaymentStatus, payosConfigured, verifyPayosSignature } from "./payos.js";
 import { analyticsDay } from "../src/lib/analytics.js";
 
-const uuid = (value) => typeof value === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value);
-const hash = (value) => createHash("sha256").update(value).digest("hex");
-const millis = (value) => value?.toMillis?.() ?? (value ? new Date(value).getTime() : 0);
 function paidContribution(order) {
   if (!order || order.paymentStatus !== "paid" || order.status === "cancelled") {
     return { paidAmount: 0, paidOrders: 0, unpricedPaid: 0 };
@@ -342,7 +338,7 @@ async function runReviewInvites({ db, sendMail, env, now }) {
 // Đơn chuyển khoản chưa thanh toán: khách tự hủy (từ màn hình thanh toán) hoặc tự hủy khi quá hạn.
 // Đơn PayOS luôn hỏi PayOS trước: đã có tiền thì giữ đơn; không hỏi được thì KHÔNG hủy. Hủy link PayOS trước
 // khi hủy đơn để khách không thể trả tiền cho đơn đã hủy. Hủy đơn sẽ trả hàng giữ chỗ về kho.
-export function unpaidOrderSettings(home = {}) {
+function unpaidOrderSettings(home = {}) {
   const raw = home?.productDetailStyles?.purchaseOptions || {};
   const minutes = Number(raw.unpaidCancelMinutes);
   return { autoCancel: raw.unpaidAutoCancel !== false, minutes: Number.isInteger(minutes) && minutes >= 15 && minutes <= 1440 ? minutes : 60 };
@@ -424,6 +420,7 @@ async function runDueJobs({ db, sendMail, env, now, fetchImpl }) {
   return { ok: true, ...results };
 }
 import { NEXT_ORDER_STATUSES, ORDER_STATUSES } from "../src/lib/order-flow.js";
+import { isUuid as uuid, sha256 as hash, millis } from "./values.js";
 const orderCreatedPayload = (result, mailStatus) => ({
   ...(result.transferNote ? { transferNote: result.transferNote } : {}),
   code: result.code,

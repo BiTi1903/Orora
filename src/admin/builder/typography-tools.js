@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 
 // Các thuộc tính "kiểu chữ" được sao chép / áp bộ kiểu. Không gồm căn lề và khoảng cách (thuộc bố cục).
-export const TYPE_KEYS = ["fontFamily", "fontSize", "mobileFontSize", "fontWeight", "color", "letterSpacing", "lineHeight", "italic", "textTransform"];
+const TYPE_KEYS = ["fontFamily", "fontSize", "mobileFontSize", "fontWeight", "color", "letterSpacing", "lineHeight", "italic", "textTransform"];
 
 // Bộ kiểu có sẵn: chọn một lần là đủ cỡ chữ máy tính/điện thoại, độ đậm, giãn chữ, giãn dòng.
 export const BUILT_IN_TYPE_PRESETS = [

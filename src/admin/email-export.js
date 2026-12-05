@@ -1,7 +1,8 @@
 import { mailActorLabel } from "../lib/mail-templates.js";
+import { vnDateTime } from "../lib/vn-date.js";
+const date = (value) => vnDateTime(value, "");
 const mailStates = { accepted: "Đã gửi đi", pending: "Chưa gửi", sending: "Đang gửi", failed: "Gửi lỗi", unknown: "Cần kiểm tra" };
 const outlookStates = { sent_item: "Đã gửi đi", bounced: "Bị trả lại", delayed: "Gửi chậm", not_found: "Chưa tìm thấy", untracked: "Thư cũ (không theo dõi)" };
-const date = (value) => value ? new Date(value).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "";
 const outlook = (item) => item ? `${outlookStates[item.state] || "Chưa rõ"}${item.diagnosticCode ? ` · ${item.diagnosticCode}` : ""}` : "Chưa kiểm tra";
 async function collect(fetchPage, field) {
   let cursor; const seen = new Set(); const items = new Map();

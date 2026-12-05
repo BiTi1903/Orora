@@ -3,8 +3,8 @@ import { analyticsDay,analyticsWindow,analyticsPath,paidOrderSummary } from '../
 import { withProductIdentity } from '../src/lib/product-identity.js';
 import { requireAdmin } from './admin-auth.js';
 import { rateLimitSalt } from './request-limits.js';
+import { isUuid as uuid } from "./values.js";
 const fail=(status,message)=>Object.assign(new Error(message),{publicError:true,status});
-const uuid=value=>typeof value==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value);
 const digest=value=>createHash('sha256').update(value).digest('hex');
 const keyed=(salt,value)=>createHmac('sha256',salt).update(value).digest('hex');
 async function collect(db,req,body,time,env){

@@ -337,7 +337,7 @@
   .website-order input:not([type="checkbox"]):not([type="radio"]),
   .website-order textarea,
   .website-order select,
-  .order-field input, .order-field textarea, .order-field select, .address-picker input {
+  .order-field input, .order-field textarea, .order-field select{
     font-size: 16px;
     min-height: 48px;
   }

@@ -124,7 +124,7 @@ function humanizeSegment(segment) {
   return spaced ? spaced.charAt(0).toUpperCase() + spaced.slice(1) : String(segment);
 }
 
-export function formatTranslationWhere(docKey, data, humanSegments) {
+function formatTranslationWhere(docKey, data, humanSegments) {
   const root = docKey === "home" ? "Trang chủ" : docKey === "categories" ? "Danh mục sản phẩm" : (data?.name || docKey);
   const parts = [root];
   for (let i = 0; i < humanSegments.length; i++) {

@@ -2,8 +2,9 @@ import { toCss } from "../lib/typography";
 import { formatVnd } from "../lib/commerce";
 import { packingSlipCollect, packingSlipItems } from "../lib/packing-slip";
 import "./packing-slip.css";
+import { vnDateTime } from "../lib/vn-date";
+const date = (value) => vnDateTime(value, "");
 
-const date = (value) => value ? new Date(value).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "";
 const money = (value, empty) => Number.isFinite(value) ? formatVnd(value) : empty;
 
 // Một phiếu giao hàng cho một đơn. Dùng chung cho bản in và khung xem trước trong Cài đặt.
