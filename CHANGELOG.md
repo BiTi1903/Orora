@@ -13,7 +13,7 @@
   - `subscriberId` (mã băm email người đăng ký): chỉ còn ở `server/newsletter-content.js`, dùng `sha256` của `server/values.js`; `cart-reminders.js` bỏ bản chép.
   - `src/admin/csv-export.js`: xuất CSV UTF-8 có BOM, chặn ô bắt đầu bằng `= + - @`, dùng chung cho Đơn hàng, Chi tiết bán hàng và Thống kê (trước chép 3 lần). `email-export.js` xuất Excel nên không đổi.
   - `src/admin/page-picker.js`: chọn từng dòng và ô "chọn cả trang" (có trạng thái nửa chọn), dùng chung cho Khách hàng và Đơn hàng.
-  - `checkRecentOrderMails` trong `admin/order-api.js`: gọi kiểm tra mail 20 đơn gần nhất và tính có lỗi hay không, dùng chung cho Đơn hàng và Lịch sử email.
+  - `checkRecentOrderMails` (file riêng `admin/order-mail-check.js`, để các test giả lập `order-api.js` vẫn chạy): gọi kiểm tra mail 20 đơn gần nhất và tính có lỗi hay không, dùng chung cho Đơn hàng và Lịch sử email.
   - `builderMark` trong `lib/builder-selection.js`: gắn khả năng bấm chọn và viền chọn trong khung xem trước Admin, thay 8 bản chép ở form giỏ hàng, form đặt hàng, ô nhập đơn, màn đặt hàng thành công (2 chỗ), nút hoá đơn, cam kết sản phẩm, trang chính sách.
   - `builder/ui.jsx`: `NumberStepField` dùng lại khung của `UnitNumber` (cùng HTML), chỉ giữ phần giới hạn min/max và trả về số. Tên đọc màn hình của các ô cỡ chữ, giãn chữ, đệm giữ nguyên.
   - Đổi tên `trackingTemplate` trong `order-tracking-mail.js` thành `mailTrackingText` để khỏi trùng tên với hàm thay `{biến}` trong `order-tracking-copy.js`.

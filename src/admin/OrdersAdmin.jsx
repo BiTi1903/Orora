@@ -18,7 +18,8 @@ import { normalizePackingSlip, packingSlipItems, packingSlipPageSize } from "../
 import RefundPanel from "./RefundPanel";
 import { PAYMENT_LABELS, formatVnd, parseVndPrice } from "../lib/commerce";
 import { effectiveMailState } from "../lib/mail-state";
-import { orderRequest, checkRecentOrderMails, MAIL_STATES } from "./order-api";
+import { orderRequest, MAIL_STATES } from "./order-api";
+import { checkRecentOrderMails } from "./order-mail-check";
 import { fetchOrdersCached, getAdminCache, setAdminCache } from "./admin-cache";
 import { vnDateTime as date } from "../lib/vn-date";
 import { foldText } from "../lib/text-fold.js";

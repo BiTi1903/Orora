@@ -9,9 +9,4 @@ export async function orderRequest(body, params = {}, { signal } = {}) {
   if (!response.ok) throw Object.assign(new Error(data.message || "Chưa xử lý được đơn hàng."), { status: response.status });
   return data;
 }
-// Kiểm tra trạng thái Outlook của email 20 đơn gần nhất; hasIssues khi có thư bị trả về, lỗi hoặc chậm.
-export async function checkRecentOrderMails() {
-  const result = await orderRequest({ action: "checkAllOrderOutlook", limit: 20 });
-  return { result, hasIssues: (result.bounced?.length || 0) + (result.failed?.length || 0) + (result.delayed?.length || 0) > 0 };
-}
 export const MAIL_STATES = { awaiting_payment: "Chờ thanh toán", pending: "Chưa gửi", sending: "Đang gửi", stuck: "Cần kiểm tra", accepted: "Đã gửi đi", failed: "Gửi lỗi", unknown: "Cần kiểm tra" };

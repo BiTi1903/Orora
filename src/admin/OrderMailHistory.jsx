@@ -3,7 +3,8 @@ import MailPreviewDialog from "./MailPreviewDialog";
 import { effectiveMailState } from "../lib/mail-state";
 import { groupMailTemplates, mailActorLabel } from "../lib/mail-templates";
 import { useEffect, useState } from "react";
-import { orderRequest, checkRecentOrderMails, MAIL_STATES } from "./order-api";
+import { orderRequest, MAIL_STATES } from "./order-api";
+import { checkRecentOrderMails } from "./order-mail-check";
 import { vnDateTime as date } from "../lib/vn-date";
 
 export default function OrderMailHistory({ onReuse, refreshKey = 0 }) {
