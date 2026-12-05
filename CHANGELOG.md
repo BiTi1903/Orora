@@ -1,3 +1,10 @@
+## 05/12/2026 — Xoá 2 file tĩnh không dùng
+
+- **Lý do**: Chủ shop xác nhận xoá `public/gallery3.jpg` và `public/icons.svg` (đợt dọn mã trước đã giữ lại vì chưa chắc cấu hình Firestore có dùng không).
+- **Thay đổi**: xoá 2 file. Mã nguồn, `index.html`, `vercel.json` và dữ liệu công khai (`/api/storefront-shell`, `/api/storefront/catalog`) không nhắc tới 2 file này.
+- **Kiểm tra**: `npm run check` thoát mã 0 (376 unit test đạt, lint, build, kiểm tra bundle đạt).
+- **Database**: không thay đổi.
+
 ## 05/12/2026 — Dọn mã: bỏ code không dùng, gộp đoạn trùng lặp
 
 - **Lý do**: Chủ shop yêu cầu rà toàn bộ mã, bỏ phần dư thừa, trùng lặp, không dùng. Rà bằng script tự viết (đồ thị import từ `src/main.jsx` và `api/`, đối chiếu class CSS với mã JSX/JS/server, so thân hàm giống nhau giữa các file). Không đổi giao diện, không đổi hành vi.
