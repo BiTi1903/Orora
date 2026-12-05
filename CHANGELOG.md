@@ -1,3 +1,18 @@
+## 05/12/2026 — Ô tăng giảm số lượng ở trang chi tiết nằm giữa hàng
+
+- **Lý do**: Chủ shop muốn ô − / số / + ở trang chi tiết sản phẩm kéo gần lại, nằm giữa. Trên trang thật, ô bị đẩy sát mép phải, cách xa nhãn "Số lượng" (máy tính khoảng 290 px).
+- **Thay đổi**:
+  - `src/styles/purchase-selection.css`: hàng số lượng có 3 kiểu vị trí. Mặc định "Giữa hàng": ô nằm đúng giữa hàng, nhãn vẫn bên trái. "Sát nhãn": ô đứng ngay sau nhãn. "Sát mép phải": như trước.
+  - `src/components/ProductDetail.jsx`: đọc `quantityControl.align` từ cấu hình trang chi tiết, gắn vào ô số lượng.
+  - Admin › Giao diện web › Chi tiết sản phẩm › Ô tăng giảm số lượng: thêm ô chọn "Vị trí ô trong hàng", xem trước ngay và lưu cùng cấu hình trang chi tiết.
+  - Chỉ áp dụng ở trang chi tiết; form đặt hàng và hộp chọn giỏ hàng giữ bố cục cũ.
+- **Kiểm tra**:
+  - Đo trên ororavn.com với bản build mới (dữ liệu thật, chặn mọi yêu cầu ghi): tâm ô trùng tâm hàng (lệch dưới 0,1 px) ở 390 px và 1440 px.
+  - Thêm `qa/product-quantity-align.spec.js`: mặc định ở giữa, đổi sang sát nhãn / sát mép phải / giữa trong bảng chỉnh thì xem trước đổi theo; đạt ở width-390 và width-1440.
+  - `npx eslint src qa server tests --quiet`: đạt. `npm run check`: thoát mã 0, 376 unit test đạt.
+  - Playwright đầy đủ (width-390, width-1440): đang chạy, sẽ cập nhật kết quả.
+- **Database**: không đổi cấu trúc. Thêm trường tuỳ chọn `quantityControl.align` trong cấu hình trang chi tiết; cấu hình cũ không có trường này hiển thị kiểu "Giữa hàng".
+
 ## 05/12/2026 — Bỏ nút "Gọi khách" ở Việc cần xử lý
 
 - **Lý do**: Chủ shop yêu cầu bỏ nút "Gọi khách" trên từng đơn trong Việc cần xử lý (Admin → Tổng quan).

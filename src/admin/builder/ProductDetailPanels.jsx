@@ -25,6 +25,14 @@ export function ProductDetailSettings({ selected, data, productDetail, onChange,
       <ColorField label="Màu nền nút − / +" value={qty.buttonBackground} fallback="#fff3f7" onChange={(buttonBackground) => set({ buttonBackground })} />
       <ColorField label="Màu dấu − / +" value={qty.buttonColor} fallback="#b8446d" onChange={(buttonColor) => set({ buttonColor })} />
       <ColorField label="Màu số ở giữa" value={qty.textColor} fallback="#3a1526" onChange={(textColor) => set({ textColor })} />
+      <div className="builder-field">
+        <label htmlFor="pd-qty-align">Vị trí ô trong hàng</label>
+        <select id="pd-qty-align" value={qty.align || "center"} onChange={(event) => set({ align: event.target.value })}>
+          <option value="center">Giữa hàng</option>
+          <option value="start">Sát nhãn "Số lượng"</option>
+          <option value="end">Sát mép phải</option>
+        </select>
+      </div>
       <UnitNumber label="Bo góc (px)" min={0} max={30} value={qty.radius ?? 30} onChange={(event) => set({ radius: Number(event.target.value) })} />
       <UnitNumber label="Chiều cao máy tính (px)" min={32} max={56} value={qty.height ?? 40} onChange={(event) => set({ height: Number(event.target.value) })} />
       <UnitNumber label="Chiều cao điện thoại (px)" min={36} max={56} value={qty.mobileHeight ?? 44} onChange={(event) => set({ mobileHeight: Number(event.target.value) })} />

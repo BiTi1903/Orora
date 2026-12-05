@@ -318,6 +318,7 @@ function ProductDetail({
       "--qty-color": qtySettings.buttonColor, "--qty-text": qtySettings.textColor, "--qty-radius": qtyPx(qtySettings.radius, 0, 30),
       "--qty-height": qtyPx(qtySettings.height, 32, 56), "--qty-height-mobile": qtyPx(qtySettings.mobileHeight, 36, 56),
     }).filter(([, value]) => value)),
+    "data-qty-align": ["start", "end"].includes(qtySettings.align) ? qtySettings.align : "center",
     className: selectedClass("pdQuantity"), "data-builder-key": preview ? "pdQuantity" : undefined, onClick: preview ? select("pdQuantity") : undefined,
   };
 

@@ -53,6 +53,10 @@
   border: 0; border-radius: 0; text-align: center; color: var(--qty-text, var(--plum)); background: transparent;
   font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
+/* Vị trí ô trong hàng ở trang chi tiết (Admin › Ô tăng giảm số lượng › Vị trí): giữa hàng, sát nhãn hoặc sát mép phải. */
+.product-quantity-row:has(> .product-quantity-control[data-qty-align="center"]) { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.product-quantity-row:has(> .product-quantity-control[data-qty-align="start"]) { justify-content: flex-start; }
+.product-quantity-row:has(> .product-quantity-control[data-qty-align="end"]) { justify-content: space-between; }
 .product-quantity-control input::-webkit-inner-spin-button, .product-quantity-control input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .order-form-modal .product-purchase-selection { margin: 0 0 22px; }
 @media (max-width: 768px) { .product-quantity-control input, .website-order .product-quantity-control input:not([type="checkbox"]) { font-size: 16px; } }
