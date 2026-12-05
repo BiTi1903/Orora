@@ -1,6 +1,6 @@
 import { findMailPreset } from "../src/lib/mail-presets.js";
 import { reviewRecord } from "./mail-review.js";
-import { orderTrackingMail, trackingTemplate } from "../src/lib/order-tracking-mail.js";
+import { orderTrackingMail, mailTrackingText } from "../src/lib/order-tracking-mail.js";
 import { sectionIsEnabled } from "../src/lib/page-sections.js";
 import { orderProductName } from "../src/lib/product-options.js";
 import { describeMailError } from "./mail-error.js";
@@ -43,7 +43,7 @@ export function renderOrderMessage(template, order, env = process.env, { bankInf
   const refundValues = { refundAmount: lastRefund ? formatVnd(lastRefund.amount) : "", refundMethod: lastRefund ? REFUND_METHODS[lastRefund.method] || "" : "", refundedTotal: Number.isSafeInteger(order.refundedAmount) ? formatVnd(order.refundedAmount) : "" };
   const values = { ...refundValues, reviewUrl: reviewLink, cartUrl: reviewLink, customerName: order.customer.name, orderCode: order.code, productName: multiProductSummary, variantLabel: order.product.variantLabel || "", quantity: order.quantity, subtotal: order.subtotal == null ? "ORORA sẽ báo giá" : formatVnd(order.subtotal), unitPrice: order.product.unitPrice == null ? formatProductPrice(order.product.priceText) || "ORORA sẽ báo giá" : formatVnd(order.product.unitPrice), shippingFee: order.shippingFee == null ? "ORORA sẽ xác nhận" : formatVnd(order.shippingFee), totalAmount: totalFormatted, total: totalFormatted, paymentMethod: PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod, paymentStatus: order.paymentStatus === "paid" ? "Đã thanh toán" : "Chưa thanh toán", address: order.customer.address, phone: order.customer.phone, email: order.customer.email, note: order.customer.note || "Không có", createdAt: orderedDate && Number.isFinite(orderedDate.getTime()) ? orderedDate.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "Chưa lưu ngày đặt", trackingInstructions: tracking.instructions, trackingUrl, trackingCode };
   const fill = (text, subject = false) => text.replace(/\{\{(\w+)\}\}/g, (_, key) => subject ? String(values[key] ?? "").replace(/[\r\n]/g, " ") : String(values[key] ?? ""));
-  let rawText = trackingTemplate(template.text, trackingEnabled);
+  let rawText = mailTrackingText(template.text, trackingEnabled);
   if (!trackingCode) {
     rawText = rawText
       .split(/\r?\n/)

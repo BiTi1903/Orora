@@ -1,5 +1,5 @@
 import CampaignProducts from "./CampaignProducts";
-import { orderTrackingMail, trackingTemplate } from "../lib/order-tracking-mail.js";
+import { orderTrackingMail, mailTrackingText } from "../lib/order-tracking-mail.js";
 import MailPreviewPane from "./MailPreviewPane";
 import MailBodyBlocks from "./MailBodyBlocks";
 import MailDesignFields from "./MailDesignFields";
@@ -53,7 +53,7 @@ export default function MailWriter({ mode, onModeChange, value, onChange, typeOp
   }, [mode]);
 
   const previewSubject = mode === "order_auto" ? previewOrderVariables(value.subject, previewOrder, tracking) : value.subject;
-  const previewText = mode === "order_auto" ? previewOrderVariables(trackingTemplate(value.text, trackingEnabled), previewOrder, tracking) : value.text;
+  const previewText = mode === "order_auto" ? previewOrderVariables(mailTrackingText(value.text, trackingEnabled), previewOrder, tracking) : value.text;
   const previewHtml = useMemo(() => {
     const siteOrigin = typeof window !== "undefined" ? window.location.origin : "https://ororavn.com";
     if (mode === "order_auto") {

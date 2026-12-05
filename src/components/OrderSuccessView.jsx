@@ -9,6 +9,7 @@ import {CHECKOUT_RECEIPT_COPY,receiptCopyKey,receiptModalStyle} from '../lib/che
 import {toCss} from '../lib/typography';
 import {useLocale,translatePhrase} from '../lib/i18n';
 import '../styles/checkout.css';
+import { builderMark } from '../lib/builder-selection';
 
 const SAMPLE_ORDER={
  code:'OR-20261119-01',
@@ -72,8 +73,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
  };
  const copy={...CHECKOUT_RECEIPT_COPY};
  const text=(key)=>{const k=receiptCopyKey(key,order.paymentMethod);return tr(appearance[k]?.trim()||copy[k]);};
- const pick=(key,event)=>{if(!preview)return;event?.stopPropagation?.();onSelect?.(key);};
- const mark=(key,base='')=>preview?{'data-builder-key':key,className:`${base}${selectedElement===key?' builder-selected':''}`.trim()||undefined,onClick:event=>{event.preventDefault();pick(key,event);}}:{className:base||undefined};
+ const mark=builderMark(preview,selectedElement,onSelect);
  const textStyle=toCss(appearance.receiptTextStyle,{responsive:true});
  const codeLabelStyle=toCss(appearance.receiptCodeLabelStyle,{responsive:true});
  const codeStyle=toCss(appearance.receiptCodeStyle,{responsive:true});
@@ -327,8 +327,7 @@ export default function OrderSuccessPreview({appearance={},selectedElement,onSel
  const [payment,setPayment]=useState('bank_transfer');
  const sampleOrder=payment==='cod'?{...SAMPLE_ORDER,paymentMethod:'cod'}:{...SAMPLE_ORDER,message:PREVIEW_TRANSFER_MESSAGE};
  const title=appearance.receiptTitle?.trim()||CHECKOUT_RECEIPT_COPY.receiptTitle;
- const pick=(key,event)=>{event?.stopPropagation?.();onSelect?.(key);};
- const mark=(key,base='')=>({'data-builder-key':key,className:`${base}${selectedElement===key?' builder-selected':''}`.trim()||undefined,onClick:event=>{event.preventDefault();pick(key,event);}});
+ const mark=builderMark(true,selectedElement,onSelect);
  return (
   <section
    aria-label="Xem trước Form đã đặt hàng"

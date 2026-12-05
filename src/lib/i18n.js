@@ -9,7 +9,7 @@ export const SUPPORTED_LOCALES = [
   { code: "ja", short: "JP", label: "日本語" },
 ];
 
-export const LOCALE_STORAGE_KEY = "orora_locale";
+const LOCALE_STORAGE_KEY = "orora_locale";
 
 let currentLocale = "vi";
 if (STOREFRONT_LANGUAGES_ENABLED && typeof window !== "undefined") {
@@ -47,7 +47,7 @@ export function setLocale(next) {
   listeners.forEach((fn) => fn());
 }
 
-export function subscribeLocale(fn) {
+function subscribeLocale(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
@@ -57,7 +57,7 @@ export function useLocale() {
 }
 
 // Built-in dictionary of storefront phrases & default CMS copy -> { en, ja }
-export const PHRASE_DICTIONARY = {
+const PHRASE_DICTIONARY = {
   "Phí giao hàng được tính tự động theo Tỉnh/Thành phố và Phường/Xã trước khi quý khách xác nhận đặt đơn.": {"en": "Shipping is calculated automatically from your delivery address before you confirm your order.", "ja": "ご注文の確定前に、配送先住所に基づいて送料が自動で計算されます。"},
   "Phí giao hàng sẽ được xác nhận sau.": {"en": "Shipping costs will be confirmed later.", "ja": "送料は後ほどご案内します。"},
   "Đơn đã đạt ngưỡng miễn phí vận chuyển.": {"en": "Your order qualifies for free shipping.", "ja": "送料無料の条件を満たしています。"},

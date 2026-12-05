@@ -61,47 +61,28 @@ const ALIGN_OPTIONS = [
 ];
 
 /** Ô số có đơn vị (px, %) — gõ trực tiếp, để trống là dùng mặc định. */
-function NumberStepField({ label, value, onChange, min, max, step = 1, suffix = "px", placeholder = "Mặc định", hint }) {
-  const id = useId();
+function NumberStepField({ value, onChange, min, max, step = 1, suffix = "px", placeholder = "Mặc định", ...rest }) {
   const shown = value === "" || value === null || value === undefined || Number.isNaN(Number(value)) ? "" : value;
-  return (
-    <div className="builder-field builder-number">
-      <label htmlFor={id}>{label}</label>
-      <div className="builder-number-box">
-        <input
-          id={id}
-          type="number"
-          inputMode="decimal"
-          min={min}
-          max={max}
-          step={step}
-          value={shown}
-          placeholder={placeholder}
-          onChange={(event) => {
-            const raw = event.target.value;
-            if (raw === "") return onChange("");
-            let next = Number(raw);
-            if (!Number.isFinite(next)) return;
-            if (min !== undefined) next = Math.max(min, next);
-            if (max !== undefined) next = Math.min(max, next);
-            onChange(next);
-          }}
-        />
-        {suffix && <span aria-hidden="true">{suffix}</span>}
-      </div>
-      {hint && <small className="builder-number-hint">{hint}</small>}
-    </div>
-  );
+  const change = (event) => {
+    const raw = event.target.value;
+    if (raw === "") return onChange("");
+    let next = Number(raw);
+    if (!Number.isFinite(next)) return;
+    if (min !== undefined) next = Math.max(min, next);
+    if (max !== undefined) next = Math.min(max, next);
+    onChange(next);
+  };
+  return <UnitNumber {...rest} unit={suffix} min={min} max={max} step={step} value={shown} placeholder={placeholder} onChange={change} />;
 }
 
 /** Ô số dùng chung cho mọi bảng chỉnh: nhãn gọn phía trên, đơn vị (px, ms, %) nằm trong ô.
     Giữ nguyên props của <input type="number"> nên thay thẳng cho ô cũ; tên đầy đủ vẫn đọc được qua aria-label. */
-export function UnitNumber({ label, className = "", hint, ...input }) {
+export function UnitNumber({ label, className = "", hint, unit: fixedUnit, ...input }) {
   const id = useId();
-  const text = typeof label === "string" ? label : "";
+  const text = typeof label === "string" && fixedUnit === undefined ? label : "";
   const match = text.match(/^(.*?)\s*\((px|ms|%|s|em|vh|vw|giây|phút)\)\s*$/);
   const shortLabel = match ? match[1] : label;
-  const unit = match ? match[2] : "";
+  const unit = fixedUnit ?? (match ? match[2] : "");
   return (
     <div className={`builder-field builder-number ${className}`.trim()}>
       <label htmlFor={id}>{shortLabel}</label>

@@ -14,7 +14,8 @@ import { templateIdentity } from "./template-snapshot.js";
 import { mailActor, resolveMailActors } from "./mail-actor.js";
 import { deliverStatusMail, sendCartReminderMail, sendOrderConfirmation, sendPaymentConfirmedMail, sendPaymentReminderMail, sendReviewInviteMail, validOrderEmail } from "./order-mail.js";
 import { REVIEW_STATUSES, reviewInviteSettings } from "./reviews.js";
-import { cartReminderSettings, cleanDraftItems, subscriberId, HOUR } from "./cart-reminders.js";
+import { cartReminderSettings, cleanDraftItems, HOUR } from "./cart-reminders.js";
+import { subscriberId } from "./newsletter-content.js";
 import { parseVndPrice, sameVndPrice, availablePaymentMethods, PAYMENT_LABELS } from "../src/lib/commerce.js";
 import { requireAdmin, resolveAdminPermissions } from "./admin-auth.js";
 import { REFUND_METHODS } from "../src/lib/order-summary.js";
@@ -421,6 +422,7 @@ async function runDueJobs({ db, sendMail, env, now, fetchImpl }) {
 }
 import { NEXT_ORDER_STATUSES, ORDER_STATUSES } from "../src/lib/order-flow.js";
 import { isUuid as uuid, sha256 as hash, millis } from "./values.js";
+import { foldText as fold } from "../src/lib/text-fold.js";
 const orderCreatedPayload = (result, mailStatus) => ({
   ...(result.transferNote ? { transferNote: result.transferNote } : {}),
   code: result.code,
@@ -971,7 +973,6 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
           return { id: doc.id, ...data, ...(Array.isArray(data.refunds) ? { refunds: data.refunds.map((item) => ({ ...item, at: millis(item.at) })) } : {}), ...(data.payos?.exception ? { payos: { ...data.payos, exception: { ...data.payos.exception, at: millis(data.payos.exception.at) } } } : {}), createdAt: millis(data.createdAt), updatedAt: millis(data.updatedAt) };
         };
         if (!historyOnly && !bounceOnly && rawQuery) {
-          const fold = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
           const lookups = [];
           const upper = rawQuery.toUpperCase();
           if (/^[A-Z0-9_-]{3,40}$/i.test(upper)) {

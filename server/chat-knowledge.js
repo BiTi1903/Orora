@@ -4,9 +4,9 @@ import { productSections, productSectionGroup } from "../src/lib/product-content
 import { productVolumeOptions } from "../src/lib/product-options.js";
 import { availablePaymentMethods, PAYMENT_LABELS, formatProductPrice, socialShopUrl } from "../src/lib/commerce.js";
 import { contactLinks } from "../src/lib/contact.js";
+import { foldText as searchText } from "../src/lib/text-fold.js";
 
 const text = (value, max = 1000) => typeof value === "string" ? value.trim().slice(0, max) : "";
-export const searchText = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
 
 export function buildChatKnowledge(records, home = {}, path = "") {
   const catalog = withProductIdentity(records);

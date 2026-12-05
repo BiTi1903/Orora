@@ -1,3 +1,31 @@
+## 05/12/2026 — Dọn mã đợt 2: bỏ phần tính toán chết, gộp hàm trùng, sửa tài liệu thống kê
+
+- **Lý do**: Chủ shop gửi danh sách rà soát thêm (file chết, hàm/hằng chết, CSS mồ côi, code trùng) và nhắc dọn cùng lúc module số liệu minh hoạ, test của nó và tài liệu thống kê. Không đổi giao diện, không đổi hành vi.
+- **Thống kê**: module `analytics-demo.js` và test riêng đã xoá ở đợt trước. Lần này sửa `docs/ANALYTICS.md`, mục "Hiển thị biểu đồ": biểu đồ chỉ vẽ dữ liệu thật từ API báo cáo, không chèn điểm minh hoạ (trước ghi admin vẫn tự chèn dữ liệu mẫu).
+- **Phần tính toán chết**:
+  - `src/lib/product-slogan.js`: bỏ `SLOGAN_SYMBOLS` và nửa hàm `sloganAppearance` tính biểu tượng/trang trí (`symbol`, `symbolStyle`, `symbolPosition`, `symbolEffect`, `decorationSymbol`, `decorationSolid`, `decorations`, `decorationStyle`…). Các khối Slogan, Lookbook, Cách chăm sóc, Chọn theo nhu cầu, Câu hỏi thường gặp chỉ đọc `style`, `showTitle`, `divider`, `dividerColor`; Admin không còn ô chỉnh biểu tượng.
+  - Bỏ hằng/hàm không ai dùng: `SAVE_SECTION_KEYS` (`builder/save-sections.js`), `convertLiteralLineBreaks` (`line-breaks.js`), `MAIN` (`image-cdn.js`).
+  - Bỏ chữ `export` ở thêm 9 hằng/hàm chỉ dùng trong file (`searchText`, `payosQueryString`, `PREMIUM_FLAGS`, `LOCALE_STORAGE_KEY`, `subscribeLocale`, `PHRASE_DICTIONARY`, `formatBodyHtml`, `STALE_SENDING_MS`, `LEGACY_PRODUCT_SECTIONS`).
+- **CSS mồ côi trong `:is()`/`:not()`/`:where()`** (đợt trước giữ lại để an toàn): bỏ 9 class không phần tử nào dùng: `back-to-top`, `product-contact-primary`, `related-products-sidebar`, `btn-primary`, `btn-outline`, `testimonial-card` (`mobile-glass.css`), `builder-preview`, `admin-workspace-panel` (`admin-theme.css`), `admin-sub-head` (`admin.css`). Mỗi danh sách vẫn còn class khác nên độ ưu tiên CSS không đổi. Các class khác trong danh sách của chủ shop (`.detail-loading`, `.story-visual`, `.arch-small`, `.story-p`, `.purchase-divider`, `.product-information-heading`…) đã bỏ ở đợt trước.
+- **Gộp code trùng**:
+  - `src/lib/escape-html.js`: một hàm escape HTML thay cho 3 bản (`mail-html.js`, `mail-code.js`, `server/storefront-page.js`). Bản ở `mail-code.js` nay escape thêm dấu `'`, an toàn hơn và hiển thị như cũ.
+  - `src/lib/text-fold.js`: bỏ dấu tiếng Việt (kể cả đ→d) để tìm kiếm, thay 4 bản (`customers.js`, `OrdersAdmin.jsx`, `server/orders.js`, `server/chat-knowledge.js`).
+  - `subscriberId` (mã băm email người đăng ký): chỉ còn ở `server/newsletter-content.js`, dùng `sha256` của `server/values.js`; `cart-reminders.js` bỏ bản chép.
+  - `src/admin/csv-export.js`: xuất CSV UTF-8 có BOM, chặn ô bắt đầu bằng `= + - @`, dùng chung cho Đơn hàng, Chi tiết bán hàng và Thống kê (trước chép 3 lần). `email-export.js` xuất Excel nên không đổi.
+  - `src/admin/page-picker.js`: chọn từng dòng và ô "chọn cả trang" (có trạng thái nửa chọn), dùng chung cho Khách hàng và Đơn hàng.
+  - `checkRecentOrderMails` trong `admin/order-api.js`: gọi kiểm tra mail 20 đơn gần nhất và tính có lỗi hay không, dùng chung cho Đơn hàng và Lịch sử email.
+  - `builderMark` trong `lib/builder-selection.js`: gắn khả năng bấm chọn và viền chọn trong khung xem trước Admin, thay 8 bản chép ở form giỏ hàng, form đặt hàng, ô nhập đơn, màn đặt hàng thành công (2 chỗ), nút hoá đơn, cam kết sản phẩm, trang chính sách.
+  - `builder/ui.jsx`: `NumberStepField` dùng lại khung của `UnitNumber` (cùng HTML), chỉ giữ phần giới hạn min/max và trả về số. Tên đọc màn hình của các ô cỡ chữ, giãn chữ, đệm giữ nguyên.
+  - Đổi tên `trackingTemplate` trong `order-tracking-mail.js` thành `mailTrackingText` để khỏi trùng tên với hàm thay `{biến}` trong `order-tracking-copy.js`.
+- **Giữ lại**: `public/fonts/licenses/` (giấy phép OFL của Cormorant Garamond và Jost). Hai font này được web tự phục vụ từ gói `@fontsource`, giấy phép OFL yêu cầu đi kèm khi phân phối font nên không xoá.
+- **Admin**: không thêm hay bớt tuỳ chọn nào.
+- **Kiểm tra**:
+  - `npx eslint src qa server tests --quiet`: đạt.
+  - `npm run check`: thoát mã 0, 376 unit test đạt, build và kiểm tra dung lượng bundle đạt. CSS sau build 490,2 KB → 489,0 KB.
+  - Playwright đầy đủ (width-390, width-1440): đang chạy, sẽ cập nhật kết quả.
+  - `https://ororavn.com/gallery3.jpg` nay trả 404 (đợt trước còn 200 do bộ nhớ đệm).
+- **Database**: không thay đổi.
+
 ## 05/12/2026 — Xoá 2 file tĩnh không dùng
 
 - **Lý do**: Chủ shop xác nhận xoá `public/gallery3.jpg` và `public/icons.svg` (đợt dọn mã trước đã giữ lại vì chưa chắc cấu hình Firestore có dùng không).

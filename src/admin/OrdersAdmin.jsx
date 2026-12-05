@@ -18,9 +18,12 @@ import { normalizePackingSlip, packingSlipItems, packingSlipPageSize } from "../
 import RefundPanel from "./RefundPanel";
 import { PAYMENT_LABELS, formatVnd, parseVndPrice } from "../lib/commerce";
 import { effectiveMailState } from "../lib/mail-state";
-import { orderRequest, MAIL_STATES } from "./order-api";
+import { orderRequest, checkRecentOrderMails, MAIL_STATES } from "./order-api";
 import { fetchOrdersCached, getAdminCache, setAdminCache } from "./admin-cache";
 import { vnDateTime as date } from "../lib/vn-date";
+import { foldText } from "../lib/text-fold.js";
+import { downloadCsv } from "./csv-export";
+import { pagePicker } from "./page-picker";
 const STATUS_RANK = { new: 0, confirmed: 1, shipping: 2, completed: 3, cancelled: 4 };
 const QUICK_STATUS_ACTIONS = {
   new: [["confirmed", "Xác nhận đơn", true], ["shipping", "Giao ngay", false], ["cancelled", "Hủy đơn", false]],
@@ -251,7 +254,6 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
       setSortDir(col === "date" || col === "amount" ? "desc" : "asc");
     }
   };
-  const foldText = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
   const foldPhone = (v) => String(v || "").replace(/\D+/g, "").replace(/^84/, "0");
   const foldedQuery = foldText(query);
   const digitQuery = /^\+?[\d\s().-]+$/.test(query.trim()) ? foldPhone(query) : "";
@@ -306,11 +308,6 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
   };
   const exportCsv = () => {
     if (!visibleOrders.length) return setNotice({ error: true, text: "Không có đơn hàng nào để xuất CSV." });
-    const esc = (v) => {
-      const s = String(v ?? "");
-      const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
-      return `"${safe.replace(/"/g, '""')}"`;
-    };
     const headers = ["Mã đơn", "Ngày đặt", "Trạng thái", "Khách hàng", "SĐT", "Email", "Địa chỉ", "Sản phẩm", "SL", "Tạm tính", "Phí ship", "Tổng tiền", "Phương thức", "Thanh toán", "Mã vận đơn", "Ghi chú khách", "Ghi chú nội bộ"];
     const rows = visibleOrders.map((o) => [
       o.code,
@@ -330,17 +327,8 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
       o.trackingCode || "",
       o.customer?.note || "",
       o.internalNote || "",
-    ].map(esc).join(","));
-    const csv = `\uFEFF${headers.map(esc).join(",")}\r\n${rows.join("\r\n")}`;
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `orora-orders-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+    ]);
+    downloadCsv(`orora-orders-${new Date().toISOString().slice(0, 10)}.csv`, [headers, ...rows]);
     setNotice({ text: `Đã xuất ${visibleOrders.length} đơn hàng ra file CSV.` });
   };
   const checkAllMails = async () => {
@@ -349,12 +337,11 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
     setNotice(null);
     setMailScanSummary(null);
     try {
-      const result = await orderRequest({ action: "checkAllOrderOutlook", limit: 20 });
+      const { result, hasIssues } = await checkRecentOrderMails();
       const newBouncedIds = [...new Set([...(bouncedIds || []), ...(result.bounced || []).map((item) => item.orderId)])];
       setBouncedIds(newBouncedIds);
       setMailScanSummary(result);
       setMailRevision((v) => v + 1);
-      const hasIssues = (result.bounced?.length || 0) + (result.failed?.length || 0) + (result.delayed?.length || 0) > 0;
       setNotice({ error: hasIssues, text: result.message });
     } catch (error) {
       setNotice({ error: true, text: error.message });
@@ -365,12 +352,8 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
   // Chọn nhiều đơn: xác nhận / chuyển Đang giao hàng loạt và in phiếu giao hàng.
   const pickedOrders = visibleOrders.filter((order) => picked.has(order.id));
   const pageIds = pageOrders.map((order) => order.id);
-  const allPagePicked = pageIds.length > 0 && pageIds.every((id) => picked.has(id));
-  const somePagePicked = pageIds.some((id) => picked.has(id));
   // Ô "chọn cả trang": ở đầu cột bảng trên máy tính, ở trên danh sách thẻ đơn trên điện thoại (bảng ẩn tiêu đề cột).
-  const pageCheckbox = { checked: allPagePicked, disabled: !pageIds.length || busy, ref: (element) => { if (element) element.indeterminate = somePagePicked && !allPagePicked; }, onChange: (event) => togglePage(event.target.checked) };
-  const togglePick = (id, on) => setPicked((current) => { const next = new Set(current); if (on) next.add(id); else next.delete(id); return next; });
-  const togglePage = (on) => setPicked((current) => { const next = new Set(current); pageIds.forEach((id) => (on ? next.add(id) : next.delete(id))); return next; });
+  const { togglePick, pageCheckbox } = pagePicker(picked, setPicked, pageIds, busy);
   const confirmable = pickedOrders.filter((order) => order.status === "new");
   const shippable = pickedOrders.filter((order) => order.status === "new" || order.status === "confirmed");
   const hasPicked = picked.size > 0;

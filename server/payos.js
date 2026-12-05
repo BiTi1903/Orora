@@ -19,7 +19,7 @@ function sortObjectByKey(object) {
     }, {});
 }
 
-export function payosQueryString(data) {
+function payosQueryString(data) {
   const sorted = sortObjectByKey(data);
   return Object.keys(sorted)
     .filter((key) => sorted[key] !== undefined)

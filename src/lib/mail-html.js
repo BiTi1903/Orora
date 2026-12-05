@@ -1,4 +1,5 @@
 import { renderMailCode } from "./mail-code.js";
+import { escapeHtml } from "./escape-html.js";
 import { mailDesign } from "./mail-design.js";
 import { orderTrackingMail } from "./order-tracking-mail.js";
 import { PAYMENT_LABELS, formatProductPrice, formatVnd } from "./commerce.js";
@@ -31,14 +32,6 @@ function resolveFont(key, fallback = FONT_SANS) {
   return FONT_MAP[key] || fallback;
 }
 
-export function escapeHtml(value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 function safeOrigin(value) {
   try {
@@ -97,7 +90,7 @@ function stripUnsubscribeFooter(text, unsubscribeUrl) {
   return body;
 }
 
-export function formatBodyHtml(text, { unsubscribeUrl = "", design } = {}) {
+function formatBodyHtml(text, { unsubscribeUrl = "", design } = {}) {
   const frame = mailDesign(design);
   const font = resolveFont(frame.font, FONT_SANS);
   const typography = `font-family:${font};text-align:${frame.align};font-weight:${frame.weight};`;

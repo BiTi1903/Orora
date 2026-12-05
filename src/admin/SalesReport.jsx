@@ -1,12 +1,8 @@
 import { formatVnd } from "../lib/commerce";
 import { formatCount as num } from "./analytics-metrics";
+import { downloadCsv } from "./csv-export";
 
 const pct = (value) => (value == null ? "0%" : `${Number(value).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`);
-const csvCell = (value) => {
-  const text = String(value ?? "");
-  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-  return /[",\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
-};
 
 // Bảng chi tiết theo sản phẩm, dung tích, nguồn khách và mã ưu đãi (số tổng nằm ở các thẻ chỉ số phía trên).
 export default function SalesReport({ days, sales }) {
@@ -25,12 +21,7 @@ export default function SalesReport({ days, sales }) {
       ["Theo mã ưu đãi"], ["Mã", "Đơn", "Đơn đã thanh toán", "Tổng giảm", "Doanh thu"],
       ...promotions.map((item) => [item.code, item.orders, item.paidOrders, item.discount, item.revenue]),
     ];
-    const blob = new Blob(["\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = `orora-bao-cao-ban-hang-${days}ngay.csv`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    downloadCsv(`orora-bao-cao-ban-hang-${days}ngay.csv`, rows);
   };
   return <section className="admin-card sales-report">
     <div className="admin-top"><div><h2>Chi tiết bán hàng</h2><p className="admin-muted">Doanh thu và tỷ lệ chuyển đổi dùng cùng cách tính với các thẻ chỉ số phía trên.</p></div><button type="button" className="admin-btn" onClick={exportCsv}>Xuất CSV báo cáo</button></div>

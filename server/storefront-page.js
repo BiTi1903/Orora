@@ -5,9 +5,8 @@ import { findProductByRoute, withProductIdentity } from "../src/lib/product-iden
 import { pageSeo } from "../src/lib/seo.js";
 import { heroShareImage } from "../src/lib/share-image.js";
 import { productMainImage } from "../src/lib/image-cdn.js";
+import { escapeHtml as escape } from "../src/lib/escape-html.js";
 
-const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-const escape = value => String(value).replace(/[&<>"']/g, ch => entities[ch]);
 let builtHtml;
 async function readTemplate() {
   return builtHtml ??= await readFile(join(process.cwd(), "dist", process.env.VERCEL ? "storefront-app.html" : "index.html"), "utf8");

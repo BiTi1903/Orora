@@ -3,7 +3,7 @@ import MailPreviewDialog from "./MailPreviewDialog";
 import { effectiveMailState } from "../lib/mail-state";
 import { groupMailTemplates, mailActorLabel } from "../lib/mail-templates";
 import { useEffect, useState } from "react";
-import { orderRequest, MAIL_STATES } from "./order-api";
+import { orderRequest, checkRecentOrderMails, MAIL_STATES } from "./order-api";
 import { vnDateTime as date } from "../lib/vn-date";
 
 export default function OrderMailHistory({ onReuse, refreshKey = 0 }) {
@@ -51,11 +51,10 @@ export default function OrderMailHistory({ onReuse, refreshKey = 0 }) {
     if (checkingAll || busy) return;
     setCheckingAll(true); setScanNotice(null); setError("");
     try {
-      const result = await orderRequest({ action: "checkAllOrderOutlook", limit: 20 });
+      const { result, hasIssues } = await checkRecentOrderMails();
       if (result.results) {
         setMails((current) => current.map((mail) => (result.results[mail.id] ? { ...mail, outlook: result.results[mail.id] } : mail)));
       }
-      const hasIssues = (result.bounced?.length || 0) + (result.failed?.length || 0) + (result.delayed?.length || 0) > 0;
       setScanNotice({ error: hasIssues, text: result.message });
     } catch (cause) {
       setScanNotice({ error: true, text: cause.message });

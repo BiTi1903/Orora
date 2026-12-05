@@ -24,8 +24,6 @@ const FIELDS = {
   ordertracking: ["orderTrackingText"],
 };
 
-export const SAVE_SECTION_KEYS = Object.freeze(Object.keys(FIELDS));
-
 export function editedSectionPayload(payload, sections) {
   const keys = new Set([...sections].flatMap((section) => FIELDS[section] || []));
   return Object.fromEntries(Object.entries(payload).filter(([key, value]) => keys.has(key) && value !== undefined));

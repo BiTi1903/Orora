@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { formatVnd } from "../lib/commerce";
 import { InfoTip, KpiCard, KpiRow } from "./AnalyticsKit";
 import { METRIC_HELP, formatAxisCount, formatAxisMoney, formatCount, formatPct, keyMetrics, useAnalyticsReport } from "./analytics-metrics";
+import { downloadCsv } from "./csv-export";
 
 const PRESETS = [
   { key: "today", days: 1, offset: 0, label: "Hôm nay" },
@@ -37,12 +38,6 @@ function niceCeiling(peak, money = false) {
   else if (fraction <= 5) nice = 5;
   else if (fraction <= 8) nice = 8;
   return Math.ceil(nice * exp);
-}
-
-function csvSafeCell(value) {
-  const text = String(value ?? "");
-  const guarded = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-  return `"${guarded.replace(/"/g, '""')}"`;
 }
 
 function RevenueBarChart({ series }) {
@@ -606,14 +601,7 @@ export default function AnalyticsDashboard() {
     const rows = [...chartSeries].reverse().map((day, index) => [
       fullDay(day.day), day.paidAmount || 0, daily ? daily[series.length - 1 - index].orders : "", day.paidOrders || 0, day.pageViews ?? "", day.visitors ?? "", day.productClicks ?? "",
     ]);
-    const csv = `\uFEFF${[header, ...rows].map((row) => row.map(csvSafeCell).join(",")).join("\n")}`;
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `orora-thong-ke-${range.key}.csv`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadCsv(`orora-thong-ke-${range.key}.csv`, [header, ...rows]);
   };
 
   return (

@@ -1,4 +1,4 @@
-export const STALE_SENDING_MS = 5 * 60 * 1000;
+const STALE_SENDING_MS = 5 * 60 * 1000;
 
 export function mailTimestampMs(value) {
   if (value == null || value === "") return NaN;

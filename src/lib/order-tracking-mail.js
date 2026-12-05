@@ -9,7 +9,7 @@ export function orderTrackingMail(origin, code, enabled) {
   return { url: url.href, label, hint, instructions: label + ": " + url.href + "\n" + hint };
 }
 
-export function trackingTemplate(text, enabled) {
+export function mailTrackingText(text, enabled) {
   if (enabled || !text?.includes("{{trackingUrl}}")) return text;
   return text.split(/\r?\n/).flatMap(line => {
     if (line.includes("{{trackingUrl}}")) {

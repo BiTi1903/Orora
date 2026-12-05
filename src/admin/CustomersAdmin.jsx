@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { pagePicker } from "./page-picker";
 import ModalDialog from "../components/ModalDialog";
 import MoreMenu from "./MoreMenu";
 import { useConfirm } from "./confirm-context";
@@ -65,8 +66,6 @@ export default function CustomersAdmin({ onOpenOrder, onOpenOrders, onWriteTo })
   const pageRows = sorted.slice((activePage - 1) * PAGE_SIZE, activePage * PAGE_SIZE);
   const pickedRows = customers.filter((customer) => picked.has(customer.key));
   const pageKeys = pageRows.map((customer) => customer.key);
-  const allPagePicked = pageKeys.length > 0 && pageKeys.every((key) => picked.has(key));
-  const somePagePicked = pageKeys.some((key) => picked.has(key));
   const resetPaging = () => { setPage(1); setPicked(new Set()); };
   const openCustomer = customers.find((customer) => customer.key === openKey) || null;
 
@@ -122,9 +121,7 @@ export default function CustomersAdmin({ onOpenOrder, onOpenOrders, onWriteTo })
       setNotice({ text: `Đã xuất ${rows.length} khách ra Excel. File chứa thông tin cá nhân, cần giữ bảo mật.` });
     } catch (error) { setNotice({ error: true, text: error.message || "Chưa xuất được Excel." }); }
   };
-  const togglePick = (key, on) => setPicked((current) => { const next = new Set(current); if (on) next.add(key); else next.delete(key); return next; });
-  const togglePage = (on) => setPicked((current) => { const next = new Set(current); pageKeys.forEach((key) => (on ? next.add(key) : next.delete(key))); return next; });
-  const pageCheckbox = { checked: allPagePicked, disabled: !pageKeys.length || busy, ref: (element) => { if (element) element.indeterminate = somePagePicked && !allPagePicked; }, onChange: (event) => togglePage(event.target.checked) };
+  const { togglePick, pageCheckbox } = pagePicker(picked, setPicked, pageKeys, busy);
   const pickedActive = pickedRows.filter((customer) => customer.subscription === "active").length;
 
   return <section className="customers-admin" aria-busy={busy}>

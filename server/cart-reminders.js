@@ -1,6 +1,5 @@
 // Nhắc giỏ hàng bỏ dở: lưu nháp khi khách đã nhập email ở form đặt hàng nhưng chưa đặt,
 // gửi đúng 1 email sau N giờ nếu khách vẫn chưa đặt đơn (theo phiên hoặc theo email).
-import { createHash } from "node:crypto";
 
 const CART_REMINDER_DEFAULTS = Object.freeze({ enabled: true, delayHours: 2 });
 const HOUR = 3600000;
@@ -33,5 +32,4 @@ export function cartRestoreUrl(origin, items) {
   return url.href;
 }
 
-export const subscriberId = (email) => createHash("sha256").update(email).digest("hex");
 export { HOUR };

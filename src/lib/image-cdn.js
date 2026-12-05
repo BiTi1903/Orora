@@ -1,6 +1,5 @@
 export const THUMB = { w: 480, q: "auto:good" }; // ô ảnh phụ ~150–200px
 export const CARD = { w: 800, q: "auto:good" }; // thẻ sản phẩm ~400px (đủ nét cho màn retina)
-export const MAIN = { w: 1800, q: "auto:best" }; // khung ảnh lớn ở trang chi tiết
 export function cdnSrc(src, { w, q }) {
   if (!src || !src.includes("res.cloudinary.com") || !src.includes("/upload/")) {
     return src;

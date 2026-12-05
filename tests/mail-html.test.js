@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { escapeHtml, renderBrandedEmailHtml, renderOrderEmailHtml, renderWelcomeEmailHtml } from "../src/lib/mail-html.js";
+import { escapeHtml } from "../src/lib/escape-html.js";
+import { renderBrandedEmailHtml, renderOrderEmailHtml, renderWelcomeEmailHtml } from "../src/lib/mail-html.js";
 import { DEFAULT_ORDER_MESSAGE, renderOrderMessage } from "../server/order-mail.js";
 import { DEFAULT_WELCOME, withUnsubscribe, subscriberId } from "../server/newsletter-content.js";
 import { createMicrosoftSmtpMailer } from "../server/microsoft-smtp.js";

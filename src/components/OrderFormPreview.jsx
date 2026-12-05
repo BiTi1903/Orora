@@ -4,6 +4,7 @@ import {availablePaymentMethods} from "../lib/commerce";
 import OrderFormFields from './OrderFormFields';
 import {checkoutStyle,CHECKOUT_COPY} from '../lib/checkout-presentation';
 import {toCss} from '../lib/typography';
+import { builderMark } from '../lib/builder-selection';
 
 export default function OrderFormPreview({appearance={},shopLinks,canvas=false,selectedElement,onSelect}){
  const home=useHomeContent();
@@ -11,8 +12,7 @@ export default function OrderFormPreview({appearance={},shopLinks,canvas=false,s
  const [zone,setZone]=useState("pending");
  const items=multiple?[{productId:"a",name:"Deodorant Mist",quantity:1,unitPrice:349000},{productId:"b",name:"White Gel",quantity:1,unitPrice:250000}]:null;
  const fee=zone==="priced"?25000:null;
- const pick=(key,event)=>{if(!onSelect)return;event?.stopPropagation?.();onSelect(key);};
- const mark=(key,base='')=>onSelect?{'data-builder-key':key,className:`${base}${selectedElement===key?' builder-selected':''}`.trim()||undefined,onClick:event=>{event.preventDefault();pick(key,event);}}:{className:base||undefined};
+ const mark=builderMark(true,selectedElement,onSelect);
  const titleStyle=toCss(appearance.formTitleStyle||appearance.formHeadingStyle,{responsive:true});
  return (
   <section

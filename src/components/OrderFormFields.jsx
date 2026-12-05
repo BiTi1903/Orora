@@ -9,6 +9,7 @@ import {CHECKOUT_COPY,checkoutSubmitStyle} from '../lib/checkout-presentation';
 import {cdnSrc,THUMB} from '../lib/image-cdn';
 import {translatePhrase,useLocale} from '../lib/i18n';
 import '../styles/checkout.css';
+import { builderMark } from '../lib/builder-selection';
 
 const PROFILE_KEY='orora_checkout_profile';
 function readProfile(preview){
@@ -66,7 +67,7 @@ function OrderFormFields({promo,onEdit,product,items=null,subtotal,options,varia
   formTextStyle:toCss(appearance.formTextStyle,{responsive:true}),
  }),[appearance]);
  const pick=(key,event)=>{if(!preview||!onSelect)return;event?.stopPropagation?.();onSelect(key);};
- const mark=(key,base='')=>preview&&onSelect?{'data-builder-key':key,className:`${base}${selectedElement===key?' builder-selected':''}`.trim(),onClick:event=>pick(key,event)}:{className:base||undefined};
+ const mark=builderMark(preview,selectedElement,onSelect,{preventDefault:false});
  const effectiveSubtotal=subtotal!==undefined?subtotal:(unitPrice===null?null:unitPrice*(Number(quantity)||0));
  const itemTotal=effectiveSubtotal===null?'Shop liên hệ báo giá':formatVnd(effectiveSubtotal);
  const displayTotal=total===null?(effectiveSubtotal===null?tr('ORORA sẽ xác nhận'):formatVnd(effectiveSubtotal-(promo?.applied?.discount||0))):formatVnd(total);

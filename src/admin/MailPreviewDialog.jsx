@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { renderBrandedEmailHtml, renderOrderEmailHtml, renderWelcomeEmailHtml } from "../lib/mail-html";
 import { hasOrderTokens } from "../lib/template-kinds";
 import { SAMPLE_PREVIEW_ORDER, previewOrderVariables } from "./mail-order-preview";
-import { orderTrackingMail, trackingTemplate } from "../lib/order-tracking-mail";
+import { orderTrackingMail, mailTrackingText } from "../lib/order-tracking-mail";
 
 export default function MailPreviewDialog({ title, message, onClose, children, metadata }) {
   const ref = useRef(null);
@@ -18,7 +18,7 @@ export default function MailPreviewDialog({ title, message, onClose, children, m
       const order = { ...SAMPLE_PREVIEW_ORDER, ...(message.orderCode ? { code: message.orderCode } : {}) };
       const tracking = orderTrackingMail(origin, order.code, true);
       const subject = previewOrderVariables(message.subject || "", order, tracking);
-      const text = previewOrderVariables(trackingTemplate(message.text || "", true), order, tracking);
+      const text = previewOrderVariables(mailTrackingText(message.text || "", true), order, tracking);
       return {
         subject,
         text,

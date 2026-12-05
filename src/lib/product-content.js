@@ -1,5 +1,5 @@
 import { withProductIdentity } from "./product-identity.js";
-export const LEGACY_PRODUCT_SECTIONS = [
+const LEGACY_PRODUCT_SECTIONS = [
   ["story", "Câu chuyện sản phẩm"], ["material", "Chất liệu / thành phần"],
   ["size", "Kích thước / dung tích"], ["color", "Màu sắc"], ["origin", "Xuất xứ"],
 ];

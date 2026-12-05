@@ -4,10 +4,6 @@
 const LITERAL = /\\n/g;
 const SKIP = "script,style,textarea,input,pre,code,[contenteditable],.admin-main,.visual-builder,[data-keep-backslash]";
 
-export function convertLiteralLineBreaks(text) {
-  return typeof text === "string" && text.includes("\\n") ? text.replace(LITERAL, "\n") : text;
-}
-
 function fixNode(node) {
   if (node.nodeType !== 3 || !node.nodeValue?.includes("\\n")) return;
   if (node.parentElement?.closest(SKIP)) return;

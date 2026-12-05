@@ -4,6 +4,7 @@ import {toCss} from '../lib/typography';
 import {formatVnd} from '../lib/commerce';
 import {cdnSrc,THUMB} from '../lib/image-cdn';
 import '../styles/shop-cart.css';
+import { builderMark } from '../lib/builder-selection';
 
 const SAMPLE_CART_ROWS=[
  {id:'sample-1',name:'Combo Tự tin & Quyến rũ',variantLabel:'',price:758000,quantity:2},
@@ -15,12 +16,7 @@ export default function CartFormPreview({settings={},products=[],selectedElement
  const copy={...CART_COPY,...settings.copy};
  const rows=SAMPLE_CART_ROWS.map((row,idx)=>({...row,image:products[idx]?.image||''}));
  const total=rows.reduce((sum,row)=>sum+row.price*row.quantity,0);
- const pick=(key,event)=>{event?.stopPropagation?.();onSelect?.(key);};
- const mark=(key,base='')=>({
-  'data-builder-key':key,
-  className:`${base}${selectedElement===key?' builder-selected':''}`.trim()||undefined,
-  onClick:event=>{event.preventDefault();pick(key,event);},
- });
+ const mark=builderMark(true,selectedElement,onSelect);
  const checkoutBtnStyle=cartActionButtonStyle(settings.checkoutButton,{radius:12,height:46});
  const removeBtnStyle=cartActionButtonStyle(settings.removeButton,{radius:10,height:36});
  const detailBtnStyle=cartActionButtonStyle(settings.detailButton,{radius:10,height:36});

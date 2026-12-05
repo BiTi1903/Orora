@@ -4,6 +4,7 @@ import {socialShopUrl} from '../lib/commerce';
 import {toCss} from '../lib/typography';
 import {receiptText} from '../lib/checkout-presentation';
 import {downloadOrderReceipt,renderOrderReceiptBlob,shareOrderReceiptBlob} from '../lib/order-receipt';
+import { builderMark } from '../lib/builder-selection';
 export default function OrderReceiptActions({order,home={},appearance={},preview=false,selectedElement,onSelect}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[statusNote,setStatusNote]=useState('');
  const [blob,setBlob]=useState(null),[renderFailed,setRenderFailed]=useState(false);
@@ -43,7 +44,7 @@ export default function OrderReceiptActions({order,home={},appearance={},preview
    else{shareBroken.current=true;setStatusNote('Chưa mở được hộp chia sẻ. Bấm Zalo thêm một lần nữa để lưu ảnh và mở Zalo.');}
   }).finally(()=>setBusy(false));
  };
- const mark=(key,base='')=>preview&&onSelect?{'data-builder-key':key,className:`${base}${selectedElement===key?' builder-selected':''}`.trim()||undefined,onClick:event=>{event.preventDefault();event.stopPropagation();onSelect(key);}}:{className:base||undefined};
+ const mark=builderMark(preview,selectedElement,onSelect);
  return <div className="order-receipt-actions" style={{'--receipt-accent':appearance.receiptAccent||'#b8446d','--receipt-surface':appearance.receiptBackground||'#fff5f8',...(appearance.receiptActionsBorderColor?{'--receipt-actions-border':appearance.receiptActionsBorderColor}:{}),...(appearance.receiptZaloBackground?{'--receipt-zalo-bg':appearance.receiptZaloBackground}:{}),...(appearance.receiptZaloColor?{'--receipt-zalo-color':appearance.receiptZaloColor}:{}),...toCss(appearance.receiptActionsTextStyle,{responsive:true})}}>
  {(links.zalo||facebook)&&<div {...mark('osContact','order-receipt-contact')}><div><strong>{receiptText(appearance,'receiptContactLabel',pay)}</strong><small>{receiptText(appearance,'receiptContactHint',pay)}</small></div>
  <div className="order-receipt-socials">{facebook&&<a className="receipt-social receipt-facebook" aria-label={fbLabel} title={fbLabel} href={preview?undefined:facebook} target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 22v-9h3l.5-4H14V7c0-1.2.4-2 2-2h2V1.4A25 25 0 0 0 15 1c-3 0-5 1.8-5 5v3H7v4h3v9z"/></svg></a>}

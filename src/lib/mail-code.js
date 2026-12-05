@@ -1,13 +1,10 @@
 import parse5 from "parse5";
 
 import { MAIL_CODE_LIMIT } from "./mail-design.js";
+import { escapeHtml as escape } from "./escape-html.js";
 const tags = new Set("div span p h1 h2 h3 h4 strong b em i u s small br hr a img ul ol li blockquote table thead tbody tfoot tr td th".split(" "));
 const voidTags = new Set(["br", "hr", "img"]);
 const properties = /^(?:color|background-color|font-(?:size|family|weight|style)|letter-spacing|line-height|text-(?:align|decoration)|vertical-align|width|max-width|height|border(?:-(?:radius|collapse|width|color|style|top|bottom|left|right))?|(?:padding|margin)(?:-(?:top|bottom|left|right))?)$/;
-
-function escape(value) {
-  return value.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
-}
 
 function attribute(tag, name, value) {
   if (name === "style") return value.split(";").filter(rule => {

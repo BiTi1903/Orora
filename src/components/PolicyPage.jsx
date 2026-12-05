@@ -8,6 +8,7 @@ import { footerCopy } from "../lib/footer-copy";
 import { policyCopy, policyFrameStyle, policyTextStyle } from "../lib/policy-page";
 import { useEffect, useState } from "react";
 import "../styles/order-tracking.css";
+import { builderMark } from "../lib/builder-selection";
 
 const POLICY_ICON_PATHS = {
   shield: "M12 3l7 3v5.5c0 4.4-3 8.1-7 9.5-4-1.4-7-5.1-7-9.5V6l7-3zM8.8 12.2l2.2 2.2 4.4-4.6",
@@ -51,11 +52,7 @@ export default function PolicyPage({preview, selectedElement, onSelect} = {}) {
   const copy = policyCopy(custom);
   const ts = (key) => policyTextStyle(custom, key);
   // Xem trước trong Admin: bấm vào chữ/khung để mở đúng ô chỉnh.
-  const mark = (key, base = "") => preview && onSelect ? {
-    "data-builder-key": key,
-    className: `${base}${selectedElement === key ? " builder-selected" : ""}`.trim() || undefined,
-    onClick: (event) => { event.preventDefault(); event.stopPropagation(); onSelect(key); },
-  } : (base ? { className: base } : {});
+  const mark = builderMark(preview, selectedElement, onSelect);
   const h2 = ts("cardHeading");
   const body = ts("body");
   const returnsText = typeof custom.returnsText === "string" && custom.returnsText.trim()

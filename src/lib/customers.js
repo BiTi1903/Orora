@@ -1,3 +1,5 @@
+import { foldText as fold } from "./text-fold.js";
+
 // Khách hàng gộp: mỗi người một dòng, gộp người đăng ký nhận tin (newsletterSubscribers) và người đặt hàng (orders).
 // Khóa gộp là email; đơn cũ chưa có email được gộp theo SĐT (vào đúng người có cùng SĐT nếu người đó đã đặt bằng email).
 const CUSTOMER_VIP_SPEND = 1_000_000;
@@ -150,7 +152,6 @@ export function matchesCustomerView(view, flags) {
   return true;
 }
 
-const fold = (value) => String(value || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();
 export function matchesCustomerSearch(customer, query) {
   const text = fold(query).trim();
   if (!text) return true;
