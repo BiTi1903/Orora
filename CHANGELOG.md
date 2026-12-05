@@ -10,7 +10,7 @@
   - Đo trên ororavn.com với bản build mới (dữ liệu thật, chặn mọi yêu cầu ghi): tâm ô trùng tâm hàng (lệch dưới 0,1 px) ở 390 px và 1440 px.
   - Thêm `qa/product-quantity-align.spec.js`: mặc định ở giữa, đổi sang sát nhãn / sát mép phải / giữa trong bảng chỉnh thì xem trước đổi theo; đạt ở width-390 và width-1440.
   - `npx eslint src qa server tests --quiet`: đạt. `npm run check`: thoát mã 0, 376 unit test đạt.
-  - Playwright đầy đủ (width-390, width-1440): đang chạy, sẽ cập nhật kết quả.
+  - Playwright đầy đủ (width-390, width-1440): 431 đạt, 23 bỏ qua (do thiết lập sẵn), 0 lỗi.
 - **Database**: không đổi cấu trúc. Thêm trường tuỳ chọn `quantityControl.align` trong cấu hình trang chi tiết; cấu hình cũ không có trường này hiển thị kiểu "Giữa hàng".
 
 ## 05/12/2026 — Bỏ nút "Gọi khách" ở Việc cần xử lý
