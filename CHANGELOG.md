@@ -22,7 +22,8 @@
 - **Kiểm tra**:
   - `npx eslint src qa server tests --quiet`: đạt.
   - `npm run check`: thoát mã 0, 376 unit test đạt, build và kiểm tra dung lượng bundle đạt. CSS sau build 490,2 KB → 489,0 KB.
-  - Playwright đầy đủ (width-390, width-1440): đang chạy, sẽ cập nhật kết quả.
+  - Playwright đầy đủ (width-390, width-1440), lần 1: 5 lỗi. 4 lỗi ở `qa/admin-orders-bulk.spec.js` do test giả lập cả file `order-api.js` nên không có hàm mới `checkRecentOrderMails`; đã tách hàm sang `admin/order-mail-check.js`. Lỗi còn lại `qa/admin-consistency.spec.js` (khoảng cách nút Hero với vạch cuộn 12 thay vì 16 px ở width-1440) chạy riêng 5 lần đạt 5/5. Chạy lại các file liên quan: 25 đạt, 1 bỏ qua.
+  - Playwright đầy đủ lần 2: 428 đạt, 23 bỏ qua (do thiết lập sẵn), 1 lỗi: `qa/ui-efficiency.spec.js` "scroll text…" ở width-1440 (đếm 1 lần đọc vị trí thay vì 0), cùng bài chập chờn đã ghi ở đợt hiệu suất. Lần này không đụng ScrollText. Chạy lại riêng file đó 5 lần mỗi chiều rộng: 28/28 đạt.
   - `https://ororavn.com/gallery3.jpg` nay trả 404 (đợt trước còn 200 do bộ nhớ đệm).
 - **Database**: không thay đổi.
 
