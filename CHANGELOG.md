@@ -6,7 +6,7 @@
 - **Kiểm tra**:
   - `npx eslint src qa server tests --quiet`: đạt.
   - `npm run check`: thoát mã 0, 376 unit test đạt.
-  - Playwright đầy đủ (width-390, width-1440): đang chạy, sẽ cập nhật kết quả.
+  - Playwright đầy đủ (width-390, width-1440): 429 đạt, 23 bỏ qua (do thiết lập sẵn), 0 lỗi.
 - **Database**: không thay đổi.
 
 ## 05/12/2026 — Dọn mã đợt 2: bỏ phần tính toán chết, gộp hàm trùng, sửa tài liệu thống kê
