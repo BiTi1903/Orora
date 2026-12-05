@@ -286,8 +286,8 @@ function Navbar({
       navHeight.current = h;
       if (h > 0) document.documentElement.style.setProperty("--navbar-height", `${h}px`);
     };
-    syncHeight();
-    if (typeof ResizeObserver === "undefined") return;
+    // ResizeObserver báo kích thước lần đầu ngay sau bước bố cục, trước khi vẽ: không đo đồng bộ trong effect (tránh buộc tính lại bố cục).
+    if (typeof ResizeObserver === "undefined") { syncHeight(); return; }
     const observer = new ResizeObserver(syncHeight);
     observer.observe(nav);
     return () => observer.disconnect();

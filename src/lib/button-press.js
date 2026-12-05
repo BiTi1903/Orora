@@ -1,4 +1,6 @@
 import { bounded } from "./bounded.js";
+// Hiệu ứng nhấn đang chạy: huỷ đúng các hiệu ứng này khi gỡ, không gọi document.getAnimations() (buộc trình duyệt tính lại kiểu cả trang).
+const running = new Set();
 export function cancelButtonPress(button, id = 'orora-button-press') {
   button?.getAnimations().filter(animation => animation.id === id).forEach(animation => animation.cancel());
 }
@@ -22,6 +24,10 @@ export function animateButtonPress(button, chat = false, previewSettings) {
     {scale:'1',offset:1},
   ], {duration:duration*(chat?1.5:1),easing:'cubic-bezier(.2,.75,.25,1)'});
   animation.id = id;
+  running.add(animation);
+  const done = () => running.delete(animation);
+  animation.addEventListener('finish', done);
+  animation.addEventListener('cancel', done);
   return animation;
 }
 
@@ -42,7 +48,7 @@ export function installButtonPressFeedback(doc, settings = {}) {
   return () => {
     doc.removeEventListener('click',press,true);
     doc.removeEventListener('pointerdown',cancel,true);
-    doc.getAnimations().filter(animation=>['orora-button-press','orora-chat-press'].includes(animation.id)).forEach(animation=>animation.cancel());
+    for (const animation of [...running]) if (animation.effect?.target?.ownerDocument === doc) animation.cancel();
     delete root.dataset.buttonPress;
     ['--button-press-duration','--button-press-depth','--button-press-scale'].forEach(key=>root.style.removeProperty(key));
   };

@@ -20,6 +20,7 @@ export default function ScrollToTop(){
   return()=>{window.history.scrollRestoration=previous;};
  },[]);
  useLayoutEffect(()=>{
+  const firstLoad=lastPath.current===null;
   const pathChanged=lastPath.current!==pathname;lastPath.current=pathname;
   if (!pathChanged && state?.keepScroll) return;
   const saved = pathname === '/' && navigationType === 'POP' ? positions.current.get(key) : undefined;
@@ -46,6 +47,8 @@ export default function ScrollToTop(){
   let id=(hash||'').slice(1);
   try{id=decodeURIComponent(id);}catch{/* An invalid fragment must not crash the page. */}
   if(!id){
+   // Lần tải đầu trang đã ở đầu (cuộn tự khôi phục đã tắt): không gọi scrollTo để khỏi buộc tính bố cục khi trang đang dựng.
+   if(firstLoad)return;
    if(!pathChanged&&pathname!=='/tra-cuu-don-hang')return;
    const top=()=>window.scrollTo({top:0,left:0,behavior:'instant'});
    top();

@@ -39,7 +39,8 @@ function useCarouselMetrics(rootRef, phoneCount) {
       const next = carouselMetrics(viewport.innerWidth, phoneCount);
       setMetrics((prev) => (prev.perView === next.perView && prev.gap === next.gap ? prev : next));
     };
-    update();
+    // Trang thật: giá trị đầu đã tính từ window lúc dựng; chỉ đo lại ngay khi nằm trong khung xem trước (iframe) của Admin.
+    if (viewport !== window) update();
     viewport.addEventListener("resize", update);
     return () => viewport.removeEventListener("resize", update);
   }, [rootRef, phoneCount]);
@@ -56,7 +57,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
     const view=viewRef.current;if(!view)return;
     const measure=()=>{const image=view.querySelector('.gallery-image');if(!image)return;let y=image.offsetHeight/2,node=image;while(node&&node!==view){y+=node.offsetTop;node=node.offsetParent;}view.style.setProperty('--gallery-arrow-y',`${y}px`);};
     const observer=new ResizeObserver(measure);observer.observe(view);
-    const images=view.querySelectorAll('.gallery-image');images.forEach(image=>observer.observe(image));measure();
+    const images=view.querySelectorAll('.gallery-image');images.forEach(image=>observer.observe(image));
     return()=>observer.disconnect();
   },[products,cardStyles]);
   const dragRef = useRef(null);

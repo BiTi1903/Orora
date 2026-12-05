@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {useLocale,localizeProduct} from '../lib/i18n';
+import {storefrontReady} from '../lib/storefront-ready';
 const CACHE_TTL=30000;
 let cached=null;
 const freshCache=()=>cached&&Date.now()-cached.at<CACHE_TTL?cached.products:null;
@@ -18,7 +19,7 @@ export default function useProducts({enabled=true,raw=false}={}){
   if(!enabled||cacheHit)return;
   if(version===0&&state.loaded&&freshCache())return;
   let alive=true;
-  import('../lib/api').then(({getPublicProducts})=>getPublicProducts()).then(list=>{
+  storefrontReady().then(()=>import('../lib/api')).then(({getPublicProducts})=>getPublicProducts()).then(list=>{
    if(!Array.isArray(list))throw new Error('Invalid product catalog');
    const active=list.filter(product=>product.active!==false);
    cached={products:active,at:Date.now()};

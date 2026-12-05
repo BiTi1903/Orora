@@ -10,6 +10,7 @@ import { splitColor, toCss } from "../lib/typography";
 import ProductSlideshow from "./ProductSlideshow";
 import { cdnSrc, CARD, responsiveImage } from "../lib/image-cdn";
 import { prepareProductDetail } from "../lib/product-navigation";
+import useFinePointer from "../lib/fine-pointer";
 import { useLocale, translatePhrase } from "../lib/i18n";
 import { bounded } from "../lib/bounded";
 import { builderSelection } from "../lib/builder-selection";
@@ -37,6 +38,7 @@ function ProductCard({
   groupLayout = false,
 }) {
   const classic = useClassicLayout();
+  const finePointer = useFinePointer();
   const locale = useLocale();
   const tr = (val) => (!preview && locale !== "vi" ? translatePhrase(val, locale) : val);
   const location = useLocation();
@@ -222,7 +224,7 @@ style={frameStyle}        data-builder-key={preview ? k("cardImage") : undefined
             sizes={imageSizes}
             showDots={false}
           />
-          {!preview && secondaryImage && secondaryImage !== image && (
+          {!preview && finePointer && secondaryImage && secondaryImage !== image && (
             <img
               className="gallery-image-secondary"
               key={secondaryImage}

@@ -53,10 +53,11 @@ function ChatButton() {
     return clamp({x:dockSide.current==='left'?-10000:10000,y:Math.min(dockTop, aboveBuy)});
   }, [clamp,chatDockGap]);
   useEffect(() => {
-    let frame;const update=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(!button.current||drag.current?.moved)return;const next=dock();setPosition(current=>current&&Math.abs(current.x-next.x)<.5&&Math.abs(current.y-next.y)<.5?current:next);});};
+    // Đọc vị trí sau khi trang vẽ xong (rAF rồi setTimeout) để không buộc trình duyệt tính lại bố cục giữa khung hình.
+    let frame,timer;const update=()=>{cancelAnimationFrame(frame);clearTimeout(timer);frame=requestAnimationFrame(()=>timer=setTimeout(()=>{if(!button.current||drag.current?.moved)return;const next=dock();setPosition(current=>current&&Math.abs(current.x-next.x)<.5&&Math.abs(current.y-next.y)<.5?current:next);}));};
     update();window.addEventListener('resize',update);window.visualViewport?.addEventListener('resize',update);
     const observer=new MutationObserver(update);observer.observe(document.documentElement,{attributes:true,attributeFilter:['class','style']});
-    return()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('resize',update);window.visualViewport?.removeEventListener('resize',update);};
+    return()=>{cancelAnimationFrame(frame);clearTimeout(timer);observer.disconnect();window.removeEventListener('resize',update);window.visualViewport?.removeEventListener('resize',update);};
   },[home.loading,settings.enabled,location.pathname,dock]);
   const finishDrag = (event) => {
     if (!drag.current || event.pointerId !== drag.current.pointerId) return;

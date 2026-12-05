@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, translatePhrase } from "../lib/i18n";
 import { applySheet } from "../lib/translation-rows";
+import { storefrontReady } from "../lib/storefront-ready";
 
 export default function useCategories() {
   const locale = useLocale();
@@ -12,8 +13,8 @@ export default function useCategories() {
   const retry=useCallback(()=>{setError(null);setVersion(value=>value+1);},[]);
   useEffect(()=>{
     let cancelled=false,stop;
-    import('../lib/live-home-client').then(({listenCategories})=>{
-      if(!cancelled)stop=listenCategories((items,docData)=>{setCategories(items);setCategoryDoc(docData||null);setError(null);},setError);
+    storefrontReady().then(()=>cancelled?null:import('../lib/live-home-client')).then(module=>{
+      if(module&&!cancelled)stop=module.listenCategories((items,docData)=>{setCategories(items);setCategoryDoc(docData||null);setError(null);},setError);
     }).catch(error=>{if(!cancelled)setError(error);});
     return()=>{cancelled=true;stop?.();};
   },[version]);

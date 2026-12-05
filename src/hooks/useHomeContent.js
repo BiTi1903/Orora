@@ -1,13 +1,14 @@
 import {useMemo,useSyncExternalStore} from 'react';
 import {createHomeStore} from '../lib/home-store';
+import {storefrontReady} from '../lib/storefront-ready';
 import {loadContentFonts} from '../lib/font-loading';
 import {useLocale,localizeHomeContent} from '../lib/i18n';
 import {applyBrandTypography} from '../lib/brand-typography';
 const store=createHomeStore({
  listen:(next,error)=>{
   let cancelled=false,stop;
-  // React/hero can paint before downloading the realtime database SDK.
-  import('../lib/live-home-client').then(({listenHome})=>{if(!cancelled)stop=listenHome(next,error);}).catch(()=>{if(!cancelled)error();});
+  // Trang chủ: đợi Hero vẽ xong mới tải Firebase (lib/storefront-ready); trang khác tải ngay.
+  storefrontReady().then(()=>cancelled?null:import('../lib/live-home-client')).then(module=>{if(module&&!cancelled)stop=module.listenHome(next,error);}).catch(()=>{if(!cancelled)error();});
   return()=>{cancelled=true;stop?.();};
  },
  bootstrap:()=>typeof window!=='undefined'?window.__ororaShellPromise:null,
