@@ -22,7 +22,7 @@
     - 1 sản phẩm (349.000 đ): hiện "Mua thêm 51.001 đ…"; phí 25.000 đ.
   - Thêm unit test trong `tests/shipping.test.js` và `qa/checkout-free-shipping.spec.js` (chữ, màu, ẩn khi xoá trắng; xem trước đổi theo).
   - `npx eslint src qa server tests --quiet`: đạt. `npm run check`: thoát mã 0, 377 unit test đạt.
-  - Playwright đầy đủ (width-390, width-1440): đang chạy, sẽ cập nhật kết quả.
+  - Playwright đầy đủ (width-390, width-1440): 433 đạt, 23 bỏ qua (do thiết lập sẵn), 0 lỗi.
 - **Database**: không đổi cấu trúc. Thêm trường tuỳ chọn trong cấu hình form đặt hàng (`formLabels.shippingFreeLabel`, `formLabels.freeShipReachedLabel`, `formLabels.freeShipRemainingLabel`, `freeShipBackground`, `freeShipColor`); chưa lưu thì dùng chữ và màu mặc định.
 
 ## 05/12/2026 — Ô tăng giảm số lượng ở trang chi tiết nằm giữa hàng
