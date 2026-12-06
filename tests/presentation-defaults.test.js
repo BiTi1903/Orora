@@ -21,6 +21,10 @@ import {translatePhrase,localizeHomeContent,localizeProduct} from '../src/lib/i1
 test('i18n translates storefront phrases and respects admin translation overrides for English and Japanese',()=>{
  assert.equal(translatePhrase('Mua ngay','en'),'Buy Now');
  assert.equal(translatePhrase('Mua ngay','ja'),'今すぐ購入');
+ // Dòng báo miễn phí vận chuyển ở form đặt hàng và giỏ hàng có bản dịch.
+ assert.equal(translatePhrase('🎉 Đơn của bạn được miễn phí vận chuyển','en'),'🎉 Your order ships free');
+ assert.equal(translatePhrase('Mua thêm {{amount}} để được miễn phí vận chuyển','en'),'Add {{amount}} more to get free shipping');
+ for (const phrase of ['Mua thêm {{amount}} để được miễn phí giao hàng','Tuyệt! Đơn đã đạt mức miễn phí giao hàng 🎉','Tiến độ miễn phí giao hàng','Miễn phí']) assert.notEqual(translatePhrase(phrase,'ja'),phrase);
  assert.equal(translatePhrase('Mua ngay','vi'),'Mua ngay');
 
  const home={

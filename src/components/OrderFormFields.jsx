@@ -56,7 +56,9 @@ function OrderFormFields({promo,onEdit,product,items=null,subtotal,options,varia
  }
  const label=(key)=>tr(typeof copy[key]==='string'&&copy[key].trim()?copy[key]:CHECKOUT_COPY[key]);
  // Báo miễn phí ship theo tạm tính. Admin xoá trắng chữ thì ẩn dòng đó (khác các nhãn khác: trống không lấy chữ mặc định).
- const freeShip=shipping.blocked&&provinceCode&&wardCode?null:shipping.freeShip;
+ // Đã chọn đủ địa chỉ thì dòng báo phải khớp dòng Phí giao: không nhận giao được thì ẩn; chưa thật sự miễn phí thì không báo "được miễn phí".
+ const addressChosen=Boolean(provinceCode&&wardCode);
+ const freeShip=!shipping.freeShip||(addressChosen&&(shipping.blocked||(shipping.freeShip.reached&&!shipping.freeShipping)))?null:shipping.freeShip;
  const ownCopy=key=>typeof appearance.formLabels?.[key]==='string'?appearance.formLabels[key].trim():CHECKOUT_COPY[key];
  const freeShipText=!freeShip?'':freeShip.reached?(ownCopy('freeShipReachedLabel')?tr(ownCopy('freeShipReachedLabel')):''):(ownCopy('freeShipRemainingLabel')?tr(ownCopy('freeShipRemainingLabel')).replace(/\{\{amount\}\}/g,formatVnd(freeShip.remaining)):'');
  const {headingStyle,productNameStyle,pricePillStyle,helpTextStyle,selectionStyle,paymentOptionStyle,summaryTextStyle,summaryTotalStyle,consentStyle,formTextStyle}=useMemo(()=>({

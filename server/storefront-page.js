@@ -49,13 +49,40 @@ function renderPage(template, seo, locale, product, image, facebookAppId) {
     .replace('<div id="root"></div>', () => `<div id="root"><noscript><main><h1>${escape(seo.name)}</h1><p>${escape(seo.description)}</p><img src="${escape(image)}" alt="${escape(seo.name)}" width="600" style="max-width:100%;height:auto"></main></noscript></div>`);
 }
 
-export function createStorefrontPageHandler({ getDb, loadTemplate = readTemplate }) {
+function sendNotFound(req, res, template, missingPath) {
+  const raw = typeof missingPath === "string" ? missingPath.slice(0, 200) : "";
+  const path = "/" + raw.replace(/^\/+/, "").replace(/[^\w\-./~%]/g, "");
+  const seo = pageSeo(path, {}, [], false, undefined, "vi");
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("X-Robots-Tag", "noindex, follow");
+  res.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400");
+  return res.status(404).end(req.method === "HEAD" ? "" : renderPage(template, seo, "vi", undefined, heroShareImage({}), ""));
+}
+
+const PRODUCT_FIELDS = ["name","active","slug","slugAliases","canonicalSlug","publicId","number","description","story","image","image2","price","translations","translationSheet"];
+// Đường dẫn chuẩn của một sản phẩm phụ thuộc vào cả danh mục (tên trùng thì thêm số), nên không tra riêng một sản phẩm được.
+// Thay vào đó giữ danh mục gọn trong bộ nhớ của máy chủ đang chạy 60 giây (bằng thời gian cache CDN của trang):
+// nhiều trang sản phẩm hoặc link lạ trong cùng phút chỉ đọc Firestore một lần.
+const CATALOG_TTL_MS = 60_000;
+export function createStorefrontPageHandler({ getDb, loadTemplate = readTemplate, now = Date.now }) {
+  let catalogCache = null;
+  const loadCatalog = (db) => {
+    if (catalogCache && now() - catalogCache.at < CATALOG_TTL_MS) return catalogCache.promise;
+    const promise = db.collection("products").select(...PRODUCT_FIELDS).get().then((snap) => withProductIdentity(snap.docs.map(doc => ({ ...doc.data(), id: doc.id }))));
+    const entry = { at: now(), promise };
+    catalogCache = entry;
+    promise.catch(() => { if (catalogCache === entry) catalogCache = null; });
+    return promise;
+  };
   return async (req, res) => {
     if (!["GET", "HEAD"].includes(req.method)) {
       res.setHeader("Allow", "GET, HEAD");
       return res.status(405).end();
     }
-    const { shareSlug: slug, sharePage: page = "home", shareLang: lang } = req.query;
+    const { shareSlug: slug, sharePage: page = "home", shareLang: lang, missingPath } = req.query;
+    // Đường dẫn không có trong web (link cũ, gõ nhầm): trả trang "Trang không tồn tại" của web với mã 404, không đọc database
+    // (bot dò đường dẫn lạ không làm tốn lượt đọc Firestore).
+    if (page === "notfound") return sendNotFound(req, res, await loadTemplate(), missingPath);
     const locale = lang === "jp" ? "ja" : lang === "en" ? "en" : "vi";
     if ((slug !== undefined && (typeof slug !== "string" || !slug || slug.length > 200 || /[/\\]/.test(slug))) ||
         !["home", "chinh-sach", "tra-cuu-don-hang"].includes(page)) return res.status(404).end();
@@ -66,12 +93,11 @@ export function createStorefrontPageHandler({ getDb, loadTemplate = readTemplate
       const db = getDb();
       const [settings, catalog] = await Promise.all([
         db.collection("settings").doc("home").get(),
-        slug && db.collection("products").select("name","active","slug","slugAliases","canonicalSlug","publicId","number","description","story","image","image2","price","translations","translationSheet").get(),
+        slug && loadCatalog(db),
       ]);
       home = localizeHomeContent(settings.data() || {}, locale);
       if (catalog) {
-        const products = withProductIdentity(catalog.docs.map(doc => ({ ...doc.data(), id: doc.id })));
-        const match = findProductByRoute(products, slug);
+        const match = findProductByRoute(catalog, slug);
         if (match && match.active !== false) product = localizeProduct(match, locale);
       }
     } catch { unavailable = true; }

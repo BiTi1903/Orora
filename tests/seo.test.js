@@ -85,3 +85,50 @@ test('product page HTML preloads the exact main image size the detail page will 
   assert.equal(productImagePreloads(''), '');
   assert.ok(!productImagePreloads('https://x.com/a.jpg?"><script>').includes('"><script>'));
 });
+
+test('unknown paths get the site not-found page with a 404 status and no database read', async () => {
+  const { createStorefrontPageHandler } = await import('../server/storefront-page.js');
+  const template = '<!doctype html><html lang="vi"><head><meta charset="UTF-8"><title>x</title></head><body><div id="root"></div></body></html>';
+  let reads = 0;
+  const handler = createStorefrontPageHandler({ getDb: () => { reads++; throw new Error('no db'); }, loadTemplate: async () => template });
+  const headers = {};
+  let status, body;
+  const res = { setHeader: (k, v) => { headers[k] = v; }, status: (code) => { status = code; return res; }, end: (html) => { body = html; return res; } };
+  await handler({ method: 'GET', query: { sharePage: 'notfound', missingPath: 'khuyen-mai"><script>' } }, res);
+  assert.equal(status, 404);
+  assert.equal(reads, 0);
+  assert.match(headers['X-Robots-Tag'], /noindex/);
+  assert.match(body, /<title>Trang không tồn tại \| ORORA VN<\/title>/);
+  assert.match(body, /<meta name="robots" content="noindex, follow">/);
+  assert.ok(!body.includes('<script>'));
+  assert.ok(body.includes('<div id="root">'));
+});
+
+test('product share pages reuse the catalog for a minute instead of reading every product on each request', async () => {
+  const { createStorefrontPageHandler } = await import('../server/storefront-page.js');
+  const template = '<!doctype html><html lang="vi"><head><meta charset="UTF-8"><title>x</title></head><body><div id="root"></div></body></html>';
+  let clock = 1_000_000, catalogReads = 0, fail = false;
+  const docs = [{ id: 'gel', data: () => ({ name: 'Gel', image: '/gel.jpg' }) }, { id: 'gel-2', data: () => ({ name: 'Gel', number: '2' }) }];
+  const db = { collection: (name) => name === 'settings'
+    ? { doc: () => ({ get: async () => ({ data: () => ({}) }) }) }
+    : { select: () => ({ get: async () => { catalogReads++; if (fail) throw new Error('down'); return { docs }; } }) } };
+  const handler = createStorefrontPageHandler({ getDb: () => db, loadTemplate: async () => template, now: () => clock });
+  const run = async (shareSlug) => {
+    let status, body = '';
+    const res = { setHeader() {}, status: (code) => { status = code; return res; }, end: (html) => { body = html; return res; } };
+    await handler({ method: 'GET', query: { shareSlug } }, res);
+    return { status, body };
+  };
+  const first = await run('gel');
+  assert.equal(first.status, 200);
+  assert.match(first.body, /<title>[^<]*Gel/);
+  assert.equal((await run('khong-co')).status, 404);
+  assert.equal((await run('gel-2')).status, 200);
+  assert.equal(catalogReads, 1);
+  clock += 60_001;
+  fail = true;
+  assert.equal((await run('gel')).status, 503);
+  fail = false;
+  assert.equal((await run('gel')).status, 200);
+  assert.equal(catalogReads, 3);
+});

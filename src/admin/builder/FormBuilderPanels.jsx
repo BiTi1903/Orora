@@ -295,8 +295,15 @@ export function OrderFormBuilderSettings({selected,productDetail,onChange}){
     <p className="builder-help" data-spacing="flush">Hiện trên dòng Tạm tính khi tạm tính vượt ngưỡng miễn phí trong Phí vận chuyển. Xoá trắng ô chữ để ẩn dòng đó.</p>
     {labelField('freeShipReachedLabel','Chữ khi đơn đã được miễn phí vận chuyển')}
     {labelField('freeShipRemainingLabel','Chữ khi chưa đạt ngưỡng ({{amount}} là số tiền còn thiếu)')}
-    <ColorField label="Màu nền dòng báo" value={value.freeShipBackground||'#eaf6ee'} onChange={freeShipBackground=>patch({freeShipBackground})}/>
-    <ColorField label="Màu chữ dòng báo và chữ Miễn phí" value={value.freeShipColor||'#1f6b3f'} onChange={freeShipColor=>patch({freeShipColor})}/>
+    <p className="builder-help" data-spacing="flush">Xem trước: chọn "Giao hàng" ở khung xem trước để đổi giữa chưa đạt ngưỡng và đã miễn phí.</p>
+    <ColorField label="Màu nền khi chưa đạt ngưỡng (Mua thêm …)" value={value.freeShipPendingBackground||'#fbeff4'} onChange={freeShipPendingBackground=>patch({freeShipPendingBackground})}/>
+    <ColorField label="Màu chữ khi chưa đạt ngưỡng" value={value.freeShipPendingColor||value.accentColor||'#a2396b'} onChange={freeShipPendingColor=>patch({freeShipPendingColor})}/>
+    <ColorField label="Màu nền khi đã miễn phí" value={value.freeShipBackground||'#eaf6ee'} onChange={freeShipBackground=>patch({freeShipBackground})}/>
+    <ColorField label="Màu chữ khi đã miễn phí và chữ Miễn phí" value={value.freeShipColor||'#1f6b3f'} onChange={freeShipColor=>patch({freeShipColor})}/>
+    <UnitNumber label="Bo góc khung dòng báo (px)" min={0} max={30} value={value.freeShipRadius??13} onChange={event=>patch({freeShipRadius:Number(event.target.value)})}/>
+    <UnitNumber label="Đệm trên/dưới (px)" min={0} max={30} value={value.freeShipPaddingY??11} onChange={event=>patch({freeShipPaddingY:Number(event.target.value)})}/>
+    <UnitNumber label="Đệm trái/phải (px)" min={0} max={40} value={value.freeShipPaddingX??14} onChange={event=>patch({freeShipPaddingX:Number(event.target.value)})}/>
+    <UnitNumber label="Vạch màu bên trái khi đã miễn phí (px, 0 = ẩn)" min={0} max={8} value={value.freeShipBorderWidth??3} onChange={event=>patch({freeShipBorderWidth:Number(event.target.value)})}/>
     <StyleTypographyBlock title="Kiểu chữ dòng báo miễn phí vận chuyển" style={freeShipTextStyle(value.freeShipText)} onStyleChange={next=>patch({freeShipText:{...freeShipTextStyle(value.freeShipText),...next}})}/>
    </SettingGroup>
    <SettingGroup title="Nhãn mã quà và tổng tiền">

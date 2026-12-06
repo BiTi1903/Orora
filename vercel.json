@@ -56,7 +56,8 @@
     {
       "source": "/admin/(.*)",
       "destination": "/storefront-app.html"
-    }
+    },
+    { "source": "/:missing((?!api/|assets/|_vercel/).+)", "destination": "/api/storefront/page?sharePage=notfound&missingPath=:missing" }
   ],
   "headers": [
     {
@@ -90,6 +91,14 @@
           "value": "public, max-age=604800, stale-while-revalidate=86400"
         }
       ]
+    },
+    {
+      "source": "/admin",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/:locale(en|jp)?/danh-gia",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }, { "key": "Cache-Control", "value": "no-store" }]
     },
     {
       "source": "/admin/:path*",

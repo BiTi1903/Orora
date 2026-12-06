@@ -33,7 +33,7 @@ test('admin confirmation cancels with Escape and returns focus before allowing a
 test('custom chat typography keeps a 16px minimum on mobile and a visible keyboard focus ring', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mount(page, `
-    import '/src/styles/chat-button.css';
+    import '/src/styles/chat-button.css';import '/src/styles/chat-panel.css';
     ${render("R.createElement('div',{className:'orora-chat-panel is-compact',style:{'--chat-input-font-size':'14px','--chat-input-mobile-size':'12px','--chat-followups-font-size':'14px','--chat-followups-mobile-size':'18px'}},R.createElement('div',{className:'orora-chat-composer'},R.createElement('textarea',{'aria-label':'Tin nhắn'})),R.createElement('div',{className:'orora-chat-followups'},R.createElement('button',null,'Gợi ý tiếp theo')))")}`);
   const input = page.getByRole('textbox', { name: 'Tin nhắn' });
   await expect(input).toHaveCSS('font-size', '16px');

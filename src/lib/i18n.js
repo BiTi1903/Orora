@@ -60,6 +60,12 @@ export function useLocale() {
 const PHRASE_DICTIONARY = {
   "Phí giao hàng được tính tự động theo Tỉnh/Thành phố và Phường/Xã trước khi quý khách xác nhận đặt đơn.": {"en": "Shipping is calculated automatically from your delivery address before you confirm your order.", "ja": "ご注文の確定前に、配送先住所に基づいて送料が自動で計算されます。"},
   "Phí giao hàng sẽ được xác nhận sau.": {"en": "Shipping costs will be confirmed later.", "ja": "送料は後ほどご案内します。"},
+  "🎉 Đơn của bạn được miễn phí vận chuyển": {"en": "🎉 Your order ships free", "ja": "🎉 このご注文は送料無料です"},
+  "Mua thêm {{amount}} để được miễn phí vận chuyển": {"en": "Add {{amount}} more to get free shipping", "ja": "あと{{amount}}のご購入で送料無料"},
+  "Mua thêm {{amount}} để được miễn phí giao hàng": {"en": "Add {{amount}} more to get free shipping", "ja": "あと{{amount}}のご購入で送料無料"},
+  "Tuyệt! Đơn đã đạt mức miễn phí giao hàng 🎉": {"en": "Great! Your order now ships free 🎉", "ja": "送料無料になりました 🎉"},
+  "Tiến độ miễn phí giao hàng": {"en": "Free shipping progress", "ja": "送料無料までの進捗"},
+  "Miễn phí": {"en": "Free", "ja": "無料"},
   "Đơn đã đạt ngưỡng miễn phí vận chuyển.": {"en": "Your order qualifies for free shipping.", "ja": "送料無料の条件を満たしています。"},
   "Chưa có phí giao hàng cho địa chỉ này. Vui lòng liên hệ ORORA.": {"en": "Shipping is unavailable for this address. Please contact ORORA.", "ja": "この住所の送料を計算できません。ORORAへお問い合わせください。"},
   "Lưu ảnh": {"en": "Save image", "ja": "画像を保存"},

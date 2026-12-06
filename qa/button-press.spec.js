@@ -9,9 +9,11 @@ async function chat(page,settings={}) {
 }
 const animations=button=>button.evaluate(node=>node.getAnimations().filter(a=>a.id==='orora-chat-press').length);
 test('chat taps and keyboard activation bounce once without changing the drag transform',async({page})=>{
- const button=await chat(page);await button.click();await expect(page.getByRole('dialog')).toBeVisible();
+ const button=await chat(page);await button.click();
+ // Đo hiệu ứng nhấn ngay sau khi bấm; khung chat tải sau (lazy) nên chờ hiện khung ở bước sau.
  const sample=await button.evaluate(node=>{const a=node.getAnimations().find(a=>a.id==='orora-chat-press');if(!a)return null;a.pause();a.currentTime=a.effect.getTiming().duration*.65;return {count:node.getAnimations().filter(a=>a.id==='orora-chat-press').length,scale:parseFloat(getComputedStyle(node).scale),frames:a.effect.getKeyframes().map(f=>Object.keys(f))};});
  expect(sample.count).toBe(1);expect(sample.scale).toBeGreaterThan(1);expect(sample.frames.flat()).not.toContain('transform');
+ await button.evaluate(node=>node.getAnimations().filter(a=>a.id==='orora-chat-press').forEach(a=>a.play()));await expect(page.getByRole('dialog')).toBeVisible();
  await button.evaluate(node=>{
    document.addEventListener('click',()=>{
      node.getAnimations().find(animation=>animation.id==='orora-chat-press')?.pause();

@@ -137,6 +137,12 @@ export function checkoutStyle(value={}){
   ...(value.accentColor?{'--checkout-accent':value.accentColor}:{}),
   ...(value.freeShipBackground?{'--checkout-free-bg':value.freeShipBackground}:{}),
   ...(value.freeShipColor?{'--checkout-free-color':value.freeShipColor}:{}),
+  ...(value.freeShipPendingBackground?{'--checkout-free-pending-bg':value.freeShipPendingBackground}:{}),
+  ...(value.freeShipPendingColor?{'--checkout-free-pending-color':value.freeShipPendingColor}:{}),
+  ...(Number.isFinite(value.freeShipRadius)?{'--checkout-free-radius':`${Math.min(30,Math.max(0,value.freeShipRadius))}px`}:{}),
+  ...(Number.isFinite(value.freeShipPaddingY)?{'--checkout-free-pad-y':`${Math.min(30,Math.max(0,value.freeShipPaddingY))}px`}:{}),
+  ...(Number.isFinite(value.freeShipPaddingX)?{'--checkout-free-pad-x':`${Math.min(40,Math.max(0,value.freeShipPaddingX))}px`}:{}),
+  ...(Number.isFinite(value.freeShipBorderWidth)?{'--checkout-free-border-width':`${Math.min(8,Math.max(0,value.freeShipBorderWidth))}px`}:{}),
  };
 }
 export function checkoutSubmitStyle(appearance={},busy=false){

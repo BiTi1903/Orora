@@ -1,3 +1,4 @@
+import "../styles/chat-panel.css";
 import useChatEntrance from "../hooks/useChatEntrance";
 import { chatAppearanceVars, CHAT_LABELS } from "../lib/chat-appearance";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";

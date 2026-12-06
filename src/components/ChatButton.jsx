@@ -1,16 +1,18 @@
 import { animateChatExit } from "../hooks/useChatEntrance";
 import {animateButtonPress, cancelButtonPress} from "../lib/button-press";
-import ChatChannelChooser from "./ChatChannelChooser";
 import ChatHint from "./ChatHint";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { clampFloatingPosition } from "../lib/floating-position";
 import "../styles/chat-button.css";
 import useHomeContent from "../hooks/useHomeContent";
 import { contactLinks } from "../lib/contact";
 import { chatSettings } from "../lib/chat";
 import { useLocation } from "react-router-dom";
-import useChatConversation from "../hooks/useChatConversation";
-import ChatPanel from "./ChatPanel";
+// Khung chat chỉ tải khi khách mở chat (bấm giữ nút chat là bắt đầu tải trước để mở không bị trễ).
+// Đã tải xong (thường do bấm giữ nút trước khi nhả tay) thì dùng thẳng, khỏi qua Suspense để khung mở ngay.
+let LoadedChatWindow = null;
+const loadChatWindow = () => import("./ChatWindow").then((module) => { LoadedChatWindow = module.default; return module; });
+const LazyChatWindow = lazy(loadChatWindow);
 
 function ChatButton() {
   const home = useHomeContent();
@@ -22,8 +24,12 @@ function ChatButton() {
   const [hintEpoch,setHintEpoch]=useState(()=>window.__ororaEnteredAt || Date.now());
   const [channel,setChannel] = useState("choose");
   const panelId = useId();
-  const conversation = useChatConversation(open && channel === "ai", location.pathname);
-  const settings = chatSettings({ ...conversation.metadata?.settings, ...home.chatSettings });
+  const [chatMetadata, setChatMetadata] = useState(null);
+  // Khung chat dựng từ lần mở đầu và giữ nguyên (hội thoại không mất khi đóng/mở lại).
+  // Chọn kiểu component một lần: đổi giữa chừng sẽ dựng lại khung và mất hội thoại.
+  const [ChatWindow, setChatWindow] = useState(null);
+  if (open && !ChatWindow) setChatWindow(() => LoadedChatWindow || LazyChatWindow);
+  const settings = chatSettings({ ...chatMetadata?.settings, ...home.chatSettings });
   const button = useRef(null);
   const drag = useRef(null);
   const dockSide=useRef('left');
@@ -106,6 +112,7 @@ function ChatButton() {
       onDragStart={(event) => event.preventDefault()}
       onPointerDown={(event) => {
         if (event.button !== 0 || !event.isPrimary) return;
+        loadChatWindow().catch(() => {});
         cancelButtonPress(event.currentTarget, "orora-chat-press");
         const rect = event.currentTarget.getBoundingClientRect();
         suppressClick.current = false;
@@ -123,6 +130,7 @@ function ChatButton() {
         button.current.style.setProperty('--chat-stretch',String((window.innerWidth>768||home.navStyles?.surfaces?.chatStretch===false)?1:1+Math.min(Math.abs(dx)/180,.45)));
         setPosition(clamp({ x: current.x + dx*.6, y: current.y + dy }));
       }}
+      onFocus={() => { loadChatWindow().catch(() => {}); }}
       onPointerUp={finishDrag}
       onPointerCancel={finishDrag}
       onLostPointerCapture={finishDrag}
@@ -142,7 +150,7 @@ function ChatButton() {
     >
       <span className="chat-icon" aria-hidden="true">{open ? "×" : "✦"}</span>
       <span className="chat-text">Trò chuyện cùng ORORA</span>
-    </button>{!open && <ChatHint open={false} dismissed={false} settings={settings} anchor={button} position={position} startedAt={hintEpoch} onOpen={() => { setChannel(zalo ? "choose" : "ai"); setOpen(true); }} />}</div>{open && (channel === "choose" ? <ChatChannelChooser anchor={button} motion={home.navStyles?.surfaces} dockSide={popupSide} settings={settings} id={panelId} zalo={zalo} onAI={() => setChannel("ai")} onClose={close} /> : <ChatPanel anchor={button} motion={home.navStyles?.surfaces} anchorY={position?.y} panelWidth={home.navStyles?.surfaces?.chatPanelWidth} panelHeight={home.navStyles?.surfaces?.chatPanelHeight} dockSide={popupSide} id={panelId} settings={settings} conversation={conversation} onClose={close} contactLinks={zalo ? [{ href: zalo }] : conversation.metadata?.links?.filter((link) => ["phone", "facebook", "contact"].includes(link.id)) || []} />)}</>
+    </button>{!open && <ChatHint open={false} dismissed={false} settings={settings} anchor={button} position={position} startedAt={hintEpoch} onOpen={() => { setChannel(zalo ? "choose" : "ai"); setOpen(true); }} />}</div>{ChatWindow && <Suspense fallback={null}><ChatWindow open={open} channel={channel} path={location.pathname} zalo={zalo} onMetadata={setChatMetadata} onAI={() => setChannel("ai")} onClose={close} anchor={button} motion={home.navStyles?.surfaces} anchorY={position?.y} panelWidth={home.navStyles?.surfaces?.chatPanelWidth} panelHeight={home.navStyles?.surfaces?.chatPanelHeight} dockSide={popupSide} id={panelId} settings={settings} /></Suspense>}</>
   );
 }
 

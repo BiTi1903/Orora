@@ -1,3 +1,4 @@
+import "../styles/chat-panel.css";
 import useChatEntrance from "../hooks/useChatEntrance";
 import { channelText,channelTextStyle,channelBoxStyle } from "../lib/chat-channel";
 import { useEffect,useId,useRef } from 'react';

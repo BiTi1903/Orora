@@ -623,8 +623,9 @@
 .checkout-gift-saving span { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .checkout-gift-saving small { display: block; font-weight: 450; }
 /* Báo miễn phí vận chuyển ở khung tổng tiền (Admin › Form đặt hàng › Tóm tắt › Báo miễn phí vận chuyển). */
-.checkout-free-ship { margin: .2rem 0 .1rem; padding: .7rem .9rem; border-radius: .8rem; font-size: .92em; line-height: 1.45; color: var(--checkout-accent, #a2396b); background: color-mix(in srgb, var(--checkout-accent, #a2396b) 8%, #fff); }
-.checkout-free-ship.is-reached { font-weight: 600; color: var(--checkout-free-color, #1f6b3f); background: var(--checkout-free-bg, #eaf6ee); border-inline-start: 3px solid var(--checkout-free-color, #1f6b3f); }
+/* Dòng báo miễn phí vận chuyển: màu từng trạng thái, khoảng đệm, bo góc, vạch trái chỉnh trong Admin (Form đặt hàng › Báo miễn phí vận chuyển). */
+.checkout-free-ship { margin: .2rem 0 .1rem; padding: var(--checkout-free-pad-y, .7rem) var(--checkout-free-pad-x, .9rem); border-radius: var(--checkout-free-radius, .8rem); font-size: .92em; line-height: 1.45; color: var(--checkout-free-pending-color, var(--checkout-accent, #a2396b)); background: var(--checkout-free-pending-bg, color-mix(in srgb, var(--checkout-accent, #a2396b) 8%, #fff)); }
+.checkout-free-ship.is-reached { font-weight: 600; color: var(--checkout-free-color, #1f6b3f); background: var(--checkout-free-bg, #eaf6ee); border-inline-start: var(--checkout-free-border-width, 3px) solid var(--checkout-free-color, #1f6b3f); }
 .checkout-form .order-summary .checkout-shipping-free { display: inline-flex; align-items: baseline; gap: .45rem; color: var(--checkout-free-color, #1f6b3f); }
 .checkout-form .order-summary .checkout-shipping-free s { font-weight: 400; color: var(--plum-soft, #8b6b7a); }
 .checkout-gift-saving strong { font-size: 1.35em; font-weight: 750; font-variant-numeric: tabular-nums; }
