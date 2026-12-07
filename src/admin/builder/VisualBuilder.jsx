@@ -738,6 +738,343 @@ export default function VisualBuilder({
     return <div className="builder-loading">Đang tải Visual Builder...</div>;
   }
 
+  // Khung xem trước và cột chỉnh sửa theo mục đang chọn: bảng tra thay cho chuỗi điều kiện "? :" nối đuôi.
+  // Mục không có trong bảng dùng phần mặc định (trang Giới thiệu / bảng chỉnh kiểu chung).
+  const previewBySection = {
+    theme: () => (
+      <>
+        <Hero preview previewData={typed(hero)} />
+        <Collection
+          preview
+          previewData={typed({ ...collection, navStyles: navbar.navStyles, sectionVisibility })}
+          sampleProducts={sampleProducts.slice(0, 3)}
+        />
+      </>
+    ),
+    lookbook: () => (
+      <LookbookView
+        preview
+        value={typed({ ...discovery.lookbook, enabled: true }, ["lookbook"])}
+        products={discoveryProducts}
+      />
+    ),
+    productneeds: () => (
+      <ProductNeedsView
+        preview
+        value={typed({ ...discovery.productNeeds, enabled: true }, ["productNeeds"])}
+        products={discoveryProducts}
+        loading={discoveryLoading}
+      />
+    ),
+    productfaq: () => (
+      <ProductFaq preview value={typed({ ...discovery.productFaq, enabled: true }, ["productFaq"])} />
+    ),
+    productcare: () => {
+      const careGroups = normalizeCareGuideGroups(discovery.productCareGuide, discoveryProducts);
+      const activeGroup =
+        careGroups.find((group) => group.id === activeCareGroupId) || careGroups[0];
+      const guideValue = activeGroup?.guide ?? DEFAULT_CARE_GUIDE;
+      return (
+        <div style={{ padding: "24px 16px" }}>
+          <ProductCareGuide value={typed({ ...guideValue, enabled: true }, ["productCareGuide"])} />
+        </div>
+      );
+    },
+    productslogan: () => (
+      <div style={{ padding: "36px 20px", maxWidth: 680, margin: "0 auto" }}>
+        {discovery.productSlogan?.text?.trim() ? (
+          <ProductSloganCard
+            home={{ productSlogan: { ...discovery.productSlogan, enabled: true } }}
+            styles={productDetail}
+          />
+        ) : (
+          <p style={{ textAlign: "center", color: "#846b77" }}>
+            Nhập nội dung Slogan ở khung bên phải để xem trước trực tiếp.
+          </p>
+        )}
+      </div>
+    ),
+    policies: () => (
+      <PoliciesPreview
+        showAssurances={isEnabled("policies")}
+        policies={discovery.productPolicies}
+        pageContent={discovery.policyPageContent}
+        selectedElement={selected}
+        onSelect={selectElement}
+      />
+    ),
+    categories: () => (
+      <Collection
+        preview
+        previewData={typed({...collection,sectionVisibility})}
+        selectedElement={selected}
+        onSelect={selectElement}
+        sampleProducts={discoveryProducts.filter(product=>product.active!==false)}
+      />
+    ),
+    shoplinks: () => (
+      <ShopLinksPreview shopLinks={discovery.shopLinks} showChannels={isEnabled("shoplinks")} />
+    ),
+    ordertracking: () => (
+      isEnabled("ordertracking") ? <OrderTrackingBuilderPreview value={discovery.orderTrackingText} /> :
+        <section className="product-not-found"><h2>Tra cứu đơn hàng đang tạm tắt</h2></section>
+    ),
+    cartform: () => (
+      <CartFormPreview
+        settings={navbar.navStyles?.cart || {}}
+        products={sampleProducts}
+        selectedElement={selected}
+        onSelect={selectElement}
+      />
+    ),
+    orderform: () => (
+      <OrderFormPreview
+        shopLinks={discovery.shopLinks}
+        canvas
+        appearance={productDetail.purchaseOptions || {}}
+        selectedElement={selected}
+        onSelect={selectElement}
+      />
+    ),
+    ordersuccess: () => (
+      <OrderSuccessPreview
+        appearance={productDetail.purchaseOptions || {}}
+        selectedElement={selected}
+        onSelect={selectElement}
+      />
+    ),
+    ticker: () => (
+      <TickerPreview ticker={ticker} selected={selected} onSelect={selectElement} />
+    ),
+    navbar: () => (
+      <Navbar preview previewData={typed(navbar)} selectedElement={selected} onSelect={selectElement} />
+    ),
+    philosophy: () => (
+      <ScrollText
+        preview
+        previewData={typed(philosophy)}
+        selectedElement={selected}
+        onSelect={selectElement}
+      />
+    ),
+    hero: () => (
+      <Hero preview previewData={typed(hero)} selectedElement={selected} onSelect={selectElement} />
+    ),
+    collection: () => (
+      <Collection
+        preview
+        previewData={typed({ ...collection, navStyles: navbar.navStyles, sectionVisibility })}
+        selectedElement={selected}
+        onSelect={selectElement}
+        sampleProducts={sampleProducts.slice(0, 3)}
+      />
+    ),
+    productdetail: () => (
+      <ProductDetail
+        preview
+        previewSettings={typed({...discovery,sectionVisibility})}
+        previewStyles={typed(productDetail, ["productDetailStyles"])}
+        previewProduct={detailProduct}
+        previewProducts={sampleProducts}
+        selectedElement={selected}
+        onSelect={selectElement}
+      />
+    ),
+    features: () => (
+      <Features preview previewData={typed(features)} selectedElement={selected} onSelect={selectElement} />
+    ),
+    reviews: () => (
+      <Testimonials
+        preview
+        previewData={typed(reviews)}
+        selectedElement={selected}
+        onSelect={selectElement}
+      />
+    ),
+    newsletter: () => (
+      <Newsletter
+        preview
+        previewData={typed(newsletter)}
+        selectedElement={selected}
+        onSelect={selectElement}
+      />
+    ),
+    footer: () => (
+      <Footer preview previewData={typed(footer)} selectedElement={selected} onSelect={selectElement} />
+    ),
+  };
+  const renderDefaultPreview = () => (
+    <About preview previewData={typed(about)} selectedElement={selected} onSelect={selectElement} />
+  );
+  const settingsBySection = {
+    theme: () => (
+      <div className="builder-settings-inner">
+        <ThemeSettingsPanel
+          navbar={navbar}
+          onChange={(patch) => {
+            setEditVersion((value) => value + 1);
+            dirtySections.current.add("navbar");
+            setNavbar((current) => ({ ...current, ...patch }));
+          }}
+        />
+      </div>
+    ),
+    productcare: () => (
+      <ProductCareBuilderPanel
+        value={discovery.productCareGuide}
+        products={discoveryProducts}
+        activeGroupId={activeCareGroupId}
+        onActiveGroupChange={setActiveCareGroupId}
+        onChange={(nextCare) => {
+          setEditVersion((value) => value + 1);
+          dirtySections.current.add("productcare");
+          setDiscovery((current) => ({ ...current, productCareGuide: nextCare }));
+        }}
+      />
+    ),
+    "productdetail:pdLookbook": () => (
+      <LookbookBuilderPanel detail
+        currentProduct={detailProduct}
+        value={resolveProductLookbook(discovery.lookbook, detailProduct, { preview: true, design: productDetail.lookbook }) || productDetail.lookbook}
+        onChange={patch => {
+          setEditVersion(v => v + 1);
+          dirtySections.current.add("productdetail");
+          setProductDetail(current => ({ ...current, lookbook: { ...current.lookbook, ...patch } }));
+        }}
+        onItemChange={(id, patch) => {
+          const key = previewProductId || "_shared";
+          setEditVersion(v => v + 1);
+          dirtySections.current.add("productdetail");
+          setProductDetail(current => {
+            const overrides = current.lookbook?.itemOverrides || {};
+            return { ...current, lookbook: { ...current.lookbook, itemOverrides: {
+              ...overrides, [key]: { ...overrides[key], [id]: { ...overrides[key]?.[id], ...patch } }
+            } } };
+          });
+        }}
+      />
+    ),
+    lookbook: () => (
+      <LookbookBuilderPanel
+        value={discovery.lookbook}
+        products={discoveryProducts}
+        onUpload={setMediaUploadState}
+        onChange={(nextLookbook) => {
+          setEditVersion((value) => value + 1);
+          dirtySections.current.add("lookbook");
+          setDiscovery((current) => ({ ...current, lookbook: nextLookbook }));
+        }}
+      />
+    ),
+    productneeds: () => (
+      <ProductDiscoveryBuilderPanel
+        value={discovery.productNeeds}
+        products={discoveryProducts}
+        onChange={(nextNeeds) => {
+          setEditVersion((value) => value + 1);
+          dirtySections.current.add("productneeds");
+          setDiscovery((current) => ({ ...current, productNeeds: nextNeeds }));
+        }}
+      />
+    ),
+    productfaq: () => (
+      <ProductDiscoveryBuilderPanel
+        faq
+        value={discovery.productFaq}
+        products={discoveryProducts}
+        onChange={(nextFaq) => {
+          setEditVersion((value) => value + 1);
+          dirtySections.current.add("productfaq");
+          setDiscovery((current) => ({ ...current, productFaq: nextFaq }));
+        }}
+      />
+    ),
+    productslogan: () => (
+      <ProductSloganBuilderPanel
+        slogan={discovery.productSlogan}
+        styles={productDetail}
+        onChangeSlogan={(nextSlogan) => {
+          setEditVersion((value) => value + 1);
+          dirtySections.current.add("productslogan");
+          setDiscovery((current) => ({ ...current, productSlogan: nextSlogan }));
+        }}
+        onChangeStyles={(nextStyles) => {
+          setEditVersion((value) => value + 1);
+          dirtySections.current.add("productslogan");
+          dirtySections.current.add("productdetail");
+          setProductDetail(nextStyles);
+        }}
+      />
+    ),
+    policies: () => (
+      <PoliciesBuilderPanel
+        policies={discovery.productPolicies}
+        pageContent={discovery.policyPageContent}
+        selected={selected}
+        selectionVersion={selectionVersion}
+        onChangePolicies={(nextPolicies) => {
+          setEditVersion((value) => value + 1);
+          dirtySections.current.add("policies");
+          setDiscovery((current) => ({ ...current, productPolicies: nextPolicies }));
+        }}
+        onChangePageContent={(nextContent) => {
+          setEditVersion((value) => value + 1);
+          dirtySections.current.add("policies");
+          setDiscovery((current) => ({ ...current, policyPageContent: nextContent }));
+        }}
+      />
+    ),
+    categories: () => (
+      <CategoriesBuilderPanel />
+    ),
+    shoplinks: () => (
+      <ShopLinksBuilderPanel
+        value={discovery.shopLinks}
+        onChange={(nextLinks) => {
+          setEditVersion((value) => value + 1);
+          dirtySections.current.add("shoplinks");
+          setDiscovery((current) => ({ ...current, shopLinks: nextLinks }));
+        }}
+      />
+    ),
+    ordertracking: () => (
+      <OrderTrackingBuilderPanel
+        value={discovery.orderTrackingText}
+        onChange={(nextTracking) => {
+          setEditVersion((value) => value + 1);
+          dirtySections.current.add("ordertracking");
+          setDiscovery((current) => ({ ...current, orderTrackingText: nextTracking }));
+        }}
+      />
+    ),
+  };
+  const renderDefaultSettings = () => (
+    <StylePanel
+      onSelect={selectElement}
+      selectionVersion={selectionVersion}
+      section={activeSection}
+      selected={selected}
+      data={selectedData}
+      about={about}
+      hero={hero}
+      collection={collection}
+      productDetail={productDetail}
+      detailProduct={detailProduct}
+      features={features}
+      reviews={reviews}
+      newsletter={newsletter}
+      footer={footer}
+      ticker={ticker}
+      navbar={navbar}
+      philosophy={philosophy}
+      onChange={updateSelected}
+      onStyleChange={updateSelectedStyle}
+    />
+  );
+  const settingsKey = activeSection === "productdetail" && selected === "pdLookbook" ? "productdetail:pdLookbook" : activeSection;
+  const renderSectionPreview = Object.hasOwn(previewBySection, activeSection) ? previewBySection[activeSection] : renderDefaultPreview;
+  const renderSectionSettings = Object.hasOwn(settingsBySection, settingsKey) ? settingsBySection[settingsKey] : renderDefaultSettings;
+
   return (
     <BrandTypographyContext.Provider value={typographyMode}>
     <TypePresetContext.Provider value={typePresetApi}>
@@ -1184,305 +1521,14 @@ export default function VisualBuilder({
                   </div>
                 )}
               </div>
-            ) : activeSection === "theme" ? (
-              <>
-                <Hero preview previewData={typed(hero)} />
-                <Collection
-                  preview
-                  previewData={typed({ ...collection, navStyles: navbar.navStyles, sectionVisibility })}
-                  sampleProducts={sampleProducts.slice(0, 3)}
-                />
-              </>
-            ) : activeSection === "lookbook" ? (
-              <LookbookView
-                preview
-                value={typed({ ...discovery.lookbook, enabled: true }, ["lookbook"])}
-                products={discoveryProducts}
-              />
-            ) : activeSection === "productneeds" ? (
-              <ProductNeedsView
-                preview
-                value={typed({ ...discovery.productNeeds, enabled: true }, ["productNeeds"])}
-                products={discoveryProducts}
-                loading={discoveryLoading}
-              />
-            ) : activeSection === "productfaq" ? (
-              <ProductFaq preview value={typed({ ...discovery.productFaq, enabled: true }, ["productFaq"])} />
-            ) : activeSection === "productcare" ? (
-              (() => {
-                const careGroups = normalizeCareGuideGroups(discovery.productCareGuide, discoveryProducts);
-                const activeGroup =
-                  careGroups.find((group) => group.id === activeCareGroupId) || careGroups[0];
-                const guideValue = activeGroup?.guide ?? DEFAULT_CARE_GUIDE;
-                return (
-                  <div style={{ padding: "24px 16px" }}>
-                    <ProductCareGuide value={typed({ ...guideValue, enabled: true }, ["productCareGuide"])} />
-                  </div>
-                );
-              })()
-            ) : activeSection === "productslogan" ? (
-              <div style={{ padding: "36px 20px", maxWidth: 680, margin: "0 auto" }}>
-                {discovery.productSlogan?.text?.trim() ? (
-                  <ProductSloganCard
-                    home={{ productSlogan: { ...discovery.productSlogan, enabled: true } }}
-                    styles={productDetail}
-                  />
-                ) : (
-                  <p style={{ textAlign: "center", color: "#846b77" }}>
-                    Nhập nội dung Slogan ở khung bên phải để xem trước trực tiếp.
-                  </p>
-                )}
-              </div>
-            ) : activeSection === "policies" ? (
-              <PoliciesPreview
-                showAssurances={isEnabled("policies")}
-                policies={discovery.productPolicies}
-                pageContent={discovery.policyPageContent}
-                selectedElement={selected}
-                onSelect={selectElement}
-              />
-            ) : activeSection === "categories" ? (
-              <Collection
-                preview
-                previewData={typed({...collection,sectionVisibility})}
-                selectedElement={selected}
-                onSelect={selectElement}
-                sampleProducts={discoveryProducts.filter(product=>product.active!==false)}
-              />
-            ) : activeSection === "shoplinks" ? (
-              <ShopLinksPreview shopLinks={discovery.shopLinks} showChannels={isEnabled("shoplinks")} />
-            ) : activeSection === "ordertracking" ? (
-              isEnabled("ordertracking") ? <OrderTrackingBuilderPreview value={discovery.orderTrackingText} /> :
-                <section className="product-not-found"><h2>Tra cứu đơn hàng đang tạm tắt</h2></section>
-            ) : activeSection === "cartform" ? (
-              <CartFormPreview
-                settings={navbar.navStyles?.cart || {}}
-                products={sampleProducts}
-                selectedElement={selected}
-                onSelect={selectElement}
-              />
-            ) : activeSection === "orderform" ? (
-              <OrderFormPreview
-                shopLinks={discovery.shopLinks}
-                canvas
-                appearance={productDetail.purchaseOptions || {}}
-                selectedElement={selected}
-                onSelect={selectElement}
-              />
-            ) : activeSection === "ordersuccess" ? (
-              <OrderSuccessPreview
-                appearance={productDetail.purchaseOptions || {}}
-                selectedElement={selected}
-                onSelect={selectElement}
-              />
-            ) : activeSection === "ticker" ? (
-              <TickerPreview ticker={ticker} selected={selected} onSelect={selectElement} />
-            ) : activeSection === "navbar" ? (
-              <Navbar preview previewData={typed(navbar)} selectedElement={selected} onSelect={selectElement} />
-            ) : activeSection === "philosophy" ? (
-              <ScrollText
-                preview
-                previewData={typed(philosophy)}
-                selectedElement={selected}
-                onSelect={selectElement}
-              />
-            ) : activeSection === "hero" ? (
-              <Hero preview previewData={typed(hero)} selectedElement={selected} onSelect={selectElement} />
-            ) : activeSection === "collection" ? (
-              <Collection
-                preview
-                previewData={typed({ ...collection, navStyles: navbar.navStyles, sectionVisibility })}
-                selectedElement={selected}
-                onSelect={selectElement}
-                sampleProducts={sampleProducts.slice(0, 3)}
-              />
-            ) : activeSection === "productdetail" ? (
-              <ProductDetail
-                preview
-                previewSettings={typed({...discovery,sectionVisibility})}
-                previewStyles={typed(productDetail, ["productDetailStyles"])}
-                previewProduct={detailProduct}
-                previewProducts={sampleProducts}
-                selectedElement={selected}
-                onSelect={selectElement}
-              />
-            ) : activeSection === "features" ? (
-              <Features preview previewData={typed(features)} selectedElement={selected} onSelect={selectElement} />
-            ) : activeSection === "reviews" ? (
-              <Testimonials
-                preview
-                previewData={typed(reviews)}
-                selectedElement={selected}
-                onSelect={selectElement}
-              />
-            ) : activeSection === "newsletter" ? (
-              <Newsletter
-                preview
-                previewData={typed(newsletter)}
-                selectedElement={selected}
-                onSelect={selectElement}
-              />
-            ) : activeSection === "footer" ? (
-              <Footer preview previewData={typed(footer)} selectedElement={selected} onSelect={selectElement} />
             ) : (
-              <About preview previewData={typed(about)} selectedElement={selected} onSelect={selectElement} />
+              renderSectionPreview()
             )}
           </PreviewFrame>
         </div>
 
         <aside className="builder-settings" ref={inspector} tabIndex={-1} aria-label="Chỉnh sửa mục đang chọn">
-          {activeSection === "theme" ? (
-            <div className="builder-settings-inner">
-              <ThemeSettingsPanel
-                navbar={navbar}
-                onChange={(patch) => {
-                  setEditVersion((value) => value + 1);
-                  dirtySections.current.add("navbar");
-                  setNavbar((current) => ({ ...current, ...patch }));
-                }}
-              />
-            </div>
-          ) : activeSection === "productcare" ? (
-            <ProductCareBuilderPanel
-              value={discovery.productCareGuide}
-              products={discoveryProducts}
-              activeGroupId={activeCareGroupId}
-              onActiveGroupChange={setActiveCareGroupId}
-              onChange={(nextCare) => {
-                setEditVersion((value) => value + 1);
-                dirtySections.current.add("productcare");
-                setDiscovery((current) => ({ ...current, productCareGuide: nextCare }));
-              }}
-            />
-          ) : activeSection === "productdetail" && selected === "pdLookbook" ? (
-            <LookbookBuilderPanel detail
-              currentProduct={detailProduct}
-              value={resolveProductLookbook(discovery.lookbook, detailProduct, { preview: true, design: productDetail.lookbook }) || productDetail.lookbook}
-              onChange={patch => {
-                setEditVersion(v => v + 1);
-                dirtySections.current.add("productdetail");
-                setProductDetail(current => ({ ...current, lookbook: { ...current.lookbook, ...patch } }));
-              }}
-              onItemChange={(id, patch) => {
-                const key = previewProductId || "_shared";
-                setEditVersion(v => v + 1);
-                dirtySections.current.add("productdetail");
-                setProductDetail(current => {
-                  const overrides = current.lookbook?.itemOverrides || {};
-                  return { ...current, lookbook: { ...current.lookbook, itemOverrides: {
-                    ...overrides, [key]: { ...overrides[key], [id]: { ...overrides[key]?.[id], ...patch } }
-                  } } };
-                });
-              }}
-            />
-          ) : activeSection === "lookbook" ? (
-            <LookbookBuilderPanel
-              value={discovery.lookbook}
-              products={discoveryProducts}
-              onUpload={setMediaUploadState}
-              onChange={(nextLookbook) => {
-                setEditVersion((value) => value + 1);
-                dirtySections.current.add("lookbook");
-                setDiscovery((current) => ({ ...current, lookbook: nextLookbook }));
-              }}
-            />
-          ) : activeSection === "productneeds" ? (
-            <ProductDiscoveryBuilderPanel
-              value={discovery.productNeeds}
-              products={discoveryProducts}
-              onChange={(nextNeeds) => {
-                setEditVersion((value) => value + 1);
-                dirtySections.current.add("productneeds");
-                setDiscovery((current) => ({ ...current, productNeeds: nextNeeds }));
-              }}
-            />
-          ) : activeSection === "productfaq" ? (
-            <ProductDiscoveryBuilderPanel
-              faq
-              value={discovery.productFaq}
-              products={discoveryProducts}
-              onChange={(nextFaq) => {
-                setEditVersion((value) => value + 1);
-                dirtySections.current.add("productfaq");
-                setDiscovery((current) => ({ ...current, productFaq: nextFaq }));
-              }}
-            />
-          ) : activeSection === "productslogan" ? (
-            <ProductSloganBuilderPanel
-              slogan={discovery.productSlogan}
-              styles={productDetail}
-              onChangeSlogan={(nextSlogan) => {
-                setEditVersion((value) => value + 1);
-                dirtySections.current.add("productslogan");
-                setDiscovery((current) => ({ ...current, productSlogan: nextSlogan }));
-              }}
-              onChangeStyles={(nextStyles) => {
-                setEditVersion((value) => value + 1);
-                dirtySections.current.add("productslogan");
-                dirtySections.current.add("productdetail");
-                setProductDetail(nextStyles);
-              }}
-            />
-          ) : activeSection === "policies" ? (
-            <PoliciesBuilderPanel
-              policies={discovery.productPolicies}
-              pageContent={discovery.policyPageContent}
-              selected={selected}
-              selectionVersion={selectionVersion}
-              onChangePolicies={(nextPolicies) => {
-                setEditVersion((value) => value + 1);
-                dirtySections.current.add("policies");
-                setDiscovery((current) => ({ ...current, productPolicies: nextPolicies }));
-              }}
-              onChangePageContent={(nextContent) => {
-                setEditVersion((value) => value + 1);
-                dirtySections.current.add("policies");
-                setDiscovery((current) => ({ ...current, policyPageContent: nextContent }));
-              }}
-            />
-          ) : activeSection === "categories" ? (
-            <CategoriesBuilderPanel />
-          ) : activeSection === "shoplinks" ? (
-            <ShopLinksBuilderPanel
-              value={discovery.shopLinks}
-              onChange={(nextLinks) => {
-                setEditVersion((value) => value + 1);
-                dirtySections.current.add("shoplinks");
-                setDiscovery((current) => ({ ...current, shopLinks: nextLinks }));
-              }}
-            />
-          ) : activeSection === "ordertracking" ? (
-            <OrderTrackingBuilderPanel
-              value={discovery.orderTrackingText}
-              onChange={(nextTracking) => {
-                setEditVersion((value) => value + 1);
-                dirtySections.current.add("ordertracking");
-                setDiscovery((current) => ({ ...current, orderTrackingText: nextTracking }));
-              }}
-            />
-          ) : (
-            <StylePanel
-              onSelect={selectElement}
-              selectionVersion={selectionVersion}
-              section={activeSection}
-              selected={selected}
-              data={selectedData}
-              about={about}
-              hero={hero}
-              collection={collection}
-              productDetail={productDetail}
-              detailProduct={detailProduct}
-              features={features}
-              reviews={reviews}
-              newsletter={newsletter}
-              footer={footer}
-              ticker={ticker}
-              navbar={navbar}
-              philosophy={philosophy}
-              onChange={updateSelected}
-              onStyleChange={updateSelectedStyle}
-            />
-          )}
+          {renderSectionSettings()}
         </aside>
       </div>
     </div>

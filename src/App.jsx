@@ -107,6 +107,20 @@ function App() {
     return()=>{cancelled=true;window.removeEventListener('scroll',start);stop?.();};
   },[location.pathname,home.loading,visibility,home.navStyles?.surfaces?.layout]);
 
+  // Các khối giữa trang chủ theo thứ tự người quản trị sắp (mục tắt trả về null).
+  const renderHomeSections = () => {
+    const blocks = {
+      about: visible("about") ? <About key="about" /> : null,
+      productneeds: visible("productneeds") ? <ProductNeeds key="productneeds" /> : null,
+      collection: visible("collection") ? <Collection key="collection" /> : null,
+      lookbook: visible("lookbook") ? <Lookbook key="lookbook" /> : null,
+      philosophy: visible("philosophy") ? <ScrollText key="philosophy" /> : null,
+      features: visible("features") ? <Features key="features" /> : null,
+      reviews: visible("reviews") ? <Testimonials key="reviews" /> : null,
+      newsletter: visible("newsletter") ? <Newsletter key="newsletter" /> : null,
+    };
+    return resolveHomeSectionOrder(home.homeSectionOrder, home.lookbook?.homePlacement).map((key) => blocks[key]);
+  };
 
   return (
     <StorefrontLayout.Provider value={storefrontLayout(home.navStyles?.surfaces)}>
@@ -142,19 +156,7 @@ function App() {
                 {visible("ticker") && <Marquee />}
               </div>
 
-              {(() => {
-                const blocks = {
-                  about: visible("about") ? <About key="about" /> : null,
-                  productneeds: visible("productneeds") ? <ProductNeeds key="productneeds" /> : null,
-                  collection: visible("collection") ? <Collection key="collection" /> : null,
-                  lookbook: visible("lookbook") ? <Lookbook key="lookbook" /> : null,
-                  philosophy: visible("philosophy") ? <ScrollText key="philosophy" /> : null,
-                  features: visible("features") ? <Features key="features" /> : null,
-                  reviews: visible("reviews") ? <Testimonials key="reviews" /> : null,
-                  newsletter: visible("newsletter") ? <Newsletter key="newsletter" /> : null,
-                };
-                return resolveHomeSectionOrder(home.homeSectionOrder, home.lookbook?.homePlacement).map((key) => blocks[key]);
-              })()}
+              {renderHomeSections()}
 
               {visible("footer") && <Footer />}
 <CursorSparkle enabled={home.navStyles?.surfaces?.cursorSparkle === true} />

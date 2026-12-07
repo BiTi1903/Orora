@@ -49,7 +49,8 @@ export const BUILTIN_MAIL_PRESETS = [
     stage: "payment_confirmed",
     badge: "Đã thanh toán",
     name: "Xác nhận thanh toán thành công & chuẩn bị giao",
-    description: "Gửi tự động ngay khi PayOS xác nhận đã nhận tiền — thông báo đơn đã thanh toán và đang chuẩn bị giao hàng.",
+    description:
+      "Gửi tự động ngay khi PayOS xác nhận đã nhận tiền — thông báo đơn đã thanh toán và đang chuẩn bị giao hàng.",
     kind: "private",
     subject: "ORORA đã nhận thanh toán đơn hàng {{orderCode}} – Chuẩn bị giao hàng",
     text: "Chào **{{customerName}}**,\n\nORORA đã nhận được thanh toán thành công cho đơn hàng **{{orderCode}}**. Đội ngũ ORORA đang kiểm tra, đóng gói cẩn thận và chuẩn bị bàn giao cho đơn vị vận chuyển.\n\n{{trackingInstructions}}\n\n## Bước tiếp theo\n\n- Kiện hàng của bạn sẽ được đóng gói và gửi đi trong thời gian sớm nhất.\n- Khi bàn giao cho đơn vị vận chuyển, ORORA sẽ gửi thêm email kèm mã vận đơn để bạn tiện theo dõi.\n- Nếu cần điều chỉnh địa chỉ hoặc hỗ trợ nhanh, bạn chỉ cần trả lời trực tiếp email này kèm mã đơn **{{orderCode}}**.\n\nTrân trọng,\nORORA Vietnam\nsales@ororavn.com",
@@ -77,7 +78,8 @@ export const BUILTIN_MAIL_PRESETS = [
     stage: "payment_reminder",
     badge: "Nhắc thanh toán",
     name: "Nhắc hoàn tất thanh toán",
-    description: "Gửi tự động nếu đơn chuyển khoản chưa thanh toán sau thời gian cài đặt — kèm thông tin chuyển khoản để khách hoàn tất đơn.",
+    description:
+      "Gửi tự động nếu đơn chuyển khoản chưa thanh toán sau thời gian cài đặt — kèm thông tin chuyển khoản để khách hoàn tất đơn.",
     kind: "private",
     subject: "Hoàn tất thanh toán cho đơn hàng {{orderCode}} tại ORORA",
     text: "Chào **{{customerName}}**,\n\nĐơn hàng **{{orderCode}}** của bạn đã được ORORA ghi nhận nhưng chưa thấy hoàn tất chuyển khoản. Nếu bạn lỡ thoát màn hình thanh toán hoặc chưa kịp chuyển khoản, bạn có thể sử dụng thông tin chuyển khoản bên dưới để hoàn tất đơn hàng.\n\n> Lưu ý: Chỉ chuyển khoản **1 lần** đúng số tiền và nội dung chuyển khoản. Hệ thống sẽ tự động xác nhận và gửi email chuẩn bị giao hàng ngay khi nhận được tiền.\n\n{{trackingInstructions}}\n\nNếu bạn đã chuyển khoản hoặc muốn đổi sang thanh toán khi nhận hàng (COD), chỉ cần trả lời trực tiếp email này kèm mã đơn **{{orderCode}}**.\n\nTrân trọng,\nORORA Vietnam\nsales@ororavn.com",
@@ -105,7 +107,8 @@ export const BUILTIN_MAIL_PRESETS = [
     stage: "shipping",
     badge: "Đang giao hàng",
     name: "Thông báo đơn hàng đang giao",
-    description: "Gửi khi bàn giao đơn vị vận chuyển — báo mã vận đơn, sáng bước 2 (Đang giao hàng) và hướng dẫn nhận hàng.",
+    description:
+      "Gửi khi bàn giao đơn vị vận chuyển — báo mã vận đơn, sáng bước 2 (Đang giao hàng) và hướng dẫn nhận hàng.",
     kind: "private",
     subject: "Đơn hàng {{orderCode}} của bạn đang trên đường giao đến",
     text: "Chào **{{customerName}}**,\n\nTin vui từ ORORA! Kiện hàng **{{orderCode}}** của bạn đã được đóng gói cẩn thận và bàn giao cho đơn vị vận chuyển.\n\n> Mã vận đơn: =={{trackingCode}}==\n> Địa chỉ nhận: **{{address}}** ({{phone}})\n\n## Lưu ý nhỏ khi nhận hàng\n\n- Bạn vui lòng để ý điện thoại trong 1–3 ngày làm việc tới để bưu tá liên hệ giao hàng thuận tiện nhé.\n- Khuyến khích quay video mở hộp để ORORA hỗ trợ bạn nhanh và trọn vẹn nhất nếu phát sinh sự cố vận chuyển.\n\n{{trackingInstructions}}\n\nChúc bạn sớm nhận được món quà chăm sóc da từ ORORA!\n\nThân mến,\nORORA Vietnam\nsales@ororavn.com",
@@ -133,7 +136,8 @@ export const BUILTIN_MAIL_PRESETS = [
     stage: "delivered",
     badge: "Hoàn tất · Cảm ơn",
     name: "Hoàn tất đơn hàng & Cảm ơn",
-    description: "Gửi khi đơn hoàn tất (giao thành công) — sáng đủ 3 bước tới Hoàn tất, kèm lời cảm ơn và mẹo sử dụng.",
+    description:
+      "Gửi khi đơn hoàn tất (giao thành công) — sáng đủ 3 bước tới Hoàn tất, kèm lời cảm ơn và mẹo sử dụng.",
     kind: "private",
     subject: "Cảm ơn {{customerName}} đã đồng hành cùng ORORA · Đơn {{orderCode}}",
     text: "Chào **{{customerName}}**,\n\nCảm ơn bạn đã tin tưởng lựa chọn **{{productName}}** trong đơn hàng **{{orderCode}}**. ORORA hy vọng bạn đã nhận được kiện hàng trọn vẹn và có những phút giây nâng niu làn da thật thư thái.\n\n## Gợi ý nhỏ để làn da hấp thu tốt nhất\n\n- Sử dụng đều đặn mỗi ngày trên nền da sạch, kết hợp vỗ nhẹ để dưỡng chất thẩm thấu sâu.\n- Bảo quản sản phẩm ở nơi khô thoáng, tránh ánh nắng trực tiếp sau khi mở nắp.\n- Nếu cần điều chỉnh chu trình dưỡng da theo thời tiết hoặc tình trạng da hiện tại, đừng ngần ngại trả lời email này để chuyên viên ORORA tư vấn riêng cho bạn.\n\n> Trải nghiệm của bạn là điều quý giá nhất với ORORA. Hẹn gặp lại bạn trong hành trình chăm sóc vẻ đẹp dịu dàng mỗi ngày!\n\nTrân trọng & Yêu thương,\nORORA Vietnam\nsales@ororavn.com",
@@ -164,7 +168,8 @@ export const BUILTIN_MAIL_PRESETS = [
     stage: "cancelled",
     badge: "Đã hủy đơn",
     name: "Thông báo hủy đơn hàng",
-    description: "Gửi khi quản trị viên hủy đơn (tùy chọn gửi khách) — xác nhận hủy đơn và hướng dẫn hỗ trợ/đặt lại.",
+    description:
+      "Gửi khi quản trị viên hủy đơn (tùy chọn gửi khách) — xác nhận hủy đơn và hướng dẫn hỗ trợ/đặt lại.",
     kind: "private",
     subject: "ORORA xác nhận hủy đơn hàng {{orderCode}}",
     text: "Chào **{{customerName}}**,\n\nORORA xác nhận đơn hàng **{{orderCode}}** của bạn đã được hủy theo yêu cầu hoặc do chưa hoàn tất xác nhận.\n\n- Nếu đơn hàng có áp dụng mã ưu đãi, lượt sử dụng mã của bạn đã được hệ thống hoàn lại tự động.\n- Nếu bạn đã chuyển khoản trước đó hoặc muốn đặt lại đơn mới, vui lòng trả lời trực tiếp email này kèm mã đơn **{{orderCode}}** để đội ngũ ORORA hỗ trợ nhanh nhất.\n\nRất mong sớm được phục vụ bạn trong lần ghé thăm tiếp theo!\n\nTrân trọng,\nORORA Vietnam\nsales@ororavn.com",
@@ -192,7 +197,8 @@ export const BUILTIN_MAIL_PRESETS = [
     stage: "refunded",
     badge: "Đã hoàn tiền",
     name: "Thông báo hoàn tiền",
-    description: "Gửi khi quản trị viên ghi nhận hoàn tiền và chọn gửi email cho khách — nêu số tiền, cách hoàn và thời gian nhận.",
+    description:
+      "Gửi khi quản trị viên ghi nhận hoàn tiền và chọn gửi email cho khách — nêu số tiền, cách hoàn và thời gian nhận.",
     kind: "private",
     subject: "ORORA đã hoàn {{refundAmount}} cho đơn hàng {{orderCode}}",
     text: "Chào **{{customerName}}**,\n\nORORA đã thực hiện hoàn **{{refundAmount}}** cho đơn hàng **{{orderCode}}** qua hình thức **{{refundMethod}}**.\n\n- Tổng số tiền đã hoàn cho đơn này: **{{refundedTotal}}**.\n- Thời gian tiền về tài khoản tùy ngân hàng, thường trong 1–3 ngày làm việc.\n- Nếu sau thời gian trên bạn chưa nhận được, vui lòng trả lời trực tiếp email này kèm mã đơn **{{orderCode}}** để ORORA kiểm tra ngay.\n\nCảm ơn bạn đã thông cảm và tin tưởng ORORA.\n\nTrân trọng,\nORORA Vietnam\nsales@ororavn.com",
@@ -247,7 +253,8 @@ export const BUILTIN_MAIL_PRESETS = [
     stage: "cart_reminder",
     badge: "Nhắc giỏ hàng",
     name: "Nhắc hoàn tất đơn hàng",
-    description: "Tự gửi một lần khi khách đã nhập email ở form đặt hàng nhưng chưa đặt sau vài giờ — kèm nút mở lại đúng giỏ hàng.",
+    description:
+      "Tự gửi một lần khi khách đã nhập email ở form đặt hàng nhưng chưa đặt sau vài giờ — kèm nút mở lại đúng giỏ hàng.",
     kind: "private",
     subject: "{{customerName}} ơi, giỏ hàng ORORA của bạn vẫn đang chờ",
     text: "Chào **{{customerName}}**,\n\nORORA thấy bạn đã chọn sản phẩm nhưng chưa kịp hoàn tất đơn. Giỏ hàng bên dưới vẫn được giữ nguyên để bạn đặt tiếp chỉ với một chạm.\n\n- Thanh toán khi nhận hàng (COD) hoặc chuyển khoản VietQR, xác nhận tự động.\n- Cần tư vấn chọn sản phẩm? Trả lời trực tiếp email này, ORORA hỗ trợ ngay.\n\nHoàn tất đơn hàng: {{cartUrl}}\n\nBạn nhận email này vì đã nhập email tại trang đặt hàng ORORA. Nếu bạn đã đổi ý, chỉ cần bỏ qua email — ORORA sẽ không nhắc lại.\n\nTrân trọng,\nORORA Vietnam\nsales@ororavn.com",
@@ -281,20 +288,71 @@ export const BUILTIN_MAIL_PRESETS = [
     kind: "private",
     subject: "Khám phá bộ sưu tập chăm sóc da của ORORA",
     text: "Chào bạn,\n\nORORA mời bạn khám phá bộ sưu tập chăm sóc da tại cửa hàng. Trên mỗi trang sản phẩm, bạn có thể xem thành phần, dung tích và hướng dẫn sử dụng trước khi chọn.\n\nNếu cần tư vấn, bạn có thể trả lời trực tiếp thư này.\n\nThân mến,\nORORA Vietnam",
-    design: { eyebrow: "Bản tin ORORA", heading: "Khám phá bộ sưu tập", buttonLabel: "Xem sản phẩm", buttonUrl: "https://ororavn.com/#shop", showCoupon: false },
+    design: {
+      eyebrow: "Bản tin ORORA",
+      heading: "Khám phá bộ sưu tập",
+      buttonLabel: "Xem sản phẩm",
+      buttonUrl: "https://ororavn.com/#shop",
+      showCoupon: false,
+    },
   },
 ];
 
 export const ORDER_AUTOMATION_STAGES = [
-  { stage: "received", presetId: "builtin-order-confirmation", label: "1. Đã xác nhận đơn", hint: "Gửi tự động ngay khi khách đặt đơn COD hoặc khi đơn chuyển khoản dùng VietQR tĩnh." },
-  { stage: "payment_confirmed", presetId: "builtin-payment-confirmed", label: "Đã thanh toán (PayOS)", hint: "Gửi tự động ngay khi PayOS hoặc Admin xác nhận đơn chuyển khoản đã nhận tiền." },
-  { stage: "payment_reminder", presetId: "builtin-payment-reminder", label: "Nhắc thanh toán", hint: "Gửi tự động cho đơn chuyển khoản chưa thanh toán sau 5 phút kèm thông tin chuyển khoản." },
-  { stage: "shipping", presetId: "builtin-order-shipping", label: "2. Đang giao hàng", hint: "Gửi tự động khi Admin chuyển trạng thái đơn sang Đang giao (kèm mã vận đơn, sáng bước 2)." },
-  { stage: "delivered", presetId: "builtin-order-thankyou", label: "3. Hoàn tất (Cảm ơn)", hint: "Gửi tự động khi Admin đánh dấu Hoàn tất đơn hàng — sáng đủ 3 bước và gửi lời cảm ơn khách." },
-  { stage: "cancelled", presetId: "builtin-order-cancelled", label: "Thông báo hủy đơn", hint: "Gửi khi Admin hủy đơn và chọn gửi email thông báo cho khách (hoặc đơn quá hạn thanh toán)." },
-  { stage: "cart_reminder", presetId: "builtin-cart-reminder", label: "Nhắc giỏ hàng", hint: "Tự gửi một lần khi khách nhập email ở form đặt hàng nhưng chưa đặt sau N giờ (chỉnh số giờ và bật/tắt ngay bên dưới). Biến {{cartUrl}} là link mở lại giỏ hàng." },
-  { stage: "review_invite", presetId: "builtin-review-invite", label: "Mời đánh giá", hint: "Tự gửi sau khi đơn hoàn tất N ngày (chỉnh ở Admin › Đánh giá) kèm link gửi đánh giá riêng của đơn." },
-  { stage: "refunded", presetId: "builtin-order-refunded", label: "Thông báo hoàn tiền", hint: "Gửi khi Admin ghi nhận hoàn tiền và chọn gửi email cho khách." },
+  {
+    stage: "received",
+    presetId: "builtin-order-confirmation",
+    label: "1. Đã xác nhận đơn",
+    hint: "Gửi tự động ngay khi khách đặt đơn COD hoặc khi đơn chuyển khoản dùng VietQR tĩnh.",
+  },
+  {
+    stage: "payment_confirmed",
+    presetId: "builtin-payment-confirmed",
+    label: "Đã thanh toán (PayOS)",
+    hint: "Gửi tự động ngay khi PayOS hoặc Admin xác nhận đơn chuyển khoản đã nhận tiền.",
+  },
+  {
+    stage: "payment_reminder",
+    presetId: "builtin-payment-reminder",
+    label: "Nhắc thanh toán",
+    hint: "Gửi tự động cho đơn chuyển khoản chưa thanh toán sau 5 phút kèm thông tin chuyển khoản.",
+  },
+  {
+    stage: "shipping",
+    presetId: "builtin-order-shipping",
+    label: "2. Đang giao hàng",
+    hint: "Gửi tự động khi Admin chuyển trạng thái đơn sang Đang giao (kèm mã vận đơn, sáng bước 2).",
+  },
+  {
+    stage: "delivered",
+    presetId: "builtin-order-thankyou",
+    label: "3. Hoàn tất (Cảm ơn)",
+    hint: "Gửi tự động khi Admin đánh dấu Hoàn tất đơn hàng — sáng đủ 3 bước và gửi lời cảm ơn khách.",
+  },
+  {
+    stage: "cancelled",
+    presetId: "builtin-order-cancelled",
+    label: "Thông báo hủy đơn",
+    hint: "Gửi khi Admin hủy đơn và chọn gửi email thông báo cho khách (hoặc đơn quá hạn thanh toán).",
+  },
+  {
+    stage: "cart_reminder",
+    presetId: "builtin-cart-reminder",
+    label: "Nhắc giỏ hàng",
+    hint: "Tự gửi một lần khi khách nhập email ở form đặt hàng nhưng chưa đặt sau N giờ (chỉnh số giờ và bật/tắt ngay bên dưới). Biến {{cartUrl}} là link mở lại giỏ hàng.",
+  },
+  {
+    stage: "review_invite",
+    presetId: "builtin-review-invite",
+    label: "Mời đánh giá",
+    hint: "Tự gửi sau khi đơn hoàn tất N ngày (chỉnh ở Admin › Đánh giá) kèm link gửi đánh giá riêng của đơn.",
+  },
+  {
+    stage: "refunded",
+    presetId: "builtin-order-refunded",
+    label: "Thông báo hoàn tiền",
+    hint: "Gửi khi Admin ghi nhận hoàn tiền và chọn gửi email cho khách.",
+  },
 ];
 
 export function findMailPreset(stageOrId) {

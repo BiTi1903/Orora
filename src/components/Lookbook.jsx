@@ -6,7 +6,7 @@ import { videoPosterFromUrl } from "../lib/cloudinary";
 import { normalizeLookbook, safeVideoUrl, SAMPLE_LOOKBOOK_ITEMS } from "../lib/lookbook";
 import { sloganAppearance, sloganTextStyle } from "../lib/product-slogan";
 import { productPath } from "../lib/product-identity";
-import { useLocale, translatePhrase } from "../lib/i18n";
+import { useStorefrontTranslate } from "../lib/i18n";
 import "../styles/lookbook.css";
 
 function LookbookCard({
@@ -89,8 +89,7 @@ function LookbookCard({
 }
 
 export function LookbookView({ value, products = [], preview = false, compact = false, currentProduct = null, sectionProps }) {
-  const locale = useLocale();
-  const tr = (val) => (!preview && locale !== "vi" ? translatePhrase(val, locale) : val);
+  const tr = useStorefrontTranslate({ preview });
   const lb = normalizeLookbook(value);
   const [detailSlide, setDetailSlide] = useState(0);
   const [mobileDot, setMobileDot] = useState(0);

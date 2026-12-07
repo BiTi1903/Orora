@@ -6,7 +6,7 @@ import useProducts from "../hooks/useProducts";
 import { compactRelatedProducts } from "../lib/product-content";
 import { cdnSrc, THUMB } from "../lib/image-cdn";
 import { toCss } from "../lib/typography";
-import { translatePhrase, useLocale } from "../lib/i18n";
+import { useStorefrontTranslate } from "../lib/i18n";
 
 const compactStyle = (style, maximum) => {
   const result = toCss(style);
@@ -28,8 +28,7 @@ const readableTextStyle = (saved, maximum = 16) => {
   return { ...style, ...(light ? { color: "var(--rose-deep)" } : {}) };
 };
 export default function RelatedProductsSidebar({ product, preview = false, previewProducts = [], styles = {}, selectedElement = "", onSelect }) {
-  const locale = useLocale();
-  const tr = (val) => (!preview && locale !== "vi" ? translatePhrase(val, locale) : val);
+  const tr = useStorefrontTranslate({ preview });
   const { products, loading, error, retry } = useProducts({ enabled: !preview });
   const items = compactRelatedProducts(preview ? previewProducts : products, product);
   if (!loading && !error && !items.length) return null;

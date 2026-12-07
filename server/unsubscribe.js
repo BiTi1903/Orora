@@ -8,42 +8,58 @@ export function createUnsubscribeHandler({ getDb, env = process.env }) {
   return async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Referrer-Policy", "no-referrer");
-    res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'");
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+    );
     if (!["GET", "POST"].includes(req.method)) {
       res.setHeader("Allow", "GET, POST");
       return res.status(405).send("Phương thức không được hỗ trợ.");
     }
     const { id, token } = req.query || {};
     let homeUrl = "https://ororavn.com/";
-    try { if (env?.NEWSLETTER_SITE_ORIGIN) homeUrl = `${new URL(env.NEWSLETTER_SITE_ORIGIN).origin}/`; } catch { /* fallback */ }
+    try {
+      if (env?.NEWSLETTER_SITE_ORIGIN) homeUrl = `${new URL(env.NEWSLETTER_SITE_ORIGIN).origin}/`;
+    } catch {
+      /* fallback */
+    }
     try {
       if (!validUnsubscribe(id, token, env)) return res.status(400).send("Liên kết không hợp lệ.");
       if (req.method === "GET") {
         res.setHeader("Content-Type", "text/html; charset=utf-8");
         // GET only shows confirmation: mail scanners must not unsubscribe recipients.
-        return res.status(200).send(unsubscribePage({
-          title: "ORORA – Hủy đăng ký",
-          heading: "Hủy đăng ký nhận tin ORORA",
-          body: "Xác nhận bên dưới nếu bạn không muốn nhận các email ưu đãi và tin tức tiếp theo từ ORORA.",
-          actionHtml: '<form method="post"><button type="submit" class="btn">Xác nhận hủy đăng ký</button></form>',
-          homeUrl,
-        }));
+        return res.status(200).send(
+          unsubscribePage({
+            title: "ORORA – Hủy đăng ký",
+            heading: "Hủy đăng ký nhận tin ORORA",
+            body: "Xác nhận bên dưới nếu bạn không muốn nhận các email ưu đãi và tin tức tiếp theo từ ORORA.",
+            actionHtml:
+              '<form method="post"><button type="submit" class="btn">Xác nhận hủy đăng ký</button></form>',
+            homeUrl,
+          }),
+        );
       }
       const db = await getDb();
       const contact = db.collection("newsletterSubscribers").doc(id);
       await db.runTransaction(async (tx) => {
         const saved = await tx.get(contact);
         if (saved.exists && saved.data()?.status !== "unsubscribed") {
-          tx.set(contact, { status: "unsubscribed", unsubscribedAt: new Date(), updatedAt: new Date() }, { merge: true });
+          tx.set(
+            contact,
+            { status: "unsubscribed", unsubscribedAt: new Date(), updatedAt: new Date() },
+            { merge: true },
+          );
         }
       });
       res.setHeader("Content-Type", "text/html; charset=utf-8");
-      return res.status(200).send(unsubscribePage({
-        title: "ORORA – Đã hủy đăng ký",
-        heading: "Đã hủy đăng ký nhận tin ORORA",
-        body: "Email của bạn đã được ngừng nhận các chiến dịch tiếp theo. Cảm ơn bạn đã đồng hành cùng ORORA!",
-        homeUrl,
-      }));
+      return res.status(200).send(
+        unsubscribePage({
+          title: "ORORA – Đã hủy đăng ký",
+          heading: "Đã hủy đăng ký nhận tin ORORA",
+          body: "Email của bạn đã được ngừng nhận các chiến dịch tiếp theo. Cảm ơn bạn đã đồng hành cùng ORORA!",
+          homeUrl,
+        }),
+      );
     } catch {
       return res.status(503).send("Chưa thể hủy đăng ký. Vui lòng thử lại hoặc liên hệ sales@ororavn.com.");
     }

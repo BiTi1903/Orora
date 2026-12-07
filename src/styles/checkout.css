@@ -6,14 +6,7 @@
   border-radius: 20px;
   background: #fff;
 }
-.order-form-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.order-form-heading h2, .order-received h2 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
-.order-form-heading > button {
-  min-width: 36px; height: 36px;
-  border: 1px solid #e6dfe3; border-radius: 50%;
-  background: #fff; color: var(--plum);
-  font-size: 22px; cursor: pointer;
-}
+.order-received h2 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
 .order-product-name { margin: 0; color: #181316; font-weight: 600; }
 .website-order fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .website-order label:not([hidden]) {
@@ -256,7 +249,6 @@
   color: var(--checkout-accent, var(--rose-deep));
   font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums;
 }
-.checkout-payment-hint { margin-top: 8px !important; }
 .checkout-form .checkout-note {
   border: 1px dashed #dfd5da; border-radius: 10px;
   padding: 9px 12px; font-size: 13px; background: #fcfbfc;
@@ -584,17 +576,6 @@
 .order-payos-status { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px; background: #fdf5f8; border: 1px solid #efdbe3; color: #8c2f56; font-size: 12px; font-weight: 600; }
 .order-payos-dot { width: 7px; height: 7px; border-radius: 999px; background: #b8446d; animation: ororaPayosPulse 1.6s ease-in-out infinite; }
 @keyframes ororaPayosPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.82); } }
-.order-qr-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; }
-.order-qr-download, .order-payos-link {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 36px; padding: 7px 13px; border-radius: 999px;
-  font-size: 12.5px; font-weight: 600; text-decoration: none;
-  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
-}
-.order-qr-download { border: 1px solid #e2d5dc; background: #faf7f9; color: #3d2c34; }
-.order-qr-download:hover { border-color: var(--receipt-accent, var(--rose-deep)); color: var(--receipt-accent, var(--rose-deep)); background: #fff; }
-.order-payos-link { border: 1px solid color-mix(in srgb, var(--receipt-accent, var(--rose-deep)) 28%, transparent); background: #fff5f8; color: var(--receipt-accent, var(--rose-deep)); }
-.order-payos-link:hover { background: var(--receipt-accent, var(--rose-deep)); color: #fff; }
 .order-paid-confirmed { display: grid; gap: 6px; padding: 14px 16px; border-radius: 12px; background: #f0fdf5; border: 1px solid #bbf7d0; color: #14532d; }
 .order-paid-confirmed strong { font-size: 14.5px; font-weight: 700; color: #15803d; }
 .order-paid-confirmed span { font-size: 13px; line-height: 1.5; color: #166534; }

@@ -1,12 +1,11 @@
 import {useId,useState} from 'react';
 import {toCss} from '../lib/typography';
 import {catalogFilterSettings} from '../lib/catalog-filters';
-import {useLocale,translatePhrase} from '../lib/i18n';
+import { useStorefrontTranslate } from '../lib/i18n';
 import '../styles/catalog-filters.css';
 export default function CatalogFilters({value,activeView,settings={},onApply}){
- const locale=useLocale();
  const isAdmin=typeof window!=='undefined'&&window.location?.pathname?.startsWith('/admin');
- const tr=val=>(!isAdmin&&locale!=='vi')?translatePhrase(val,locale):val;
+ const tr = useStorefrontTranslate({ preview: isAdmin });
  const s=catalogFilterSettings(settings),panelId=useId(),[open,setOpen]=useState(false);
  const low=tr(['Giá thấp','Giá thấp đến cao','Giá tăng dần'].includes(s.priceAsc)?'Giá tăng dần':s.priceAsc);
  const high=tr(['Giá cao','Giá cao đến thấp','Giá giảm dần'].includes(s.priceDesc)?'Giá giảm dần':s.priceDesc);

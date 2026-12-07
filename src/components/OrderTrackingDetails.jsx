@@ -3,7 +3,7 @@ import "../styles/order-tracking.css";
 import { ORDER_STATUSES } from '../lib/order-tracking';
 import { formatVnd, PAYMENT_LABELS } from '../lib/commerce';
 import {trackingCopy,trackingStyle} from '../lib/order-tracking-copy';
-import { useLocale, translatePhrase } from '../lib/i18n';
+import { useLocale, useStorefrontTranslate } from '../lib/i18n';
 import { resolveBank, transferPayload } from '../lib/vietqr';
 import { vnDateTime } from '../lib/vn-date';
 const date = value => vnDateTime(value, 'Chưa cập nhật');
@@ -11,7 +11,7 @@ const steps = ['new','confirmed','shipping','completed'];
 export default function OrderTrackingDetails({ order, copy: suppliedCopy, styles={}, home={} }) {
  const locale = useLocale();
  const isAdmin = typeof window !== 'undefined' && window.location?.pathname?.startsWith('/admin');
- const tr = val => (!isAdmin && locale !== 'vi') ? translatePhrase(val, locale) : val;
+ const tr = useStorefrontTranslate({ preview: isAdmin });
  const [copiedKey, setCopiedKey] = useState('');
  const [qr, setQr] = useState(null);
  const copyText = (key, val) => {

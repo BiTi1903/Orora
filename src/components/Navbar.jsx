@@ -1,6 +1,6 @@
 import {useClassicLayout} from '../lib/storefront-layout';
 import { sectionIsEnabled } from "../lib/page-sections";
-import {navigationLabel} from "../lib/i18n";
+import {navigationLabel, useStorefrontTranslate } from "../lib/i18n";
 import ButtonIcon from "./ButtonIcon";
 import {mountNavbarCartSlot} from "../lib/navbar-cart-slot";
 import CartButton from "./CartButton";
@@ -16,7 +16,7 @@ import { normalizeSearch } from "../lib/catalog-filters";
 import { productPath } from "../lib/product-identity";
 import { cdnSrc, THUMB } from "../lib/image-cdn";
 import { toCss } from "../lib/typography";
-import { STOREFRONT_LANGUAGES_ENABLED, SUPPORTED_LOCALES, useLocale, setLocale, translatePhrase } from "../lib/i18n";
+import { STOREFRONT_LANGUAGES_ENABLED, SUPPORTED_LOCALES, useLocale, setLocale } from "../lib/i18n";
 import { builderSelection } from "../lib/builder-selection";
 
 const DEFAULT_LINKS = [
@@ -210,7 +210,7 @@ function Navbar({
   onSelect,
 }) {
   const locale = useLocale();
-  const tr = (val) => (!preview && locale !== "vi" ? translatePhrase(val, locale) : val);
+  const tr = useStorefrontTranslate({ preview });
   const location = useLocation();
   const navRef = useRef(null);
   const navHeight = useRef(0);

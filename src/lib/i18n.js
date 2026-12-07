@@ -56,6 +56,12 @@ export function useLocale() {
   return useSyncExternalStore(subscribeLocale, getLocale, () => "vi");
 }
 
+// Hàm dịch chữ giao diện cho component cửa hàng: theo ngôn ngữ khách chọn; khi xem trước trong Admin giữ nguyên tiếng Việt.
+export function useStorefrontTranslate({ preview = false } = {}) {
+  const locale = useLocale();
+  return (value) => (preview ? value : translatePhrase(value, locale));
+}
+
 // Built-in dictionary of storefront phrases & default CMS copy -> { en, ja }
 const PHRASE_DICTIONARY = {
   "Phí giao hàng được tính tự động theo Tỉnh/Thành phố và Phường/Xã trước khi quý khách xác nhận đặt đơn.": {"en": "Shipping is calculated automatically from your delivery address before you confirm your order.", "ja": "ご注文の確定前に、配送先住所に基づいて送料が自動で計算されます。"},

@@ -53,11 +53,13 @@ test('shared feedback covers website and admin buttons, SVG targets and keyboard
 });
 
 test('chat forms grow continuously from the launcher, including the AI panel, and cancel when closed early',async({page})=>{
- const button=await chat(page);await button.click();const chooser=page.locator('.orora-chat-channel-chooser');await expect(chooser).toBeVisible();
+ // Khung chat tải sau (lazy) nên lúc hiện ra hiệu ứng 420ms có thể đã chạy xong khi máy chậm: dừng đồng hồ hiệu ứng trong lúc đo.
+ const cdp=await page.context().newCDPSession(page);await cdp.send('Animation.enable');
+ const button=await chat(page);await cdp.send('Animation.setPlaybackRate',{playbackRate:0});await button.click();const chooser=page.locator('.orora-chat-channel-chooser');await expect(chooser).toBeVisible();
  const sample=await chooser.evaluate(async node=>{const a=node.getAnimations().find(a=>a.id==='orora-chat-entrance');if(!a)return null;a.pause();await a.ready;a.currentTime=0;const start=node.getBoundingClientRect();a.currentTime=a.effect.getTiming().duration/2;const mid=node.getBoundingClientRect();return {count:node.getAnimations().filter(a=>a.id==='orora-chat-entrance').length,startWidth:start.width,startHeight:start.height,startX:start.x+start.width/2,startY:start.y+start.height/2,midWidth:mid.width,finalWidth:node.offsetWidth,duration:a.effect.getTiming().duration};});
  const anchor=await button.boundingBox();expect(sample.count).toBe(1);expect(sample.duration).toBe(420);expect(sample.startWidth).toBeLessThan(sample.midWidth);expect(sample.midWidth).toBeLessThanOrEqual(sample.finalWidth+1);expect(Math.abs(sample.startX-anchor.x-anchor.width/2)).toBeLessThan(2);expect(Math.abs(sample.startY-anchor.y-anchor.height/2)).toBeLessThan(2);
  await chooser.evaluate(node=>node.getAnimations().filter(a=>a.id==='orora-chat-entrance').forEach(a=>a.finish()));await chooser.locator('.orora-chat-channel-options button').click();const panel=page.locator('.orora-chat-panel');await expect(panel).toBeVisible();expect(await panel.evaluate(node=>node.getAnimations().filter(a=>a.id==='orora-chat-entrance').length)).toBe(1);
- await button.click();await expect(page.getByRole('dialog')).toHaveCount(0);expect(await page.evaluate(()=>document.getAnimations().filter(a=>a.id==='orora-chat-entrance').length)).toBe(0);
+ await cdp.send('Animation.setPlaybackRate',{playbackRate:1}); await button.click();await expect(page.getByRole('dialog')).toHaveCount(0);expect(await page.evaluate(()=>document.getAnimations().filter(a=>a.id==='orora-chat-entrance').length)).toBe(0);
 });
 test('chat entrance respects reduced motion and an explicit disabled setting',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});let button=await chat(page);await button.click();await expect(page.getByRole('dialog')).toBeVisible();expect(await page.evaluate(()=>document.getAnimations().filter(a=>a.id==='orora-chat-entrance').length)).toBe(0);

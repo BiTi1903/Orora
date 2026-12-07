@@ -7,7 +7,7 @@ import OrderReceiptActions from './OrderReceiptActions';
 import {PAYMENT_LABELS,formatVnd} from '../lib/commerce';
 import {CHECKOUT_RECEIPT_COPY,receiptCopyKey,receiptModalStyle} from '../lib/checkout-presentation';
 import {toCss} from '../lib/typography';
-import {useLocale,translatePhrase} from '../lib/i18n';
+import { useStorefrontTranslate } from '../lib/i18n';
 import '../styles/checkout.css';
 import { builderMark } from '../lib/builder-selection';
 
@@ -36,8 +36,7 @@ const SAMPLE_ORDER={
 };
 
 export function OrderSuccessContent({order,home={},appearance={},onClose,preview=false,selectedElement,onSelect,leaveGuardRef}){
- const locale=useLocale();
- const tr=val=>(!preview&&locale!=='vi')?translatePhrase(val,locale):val;
+ const tr = useStorefrontTranslate({ preview });
  const [copiedKey,setCopiedKey]=useState('');
  const [payerApp,setPayerApp]=useState('');
  const [wallet,setWallet]=useState(false);

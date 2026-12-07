@@ -1,4 +1,4 @@
-import {translatePhrase, useLocale} from "../lib/i18n";
+import { useStorefrontTranslate } from "../lib/i18n";
 import {DEFAULT_RETURN_POLICY} from "../lib/return-policy";
 import {shippingPolicy,shippingOffer,policyDescription,policyUsesShippingText} from "../lib/shipping";
 import { Link } from "react-router-dom";
@@ -8,6 +8,7 @@ import { footerCopy } from "../lib/footer-copy";
 import { policyCopy, policyFrameStyle, policyTextStyle } from "../lib/policy-page";
 import { useEffect, useState } from "react";
 import "../styles/order-tracking.css";
+import "../styles/policy-page.css";
 import { builderMark } from "../lib/builder-selection";
 
 const POLICY_ICON_PATHS = {
@@ -26,8 +27,7 @@ function PolicyIcon({ name, small = false }) {
 }
 
 export default function PolicyPage({preview, selectedElement, onSelect} = {}) {
-  const locale = useLocale();
-  const tr = (text) => translatePhrase(text, preview ? "vi" : locale);
+  const tr = useStorefrontTranslate({ preview });
   const saved = useHomeContent();
   const home = preview ? {...saved,...preview} : saved;
   const footer = footerCopy(home || {});

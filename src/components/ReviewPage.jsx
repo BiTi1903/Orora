@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import useHomeContent from "../hooks/useHomeContent";
 import { reviewPageCopy } from "../lib/review-copy";
-import { translatePhrase, useLocale } from "../lib/i18n";
+import { useStorefrontTranslate } from "../lib/i18n";
 import "../styles/review-page.css";
 
 function Stars({ value, onChange, name, disabled, copy, tr }) {
@@ -18,8 +18,7 @@ function Stars({ value, onChange, name, disabled, copy, tr }) {
 
 export default function ReviewPage() {
   const home = useHomeContent();
-  const locale = useLocale();
-  const tr = (value) => (locale === "vi" ? value : translatePhrase(value, locale));
+  const tr = useStorefrontTranslate();
   const copy = useMemo(() => reviewPageCopy(home), [home]);
   const { search } = useLocation();
   const params = useMemo(() => new URLSearchParams(search), [search]);

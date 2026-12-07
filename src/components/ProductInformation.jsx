@@ -7,7 +7,7 @@ import { informationMediaShadow, informationTabSettings, isLongSpecification } f
 import { groupedProductSections, isProductContentGroupVisible, normalizeProductBlockText, PRODUCT_CONTENT_GROUPS } from "../lib/product-content";
 import { responsiveImage } from "../lib/image-cdn";
 import { toCss } from "../lib/typography";
-import { useLocale, translatePhrase } from "../lib/i18n";
+import { useStorefrontTranslate } from "../lib/i18n";
 
 const tabKeys = {
   description: "pdTabDescription",
@@ -84,6 +84,118 @@ function InformationImage({ src, alt, imageName, preview, selectedClass, onSelec
   );
 }
 
+// Trong Admin, bấm vào tiêu đề / nội dung / khung chú thích báo cho bảng chỉnh biết đang chọn phần nào.
+function announceCaptionSub(sub) {
+  window.__ororaPendingCaptionSub = sub;
+  window.dispatchEvent(new CustomEvent("orora:info-caption-sub", { detail: sub }));
+}
+
+function captionPartClick(preview, select, sub) {
+  if (!preview) return undefined;
+  return (event) => {
+    announceCaptionSub(sub);
+    select("pdInfoCaption")(event);
+  };
+}
+
+function captionBoxClick(preview, select) {
+  if (!preview) return undefined;
+  return (event) => {
+    if (event.target === event.currentTarget) announceCaptionSub("box");
+    select("pdInfoCaption")(event);
+  };
+}
+
+// Một dòng thông số (tab Thông số, khi không có ảnh): nhãn bên trái, giá trị bên phải.
+function SpecificationRow({ section, preview, select, selectedClass, tr, captionTitleCss, captionBodyCss }) {
+  const className = [
+    "product-detail-row",
+    isLongSpecification(section) ? " product-detail-row--long" : "",
+    section.title?.trim() ? "" : " product-detail-row--unlabeled",
+    ` ${selectedClass("pdInfoCaption")}`,
+  ].join("").trim();
+  return (
+    <div
+      className={className}
+      data-builder-key={preview ? "pdInfoCaption" : undefined}
+      onClick={preview ? select("pdInfoCaption") : undefined}
+    >
+      {section.title?.trim() && (
+        <span style={captionTitleCss} onClick={captionPartClick(preview, select, "title")}>
+          {tr(section.title)}
+        </span>
+      )}
+      <div className="product-detail-value" style={captionBodyCss} onClick={captionPartClick(preview, select, "body")}>
+        <ProductContent text={tr(normalizeProductBlockText(section.content))} />
+      </div>
+    </div>
+  );
+}
+
+// Một khối nội dung (mô tả / hướng dẫn, hoặc thông số có ảnh): ảnh và chú thích.
+function InformationCopyBlock({
+  section,
+  index,
+  groupKey,
+  group,
+  hasImages,
+  captionEffect,
+  replayingSkeleton,
+  preview,
+  select,
+  selectedClass,
+  tr,
+  captionTitleCss,
+  captionBodyCss,
+}) {
+  const image = section.image?.trim?.();
+  const title = section.title?.trim();
+  const groupName = PRODUCT_CONTENT_GROUPS[groupKey];
+  const showTitle = title && title.toLocaleLowerCase("vi") !== groupName.toLocaleLowerCase("vi");
+  const showCaption = section.showText !== false && Boolean(showTitle || section.content?.trim());
+  const effect = image && captionEffect !== "none" ? captionEffect : undefined;
+  return (
+    <div className="product-information-copy">
+      {image && (
+        <InformationImage
+          key={image}
+          src={image}
+          alt={section.imageAlt?.trim() || (showTitle ? tr(title) : "")}
+          imageName={section.imageAlt?.trim() || (showTitle ? tr(title) : `${tr(groupName)} · Ảnh ${index + 1}`)}
+          preview={preview}
+          selectedClass={selectedClass}
+          onSelect={select}
+          steady={!preview && index === group.findIndex((item) => item.image?.trim?.())}
+          forceLoading={replayingSkeleton}
+        />
+      )}
+      {showCaption && (
+        <div
+          className={`${hasImages ? "product-information-media-text" : ""} ${selectedClass("pdInfoCaption")}`.trim()}
+          data-text-effect={effect}
+          data-builder-key={preview ? "pdInfoCaption" : undefined}
+          onClick={captionBoxClick(preview, select)}
+        >
+          {showTitle && (
+            <h3 style={captionTitleCss} onClick={captionPartClick(preview, select, "title")}>
+              {tr(title)}
+            </h3>
+          )}
+          {section.content?.trim() && (
+            <div
+              className="product-section-content"
+              style={captionBodyCss}
+              onClick={captionPartClick(preview, select, "body")}
+            >
+              <ProductContent text={tr(normalizeProductBlockText(section.content))} />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function ProductInformation({
   sections,
   visibility,
@@ -93,8 +205,7 @@ export default function ProductInformation({
   textProps = () => ({}),
   settings = {},
 }) {
-  const locale = useLocale();
-  const tr = (value) => (!preview && locale !== "vi" ? translatePhrase(value, locale) : value);
+  const tr = useStorefrontTranslate({ preview });
   const groups = groupedProductSections(sections);
   const id = useId();
   const config = informationTabSettings(settings);
@@ -180,6 +291,7 @@ export default function ProductInformation({
 
   const captionTitleCss = toCss(config.captionTitleStyle, { responsive: true });
   const captionBodyCss = toCss(config.captionStyle, { responsive: true });
+  const captionProps = { preview, select, selectedClass, tr, captionTitleCss, captionBodyCss };
   const containerVars = {
     "--spec-columns": config.specColumns,
     "--spec-radius": `${config.cardRadius}px`,
@@ -269,127 +381,23 @@ export default function ProductInformation({
                           : "product-information-prose"
                     }
                   >
-                    {groups[key].map((section, index) => {
-                      const image = section.image?.trim?.();
-                      const blockKey = section.id || index;
-                      if (!hasImages && key === "specifications") {
-                        return (
-                          <div
-                            className={`product-detail-row${isLongSpecification(section) ? " product-detail-row--long" : ""}${section.title?.trim() ? "" : " product-detail-row--unlabeled"} ${selectedClass("pdInfoCaption")}`.trim()}
-                            data-builder-key={preview ? "pdInfoCaption" : undefined}
-                            onClick={preview ? select("pdInfoCaption") : undefined}
-                            key={blockKey}
-                          >
-                            {section.title?.trim() && (
-                              <span
-                                style={captionTitleCss}
-                                onClick={
-                                  preview
-                                    ? (event) => {
-                                        window.__ororaPendingCaptionSub = "title";
-                                        window.dispatchEvent(new CustomEvent("orora:info-caption-sub", { detail: "title" }));
-                                        select("pdInfoCaption")(event);
-                                      }
-                                    : undefined
-                                }
-                              >
-                                {tr(section.title)}
-                              </span>
-                            )}
-                            <div
-                              className="product-detail-value"
-                              style={captionBodyCss}
-                              onClick={
-                                preview
-                                  ? (event) => {
-                                      window.__ororaPendingCaptionSub = "body";
-                                      window.dispatchEvent(new CustomEvent("orora:info-caption-sub", { detail: "body" }));
-                                      select("pdInfoCaption")(event);
-                                    }
-                                  : undefined
-                              }
-                            >
-                              <ProductContent text={tr(normalizeProductBlockText(section.content))} />
-                            </div>
-                          </div>
-                        );
-                      }
-                      const title = section.title?.trim();
-                      const showTitle =
-                        title && title.toLocaleLowerCase("vi") !== PRODUCT_CONTENT_GROUPS[key].toLocaleLowerCase("vi");
-                      const showCaption = section.showText !== false && Boolean(showTitle || section.content?.trim());
-                      const effect = image && config.captionEffect !== "none" ? config.captionEffect : undefined;
-
-                      return (
-                        <div className="product-information-copy" key={blockKey}>
-                          {image && (
-                            <InformationImage
-                              key={image}
-                              src={image}
-                              alt={section.imageAlt?.trim() || (showTitle ? tr(title) : "")}
-                              imageName={section.imageAlt?.trim() || (showTitle ? tr(title) : `${tr(PRODUCT_CONTENT_GROUPS[key])} · Ảnh ${index + 1}`)}
-                              preview={preview}
-                              selectedClass={selectedClass}
-                              onSelect={select}
-                              steady={!preview && index === groups[key].findIndex(item => item.image?.trim?.())}
-                              forceLoading={replayingSkeleton}
-                            />
-                          )}
-                          {showCaption && (
-                            <div
-                              className={`${hasImages ? "product-information-media-text" : ""} ${selectedClass("pdInfoCaption")}`.trim()}
-                              data-text-effect={effect}
-                              data-builder-key={preview ? "pdInfoCaption" : undefined}
-                              onClick={
-                                preview
-                                  ? (event) => {
-                                      if (event.target === event.currentTarget) {
-                                        window.__ororaPendingCaptionSub = "box";
-                                        window.dispatchEvent(new CustomEvent("orora:info-caption-sub", { detail: "box" }));
-                                      }
-                                      select("pdInfoCaption")(event);
-                                    }
-                                  : undefined
-                              }
-                            >
-                              {showTitle && (
-                                <h3
-                                  style={captionTitleCss}
-                                  onClick={
-                                    preview
-                                      ? (event) => {
-                                          window.__ororaPendingCaptionSub = "title";
-                                          window.dispatchEvent(new CustomEvent("orora:info-caption-sub", { detail: "title" }));
-                                          select("pdInfoCaption")(event);
-                                        }
-                                      : undefined
-                                  }
-                                >
-                                  {tr(title)}
-                                </h3>
-                              )}
-                              {section.content?.trim() && (
-                                <div
-                                  className="product-section-content"
-                                  style={captionBodyCss}
-                                  onClick={
-                                    preview
-                                      ? (event) => {
-                                          window.__ororaPendingCaptionSub = "body";
-                                          window.dispatchEvent(new CustomEvent("orora:info-caption-sub", { detail: "body" }));
-                                          select("pdInfoCaption")(event);
-                                        }
-                                      : undefined
-                                  }
-                                >
-                                  <ProductContent text={tr(normalizeProductBlockText(section.content))} />
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
+                    {groups[key].map((section, index) =>
+                      !hasImages && key === "specifications" ? (
+                        <SpecificationRow key={section.id || index} section={section} {...captionProps} />
+                      ) : (
+                        <InformationCopyBlock
+                          key={section.id || index}
+                          section={section}
+                          index={index}
+                          groupKey={key}
+                          group={groups[key]}
+                          hasImages={hasImages}
+                          captionEffect={config.captionEffect}
+                          replayingSkeleton={replayingSkeleton}
+                          {...captionProps}
+                        />
+                      ),
+                    )}
                   </div>
                 )}
               </div>

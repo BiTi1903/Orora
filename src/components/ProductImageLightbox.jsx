@@ -1,4 +1,4 @@
-import {translatePhrase, useLocale} from "../lib/i18n";
+import { useStorefrontTranslate } from "../lib/i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import ModalDialog from "./ModalDialog";
 import { cdnSrc } from "../lib/image-cdn";
@@ -7,8 +7,7 @@ const distance = ([first, second]) => Math.hypot(first.x - second.x, first.y - s
 const clampZoom = (value) => Math.min(4, Math.max(1, value));
 
 export default function ProductImageLightbox({ src, images, initialIndex = 0, name, onClose, imageActions = false, initialPoint = null }) {
-  const locale = useLocale();
-  const tr = (text) => translatePhrase(text, locale);
+  const tr = useStorefrontTranslate();
   const gallery = Array.isArray(images) && images.length ? images : src ? [src] : [];
   const [index, setIndex] = useState(() => Math.max(0, Math.min(gallery.length - 1, initialIndex)));
   const [zoom, setZoom] = useState(initialPoint ? 2 : 1);

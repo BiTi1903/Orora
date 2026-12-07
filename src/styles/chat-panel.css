@@ -25,7 +25,7 @@
 .orora-chat-starters button { display: grid; grid-template-columns: 18px minmax(0, 1fr) 12px; align-items: start; gap: 6px; min-height: 68px; padding: 12px 9px; border: 1px solid #efd6e1; border-radius: 13px; background: #fff; color: var(--plum); font: 500 12px/1.5 var(--font-body); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .orora-chat-starters button > svg:first-child { color: var(--rose-deep); }
 .orora-chat-starters button > svg:last-child { color: #c3829c; margin-top: 2px; }
-.orora-chat-starters button:hover, .orora-chat-followups button:hover { background: #fff0f5; border-color: #df9fb8; }
+.orora-chat-starters button:hover { background: #fff0f5; border-color: #df9fb8; }
 .orora-chat-message { width: fit-content; max-width: 96%; margin: 14px 0; padding: 12px 13px; border: 1px solid #eedce4; border-radius: 16px 16px 16px 4px; background: #fff; min-width: 0; }
 .orora-chat-message.is-user { max-width: 88%; margin-left: auto; border-color: transparent; border-radius: 16px 16px 4px 16px; background: #b8446d; color: #fff; }
 .orora-chat-message-author { display: flex; align-items: center; gap: 5px; margin-bottom: 5px; color: #a8788d; font-size: 12px; font-weight: 600; letter-spacing: .03em; }
@@ -49,8 +49,6 @@
 .orora-chat-typing > span:nth-child(2) { animation-delay: .15s; }
 .orora-chat-typing > span:nth-child(3) { animation-delay: .3s; }
 .orora-chat-typing small { margin-left: 5px; font-size: 12px; }
-.orora-chat-followups { display: flex; flex-wrap: wrap; gap: 7px; margin: 14px 0 3px; }
-.orora-chat-followups button { min-height: 35px; max-width: 100%; padding: 7px 10px; border: 1px solid #e9cbd8; border-radius: 10px; background: #fff; color: var(--rose-deep); font: 400 12px/1.45 var(--font-body); cursor: pointer; text-align: left; overflow-wrap: anywhere; }
 .orora-chat-error { margin: 12px 0; padding: 12px; border: 1px solid #e8c4d2; border-radius: 12px; background: #fff1f6; color: #8e3f5c; }
 .orora-chat-error p { margin: 0 0 7px; font-size: 12px; }
 .orora-chat-error button { border: 0; background: transparent; color: var(--rose-deep); font: 600 12px/1.5 var(--font-body); text-decoration: underline; cursor: pointer; }
@@ -64,8 +62,8 @@
 .orora-chat-footer-note small { font-size: 12px; }
 .orora-chat-footer-note a { font-size: 12px; font-weight: 500; color: var(--rose-deep); }
 .orora-chat-arrow { flex-shrink: 0; }
-.orora-chat-links a, .orora-chat-followups button, .orora-chat-footer-note a { display: inline-flex; align-items: center; gap: 5px; }
-.orora-chat-followups button > span { min-width: 0; overflow-wrap: anywhere; }
+.orora-chat-links a,
+.orora-chat-footer-note a { display: inline-flex; align-items: center; gap: 5px; }
 .orora-chat-panel.is-compact { top: calc(var(--chat-viewport-top, 0px) + 8px); bottom: auto; height: calc(var(--chat-viewport-height, 100dvh) - 16px); max-height: calc(var(--chat-viewport-height, 100dvh) - 16px); min-height: 0; }
 .orora-chat-panel.is-compact .orora-chat-heading { padding-block: 10px; }
 .orora-chat-panel.is-compact .orora-chat-composer textarea { height: 36px; min-height: 36px; }
@@ -181,25 +179,6 @@
 @media(max-width:600px) { .orora-chat-panel[style*="--chat-choices-mobile-size:"] .orora-chat-starters button { font-size:var(--chat-choices-mobile-size) !important; }
 }
 /* The per-part variables override shared chat typography through specificity. */
-.orora-chat-panel .orora-chat-followups button {
-  font-family: var(--chat-followups-font-family, var(--chat-font, var(--font-body)));
-  font-size: var(--chat-followups-font-size, 12px);
-  font-weight: var(--chat-followups-font-weight, 400);
-  color: var(--chat-followups-color, var(--rose-deep));
-  letter-spacing: var(--chat-followups-letter-spacing, normal);
-  line-height: var(--chat-followups-line-height, 1.45);
-  font-style: var(--chat-followups-font-style, normal);
-  text-transform: var(--chat-followups-text-transform, none);
-  text-align: var(--chat-followups-text-align, left);
-  margin-top: var(--chat-followups-margin-top, 0);
-  margin-bottom: var(--chat-followups-margin-bottom, 0);
-  text-decoration: var(--chat-followups-text-decoration, none);
-}
-@media (max-width: 600px) {
-  .orora-chat-panel .orora-chat-followups button {
-    font-size: var(--chat-followups-mobile-size, var(--chat-followups-font-size, 12px));
-  }
-}
 .orora-chat-panel[style*="--chat-input-margin-top:"] .orora-chat-composer textarea { margin-top: var(--chat-input-margin-top) !important; }
 .orora-chat-panel[style*="--chat-input-margin-bottom:"] .orora-chat-composer textarea { margin-bottom: var(--chat-input-margin-bottom) !important; }
 .orora-chat-panel[style*="--chat-placeholder-margin-top:"] .orora-chat-composer textarea::placeholder { margin-top: var(--chat-placeholder-margin-top) !important; }

@@ -1,0 +1,188 @@
+/* Khung chờ tải trang, điểm đánh giá dưới giá, xem ảnh lớn (lightbox), dải cam kết dưới nút mua. */
+/* 2-column loading skeleton matching PDP layout */
+.product-detail-skeleton {
+  width: 86%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 132px 0 80px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 56px;
+  align-items: start;
+}
+.product-skeleton-gallery,
+.product-skeleton-info {
+  display: grid;
+  gap: 16px;
+}
+.product-skeleton-thumbs {
+  display: flex;
+  gap: 10px;
+}
+.product-skeleton-block {
+  border-radius: 14px;
+  background: linear-gradient(110deg, var(--skeleton-base, #fcebf1) 15%, var(--skeleton-shine, #fff8fb) 42%, var(--skeleton-base, #fcebf1) 70%);
+  background-size: 220% 100%;
+  animation: product-info-shimmer var(--skeleton-speed, 1.4s) ease-in-out infinite;
+}
+:root[data-skeleton-static] .product-skeleton-block { animation: none; background: var(--skeleton-base, #fcebf1); }
+.product-skeleton-block.is-media { aspect-ratio: 3 / 4; max-width: 440px; width: 100%; border-radius: 24px; }
+.product-skeleton-block.is-thumb { width: 52px; height: 52px; border-radius: 12px; }
+.product-skeleton-block.is-eyebrow { width: 88px; height: 22px; border-radius: 999px; }
+.product-skeleton-block.is-title { width: 84%; height: 48px; }
+.product-skeleton-block.is-price { width: 38%; height: 34px; }
+.product-skeleton-block.is-line { width: 100%; height: 18px; border-radius: 8px; }
+.product-skeleton-block.is-short { width: 68%; }
+.product-skeleton-block.is-cta { width: 100%; max-width: 420px; height: 54px; margin-top: 12px; border-radius: 18px; }
+@media (max-width: 768px) {
+  .product-detail-skeleton {
+    width: calc(100% - 32px);
+    padding: 92px 0 60px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .product-skeleton-block.is-media { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-skeleton-block { animation: none; }
+}
+
+/* Rating summary link under product price */
+.product-rating-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rose-deep) 5%, var(--bg-soft, #fff));
+  color: var(--plum);
+  font: 500 13px/1.3 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease;
+}
+.product-rating-summary:hover {
+  border-color: var(--rose-deep);
+  background: color-mix(in srgb, var(--rose-deep) 10%, var(--bg-soft, #fff));
+}
+.product-rating-summary:focus-visible {
+  outline: 2px solid var(--rose-deep);
+  outline-offset: 2px;
+}
+.product-rating-summary-stars {
+  color: var(--rose-deep);
+  letter-spacing: 1px;
+}
+.product-rating-summary-count {
+  color: var(--plum-soft);
+  font-weight: 400;
+}
+
+/* Fullscreen Product Image Lightbox */
+.product-lightbox {
+  width: min(94vw, 980px);
+  max-height: 92dvh;
+}
+/* Mở ảnh lớn: hiện dần thay vì bật đột ngột (chỉ đổi opacity, không đổi kích thước khung). */
+dialog.product-lightbox.orora-modal[open] { animation: orora-lightbox-in .26s cubic-bezier(.16,1,.3,1); }
+@keyframes orora-lightbox-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { dialog.product-lightbox.orora-modal[open] { animation: none; } }
+.product-lightbox .orora-modal-heading h2 {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.product-lightbox .orora-modal-heading {
+  justify-content: flex-end;
+}
+.product-lightbox-nav-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.product-lightbox-nav-group button {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-soft, #fff);
+  color: var(--plum);
+  font: 600 14px/1 var(--font-body);
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.product-lightbox-nav-group button:hover:not(:disabled) {
+  border-color: var(--rose-deep);
+  color: var(--rose-deep);
+}
+.product-lightbox-view {
+  position: relative;
+  width: 100%;
+  height: 62dvh;
+  overflow: auto;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft, #fffafc);
+  display: flex;
+  touch-action: none;
+  overscroll-behavior: contain;
+  cursor: zoom-in;
+}
+.product-lightbox-view[data-zoomed="true"] {
+  cursor: grab;
+}
+.product-lightbox-view img {
+  display: block;
+  max-height: none;
+  max-width: none;
+  flex: none;
+  align-self: flex-start;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  margin: auto;
+  user-select: none;
+}
+.product-lightbox-view[data-zoomed="true"] img {
+  max-height: none;
+}
+/* Compact policy trust strip under buy actions */
+.product-trust-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--rose-deep) 14%, var(--line));
+}
+.product-trust-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--rose-deep) 16%, var(--line));
+  background: color-mix(in srgb, var(--rose-deep) 4%, #fff);
+  color: var(--plum);
+  font: 500 12px/1.25 var(--font-body);
+}
+.product-trust-chip svg {
+  color: var(--rose-deep);
+  flex-shrink: 0;
+}
+@media (max-width: 900px) {
+  .product-trust-strip {
+    gap: 6px;
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+  .product-trust-chip {
+    padding: 5px 10px;
+    font-size: 11.5px;
+  }
+}

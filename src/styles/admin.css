@@ -100,15 +100,11 @@
 }
 
 /* ---- lưới + thẻ ---- */
-.admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px; margin-top: 14px; }
 
 .admin-card {
   padding: 16px 18px; background: var(--ad-surface); border: 1px solid var(--a-line);
   border-radius: var(--ad-r-lg); box-shadow: none;
 }
-
-.admin-stat { display: flex; flex-direction: column; gap: 6px; }
-.admin-stat strong { font-family: inherit; font-variant-numeric: tabular-nums; font-size: 28px; font-weight: 600; color: var(--ad-ink); line-height: 1.1; }
 
 .admin-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 
@@ -205,43 +201,28 @@
   background-color: var(--ad-surface); color: var(--a-ink); font: inherit; font-size: 13px;
 }
 .product-row-actions select:focus-visible { outline: 2px solid var(--a-deep); outline-offset: 2px; }
-
-.admin-orders-list { display: grid; gap: 16px; }
-.admin-order-heading { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
 .admin-order > p { margin: 10px 0; font-size: 14px; overflow-wrap: anywhere; }
 .admin-order summary { cursor: pointer; padding-block: 10px; font-size: 14px; }
-.admin-order-customer p { margin: 8px 0; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
-
-.admin-order-heading h2 { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 
 .admin-order-list-scroll { overflow-x: auto; }
 .admin-order-list-scroll table { min-width: 720px; }
-.order-status-check { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .admin-order-detail { margin-top: 24px; scroll-margin-top: 24px; }
 .admin-order-detail h3 { font-size: 17px; margin: 18px 0 10px; }
 .admin-order-detail p { margin: 8px 0; overflow-wrap: anywhere; }
 .order-preserve-text { white-space: pre-wrap; }
-.order-status-options { margin: 18px 0; padding: 14px; border: 1px solid var(--a-line); border-radius:var(--ad-r-md); display: flex; flex-wrap: wrap; gap: 16px; }
-.order-status-options label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .order-mail-event { margin: 12px 0; padding: 14px; border: 1px solid var(--a-line); border-radius:var(--ad-r-md); }
 .order-mail-event summary { cursor: pointer; font-size: 14px; overflow-wrap: anywhere; }
 .order-mail-event pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13px; line-height: 1.7; background: var(--ad-page); padding: 12px; border-radius: var(--ad-r-md); }
-.order-mail-manual { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--a-line); }
 
 /* Task navigation keeps each email workflow separate without losing drafts. */
 .admin-section-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; padding: 6px; border: 1px solid var(--a-line); border-radius:var(--ad-r-lg); background: var(--ad-surface); }
 .admin-section-tabs button { border: 0; border-radius: var(--ad-r-md); padding: 12px 16px; background: transparent; color: var(--a-ink); font: inherit; font-size: 14px; cursor: pointer; }
 .admin-section-tabs button[aria-current="page"] { background: var(--ad-primary-soft); color: var(--ad-primary-strong); font-weight: 600; }
 .admin-section-tabs button:focus-visible { outline: 2px solid var(--a-deep); outline-offset: 2px; }
-.admin-order-toolbar { display: flex; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
-.admin-order-toolbar .admin-field:first-child { flex: 1; min-width: min(260px, 100%); }
-.admin-order-toolbar .admin-field:last-child { min-width: 190px; }
-.order-detail-grid > div { min-width: 0; padding: 16px; background: var(--ad-page); border-radius:var(--ad-r-md); }
 .admin-order-list-scroll tr:has(button[aria-expanded="true"]) { background: var(--ad-primary-soft); }
 @media (max-width: 600px) {
   .admin-section-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
   .admin-section-tabs button { padding: 12px 8px; font-size: 13px; }
-  .admin-order-toolbar .admin-field { width: 100%; }
   .admin-order-list-scroll { padding: 0; border: 0; background: transparent; }
   .admin-order-list-scroll table { min-width: 0; display: block; }
   .admin-order-list-scroll thead { display: none; }
@@ -256,7 +237,6 @@
   .admin-order-list-scroll td.order-pick-cell::before { display: none; }
   .admin-order-list-scroll td:last-child { border: 0; }
   .admin-order-list-scroll td:last-child button { width: 100%; }
-  .order-detail-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 .admin-email-panel:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
@@ -267,14 +247,9 @@
 .newsletter-recipient-list .admin-check { padding: 10px 4px; overflow-wrap: anywhere; }
 .newsletter-recipient-picker input[type="checkbox"], .newsletter-recipient-picker input[type="radio"] { flex: 0 0 18px; padding: 0; }
 .newsletter-recipient-list:focus-visible { outline: 2px solid var(--a-deep); outline-offset: 2px; }
-
-.admin-customer-order-scroll { margin-top: 18px; overflow-x: auto; }
-.admin-customer-order-scroll table { min-width: 760px; }
-.admin-customer-order-scroll td:first-child { overflow-wrap: anywhere; }
 .order-summary-note { display: block; margin-top: 6px; color: var(--a-deep); }
 
 .order-mail-history-filters { margin-bottom: 18px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
-.order-mail-history-list { max-height: 650px; overflow-y: auto; }
 
 .admin-filter-panel { margin: 16px 0; padding: 16px; border: 1px solid var(--a-line); border-radius: var(--ad-r-lg); background: var(--ad-surface); }
 .admin-filter-panel summary { cursor: pointer; font-size: 14px; color: var(--a-deep); }
@@ -285,8 +260,6 @@
 .mail-history-table-scroll table { min-width: 900px; }
 .mail-history-table-scroll td { overflow-wrap: anywhere; }
 .mail-history-table-scroll thead th { position: sticky; top: 0; background: var(--ad-surface); }
-
-.order-mail-custom { margin: 18px 0; padding: 16px; border: 1px solid var(--a-line); border-radius: var(--ad-r-lg); }
 
 .mail-history-subject { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -496,22 +469,11 @@
 .care-product-choice span { display:grid; min-width:0; gap:4px; overflow-wrap:anywhere; }
 .care-product-choice small { color:var(--ad-muted); }
 
-.admin-preview-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-top:24px; }
-.admin-preview-toolbar h3 { margin:0; }
-.admin-preview-toolbar [role="switch"][aria-checked="true"] { color:var(--ad-surface); background:var(--a-deep); }
-.admin-preview-hidden { padding:24px; border:1px dashed var(--a-line); border-radius:var(--ad-r-lg); background:#fff7fa; color:var(--a-plum); }
-
 .admin-sort-btn { display:inline-flex; align-items:center; gap:5px; padding:2px 4px; margin:-2px -4px; border:0; border-radius:6px; background:transparent; color:inherit; font:inherit; letter-spacing:inherit; text-transform:inherit; cursor:pointer; white-space:nowrap; transition:color .14s ease, background .14s ease; }
 .admin-sort-btn:hover { color:var(--ad-primary); background:rgba(184,68,109,.06); }
 .admin-sort-btn.is-active { color:var(--ad-primary); }
 .admin-sort-icon { font-size:11px; opacity:.5; }
 .admin-sort-btn.is-active .admin-sort-icon, .admin-sort-btn:hover .admin-sort-icon { opacity:1; }
-.admin-overview-grid { margin-bottom:20px; }
-.admin-overview-grid .admin-stat { text-align:left; cursor:pointer; transition:border-color .16s ease, box-shadow .16s ease, transform .16s ease; }
-.admin-overview-grid .admin-stat:hover { border-color:var(--ad-line-rose); box-shadow:0 6px 16px rgba(58,22,40,.06); transform:translateY(-1px); }
-.admin-overview-grid .admin-stat strong { font-variant-numeric:tabular-nums; }
-.admin-overview-grid .admin-stat.is-highlight { border-color:color-mix(in srgb,var(--ad-primary) 35%,var(--a-line)); background:#fff8fb; }
-.admin-overview-grid .admin-stat.is-highlight strong { color:var(--ad-primary); }
 .admin-today-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
 .admin-today-head h2 { margin:0 0 4px; font-size:17px; }
 .admin-today-head p { margin:0; font-size:13px; }
@@ -627,12 +589,8 @@
 .admin-table tbody tr:hover { background-color: #fdf8fa; }
 .admin-section-tabs { align-items: stretch; gap: 4px; padding: 4px; background: var(--ad-surface); border-radius: var(--ad-r-md); }
 .admin-section-tabs button { min-width: 0; line-height: 1.5; overflow-wrap: anywhere; }
-
-.admin-order-heading .admin-badge { align-self: start; }
 .admin-image-side { min-width: min(220px, 100%); }
 .admin-success, .admin-error { line-height: 1.6; overflow-wrap: anywhere; }
-
-.admin-grid > .admin-card { margin-top: 0; }
 .admin-top > div, .admin-top > h1 { min-width: 0; }
 .admin-login-card { text-align: left; }
 .admin-login-card > div:first-child { text-align: center; }
@@ -652,17 +610,12 @@
 
 .admin-confirm-dialog .admin-btn.danger { background: var(--ad-danger-action); color: var(--ad-on-danger); border-color: var(--ad-danger-action); }
 .admin-confirm-dialog .admin-btn.danger:hover:not(:disabled) { background: var(--ad-danger-action-hover); border-color: var(--ad-danger-action-hover); }
-
-.admin-order-phone { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
-.order-mail-quick-filters { margin-bottom:12px; }
-.admin-order-detail-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:12px; }
 @media (min-width:769px) {
   .admin-order-list-scroll { max-height:65vh; overflow:auto; }
   .admin-order-list-scroll thead th { position:sticky; top:0; z-index:1; background:var(--ad-surface); }
 }
 @media (max-width:768px) {
   .admin-order-fullscreen.orora-modal[open] { width:100%; max-width:none; height:var(--modal-viewport-height,100dvh); max-height:var(--modal-viewport-height,100dvh); margin:0; border-radius:0; }
-  .admin-order-fullscreen .admin-order-detail-actions { position:sticky; bottom:0; padding:8px 0 max(8px,env(safe-area-inset-bottom)); background:var(--ad-surface,#fff); }
 }
 
 /* ---- Operational 2-column layouts (Medusa/Polaris style) ---- */
@@ -969,13 +922,6 @@
 }
 
 /* Thao tác cài đặt một lần (Webhook PayOS) gom vào menu nhỏ, không chiếm thanh công cụ hằng ngày. */
-.admin-setup-menu { position: relative; }
-.admin-setup-menu > summary { list-style: none; cursor: pointer; }
-.admin-setup-menu > summary::-webkit-details-marker { display: none; }
-.admin-setup-menu > summary::after { content: "▾"; margin-left: 6px; font-size: 11px; }
-.admin-setup-menu-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; display: grid; gap: 10px; width: min(300px, 86vw); padding: 14px; border: 1px solid var(--ad-line-rose, #f0d6e1); border-radius: var(--ad-r-md, 10px); background: var(--ad-surface, #fff); box-shadow: 0 12px 30px rgba(58, 21, 38, .12); }
-.admin-setup-menu-panel p { margin: 0; font-size: 13px; }
-@media (max-width: 600px) { .admin-setup-menu-panel { position: static; width: auto; margin-top: 8px; } }
 
 /* Thu gọn menu quản trị khi đang ở trình chỉnh giao diện (chỉ máy tính). */
 .admin-side-collapse { display: none; }
@@ -1204,18 +1150,6 @@ button.kpi-card:hover { border-color:var(--ad-line-rose, #f0d6e1); box-shadow:0 
 .order-status-steps li.is-current { color: var(--ad-ink); font-weight: 600; }
 .order-status-cancelled { margin: 4px 0 12px; padding: 8px 12px; border-radius: 8px; background: #fbe6ec; color: #9a3358; font-weight: 600; }
 /* Customer VIP & Replenishment segments */
-.admin-customer-segments {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 12px;
-}
-.admin-customer-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  align-items: center;
-}
 .admin-badge.is-warm {
   background: #fff4e5;
   color: #9a5400;
