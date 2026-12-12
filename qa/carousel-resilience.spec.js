@@ -80,3 +80,22 @@ test('fixed actions stay on the visible product while a transition starts',async
  await expect(view).toHaveAttribute('href','/product/san-pham-2');
  await expect(cart).toHaveAccessibleName(/Sản phẩm 2/);
 });
+
+test('a tap between paint and the visibility callback uses the centered item for both actions',async({page})=>{
+ await catalog(page);
+ const result=await page.locator('.gallery-viewport').evaluate(el=>{
+  const track=el.querySelector('.gallery-track');
+  const step=track.firstElementChild.getBoundingClientRect().width+parseFloat(getComputedStyle(track).columnGap);
+  track.style.transition='none';
+  // Simulate a compositor update and click in the same task, ahead of the observer.
+  const result={};
+  window.addEventListener('orora-cart-add',event=>{result.id=event.detail.id},{once:true});
+  track.style.transform='translateX('+(-step)+'px)';
+  el.querySelector('.gallery-fixed-links .card-cart-button').click();
+  track.style.transform='translateX('+(-2*step)+'px)';
+  document.addEventListener('click',event=>{result.href=event.target.getAttribute('href')},{once:true});
+  el.querySelector('.gallery-fixed-links .buy-button').click();
+  return result;
+ });
+ expect(result).toEqual({id:'2',href:'/product/san-pham-3'});
+});

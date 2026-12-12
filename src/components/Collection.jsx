@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import {useClassicLayout} from '../lib/storefront-layout';
 import {useLocale, translatePhrase} from "../lib/i18n";
 import {secondaryProductImages} from "../lib/product-content";
@@ -106,6 +107,18 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
     return () => observer.disconnect();
   }, [looping, count, perView, products]);
   const activeIndex = looping && window.IntersectionObserver ? visibleIndex : index;
+
+  // IntersectionObserver can arrive a frame late. Resolve the actual slot at
+  // activation, before the link or cart button receives the bubbling click.
+  function syncFixedActions() {
+    const view = viewRef.current;
+    const track = view?.querySelector(".gallery-track");
+    if (!track || preview) return;
+    const step = track.firstElementChild.getBoundingClientRect().width + gap;
+    const offset = view.getBoundingClientRect().left - track.getBoundingClientRect().left;
+    const current = Math.max(0, Math.min(count, Math.round(offset / step)));
+    if (current !== activeIndex) flushSync(() => setVisibleIndex(current));
+  }
 
   const setSlide = useCallback((next) => {
     indexRef.current = next;
@@ -302,7 +315,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
         ))}
       </div>
 
-      {(stationary || stationaryCart) && <div className="gallery-fixed-links" style={{
+      {(stationary || stationaryCart) && <div className="gallery-fixed-links" onClickCapture={syncFixedActions} style={{
         gridTemplateColumns: `repeat(${perView}, minmax(0, 1fr))`, gap,
         "--view-width": `${cardStyles.desktopActions?.buttonWidth ?? 104}px`,
         "--view-bg": cardStyles.desktopActions?.background,
