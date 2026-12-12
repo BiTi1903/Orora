@@ -56,3 +56,21 @@ test('default hint timing is 5 seconds before first display, 3 visible and 10 hi
  await page.clock.runFor(9900);await expect(hint).toHaveCount(0);
  await page.clock.runFor(100);await expect(hint).toBeVisible();
 });
+
+test('chat avoids product copy and lookbook media, then returns after scrolling',async({page})=>{
+ test.skip(page.viewportSize().width>768,'Mobile launcher');
+ await mount(page,`import Chat from '/src/components/ChatButton.jsx';
+  function Fixture(){return R.createElement(R.Fragment,null,R.createElement('main',{style:{height:3600}},
+   R.createElement('p',{className:'product-detail-description',style:{position:'absolute',top:1200,width:'100%',height:150}},'Mô tả'),
+   R.createElement('div',{className:'lookbook-media',style:{position:'absolute',top:2300,width:'100%',height:210}})),R.createElement(Chat))}
+  ${render('R.createElement(Fixture)')}`,{'hooks/useHomeContent.js':'export default function home(){return {loading:false,chatSettings:{hintEnabled:false}}}'});
+ const button=page.locator('.chat-button');
+ await expect(button).toBeVisible();
+ const rect=await button.boundingBox();
+ for(const top of [1200,2300]){
+  await page.evaluate(y=>window.scrollTo({top:y,behavior:'instant'}),top-rect.y+32);
+  await expect(button).toBeHidden();
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+  await expect(button).toBeVisible();
+ }
+});

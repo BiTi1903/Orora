@@ -41,3 +41,20 @@ test('public hero bootstrap still arrives after an early realtime error and live
  assert.equal(store.getSnapshot().heroTitle,'ORORA');assert.equal(store.getSnapshot().shellReady,true);assert.equal(store.getSnapshot().error,true);
  next({heroTitle:'ORORA mới'});assert.equal(store.getSnapshot().heroTitle,'ORORA mới');assert.equal(store.getSnapshot().error,undefined);stop();
 });
+
+test('early sections preserve CMS order and skip hidden or unneeded blocks', () => {
+ const config = {
+  homeSectionOrder: ['lookbook','features','about','collection','reviews'],
+  sectionVisibility: {about:false, productdetail:false},
+  lookbook: {enabled:false}, storyTitle:'hidden', featuresTitle:'Benefits',
+  reviews:[{text:'below shop'}], collectionTitle:'Products', productDetailStyles:{imageLayout:{radius:12}},
+  shopLinks: {paymentMethods:[]}, shippingSettings:{enabled:true},
+ };
+ const {content} = publicHomeShell(config);
+ assert.deepEqual(content.shellSections, ['features','collection']);
+ assert.equal(content.featuresTitle,'Benefits');
+ assert.equal(content.collectionTitle,'Products');
+ assert.equal(content.sectionVisibility.productdetail,false);
+ for (const field of ['storyTitle','lookbook','reviews','shippingSettings','shopLinks']) assert.equal(content[field],undefined);
+ assert.deepEqual(publicHomeShell({...config,sectionVisibility:{collection:false}}).content.shellSections,[]);
+});

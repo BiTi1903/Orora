@@ -5,7 +5,7 @@ test('failed catalog reads stay distinct from empty results, preserve admin text
  await mount(page,`import Collection from '/src/components/Collection.jsx';${render('R.createElement(Collection)')}`,{
   'hooks/useHomeContent.js':`export default function home(){return {loading:false,collectionTitle:'Sản phẩm',collectionStyles:{loadError:{title:'Danh sách chưa tải được',text:'Bạn thử lại nhé',retryLabel:'Tải danh sách',titleStyle:{color:'#123456'}}}}}`,
   'hooks/useCategories.js':'export default function categories(){return {categories:[]}}',
-  'lib/api.js':`export async function getPublicProducts(){if(!window.__allowRead)throw new Error('Private database diagnostic');return [{id:'1',name:'Serum',slug:'serum',price:'100000'}]}`,
+  'lib/public-catalog.js':`export async function getPublicProducts(){if(!window.__allowRead)throw new Error('Private database diagnostic');return [{id:'1',name:'Serum',slug:'serum',price:'100000'}]}`,
  });
  const error=page.getByRole('alert');await expect(error).toContainText('Danh sách chưa tải được');await expect(error.getByRole('heading')).toHaveCSS('color','rgb(18, 52, 86)');await expect(page.getByText('Sản phẩm sẽ sớm được cập nhật.',{exact:true})).toHaveCount(0);
  expect(await page.locator('body').innerText()).not.toContain('Private database diagnostic');await page.evaluate(()=>window.__allowRead=true);await page.getByRole('button',{name:'Tải danh sách',exact:true}).click();await expect(error).toHaveCount(0);await expect(page.getByText('Serum',{exact:true})).toBeVisible();await fit(page);

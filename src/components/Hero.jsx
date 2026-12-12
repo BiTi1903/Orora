@@ -1,5 +1,5 @@
 import {localizedPath} from "../lib/locale-path";
-import {useClassicLayout, heroSecondaryColor} from '../lib/storefront-layout';
+import {useClassicLayout, heroSecondaryColor, heroAccentStyle} from '../lib/storefront-layout';
 import {navigationLabel,useLocale} from "../lib/i18n";
 import useVisiblePlayback from "../hooks/useVisiblePlayback";
 import ButtonIcon from "./ButtonIcon";
@@ -47,6 +47,7 @@ function Hero({
   const [paintedImage,setPaintedImage]=useState("");
   const fontState=useHeroFonts();
   const hs=c.heroStyles||{};
+  const accent = toCss(heroAccentStyle(hs.rotatorAccent), {responsive:true});
   const shared = hs.pinkActions ?? hs.classicActions ?? {};
   const pinkText = !classic ? {fontFamily:"var(--font-body)",fontWeight:500,fontSize:14,color:"#923655",...toCss(shared,{responsive:true})} : {};
   // Bố cục không-classic: nút chính mặc định là nút tô màu thương hiệu (chữ trắng) để khách nhận ra là nút bấm;
@@ -286,8 +287,8 @@ function Hero({
         >
           <span className="rotator-prefix">{c.heroRotatorPrefix ?? "Làn da"}</span>{" "}
           <span className="rotator-box">
-            {words.map((word,index)=><span className="rotator-measure" aria-hidden="true" key={index} style={toCss(hs.rotatorAccent,{responsive:true})}>{word}</span>)}
-            <em key={preview ? previewWord : i} className={i===0 ? "is-initial" : undefined} style={toCss(hs.rotatorAccent,{responsive:true})}>
+            {words.map((word,index)=><span className="rotator-measure" aria-hidden="true" key={index} style={accent}>{word}</span>)}
+            <em key={preview ? previewWord : i} className={i===0 ? "is-initial" : undefined} style={accent}>
               {preview ? previewWord : words[i % words.length]}
             </em>
           </span>{" "}

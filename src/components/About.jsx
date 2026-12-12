@@ -337,7 +337,7 @@ function About({
   onSelect,
 }) {
   const home=useHomeContent();
-  const loaded=!home.loading;
+  const loaded=!home.loading || home.shellReady;
 
   const builder = preview
     ? previewData || {}

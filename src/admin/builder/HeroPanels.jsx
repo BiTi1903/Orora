@@ -3,7 +3,7 @@ import {contrastRatio} from "../../lib/color-contrast";
 import ImageUploadControl from "./ImageUploadControl";
 import { UnitNumber, SettingGroup, StyleTypographyBlock, ColorField } from "./ui";
 
-import {heroSecondaryColor} from "../../lib/storefront-layout";
+import {heroSecondaryColor, heroAccentStyle} from "../../lib/storefront-layout";
 
 function HeroFieldSettings({ data, hero, onChange, classic, selected }) {
   const fieldId=useId();
@@ -225,7 +225,7 @@ export function HeroSettings(props) {
     {!props.classic && data?.type === "heroButton" ? <StyleTypographyBlock title="Kiểu chữ chung cho hai nút" style={(hero.heroStyles?.pinkActions ?? hero.heroStyles?.classicActions) || {}} onStyleChange={patch=>style('pinkActions',patch)}/> : ["heroText", "heroButton"].includes(data?.type) && <StyleTypographyBlock title="Kiểu chữ phần đang chọn" style={hero.heroStyles?.[selected] || {}} onStyleChange={patch => style(selected, patch)}/>}
     {data?.type === "heroRotator" && <>
       <StyleTypographyBlock title="Chữ trước / sau" style={hero.heroStyles?.rotator || {}} onStyleChange={patch => style('rotator', patch)}/>
-      <StyleTypographyBlock title="Từ thay đổi — kiểu chữ và độ đậm" style={hero.heroStyles?.rotatorAccent || {}} onStyleChange={patch => style('rotatorAccent', patch)}/>
+      <StyleTypographyBlock title="Từ thay đổi — kiểu chữ và độ đậm" style={heroAccentStyle(hero.heroStyles?.rotatorAccent)} onStyleChange={patch => style('rotatorAccent', patch)}/>
     </>}
     {["chip1", "chip2", "chip3"].includes(selected) && (
       <SettingGroup title="Hiển thị nhãn Hero">

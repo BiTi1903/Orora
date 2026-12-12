@@ -35,7 +35,7 @@ import { loadOrderForm } from "../lib/load-order-form";
 import { availablePaymentMethods, formatProductPrice, formatVnd, parseVndPrice, purchaseChannelLabels, socialShopUrl } from "../lib/commerce";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { getProduct } from "../lib/api";
+import { getProduct } from "../lib/public-catalog";
 import { peekPublicProduct } from "../lib/product-catalog-peek";
 import useHomeContent from "../hooks/useHomeContent";
 import { toCss } from "../lib/typography";
@@ -156,7 +156,7 @@ function ProductDetail({
 
   const stockMap = useStorefrontStock([product?.id], !preview);
   useLoadingProgress(!preview && product === undefined);
-  const acceptsWebsiteOrders = availablePaymentMethods(home).length > 0;
+  const acceptsWebsiteOrders = !home.loading && !home.error && availablePaymentMethods(home).length > 0;
   const showMobileBuy = Boolean(product) && (preview || acceptsWebsiteOrders);
   const mobileViewport = useSyncExternalStore(subscribeMobileBuy, readMobileBuy, () => false);
   const pinBuyBar = !preview && mobileViewport;
@@ -214,7 +214,7 @@ function ProductDetail({
   useProductPanelSize(pageRef, product, ps.imageLayout);
   useProductReveal(pageRef, product, preview);
 
-  /* ---------- lấy sản phẩm từ Firestore ---------- */
+  /* ---------- lấy sản phẩm từ danh mục công khai ---------- */
   useEffect(() => {
     if (preview) return;
 
@@ -684,7 +684,7 @@ function ProductDetail({
       </div>
       </div>
 
-      <RecentlyViewedProducts
+      {(!home.loading || preview) && <RecentlyViewedProducts
         currentId={product.id}
         preview={preview}
         previewProducts={previewProducts}
@@ -692,7 +692,7 @@ function ProductDetail({
         selectedClass={selectedClass}
         select={select}
         tr={tr}
-      />
+      />}
 
       {(checkoutError || opening) && createPortal(
         <div className="checkout-loading-status" role="status">

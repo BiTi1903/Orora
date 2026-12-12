@@ -1,4 +1,4 @@
-// Cổng chung cho phần cần Firebase ở trang chủ (cấu hình trực tiếp, danh mục, danh sách sản phẩm cho giỏ/tìm kiếm).
+// Cổng chung cho phần cần Firebase ở trang chủ (cấu hình trực tiếp và danh mục phân loại).
 // Trang chủ có bản dựng sẵn (storefront-shell) thì Hero hiện từ bản đó; đợi trang vẽ xong và trình duyệt rảnh mới mở cổng,
 // để mã Firebase (khoảng 140 KB) và lần dựng lại cả trang không tranh CPU với Hero lúc đầu.
 // Trang khác (sản phẩm, Admin…) hoặc không có bản dựng sẵn: mở cổng ngay.

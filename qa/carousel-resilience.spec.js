@@ -62,3 +62,21 @@ test('stationary view links follow swipes and wraparound; the saved option resto
   expect(Math.abs(image.width-card.width*.92)).toBeLessThan(1);
  }
 });
+
+test('fixed actions stay on the visible product while a transition starts',async({page})=>{
+ await catalog(page);
+ const view=page.locator('.gallery-fixed-links .buy-button').first();
+ const cart=page.locator('.gallery-fixed-links .card-cart-button').first();
+ // Read at the moment the track starts, before the first card leaves its slot.
+ const link=await page.locator('.gallery-viewport').evaluate(el=>new Promise(resolve=>{
+  const track=el.querySelector('.gallery-track');
+  track.addEventListener('transitionrun',event=>{
+   if(event.target!==track)return;
+   resolve(el.querySelector('.gallery-fixed-links .buy-button').getAttribute('href'));
+  });
+  el.querySelector('.gallery-nav.next').click();
+ }));
+ expect(link).toBe('/product/san-pham-1');
+ await expect(view).toHaveAttribute('href','/product/san-pham-2');
+ await expect(cart).toHaveAccessibleName(/Sản phẩm 2/);
+});

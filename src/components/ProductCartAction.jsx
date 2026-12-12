@@ -12,7 +12,7 @@ export default function ProductCartAction({id, name, stock, styles, preview}) {
     const {x,y,width,height} = event.currentTarget.getBoundingClientRect();
     window.dispatchEvent(new CustomEvent("orora-cart-add",{detail:{id,source:{x,y,width,height}}}));
   }
-  return <button type="button" className="card-cart-button" disabled={stock === "out"}
+  return <button type="button" className="card-cart-button" disabled={styles.cartPending || stock === "out"}
     aria-label={name ? `${text} · ${name}` : text} onClick={add}>
     <ButtonIcon name="productCart" defaultSize={22} allowHidden={false}/>
   </button>;

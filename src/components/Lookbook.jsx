@@ -250,7 +250,7 @@ export function LookbookView({ value, products = [], preview = false, compact = 
 
 export default function Lookbook() {
   const home = useHomeContent();
-  const hasLookbook = !home.loading && home.lookbook?.enabled !== false && Array.isArray(home.lookbook?.items) && home.lookbook.items.some((item) => item?.enabled !== false && safeVideoUrl(item?.videoUrl));
+  const hasLookbook = (!home.loading || home.shellReady) && home.lookbook?.enabled !== false && Array.isArray(home.lookbook?.items) && home.lookbook.items.some((item) => item?.enabled !== false && safeVideoUrl(item?.videoUrl));
   const { products } = useProducts({ enabled: hasLookbook });
   if (!hasLookbook) return null;
   return <LookbookView value={home.lookbook} products={products} />;

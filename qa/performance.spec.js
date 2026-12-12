@@ -182,3 +182,32 @@ test('first-screen motion starts before visibility callbacks; hero batches point
   expect(counts).toEqual([0,1]);
  }
 });
+
+test('early shop and product photo work before live settings, while checkout waits', async ({page}) => {
+ const {publicHomeShell}=await import('../src/lib/home-shell.js');
+ const home={heroTitle:'ORORA',heroRotator:['dịu nhẹ'],heroStyles:{rotatorAccent:{color:'#ff80a6'}},
+  shopButtonText:'Xem sản phẩm',navStyles:{surfaces:{layout:'pink'}},
+  homeSectionOrder:['collection'],collectionTitle:'Sản phẩm',sectionVisibility:{about:false,productneeds:false,footer:false}};
+ const products=[{id:'1',name:'Gel',slug:'gel',image:'/gel.svg',price:'349000'}];
+ await page.route('**/api/storefront-shell',route=>route.fulfill({json:publicHomeShell(home)}));
+ await page.route('**/api/storefront/catalog',route=>route.fulfill({json:{products}}));
+ await page.route('**/api/storefront/stock*',route=>route.fulfill({json:{availability:{}}}));
+ await page.route('**/gel.svg',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="650" height="650"/>'}));
+ await page.route('**/src/lib/live-home-client.js*',route=>route.fulfill({contentType:'application/javascript',body:
+  'export function listenHome(next){window.publish=next;return()=>{}};export function listenCategories(next){next([]);return()=>{}}'}));
+ await page.goto('/');
+ await expect(page.locator('.rotator-box em')).toHaveCSS('color','rgb(172, 54, 95)');
+ await page.locator('.hero-btn-primary').click();
+ await expect(page.locator('#shop')).toBeInViewport();
+ await expect(page.locator('#shop .card-cart-button').first()).toBeDisabled();
+ await page.goto('/product/gel');
+ const photo=page.locator('.product-detail-main-img').first();
+ await expect(photo).toBeVisible();
+ await expect(page.locator('.product-mobile-buy-cta, .purchase-cta-buy')).toHaveCount(0);
+ await photo.evaluate(node=>window.previousImage=node);
+ await page.waitForFunction(()=>typeof window.publish==='function');
+ await page.evaluate(value=>window.publish(value),home);
+ await expect(page.getByRole('button',{name:'Mua ngay',exact:true}).first()).toBeVisible();
+ expect(await photo.evaluate(node=>node===window.previousImage)).toBe(true);
+ await fit(page);
+});

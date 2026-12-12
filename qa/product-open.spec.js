@@ -6,7 +6,7 @@ const mocks={
  'hooks/useHomeContent.js':`export default function home(){return {loading:false,productDetailStyles:{},productPolicies:[]}}`,
  'hooks/useProducts.js':'export default function products(){return {products:[],loading:false}}',
  'hooks/useCategories.js':'export default function categories(){return {categories:[]}}',
- 'lib/api.js':`export const getProduct=()=>new Promise((_,reject)=>{window.failLoad=()=>reject(new Error('offline'));});`,
+ 'lib/public-catalog.js':`export const getProduct=()=>new Promise((_,reject)=>{window.failLoad=()=>reject(new Error('offline'));});`,
 };
 const product={id:'p1',slug:'gel',name:'Gel dưỡng ẩm',price:'250000',description:'Dịu nhẹ mỗi ngày'};
 const app=catalog=>`import Detail from '/src/components/ProductDetail.jsx';import {setPublicCatalogSource} from '/src/lib/product-catalog-peek.js';import {Routes,Route} from '/qa/runtime.js';

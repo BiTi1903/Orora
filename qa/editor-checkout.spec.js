@@ -5,7 +5,7 @@ const base={
  'hooks/useHomeContent.js':`export default function home(){return {loading:false,productDetailStyles:{},productPolicies:[]}}`,
  'hooks/useProducts.js':'export default function products(){return {products:[],loading:false}}',
  'hooks/useCategories.js':'export default function categories(){return {categories:[]}}',
- 'lib/api.js':`export const getProduct=async()=>(${JSON.stringify(product)});`,
+ 'lib/public-catalog.js':`export const getProduct=async()=>(${JSON.stringify(product)});`,
  'hooks/useAddressOptions.js':`const provinces=[{code:'01',name:'Đồng Nai'}],wards=[{code:'001',name:'Phường Tân Mai'}];export default function useAddress(){return {provinces,wards,loadingProvinces:false,loadingWards:false}}`,
 };
 async function detail(page,state,overrides={},withMobileControls=false){
@@ -111,7 +111,7 @@ for (const locale of ['vi', 'en', 'ja']) {
    };
   }, locale);
   await detail(page, null, {
-   'lib/api.js': `export const getProduct=async()=>(${JSON.stringify({...product, image:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"/>'})});`,
+   'lib/public-catalog.js': `export const getProduct=async()=>(${JSON.stringify({...product, image:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"/>'})});`,
   });
   await expect(page.locator('html')).toHaveAttribute('lang', locale);
   const frame = page.locator('.product-detail-image.is-interactive');
@@ -135,7 +135,7 @@ test('product image zooms inline at cursor position without opening a popup', as
  }));
  await mount(page, `import Detail from '/src/components/ProductDetail.jsx';import {Routes,Route} from '/qa/runtime.js';D.createRoot(document.getElementById('root')).render(R.createElement(MemoryRouter,{initialEntries:['/product/gel']},R.createElement(Routes,null,R.createElement(Route,{path:'/product/:id',element:R.createElement(Detail)}))));`, {
   ...base,
-  'lib/api.js': `export const getProduct=async()=>(${JSON.stringify({ ...product, image: 'https://res.cloudinary.com/demo/image/upload/product.svg' })});`,
+  'lib/public-catalog.js': `export const getProduct=async()=>(${JSON.stringify({ ...product, image: 'https://res.cloudinary.com/demo/image/upload/product.svg' })});`,
  });
  const imageBox = page.locator('.product-detail-image.is-interactive');
  await expect(imageBox).toBeVisible();
@@ -205,7 +205,7 @@ test('website order buttons stay hidden when payment methods are disabled', asyn
 test('the compact thumbnail strip shows two square images with borderless previews on both sides', async ({page}) => {
  const image = (number) => `/sample-${number}.png`;
  const withImages = {...product, image:image(0), additionalImages:[image(1),image(2),image(3),image(4)]};
- await detail(page, null, {'lib/api.js':`export const getProduct=async()=>(${JSON.stringify(withImages)});`});
+ await detail(page, null, {'lib/public-catalog.js':`export const getProduct=async()=>(${JSON.stringify(withImages)});`});
  const thumbs = page.locator('.product-detail-thumbs');
  const tiles = thumbs.getByRole('tab');
  await expect(tiles).toHaveCount(2);
@@ -250,7 +250,7 @@ test('the compact thumbnail strip shows two square images with borderless previe
 
 test('two secondary images can be selected with the thumbnail arrows', async ({page}) => {
  const pair = {...product, image:'/cover.png', additionalImages:['/first.png','/second.png']};
- await detail(page, null, {'lib/api.js':`export const getProduct=async()=>(${JSON.stringify(pair)});`});
+ await detail(page, null, {'lib/public-catalog.js':`export const getProduct=async()=>(${JSON.stringify(pair)});`});
  const next = page.getByRole('button',{name:'Ảnh phụ sau',exact:true});
  await next.click();
  await expect(page.getByRole('tab',{name:'Ảnh phụ 1',exact:true})).toHaveAttribute('aria-selected','true');
@@ -285,7 +285,7 @@ test('a vertical touch leaves the gallery scrollable; a tap opens the selected p
  test.skip(page.viewportSize().width>768,'Mobile gestures');
  const pic=color=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="'+color+'"/></svg>');
  const photos={...product,image:pic('pink'),additionalImages:[pic('red')]};
- await detail(page,null,{'lib/api.js':`export const getProduct=async()=>(${JSON.stringify(photos)});`});
+ await detail(page,null,{'lib/public-catalog.js':`export const getProduct=async()=>(${JSON.stringify(photos)});`});
  await page.getByRole('tab',{name:'Ảnh phụ 1',exact:true}).click();
  const box=page.locator('.product-detail-image.is-interactive');
  await expect(box.locator('.product-detail-main-img')).toHaveAttribute('src',photos.additionalImages[0]);
@@ -337,7 +337,7 @@ test('a failed secondary photo keeps the previous photo and can be retried',asyn
  const photos={...product,image:picture,additionalImages:['/qa-broken.svg']};
  let broken=true;
  await page.route('**/qa-broken.svg',r=>broken?r.abort():r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"/>'}));
- await detail(page,null,{'lib/api.js':`export const getProduct=async()=>(${JSON.stringify(photos)});`});
+ await detail(page,null,{'lib/public-catalog.js':`export const getProduct=async()=>(${JSON.stringify(photos)});`});
  await page.getByRole('tab',{name:'Ảnh phụ 1',exact:true}).click();
  await expect(page.locator('.gallery-load-error')).toBeVisible();
  await expect(page.locator('.gallery-previous-photo')).toHaveAttribute('src',picture);

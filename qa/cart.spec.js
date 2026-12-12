@@ -9,3 +9,34 @@ test('cart requires a volume, merges matching lines, persists quantities and che
  await expect(cart.getByRole('link',{name:'Gel thử',exact:true})).toHaveCSS('box-shadow','none');await cart.getByRole('link',{name:'Gel thử',exact:true}).click();await expect(cart).toHaveCount(0);await expect(page.getByTestId('cart-route')).toContainText('"quantity":3');await expect(page.getByTestId('cart-route')).toContainText('"variantId":"b"');await expect(page.getByTestId('cart-route')).not.toContainText('"openOrder"');
  await page.getByRole('button',{name:'Thêm món 2',exact:true}).click();await page.evaluate(()=>window.dispatchEvent(new Event('orora-cart-open')));await expect(cart.locator('.cart-row')).toHaveCount(2);await expect(cart.getByRole('button',{name:'Mua ngay',exact:true})).toHaveCount(1);await cart.getByRole('button',{name:'Mua ngay',exact:true}).click();await expect(cart).toHaveCount(0);const checkout=page.getByRole('dialog',{name:'Đặt hàng trên website',exact:true});await expect(checkout).toBeVisible();await expect(checkout).toContainText('Giỏ hàng (2 sản phẩm)');await expect(checkout).toContainText('Gel thử (200 ml)');await expect(checkout).toContainText('Serum thử');await expect(checkout).toContainText('760.000');await checkout.getByRole('button',{name:'Đóng cửa sổ',exact:true}).click();await expect(checkout).toHaveCount(0);await page.evaluate(()=>window.dispatchEvent(new Event('orora-cart-open')));await cart.getByRole('button',{name:/^Xóa /}).first().click();await cart.getByRole('button',{name:/^Xóa /}).first().click();await expect(cart).toContainText('Giỏ hàng đang trống');await fit(page);
 });
+
+test('cart locks edits while the form loads and cancels a stale checkout from another tab', async ({page}) => {
+ await mount(page, `import Cart from '/src/components/ShopCart.jsx';
+  localStorage.setItem('orora-cart-v1',JSON.stringify([{id:'1',variantId:'',quantity:1}]));
+  ${render("R.createElement(Cart)")}`, {
+  'hooks/useHomeContent.js':'export default function home(){return {loading:false}}',
+  'hooks/useProducts.js':"export default function products(){return {products:[{id:'1',name:'Mist',price:'349000'}],loading:false}}",
+  'lib/load-order-form.js':`import {R} from '/qa/runtime.js';
+   export const loadOrderForm=()=>new Promise(resolve=>{
+    window.finishLoad=()=>resolve({default:({cartItems})=>R.createElement('output',{id:'chosen'},cartItems[0].quantity)});
+   });`,
+ });
+ await page.evaluate(()=>window.dispatchEvent(new Event('orora-cart-open')));
+ const buy=page.locator('.cart-checkout-btn');
+ await buy.click();
+ await expect(buy).toHaveAttribute('aria-busy','true');
+ await expect(page.locator('.cart-quantity input')).toBeDisabled();
+ await expect(page.locator('.cart-quantity button').last()).toBeDisabled();
+ await expect(page.locator('.cart-row-remove')).toBeDisabled();
+ await page.evaluate(()=>{
+  localStorage.setItem('orora-cart-v1',JSON.stringify([{id:'1',variantId:'',quantity:2}]));
+  window.dispatchEvent(new StorageEvent('storage',{key:'orora-cart-v1'}));
+ });
+ await expect(page.locator('.cart-quantity input')).toHaveValue('2');
+ await page.evaluate(()=>window.finishLoad());
+ await expect(buy).toBeEnabled();
+ await expect(page.locator('#chosen')).toHaveCount(0);
+ await buy.click();
+ await page.evaluate(()=>window.finishLoad());
+ await expect(page.locator('#chosen')).toHaveText('2');
+});

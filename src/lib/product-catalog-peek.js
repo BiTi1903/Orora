@@ -1,6 +1,6 @@
 import { findProductByRoute } from "./product-identity.js";
 
-// Danh mục sản phẩm công khai vừa tải (api.js đăng ký nguồn). Tách khỏi api.js để trang chi tiết
+// Danh mục sản phẩm công khai vừa tải (public-catalog.js đăng ký nguồn). Tách khỏi public-catalog.js để trang chi tiết
 // đọc được mà không phụ thuộc lớp gọi dữ liệu; chưa có nguồn hoặc chưa tải xong thì trả undefined.
 let source = () => undefined;
 export function setPublicCatalogSource(read) {

@@ -11,8 +11,9 @@ import SiteAnalytics from "./components/SiteAnalytics";
 import { resolveHomeSectionOrder, sectionIsEnabled } from "./lib/page-sections";
 import ProductNeeds from "./components/ProductDiscovery";
 import useHomeContent from "./hooks/useHomeContent";
-import { lazy, Suspense, useEffect, useRef } from "react";
-   import { Marquee, Features, Testimonials, Newsletter } from "./components/Extras";
+import {storefrontReady} from "./lib/storefront-ready";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Marquee, Features, Testimonials, Newsletter } from "./components/Extras";
 
 import CursorSparkle from "./components/CursorSparkle"; 
 import TopProgress from "./components/TopProgress";
@@ -91,7 +92,19 @@ function App() {
   }, [locale, isAdmin, phraseOverrides]);
 
   const visibility = JSON.stringify(home.sectionVisibility || {});
-  const visible = (key) => (!home.loading || (home.shellReady && ["navbar","hero","ticker"].includes(key))) && sectionIsEnabled(home,key);
+  // Keep the first paint small. An early anchor tap can request the catalog immediately.
+  const [painted, setPainted] = useState(false);
+  useEffect(() => {
+    if (location.pathname !== "/" || !home.shellReady || !home.loading) return;
+    let active = true;
+    storefrontReady().then(() => { if (active) setPainted(true); });
+    return () => { active = false; };
+  }, [location.pathname, home.loading, home.shellReady]);
+  const earlySections = home.shellReady && (painted || location.hash) ? home.shellSections : null;
+  const visible = key => sectionIsEnabled(home, key) && (
+    !home.loading || (home.shellReady && ["navbar", "hero", "ticker", "productdetail"].includes(key)) ||
+    earlySections?.includes(key)
+  );
 
 
   useEffect(()=>{
@@ -185,7 +198,7 @@ function App() {
               {visible("navbar") && <Navbar />}
 
               {/* Chỉ báo "tạm ẩn" khi cấu hình đã tải xong và mục này thực sự bị tắt. */}
-              {home.loading ? (
+              {home.loading && !visible("productdetail") ? (
                 <ProductRouteLoading />
               ) : visible("productdetail") ? (
                 <Suspense fallback={<ProductRouteLoading />}>

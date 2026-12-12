@@ -116,9 +116,9 @@ export function ProductNeedsView({
 export default function ProductNeeds() {
   const home = useHomeContent();
   const { products, loading, error, retry } = useProducts({
-    enabled: !home.loading && home.productNeeds?.enabled !== false,
+    enabled: (!home.loading || home.shellReady) && home.productNeeds?.enabled !== false,
   });
-  if (home.loading) return null;
+  if (home.loading && !home.shellReady) return null;
   return (
     <ProductNeedsView
       error={error}

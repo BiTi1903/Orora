@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import GalleryImage from "./GalleryImage";
 import { cdnSrc, THUMB, productMainImage } from "../lib/image-cdn";
 import { mobileImageVars, imageFrameMetrics, imageFrameBorderStyle } from "../lib/image-layout";
@@ -27,6 +27,43 @@ export default function ProductGallery({
   const lastTouchAtRef = useRef(0);
   const [zoomActive, setZoomActive] = useState(false);
   const [zoomHiRes, setZoomHiRes] = useState(false);
+  const zoomPointer = useRef({ frame: 0 });
+  useEffect(() => {
+    if (preview || !displaySrc || !window.matchMedia("(any-hover: hover)").matches) return;
+    const pointer = zoomPointer.current;
+    const invalidate = () => { pointer.rect = null; };
+    const observer = new ResizeObserver(invalidate);
+    if (imageBoxRef.current) observer.observe(imageBoxRef.current);
+    window.addEventListener("scroll", invalidate, { passive: true, capture: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", invalidate, true);
+      cancelAnimationFrame(pointer.frame);
+      pointer.frame = 0;
+      invalidate();
+    };
+  }, [displaySrc, preview]);
+
+  function moveZoom(event) {
+    if (Date.now() - lastTouchAtRef.current < 600 || event.target.closest("button")) return;
+    const pointer = zoomPointer.current;
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+    if (pointer.frame) return;
+    pointer.frame = requestAnimationFrame(() => {
+      pointer.frame = 0;
+      const box = imageBoxRef.current;
+      if (!box) return;
+      const rect = pointer.rect ??= box.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const percent = ratio => Math.max(0, Math.min(100, ratio * 100)).toFixed(2) + "%";
+      box.style.setProperty("--zoom-x", percent((pointer.x - rect.left) / rect.width));
+      box.style.setProperty("--zoom-y", percent((pointer.y - rect.top) / rect.height));
+    });
+    if (!zoomHiRes) setZoomHiRes(true);
+    if (!zoomActive) setZoomActive(true);
+  }
+
   const [thumbStart, setThumbStart] = useState(0);
   const thumbTouchStart = useRef(null);
   const swipeStartRef = useRef(null);
@@ -168,40 +205,11 @@ export default function ProductGallery({
         tabIndex={!preview && displaySrc ? 0 : undefined}
         aria-label={!preview && displaySrc ? "Di chuột để phóng to, chạm để mở ảnh toàn màn hình" : undefined}
         onClick={preview ? select("pdImage") : undefined}
-        onMouseEnter={
-          !preview && displaySrc
-            ? (event) => {
-                if (Date.now() - lastTouchAtRef.current < 600) return;
-                const rect = event.currentTarget.getBoundingClientRect();
-                if (rect.width && rect.height) {
-                  const px = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
-                  const py = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
-                  event.currentTarget.style.setProperty("--zoom-x", `${px.toFixed(2)}%`);
-                  event.currentTarget.style.setProperty("--zoom-y", `${py.toFixed(2)}%`);
-                }
-                setZoomHiRes(true);
-                setZoomActive(true);
-              }
-            : undefined
-        }
-        onMouseMove={
-          !preview && displaySrc
-            ? (event) => {
-                if (Date.now() - lastTouchAtRef.current < 600) return;
-                const rect = event.currentTarget.getBoundingClientRect();
-                if (rect.width && rect.height) {
-                  const px = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
-                  const py = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
-                  event.currentTarget.style.setProperty("--zoom-x", `${px.toFixed(2)}%`);
-                  event.currentTarget.style.setProperty("--zoom-y", `${py.toFixed(2)}%`);
-                }
-                if (!zoomHiRes) setZoomHiRes(true);
-                if (!zoomActive) setZoomActive(true);
-              }
-            : undefined
-        }
+        onMouseEnter={!preview && displaySrc ? moveZoom : undefined}
+        onMouseMove={!preview && displaySrc ? moveZoom : undefined}
         onMouseLeave={!preview && displaySrc ? () => {
           if (Date.now() - lastTouchAtRef.current < 600) return;
+          zoomPointer.current.rect = null;
           setZoomActive(false);
         } : undefined}
         onKeyDown={

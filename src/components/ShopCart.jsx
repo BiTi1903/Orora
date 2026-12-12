@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import CartButton from "./CartButton";
 import CartToast from "./CartToast";
 import { productPath } from "../lib/product-identity";
-import { lazy, Suspense, useCallback, useEffect, useRef, useSyncExternalStore, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore, useState } from "react";
 import useHomeContent from "../hooks/useHomeContent";
 import useProducts from "../hooks/useProducts";
 import { productVolumeOptions, volumePriceText } from "../lib/product-options";
@@ -40,7 +40,7 @@ export default function ShopCart() {
       locale === "vi" ? v : translatePhrase(v, locale),
     ]),
   );
-  const acceptsWebsiteOrders = availablePaymentMethods(home).length > 0;
+  const acceptsWebsiteOrders = !home.loading && !home.error && availablePaymentMethods(home).length > 0;
   const popupDuration = Math.max(200, Math.min(700, Number(settings.popupDuration) || 420));
   const popupMotion = settings.popupAnimation !== false;
   const [restored] = useState(() =>
@@ -91,14 +91,24 @@ export default function ShopCart() {
     if (typeof after === "function") nextAction.current = after;
     setClosing(true);
   }, []);
+  const currentCheckout = useRef(null);
   async function startCheckout(source) {
     const attempt = ++loadAttempt.current;
     setLoadingCheckout(true);
     setLoadError(false);
     try {
       const { default: Form } = await loadOrderForm();
-      if (attempt === loadAttempt.current)
-        closeCart(() => setCheckoutItems({ items: checkoutableItems, source, Form }));
+      if (attempt !== loadAttempt.current) return;
+      // Storage events and stock updates can still arrive while the drawer is locked.
+      const changed = () => currentCheckout.current !== checkoutKey;
+      if (changed()) {
+        setLoadingCheckout(false);
+        return;
+      }
+      closeCart(() => {
+        if (changed()) setOpen(true);
+        else setCheckoutItems({ items: checkoutableItems, source, Form });
+      });
     } catch {
       if (attempt === loadAttempt.current) {
         setLoadingCheckout(false);
@@ -237,6 +247,10 @@ export default function ShopCart() {
     const price = parseVndPrice(volumePriceText(product, option));
     return sum === null || price === null ? null : sum + price * quantity;
   }, 0);
+  const checkoutKey = JSON.stringify([acceptsWebsiteOrders, total,
+    checkoutableItems.map(({ product, variantId, quantity }) => [product.id, variantId, quantity])]);
+  useLayoutEffect(() => { currentCheckout.current = checkoutKey; }, [checkoutKey]);
+  const cartLocked = loadingCheckout || closing;
   const clearDraft = (rowKey) =>
     setQtyDrafts((prev) => {
       if (!(rowKey in prev)) return prev;
@@ -333,7 +347,7 @@ export default function ShopCart() {
         >
           <div style={toCss(settings.text, { responsive: true })}>
             {undoEntry && (
-              <div className="cart-undo-bar" role="status">
+              <div className="cart-undo-bar" role="status" inert={cartLocked}>
                 <span>Đã xóa {undoEntry.name}</span>
                 <button
                   type="button"
@@ -467,6 +481,7 @@ export default function ShopCart() {
                     <button
                       type="button"
                       className="cart-row-remove"
+                      disabled={cartLocked}
                       aria-label={copy.remove + " " + (p?.name || r.id)}
                       title={copy.remove}
                       style={removeBtnStyle}
@@ -507,7 +522,7 @@ export default function ShopCart() {
                         <button
                           type="button"
                           aria-label={`${copy.decrease} ${p?.name || r.id}`}
-                          disabled={out || r.quantity <= 1}
+                          disabled={cartLocked || out || r.quantity <= 1}
                           onClick={() => {
                             clearDraft(rowKey);
                             setRows((old) =>
@@ -524,7 +539,7 @@ export default function ShopCart() {
                           type="number"
                           min="1"
                           max="20"
-                          disabled={out}
+                          disabled={cartLocked || out}
                           value={rowKey in qtyDrafts ? qtyDrafts[rowKey] : r.quantity}
                           onChange={(e) => {
                             const raw = e.target.value;
@@ -551,7 +566,7 @@ export default function ShopCart() {
                         <button
                           type="button"
                           aria-label={`${copy.increase} ${p?.name || r.id}`}
-                          disabled={out || r.quantity >= 20}
+                          disabled={cartLocked || out || r.quantity >= 20}
                           onClick={() => {
                             clearDraft(rowKey);
                             setRows((old) =>
@@ -568,7 +583,7 @@ export default function ShopCart() {
                         type="button"
                         className="cart-row-detail"
                         style={detailBtnStyle}
-                        disabled={!valid}
+                        disabled={cartLocked || !valid}
                         onClick={openProduct}
                       >
                         {copy.order}
@@ -604,7 +619,7 @@ export default function ShopCart() {
                     className="cart-checkout-btn"
                     style={checkoutBtnStyle}
                     aria-busy={loadingCheckout}
-                    disabled={!checkoutableItems.length || loadingCheckout || closing}
+                    disabled={!checkoutableItems.length || cartLocked}
                     onClick={(event) => {
                       const source = event.currentTarget.getBoundingClientRect().toJSON();
                       startCheckout(source);
@@ -662,18 +677,17 @@ function fly(source, image, settings = {}) {
       target.animate(
         [
           { transform: "scale(1)" },
-          { transform: "scale(1.22) rotate(-6deg)" },
-          { transform: "scale(.95) rotate(3deg)" },
+          { transform: "scale(1.08)" },
           { transform: "scale(1)" },
         ],
-        { duration: 420, easing: "ease-out" },
+        { duration: 240, easing: "cubic-bezier(.22,.8,.28,1)" },
       );
       target
         .querySelectorAll(".cart-count,.desktop-cart > span")
         .forEach((badge) =>
           badge.animate(
-            [{ transform: "scale(1)" }, { transform: "scale(1.45)" }, { transform: "scale(1)" }],
-            { duration: 380, easing: "cubic-bezier(.3,1.6,.5,1)" },
+            [{ transform: "scale(1)" }, { transform: "scale(1.12)" }, { transform: "scale(1)" }],
+            { duration: 220, easing: "cubic-bezier(.22,.8,.28,1)" },
           ),
         );
       if (settings.flySparkle !== false)

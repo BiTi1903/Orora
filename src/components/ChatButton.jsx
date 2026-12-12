@@ -2,7 +2,7 @@ import { animateChatExit } from "../hooks/useChatEntrance";
 import {animateButtonPress, cancelButtonPress} from "../lib/button-press";
 import ChatHint from "./ChatHint";
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
-import { clampFloatingPosition } from "../lib/floating-position";
+import { clampFloatingPosition, mobileChatObstacles } from "../lib/floating-position";
 import "../styles/chat-button.css";
 import useHomeContent from "../hooks/useHomeContent";
 import { contactLinks } from "../lib/contact";
@@ -65,33 +65,42 @@ function ChatButton() {
     const observer=new MutationObserver(update);observer.observe(document.documentElement,{attributes:true,attributeFilter:['class','style']});
     return()=>{cancelAnimationFrame(frame);clearTimeout(timer);observer.disconnect();window.removeEventListener('resize',update);window.visualViewport?.removeEventListener('resize',update);};
   },[home.loading,settings.enabled,location.pathname,dock]);
-  // Watch only the small strip occupied by the docked launcher, including late-loading footers.
+  // Watch only the small strip occupied by the docked launcher, including late-loading product copy.
   useEffect(() => {
     const launcher = button.current?.parentElement;
     if (!launcher || !position || open || dragging || !window.IntersectionObserver) return;
-    const area = launcher.getBoundingClientRect();
-    const margin = [area.top, innerWidth - area.right, innerHeight - area.bottom, area.left]
+    const {x, y} = position;
+    const margin = [y, innerWidth - x - launcher.offsetWidth, innerHeight - y - launcher.offsetHeight, x]
       .map(value => -Math.floor(value - 6) + "px").join(" ");
-    const observer = new IntersectionObserver(([entry]) => {
-      launcher.toggleAttribute("data-over-footer", entry.isIntersecting);
+    const covered = new Set();
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) covered.add(entry.target);
+        else covered.delete(entry.target);
+      }
+      launcher.toggleAttribute("data-obstructed", covered.size > 0);
     }, { rootMargin: margin });
-    let waiting;
+    const main = document.querySelector("main");
+    const selector = innerWidth <= 768 ? mobileChatObstacles : "footer.footer";
+    // Observe layout changes instead of scanning content on every scroll.
+    let targets = new Set();
     const attach = () => {
-      const footer = document.querySelector("footer.footer");
-      if (!footer) return false;
-      observer.observe(footer);
-      waiting?.disconnect();
-      return true;
+      const next = new Set(main?.querySelectorAll(selector));
+      for (const target of targets) {
+        if (next.has(target)) continue;
+        observer.unobserve(target);
+        covered.delete(target);
+      }
+      for (const target of next) if (!targets.has(target)) observer.observe(target);
+      targets = next;
+      launcher.toggleAttribute("data-obstructed", covered.size > 0);
     };
-    if (!attach()) {
-      waiting = new MutationObserver(attach);
-      const main = document.querySelector("main");
-      if (main) waiting.observe(main, { childList: true });
-    }
+    const resize = new ResizeObserver(attach);
+    if (main) resize.observe(main);
     return () => {
-      waiting?.disconnect();
+      resize.disconnect();
       observer.disconnect();
-      launcher.removeAttribute("data-over-footer");
+      launcher.removeAttribute("data-obstructed");
     };
   }, [position, open, dragging, location.pathname, home.loading, settings.enabled]);
   const finishDrag = (event) => {

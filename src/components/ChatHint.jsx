@@ -1,3 +1,4 @@
+import { mobileChatObstacles } from "../lib/floating-position";
 import { toCss } from "../lib/typography";
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 export default function ChatHint({ open, dismissed, settings, anchor, position, startedAt, onOpen }) {
@@ -35,7 +36,8 @@ export default function ChatHint({ open, dismissed, settings, anchor, position, 
    const placed=node.getBoundingClientRect();
    observer?.disconnect();
    collisions.clear();
-   selector=innerWidth<=768?'.product-price,.product-card-actions,.hero-actions,.catalog-toolbar,.footer,.product-detail-thumbs-wrap':'.product-detail-thumbs-wrap';
+   const media = '.product-detail-gallery,.product-detail-thumbs-wrap,.gallery-image,.lookbook-media';
+   selector=innerWidth<=768 ? media+','+mobileChatObstacles : media;
    observer=new IntersectionObserver(entries=>{
     for(const entry of entries){
      if(entry.isIntersecting&&entry.intersectionRect.width&&entry.intersectionRect.height)collisions.add(entry.target);

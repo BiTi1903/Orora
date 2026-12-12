@@ -1,5 +1,5 @@
 import { createReadFlight } from "./read-flight.js";
-import { findProductByRoute, nextProductSequence, productSlug } from "./product-identity.js";
+import { nextProductSequence, productSlug } from "./product-identity.js";
 import {
   collection,
   deleteDoc,
@@ -12,7 +12,7 @@ import {
 } from "firebase/firestore";
 
 import { db } from "./firebase";
-import { setPublicCatalogSource } from "./product-catalog-peek.js";
+import { invalidatePublicCatalog } from "./public-catalog.js";
 
 const needDb = () => {
   if (!db) throw new Error("Firebase chưa được cấu hình.");
@@ -36,36 +36,6 @@ export function getProducts() {
         )
       );
   });
-}
-
-let productCatalogCache = null;
-setPublicCatalogSource(() => productCatalogCache?.products);
-export function getPublicProducts() {
-  if (!db) return Promise.reject(new Error("Firebase chưa được cấu hình."));
-  if (productCatalogCache && Date.now() - productCatalogCache.at < 30_000) return productCatalogCache.promise;
-  const entry = { at: Date.now() };
-  const early = typeof window !== "undefined" ? window.__ororaCatalogPromise : null;
-  if (early) window.__ororaCatalogPromise = null;
-  const fetchFresh = () =>
-    fetch("/api/storefront/catalog").then(async response=>{
-      if(!response.ok)throw new Error("Chưa tải được danh mục sản phẩm.");
-      const data=await response.json();
-      if(!Array.isArray(data.products))throw new Error("Danh mục sản phẩm không hợp lệ.");
-      return data.products;
-    });
-  entry.promise = (early ? Promise.resolve(early).then((list) => (Array.isArray(list) ? list : fetchFresh())) : fetchFresh())
-    .then((list) => { entry.products = list; return list; })
-    .catch((error) => { if (productCatalogCache === entry) productCatalogCache = null; throw error; });
-  productCatalogCache = entry;
-  return entry.promise;
-}
-export async function getProduct(identifier) {
-  if (!identifier) return null;
-  needDb();
-  const products = await getPublicProducts();
-  // Use the cached object so a legacy-to-canonical redirect does not replay page animations.
-  const match = findProductByRoute(products, identifier);
-  return match ? products.find((product) => product.id === match.id) : null;
 }
 
 async function checkCategoryAssignment(transaction, categoryId) {
@@ -98,7 +68,7 @@ export async function saveProduct(product, { create = false } = {}) {
       return id;
     });
     productsRead.invalidate();
-    productCatalogCache = null;
+    invalidatePublicCatalog();
     return id;
   }
   const id = product.id;
@@ -108,7 +78,7 @@ export async function saveProduct(product, { create = false } = {}) {
     transaction.set(doc(db, "products", id), { ...product, id }, { merge: true });
   });
   productsRead.invalidate();
-  productCatalogCache = null;
+  invalidatePublicCatalog();
   return id;
 }
 
@@ -117,7 +87,7 @@ export async function removeProduct(id) {
 
   await deleteDoc(doc(db, "products", id));
   productsRead.invalidate();
-  productCatalogCache = null;
+  invalidatePublicCatalog();
 }
 
 export function getHomeContent() {
@@ -189,7 +159,7 @@ export async function deleteCategory(id, expectedCount) {
     transaction.set(ref, { items: items.filter((item) => item.id !== id) }, { merge: true });
   });
   productsRead.invalidate();
-  productCatalogCache = null;
+  invalidatePublicCatalog();
 }
 
 export async function setProductCategory(id, categoryId) {
@@ -200,5 +170,5 @@ export async function setProductCategory(id, categoryId) {
     transaction.update(doc(db, "products", id), { categoryId });
   });
   productsRead.invalidate();
-  productCatalogCache = null;
+  invalidatePublicCatalog();
 }

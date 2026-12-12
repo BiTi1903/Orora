@@ -67,7 +67,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
   const [animating, setAnimating] = useState(true);
   const [paused, setPaused] = useState(false);
   const [focusPaused,setFocusPaused]=useState(false);
-  const [dragX, setDragX] = useState(0);
+  const [visibleIndex, setVisibleIndex] = useState(0);
   const [dragging, setDragging] = useState(false);
   const count = products.length;
   const looping = count > perView;
@@ -86,6 +86,26 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
     while (clones.length < pad) clones.push(...products);
   }
   const slides = looping ? [...products, ...clones.slice(0, pad)] : products;
+
+  // Follow the cards actually in view, even if a transition is interrupted or
+  // skips several slides. The observer only runs as a card crosses halfway.
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || !looping || !window.IntersectionObserver) return;
+    const slides = view.querySelectorAll(".gallery-slide");
+    const inView = new Set();
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const position = Number(entry.target.dataset.slide);
+        if (entry.intersectionRatio >= 0.5) inView.add(position);
+        else inView.delete(position);
+      }
+      if (inView.size) setVisibleIndex(Math.min(...inView));
+    }, { root: view, threshold: 0.5 });
+    slides.forEach(slide => observer.observe(slide));
+    return () => observer.disconnect();
+  }, [looping, count, perView, products]);
+  const activeIndex = looping && window.IntersectionObserver ? visibleIndex : index;
 
   const setSlide = useCallback((next) => {
     indexRef.current = next;
@@ -127,6 +147,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
     setPreviousLayoutKey(layoutKey);
     setAnimating(false);
     setIndex(0);
+    setVisibleIndex(0);
   }
   useEffect(() => {
     indexRef.current = 0;
@@ -153,13 +174,19 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
     const el = viewRef.current;
     if (!el || !looping) return undefined;
 
+    const track = el.querySelector(".gallery-track");
+    let frame = 0;
+    const resetDrag = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      track.style.removeProperty("--drag-offset");
+    };
     const start = (e) => {
-      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (dragRef.current || (e.pointerType === "mouse" && e.button !== 0)) return;
       movedRef.current = false;
       if (e.target.closest(".gallery-dots, .gallery-nav, .gallery-fixed-links")) return;
-      dragRef.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      dragRef.current = { x: e.clientX, y: e.clientY, id: e.pointerId, threshold: Math.min(48, stepSize() * 0.12) };
       setPaused(true);
-      setDragging(true);
     };
 
     const move = (e) => {
@@ -171,9 +198,14 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
         if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
         if (Math.abs(dy) >= Math.abs(dx)) { cancel(); return; }
         movedRef.current = true;
+        setDragging(true);
       }
       e.preventDefault();
-      setDragX(dx);
+      drag.offset = dx;
+      if (!frame) frame = requestAnimationFrame(() => {
+        frame = 0;
+        track.style.setProperty("--drag-offset", `${drag.offset}px`);
+      });
     };
 
     const end = (e) => {
@@ -182,9 +214,9 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
       const dx = movedRef.current ? e.clientX - drag.x : 0;
       dragRef.current = null;
       setDragging(false);
-      setDragX(0);
+      resetDrag();
       setPaused(false);
-      const threshold = Math.min(48, stepSize() * 0.12);
+      const { threshold } = drag;
       if (dx <= -threshold) goNext();
       else if (dx >= threshold) goPrev();
     };
@@ -194,7 +226,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
       dragRef.current = null;
       movedRef.current = false;
       setDragging(false);
-      setDragX(0);
+      resetDrag();
       setPaused(false);
     };
 
@@ -203,6 +235,8 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
     window.addEventListener("pointerup", end);
     window.addEventListener("pointercancel", cancel);
     return () => {
+      resetDrag();
+      dragRef.current = null;
       el.removeEventListener("pointerdown", start);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", end);
@@ -211,7 +245,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
   }, [looping, count, perView, goNext, goPrev, stepSize]);
 
   const slideWidth = `calc((100% - ${(perView - 1) * gap}px) / ${perView})`;
-  const offset = `calc(${index} * (-1 * (${slideWidth} + ${gap}px)) + ${dragX}px)`;
+  const offset = `calc(${index} * (-1 * (${slideWidth} + ${gap}px)) + var(--drag-offset, 0px))`;
 
   return (
     <div
@@ -242,7 +276,8 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
           <div
             className="gallery-slide"
             style={{ width: slideWidth }}
-            inert={i < index || i >= index + perView}
+            data-slide={i}
+            inert={i < activeIndex || i >= activeIndex + perView}
             key={`${product.id}-${i}`}
           >
             <ProductCard productId={product.id} stock={carouselStock[product.id]}
@@ -276,7 +311,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
         "--view-radius": cardStyles.desktopActions?.radius != null ? `${cardStyles.desktopActions.radius}px` : undefined,
       }}>
         {Array.from({length: perView}, (_, slot) => {
-          const product = products[(index + slot) % count];
+          const product = products[(activeIndex + slot) % count];
           const viewLink = <ProductViewLink key={slot} slug={productSlug(product, products)} image={product.image}
             styles={cardStyles} builderKey={keyMap?.cardButton || "cardButton"} {...{preview, selectedElement, onSelect}} />;
           if (!stationaryCart) return viewLink;
@@ -353,7 +388,7 @@ function Collection({
   const locale = useLocale();
   const [localFilters,setLocalFilters]=useState(()=>catalogFilters());
   const location=useLocation(),navigate=useNavigate();
-  const homeLoading=!preview&&liveHome.loading!==false;
+  const homeLoading=!preview && !liveHome.shellReady && liveHome.loading!==false;
   const home=preview&&previewData?previewData:liveHome||{};
   const filterSettings=catalogFilterSettings(home.collectionStyles?.filters);
   const filtering=filterSettings.enabled!==false&&!excludeId&&!headStylesOverride;
@@ -398,9 +433,10 @@ function Collection({
     return {
       ...base,
       cartEnabled: base.cartEnabled !== false && navCartEnabled,
+      cartPending: !preview && Boolean(liveHome.loading || liveHome.error),
       cartLabel: navCartLabel || base.cartLabel,
     };
-  }, [rawCardStyles, navCartEnabled, navCartLabel]);
+  }, [rawCardStyles, navCartEnabled, navCartLabel, preview, liveHome.loading, liveHome.error]);
   const k = (name) => keyMap?.[name] || name;
   const isRelated = !!headStylesOverride;
 
