@@ -1,3 +1,4 @@
+import { watchShimmer } from "../lib/shimmer-visibility";
 import useVisiblePlayback from "../hooks/useVisiblePlayback";
 import {useFormFeedback} from "./useFormFeedback";
 import {reviewCardStyle} from '../lib/review-card-style';
@@ -407,7 +408,7 @@ export function Newsletter({
               type="submit"
               disabled={!preview && submission.busy}
               aria-busy={!preview && submission.busy}
-              className={selectedClass("nlButton")}
+              ref={watchShimmer} className={selectedClass("nlButton")}
               data-builder-key={preview ? "nlButton" : undefined}
               onClick={select("nlButton")}
               style={css("button")}

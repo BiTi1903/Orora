@@ -3,10 +3,10 @@ import {mount,render,fit} from './fixtures';
 
 const order={code:'OW_0001B',requestId:'0b0c0d0e-1111-4222-8333-444455556666',paymentMethod:'bank_transfer',paymentStatus:'unpaid',mailStatus:'awaiting_payment',subtotal:500000,shippingFee:0,totalAmount:500000,recipient:{name:'An',phone:'0901234567'},items:[],productName:'Serum',quantity:1,paymentLinkState:'ready',payos:{orderCode:123456,qrCode:'00020101021238570010A000000727',bin:'970422',accountNumber:'0123456789',accountName:'ORORA',amount:500000,description:'OW0001B',checkoutUrl:'https://pay.example'}};
 
-async function open(page,answer){
+async function open(page,answer,status="new"){
  const calls=[];
  await page.route('https://api.vietqr.io/**',route=>route.fulfill({status:503,body:''}));
- await page.route('**/api/orders',async route=>{const body=route.request().postDataJSON();calls.push(body.action);if(body.action==='cancelUnpaidOrder')return route.fulfill({json:answer});return route.fulfill({json:{paymentStatus:'unpaid',status:'new',paymentLinkState:'ready'}});});
+ await page.route('**/api/orders',async route=>{const body=route.request().postDataJSON();calls.push(body.action);if(body.action==='cancelUnpaidOrder')return route.fulfill({json:answer});return route.fulfill({json:{paymentStatus:'unpaid',status,paymentLinkState:'ready'}});});
  await mount(page,`import {OrderSuccessContent} from '/src/components/OrderSuccessView.jsx';
  function Fixture(){const guard=R.useRef(null);const [closed,setClosed]=R.useState(false);return closed?R.createElement('p',null,'Đã đóng'):R.createElement('div',{className:'orora-modal-content'},R.createElement(OrderSuccessContent,{order:${JSON.stringify(order)},home:{},appearance:{unpaidCancelMinutes:30,receiptLeaveFrame:{background:'#eef6ff',buttonRadius:4}},leaveGuardRef:guard,onClose:()=>setClosed(true)}));}
  ${render('R.createElement(Fixture)')}`);
@@ -68,4 +68,19 @@ test('tracking opens separately while a transfer is pending',async({page})=>{
   await (await popup).close();
   await expect(page.locator('.order-auto-cancel-note')).toBeVisible();
   expect(calls).not.toContain('cancelUnpaidOrder');
+});
+
+test('returning to the receipt after server cancellation removes payment instructions',async({page})=>{
+ await open(page,{},'cancelled');
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect(page.getByRole('status').filter({hasText:'Đã hủy đơn'})).toBeVisible();
+ await expect(page.locator('.order-bank-card')).toHaveCount(0);
+});
+
+test('a partial transfer is not a successful payment',async({page})=>{
+ await open(page,{state:'underpaid',paymentStatus:'unpaid'});
+ await page.getByRole('button',{name:'Tiếp tục mua sắm',exact:true}).click();
+ await page.locator('.order-leave-cancel').click();
+ await expect(page.getByRole('status').filter({hasText:'chưa đủ'})).toBeVisible();
+ await expect(page.locator('.order-paid-confirmed, .order-vietqr')).toHaveCount(0);
 });

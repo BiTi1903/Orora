@@ -524,8 +524,8 @@ html[data-orora-layout="pink"] .hero-content {
 html[data-orora-layout="pink"] .hero-copy {
   align-self: start;
   position: relative;
-  top: var(--hero-copy-position,var(--desktop-copy-position,56%));
-  transform: translateY(calc(-1 * var(--hero-copy-position,var(--desktop-copy-position,56%))));
+  top: var(--hero-copy-position,var(--desktop-copy-position,62%));
+  transform: translateY(calc(-1 * var(--hero-copy-position,var(--desktop-copy-position,62%))));
 }
 html[data-orora-layout="pink"] .hero-actions {
   flex-direction: row;

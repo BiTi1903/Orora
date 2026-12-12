@@ -11,10 +11,27 @@ concurrency:
   cancel-in-progress: false
 jobs:
   export:
-    if: vars.ORORA_BACKUP_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      - name: Check backup configuration
+        env:
+          ENABLED: ${{ vars.ORORA_BACKUP_ENABLED }}
+          PROJECT: ${{ vars.ORORA_BACKUP_PROJECT }}
+          BUCKET: ${{ vars.ORORA_BACKUP_BUCKET }}
+          IDENTITY_PROVIDER: ${{ vars.ORORA_BACKUP_IDENTITY_PROVIDER }}
+          SERVICE_ACCOUNT: ${{ vars.ORORA_BACKUP_SERVICE_ACCOUNT }}
+        run: |
+          set -eu
+          missing=()
+          for key in PROJECT BUCKET IDENTITY_PROVIDER SERVICE_ACCOUNT; do
+            if [[ -z "${!key}" ]]; then missing+=("ORORA_BACKUP_$key"); fi
+          done
+          if [[ "$ENABLED" != true || ${#missing[@]} -gt 0 ]]; then
+            echo "::error::Chưa sao lưu Firestore. Kiểm tra ORORA_BACKUP_ENABLED và các biến còn thiếu (${missing[*]})."
+            echo "Chưa xuất dữ liệu. Xem hướng dẫn cấu hình ở docs/PRODUCTION-READINESS.md." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
       - uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.ORORA_BACKUP_IDENTITY_PROVIDER }}
@@ -26,6 +43,8 @@ jobs:
           BACKUP_BUCKET: ${{ vars.ORORA_BACKUP_BUCKET }}
         run: |
           set -eu
-          test -n "$PROJECT_ID"
-          test -n "$BACKUP_BUCKET"
-          gcloud firestore export "gs://$BACKUP_BUCKET/orora/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --project="$PROJECT_ID" --database='(default)' --quiet
+          name="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          dest="gs://$BACKUP_BUCKET/orora/$name"
+          gcloud firestore export "$dest" --project="$PROJECT_ID" --database='(default)' --quiet
+          gcloud storage objects describe "$dest/$name.overall_export_metadata" --format="value(size)" | grep -Eq '^[1-9][0-9]*$'
+          echo "Đã xuất Firestore và kiểm tra tệp metadata của bản $name lúc $(date -u '+%F %T UTC')." >> "$GITHUB_STEP_SUMMARY"

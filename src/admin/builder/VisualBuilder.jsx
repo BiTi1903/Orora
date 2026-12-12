@@ -128,6 +128,12 @@ export default function VisualBuilder({
 }) {
   const confirm = useConfirm();
   const [compactPane, setCompactPane] = useState("edit");
+  const canvas = useRef(null);
+  useLayoutEffect(() => {
+    if (compactPane === "preview" && window.matchMedia("(max-width: 1000px)").matches) {
+      canvas.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  }, [compactPane]);
   const [previewDevice, setPreviewDevice] = useState("desktop");
   const [previewZoom, setPreviewZoom] = useState("fit");
   const [previewScope, setPreviewScope] = useState("section");
@@ -1359,7 +1365,7 @@ export default function VisualBuilder({
           </p>
         </aside>
 
-        <div className="builder-canvas">
+        <div className="builder-canvas" ref={canvas}>
           <div className="builder-canvas-head">
             <span>
               {previewScope === "fullhome"

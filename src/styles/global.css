@@ -238,3 +238,5 @@ html[data-secondary-shimmer] #root :is(.buy-button, .newsletter button[type="sub
 /* Đường kẻ mảnh giữa các mục tràn ngang để ranh giới rõ ràng. */
 html[data-home-dividers] #root main > :is(.home-first-screen, .about, .product-discovery, .collection, .lookbook-section, .scroll-text, .ex-section, .newsletter) + :is(.about, .collection, .lookbook-section, .scroll-text, .ex-section, .footer),
 html[data-home-dividers] #root .builder-fullpage-slot + .builder-fullpage-slot > :is(.about, .collection, .lookbook-section, .scroll-text, .ex-section, .footer) { border-top: 1px solid var(--home-divider-color, #f0d5e1); }
+
+[data-shimmer-hidden]::after { animation-play-state: paused !important; will-change: auto !important; }

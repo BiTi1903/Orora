@@ -47,10 +47,10 @@
   #root > main .about-text { margin-bottom: 24px; }
   #root > main .about-stats { gap: 20px; }
   :where(html[data-orora-layout="classic"]) #root > main .collection { padding-block: 64px; }
-  :where(html:not([data-orora-layout="classic"])) #root > main .collection { padding: 44px 12px; }
-  #root > main .collection-header { margin-bottom: 28px; gap: 12px; }
+  :where(html:not([data-orora-layout="classic"])) #root > main .collection { padding: 24px 12px 44px; }
+  #root > main .collection-header { margin-bottom: 16px; gap: 6px; }
   #root > main .collection-header h2 { font-size: var(--text-section-title); letter-spacing: -1px; line-height: var(--text-section-leading); }
-  #root > main .collection-categories { margin-bottom: 16px; }
+  #root > main .collection-categories { margin-bottom: 8px; }
   #root > main .scroll-text, #root > main .ex-section { padding: 64px 20px; }
   #root > main .scroll-text-label { margin-bottom: 24px; letter-spacing: 2px; }
   #root > main .feature-grid, #root > main .review-grid { margin-top: 28px; gap: 16px; }

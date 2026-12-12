@@ -1,3 +1,5 @@
+import { millis } from "./values.js";
+import { canRemind, unpaidOrderSettings } from "./payment-state.js";
 import { findMailPreset } from "../src/lib/mail-presets.js";
 import { reviewRecord } from "./mail-review.js";
 import { orderTrackingMail, mailTrackingText } from "../src/lib/order-tracking-mail.js";
@@ -480,7 +482,7 @@ export async function sendPaymentConfirmedMail({ db, orderId, sendMail, env = pr
   return { state };
 }
 
-export async function sendPaymentReminderMail({ db, orderId, sendMail, env = process.env }) {
+export async function sendPaymentReminderMail({ db, orderId, sendMail, env = process.env, now = Date.now }) {
   const orderRef = db.collection("orders").doc(orderId);
   const eventRef = orderRef.collection("mailEvents").doc("payment-reminder");
   const preset = findMailPreset("payment_reminder");
@@ -494,13 +496,7 @@ export async function sendPaymentReminderMail({ db, orderId, sendMail, env = pro
     );
     if (!order.exists || event.exists) return null;
     const data = order.data();
-    if (
-      data.paymentMethod !== "bank_transfer" ||
-      data.paymentStatus === "paid" ||
-      data.status === "cancelled" ||
-      data.paymentReminderSentAt
-    )
-      return null;
+    if (!canRemind(data, unpaidOrderSettings(home.data()), now())) return null;
     if (!validOrderEmail(data.customer?.email)) return null;
     const template = saved.exists ? saved.data() : preset;
     const metadata = {
@@ -586,7 +582,7 @@ export async function sendReviewInviteMail({ db, orderId, sendMail, env = proces
 }
 
 // Nhắc giỏ hàng bỏ dở: dựng "đơn nháp" từ sản phẩm hiện tại để hiện tên, ảnh, giá; gửi tối đa 1 lần.
-export async function sendCartReminderMail({ db, draftId, sendMail, env = process.env }) {
+export async function sendCartReminderMail({ db, draftId, sendMail, env = process.env, dueBefore = Infinity, expectedEmail }) {
   const draftRef = db.collection("checkoutDrafts").doc(draftId);
   const preset = findMailPreset("cart_reminder");
   const templateRef = db.collection("newsletterTemplates").doc(preset.id);
@@ -600,7 +596,8 @@ export async function sendCartReminderMail({ db, draftId, sendMail, env = proces
     const [draft, saved] = await tx.getAll(draftRef, templateRef);
     if (!draft.exists) return null;
     const data = draft.data();
-    if (data.reminder?.sentAt || data.convertedAt || !validOrderEmail(data.email)) return null;
+    if (data.reminder?.sentAt || data.reminder?.skipped || data.convertedAt || !validOrderEmail(data.email) ||
+        (expectedEmail && data.email !== expectedEmail) || millis(data.updatedAt) > dueBefore) return null;
     const productSnaps = await tx.getAll(
       ...data.items.map((item) => db.collection("products").doc(item.productId)),
     );
@@ -622,7 +619,10 @@ export async function sendCartReminderMail({ db, draftId, sendMail, env = proces
         },
       ];
     });
-    if (!items.length) return null;
+    if (!items.length) {
+      tx.set(draftRef, { reminder: { skipped: "unavailable", at: new Date() } }, { merge: true });
+      return null;
+    }
     const subtotal = items.some((item) => item.unitPrice === null)
       ? null
       : items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
@@ -646,7 +646,7 @@ export async function sendCartReminderMail({ db, draftId, sendMail, env = proces
     const template = saved.exists ? saved.data() : preset;
     const message = renderOrderMessage(validateOrderTemplate(template), order, env, {
       trackingEnabled: false,
-      reviewUrl: cartRestoreUrl(origin, data.items),
+      reviewUrl: cartRestoreUrl(origin, items.map(item => ({ ...item, productId: item.id }))),
       actionLabel: "Hoàn tất đơn hàng",
     });
     const at = new Date();

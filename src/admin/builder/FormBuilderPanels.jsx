@@ -529,6 +529,11 @@ export function OrderSuccessBuilderSettings({selected,productDetail,onChange}){
   return <>
    <SettingGroup title="Thông tin chuyển khoản">
     {field('bankHeading','Tiêu đề khối chuyển khoản')}
+    {field('receiptPaidTitle','Tiêu đề khi đã thanh toán')}
+    {field('receiptPaidBody','Khi đã thanh toán · {{amount}} là số tiền, {{code}} là mã đơn',2)}
+    {field('receiptUnderpaid','Khi chuyển thiếu tiền',2)}
+    {field('receiptProcessing','Khi đang đối soát',2)}
+    {field('receiptManual','Khi xác nhận thủ công',2)}
     {field('openMomoLabel','Chữ nút mở MoMo')}
     {field('openBankLabel','Chữ nút mở ngân hàng')}
     <label className="builder-field">Ngân hàng nhận tiền<select value={resolveBank(value.bankCode||value.bankName)?.bin||""} onChange={e=>{const bank=resolveBank(e.target.value);patch({bankCode:bank?.bin||"",bankName:bank?.name||""});}}><option value="">Chọn ngân hàng</option>{banks.map(bank=><option key={bank.bin} value={bank.bin}>{bank.name} · {bank.bin}</option>)}</select></label>

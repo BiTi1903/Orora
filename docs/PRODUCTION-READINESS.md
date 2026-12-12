@@ -96,6 +96,8 @@ Nếu đang thấy deployment bị chặn do giới hạn function, triển khai
 
 Workflow `firestore-backup.yml` sử dụng Workload Identity Federation để xuất Firestore vào bucket riêng lúc 02:30 giờ Việt Nam. Chủ dự án cấu hình các repository variable `ORORA_BACKUP_PROJECT`, `ORORA_BACKUP_BUCKET` (tên bucket), `ORORA_BACKUP_IDENTITY_PROVIDER` và `ORORA_BACKUP_SERVICE_ACCOUNT`. Tài khoản chạy cần quyền export Firestore và service agent Firestore cần ghi được vào bucket. Giới hạn quyền nhận dạng theo repo và nhánh main, bật chặn truy cập công khai của bucket và chọn thời hạn lưu phù hợp. Khi đã chấp nhận chi phí đọc/lưu trữ và cấu hình đủ, đặt `ORORA_BACKUP_ENABLED=true`, chạy workflow thủ công một lần và kiểm tra kết quả trong bucket. Lịch GitHub Actions có thể chạy muộn.
 
+Nếu thiếu biến hoặc chưa bật xuất, lịch sẽ báo lỗi để người quản lý biết chưa có bản sao mới. Tài khoản chạy cần thêm quyền `storage.objects.get` trên tệp metadata tại đích. Giới hạn quyền này bằng điều kiện IAM cho tiền tố sao lưu và hậu tố `.overall_export_metadata`. Workflow chỉ báo thành công khi xuất xong và tệp metadata có dữ liệu. Xem ngày xuất thành công gần nhất trong phần Summary của Actions. Kiểm tra thời hạn lưu bằng mục Lifecycle trên bucket. Định kỳ thử nhập một bản xuất vào dự án thử riêng, đối chiếu số lượng và các bản ghi mẫu. Kiểm thử `npm run test:rules` chỉ dùng dữ liệu mô phỏng, không xác minh được nội dung bản xuất trên Google Cloud.
+
 Diễn tập khôi phục dữ liệu giả trong Firestore emulator có trong `rules-tests/restore-drill.mjs`. Với bản managed export thật, diễn tập import vào **database kiểm thử riêng** và đối chiếu đơn, nhật ký và tồn kho trước khi sử dụng trong quy trình phục hồi.
 
 ### Triển khai danh mục công khai

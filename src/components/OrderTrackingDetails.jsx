@@ -1,3 +1,4 @@
+import { CHECKOUT_RECEIPT_COPY } from "../lib/checkout-presentation";
 import { useEffect, useState } from "react";
 import "../styles/order-tracking.css";
 import { ORDER_STATUSES } from '../lib/order-tracking';
@@ -26,7 +27,8 @@ export default function OrderTrackingDetails({ order, copy: suppliedCopy, styles
  const css=key=>trackingStyle(styles,key);
  const money=value=>value==null?copy.pendingTotalLabel:formatVnd(value);
  const paid=order.paymentStatus==='paid',refunded=order.paymentStatus==='refunded';
- const unpaidTransfer = order.paymentMethod === 'bank_transfer' && !paid && !refunded && order.status !== 'cancelled';
+ const reviewKey = order.paymentReview === 'underpaid' ? 'receiptUnderpaid' : 'receiptProcessing';
+ const unpaidTransfer = !order.paymentReview && order.paymentMethod === 'bank_transfer' && !paid && !refunded && order.status !== 'cancelled';
  const appearance = home?.productDetailStyles?.purchaseOptions || {};
  const payos = order.payos?.qrCode ? order.payos : null;
  const bank = resolveBank(payos?.bin || appearance.bankCode || appearance.bankName);
@@ -100,7 +102,8 @@ export default function OrderTrackingDetails({ order, copy: suppliedCopy, styles
   </dl></section>
   <section className="tracking-detail-section"><h3 style={css("detailHeading")}>{copy.paymentSectionTitle}</h3><dl>
    {row(copy.methodLabel,tr(PAYMENT_LABELS[order.paymentMethod]||'Chưa cập nhật'),'is-wide')}
-   {row(copy.paymentLabel,<span className={`tracking-payment-badge${paid?' is-paid':''}`}>{paid?copy.paidLabel:refunded?copy.refundedLabel:copy.unpaidLabel}</span>)}
+   {order.paymentReview&&row(copy.paymentLabel,tr(appearance[reviewKey] || CHECKOUT_RECEIPT_COPY[reviewKey]))}
+   {!order.paymentReview&&row(copy.paymentLabel,<span className={`tracking-payment-badge${paid?' is-paid':''}`}>{paid?copy.paidLabel:refunded?copy.refundedLabel:copy.unpaidLabel}</span>)}
    {order.trackingCode && row(copy.trackingCodeLabel, <span className="tracking-copy-dd"><strong>{order.trackingCode}</strong><button type="button" className="tracking-copy-pill" onClick={() => copyText('tracking', order.trackingCode)}>{copiedKey === 'tracking' ? '✓ Đã chép' : 'Sao chép'}</button></span>, 'is-wide')}
   </dl></section>
   <section className="tracking-detail-section tracking-cost-section"><h3 style={css("detailHeading")}>{copy.costSectionTitle}</h3><dl>

@@ -246,3 +246,13 @@ html[data-premium-sheen] .gallery-item .gallery-image.tilt::after {
 @media (prefers-reduced-motion: reduce) {
   html[data-premium-sheen] .gallery-item .gallery-image.tilt::after { display: none; }
 }
+
+/* Keep the price close to the title on single-card phone carousels. */
+@media (max-width: 600px) {
+  .collection .gallery-slide .gallery-info { flex-direction:row; align-items:baseline; gap:8px; padding-top:10px; }
+  .collection .gallery-slide .gallery-info h3 { flex:1; min-width:0; line-height:1.3; }
+  .collection .gallery-slide .product-bottom { padding-top:6px; }
+  .collection .gallery-slide .product-description { margin-top:4px !important; line-height:1.4; min-height:2.8em; }
+  .collection .gallery-viewport:has(.gallery-fixed-links) .product-details { flex-direction:column-reverse; justify-content:flex-end; }
+  .collection .gallery-viewport:has(.gallery-fixed-links) .product-bottom { margin-top:0; }
+}

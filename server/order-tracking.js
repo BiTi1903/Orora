@@ -1,3 +1,4 @@
+import { paymentReview } from "./payment-state.js";
 import { rateLimitSalt, requestClientIp } from './request-limits.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { normalizeTrackingPhone, ORDER_STATUSES } from '../src/lib/order-tracking.js';
@@ -89,7 +90,7 @@ export function createOrderTrackingHandler({ getDb, env = process.env, now = () 
       if (!documents.length && !body.cursor) return res.status(404).json({message:missing});
       const amount = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
       const summaryProjection = order => ({
-        code:order.code,status:Object.hasOwn(ORDER_STATUSES,order.status) ? order.status : 'unknown',
+        code:order.code,...(paymentReview(order) ? {paymentReview:paymentReview(order)} : {}),status:Object.hasOwn(ORDER_STATUSES,order.status) ? order.status : 'unknown',
         createdAt:timestamp(order.createdAt),updatedAt:timestamp(order.updatedAt || order.createdAt),
         quantity:Number.isInteger(order.quantity) ? order.quantity : null,
         totalAmount:amount(order.totalAmount),
@@ -97,7 +98,7 @@ export function createOrderTrackingHandler({ getDb, env = process.env, now = () 
         paymentStatus:['paid','refunded'].includes(order.paymentStatus) ? order.paymentStatus : 'unpaid',
       });
       const fullProjection = order => {
-        const unpaidTransfer = order.paymentMethod === 'bank_transfer' && order.paymentStatus !== 'paid' && order.status !== 'cancelled';
+        const unpaidTransfer = !paymentReview(order) && order.paymentMethod === 'bank_transfer' && !['paid', 'refunded'].includes(order.paymentStatus) && order.status !== 'cancelled';
         const trackingCode = String(order.trackingCode || '').trim().slice(0, 120);
         const transferNote = String(order.transferNote || '').trim().slice(0, 120);
         const discount = amount(order.discount);

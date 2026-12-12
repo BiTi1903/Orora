@@ -1,3 +1,4 @@
+import { paymentReview, automaticLink, canRemind, unpaidOrderSettings } from "./payment-state.js";
 // Việc chạy định kỳ (cron): nhắc thanh toán, nhắc giỏ bỏ dở, mời đánh giá, tự hủy đơn quá hạn.
 import { dispatchZalo } from "./zalo-orders.js";
 import { deliverStatusMail, sendCartReminderMail, sendPaymentReminderMail, sendReviewInviteMail, validOrderEmail } from "./order-mail.js";
@@ -17,10 +18,10 @@ function dueBatch(collection, field, from, until, eligible) {
   return matchingBatch(query, eligible, 20);
 }
 
-async function matchingBatch(source, eligible, limit) {
+async function matchingBatch(source, eligible, limit, after) {
   const batch = [];
   const query = source.limit(100);
-  let cursor;
+  let cursor = after;
   while (batch.length < limit) {
     const { docs } = await (cursor ? query.startAfter(cursor) : query).get();
     for (const doc of docs) {
@@ -36,13 +37,13 @@ async function matchingBatch(source, eligible, limit) {
 export async function runPaymentReminders({ db, sendMail, env, now }) {
   const clockMs = now();
   const cutoff = clockMs - 24 * HOUR;
+  const settings = unpaidOrderSettings((await db.doc("settings/home").get()).data());
   const due = await dueBatch(db.collection("orders"), "paymentReminderDueAt", cutoff, clockMs, d =>
-    d.paymentMethod === "bank_transfer" && d.paymentStatus !== "paid" && d.status !== "cancelled" &&
-    !d.paymentReminderSentAt && millis(d.createdAt) >= cutoff && validOrderEmail(d.customer?.email));
+    canRemind(d, settings, clockMs) && validOrderEmail(d.customer?.email));
   let sent = 0;
   for (const doc of due) {
     try {
-      const outcome = await sendPaymentReminderMail({ db, orderId: doc.id, sendMail, env });
+      const outcome = await sendPaymentReminderMail({ db, orderId: doc.id, sendMail, env, now });
       if (outcome?.state === "accepted") sent += 1;
     } catch {
       console.error("Unpaid payment reminder failed for order", doc.id);
@@ -76,7 +77,8 @@ export async function runCartReminders({ db, sendMail, env, now }) {
         skipped += 1;
         continue;
       }
-      const outcome = await sendCartReminderMail({ db, draftId: doc.id, sendMail, env });
+      const outcome = await sendCartReminderMail({ db, draftId: doc.id, sendMail, env, dueBefore, expectedEmail: draft.email });
+      if (outcome?.skipped) skipped++;
       if (outcome?.state === "accepted") sent += 1;
     } catch {
       console.error("Cart reminder failed for draft", doc.id);
@@ -107,11 +109,6 @@ export async function runReviewInvites({ db, sendMail, env, now }) {
 // Đơn chuyển khoản chưa thanh toán: khách tự hủy (từ màn hình thanh toán) hoặc tự hủy khi quá hạn.
 // Đơn PayOS luôn hỏi PayOS trước: đã có tiền thì giữ đơn; không hỏi được thì KHÔNG hủy. Hủy link PayOS trước
 // khi hủy đơn để khách không thể trả tiền cho đơn đã hủy. Hủy đơn sẽ trả hàng giữ chỗ về kho.
-function unpaidOrderSettings(home = {}) {
-  const raw = home?.productDetailStyles?.purchaseOptions || {};
-  const minutes = Number(raw.unpaidCancelMinutes);
-  return { autoCancel: raw.unpaidAutoCancel !== false, minutes: Number.isInteger(minutes) && minutes >= 15 && minutes <= 1440 ? minutes : 60 };
-}
 const CUSTOMER_ACTOR = { uid: "customer", name: "Khách hàng (tự hủy)", email: "" };
 const SYSTEM_ACTOR = { uid: "automatic", name: "Tự động (quá hạn thanh toán)", email: "" };
 export async function cancelUnpaidOrder({ db, orderId, env, now, fetchImpl, sendMail, reason }) {
@@ -120,17 +117,44 @@ export async function cancelUnpaidOrder({ db, orderId, env, now, fetchImpl, send
   if (!snap.exists) return { state: "missing" };
   const order = snap.data();
   if (order.status === "cancelled") return { state: "cancelled", already: true };
-  if (order.paymentMethod !== "bank_transfer" || order.paymentStatus === "paid" || order.status !== "new") return { state: "kept", paymentStatus: order.paymentStatus || "unpaid", status: order.status };
-  if (order.payos?.orderCode && payosConfigured(env)) {
+  if (order.paymentMethod !== "bank_transfer" || order.status !== "new") return { state: "kept", paymentStatus: order.paymentStatus || "unpaid", status: order.status };
+  if (order.paymentStatus === "paid") return { state: "paid" };
+  if (reason === "timeout" && !automaticLink(order)) return { state: "kept" };
+  if (order.paymentLinkState === "pending") return { state: "preparing" };
+  const linked = !!order.payos?.orderCode && order.paymentLinkState !== "manual";
+  if (linked) {
+    if (!payosConfigured(env)) throw Error("payos_unavailable");
     const info = await getPayosPaymentStatus({ orderCode: order.payos.orderCode, env, fetchImpl });
-    if (["PAID", "PROCESSING", "UNDERPAID"].includes(info.status) || info.amountPaid > 0) return { state: "paid" };
-    if (!["CANCELLED", "EXPIRED"].includes(info.status)) await cancelPayosPaymentLink({ orderCode: order.payos.orderCode, reason: reason === "timeout" ? "Qua han thanh toan" : "Khach huy don", env, fetchImpl });
+    // Only the signed webhook or an admin may post a payment. The status
+    // endpoint can block cancellation, never settle the order on its own.
+    const partial = info.status === "UNDERPAID" || (info.amountPaid > 0 && info.amountPaid < order.totalAmount);
+    const reviewing = partial || info.amountPaid > 0 || ["PAID", "PROCESSING"].includes(info.status);
+    if (reviewing || order.payos.exception?.type === "underpaid" || order.paymentReview) {
+      const state = partial || order.payos.exception?.type === "underpaid" || order.paymentReview === "underpaid" ? "underpaid" : "processing";
+      return db.runTransaction(async tx => {
+        const current = (await tx.get(ref)).data();
+        if (current?.status === "cancelled") return { state: "cancelled" };
+        if (current?.paymentStatus === "paid") return { state: "paid" };
+        if (!current) return { state: "missing" };
+        if (current.paymentReview !== state) {
+          const exception = { source: "status_check", type: state, amount: info.amountPaid, at: new Date(now()), reference: "" };
+          tx.set(ref, { paymentReview: state, ...(!current.payos?.exception ? { payos: { ...current.payos, exception } } : {}) }, { merge: true });
+        }
+        return { state };
+      });
+    }
+    if (info.status === "PENDING") {
+      const cancelled = await cancelPayosPaymentLink({ orderCode: order.payos.orderCode, reason: reason === "timeout" ? "Qua han thanh toan" : "Khach huy don", env, fetchImpl });
+      if (cancelled.status !== "CANCELLED") throw Error("unconfirmed_cancel");
+    } else if (!["CANCELLED", "EXPIRED"].includes(info.status)) throw Error("unknown_payment_status");
   }
   const at = new Date(now());
   const outcome = await db.runTransaction(async (tx) => {
     const current = (await tx.get(ref)).data();
-    if (!current || current.status !== "new" || current.paymentStatus === "paid") return null;
-    await applyOrderTransition(tx, db, ref, current, { status: "cancelled", updatedAt: at, cancelReason: reason === "timeout" ? "payment_timeout" : "customer_cancelled", ...(current.payos ? { payos: { ...current.payos, linkCancelledAt: at } } : {}) }, reason === "timeout" ? SYSTEM_ACTOR : CUSTOMER_ACTOR, env, {
+    if (!current || current.status !== "new" || current.paymentStatus !== "unpaid" ||
+        current.paymentReview || current.payos?.exception?.type === "underpaid" ||
+        (reason === "timeout" && !automaticLink(current))) return null;
+    await applyOrderTransition(tx, db, ref, current, { status: "cancelled", updatedAt: at, cancelReason: reason === "timeout" ? "payment_timeout" : "customer_cancelled", ...(linked ? { payos: { ...current.payos, linkCancelledAt: at } } : {}) }, reason === "timeout" ? SYSTEM_ACTOR : CUSTOMER_ACTOR, env, {
       activity: { details: reason === "timeout" ? "Tự hủy vì quá hạn thanh toán; hàng giữ chỗ đã trả về kho." : "Khách hủy đơn ở màn hình thanh toán; hàng giữ chỗ đã trả về kho." },
     });
     const notify = reason === "timeout" && validOrderEmail(current.customer?.email);
@@ -151,8 +175,16 @@ export async function runUnpaidAutoCancel({ db, sendMail, env, now, fetchImpl })
   // Query only open transfers, so even a busy COD day adds no reads here.
   const pending = db.collection("orders").where("unpaidAutoCancel", "==", true)
     .where("status", "==", "new").where("paymentMethod", "==", "bank_transfer");
-  const due = await matchingBatch(pending, d => d.paymentStatus !== "paid" && d.payos?.orderCode &&
-    millis(d.createdAt) >= clockMs - 72 * HOUR && millis(d.createdAt) <= clockMs - settings.minutes * 60000, 10);
+  // Continue after the last attempt, even when the first ten links all
+  // need reconciliation. Firestore orders equality queries by document ID.
+  const checkpoint = db.doc("jobLocks/payOSCursor");
+  const lastId = (await checkpoint.get()).data()?.orderId;
+  const last = lastId && await db.collection("orders").doc(lastId).get();
+  const eligible = d => d.paymentStatus === "unpaid" && !paymentReview(d) && automaticLink(d) &&
+    millis(d.createdAt) >= clockMs - 72 * HOUR && millis(d.createdAt) <= clockMs - settings.minutes * 60000;
+  let due = await matchingBatch(pending, eligible, 10, last?.exists ? last : undefined);
+  if (!due.length && last?.exists) due = await matchingBatch(pending, eligible, 10);
+  if (lastId || due.length === 10) await checkpoint.set({ orderId: due.length === 10 ? due.at(-1).id : null });
   let cancelled = 0, kept = 0;
   for (const doc of due) {
     try {
@@ -181,8 +213,8 @@ export async function runDueJobs({ db, sendMail, env, now, fetchImpl }) {
   const results = {};
   const step = async (name, task) => { try { results[name] = await task(); } catch { results[name] = { ok: false }; console.error("Due job failed:", name); } };
   await step("zalo", () => dispatchZalo({ db, env, fetchImpl }));
-  await step("paymentReminders", () => runPaymentReminders({ db, sendMail, env, now }));
   await step("unpaidCancel", () => runUnpaidAutoCancel({ db, sendMail, env, now, fetchImpl }));
+  await step("paymentReminders", () => runPaymentReminders({ db, sendMail, env, now }));
   await step("cartReminders", () => runCartReminders({ db, sendMail, env, now }));
   if (previous.reviewsDue) await step("reviewInvites", () => runReviewInvites({ db, sendMail, env, now }));
   return { ok: true, ...results };

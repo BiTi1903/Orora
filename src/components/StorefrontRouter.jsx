@@ -11,6 +11,9 @@ function syncLanguage(location) {
 }
 // Returning visitors entering the homepage keep their saved language.
 const initial = history.location;
+// Preserve the server's 404 when a category URL would otherwise open the shop.
+const missingPath = document.body.hasAttribute("data-not-found") ? initial.pathname : null;
+const resolveLocation = location => location.pathname === missingPath ? location : sectionLocation(location);
 if (initial.pathname === "/" && getLocale() !== "vi") {
   history.replace({ pathname: localizedPath("/", getLocale()), search: initial.search, hash: initial.hash }, initial.state);
 }
@@ -42,7 +45,7 @@ export default function StorefrontRouter({ children }) {
       syncLanguage(next.location);
       const previous = latest.current.location;
       latest.current = next;
-      if (pageTransitionAllowed(sectionLocation(previous), sectionLocation(next.location), next.action)) {
+      if (pageTransitionAllowed(resolveLocation(previous), resolveLocation(next.location), next.action)) {
         const root = document.documentElement, token = ++sequence;
         root.setAttribute("data-page-transitioning", next.action === "POP" ? "back" : "forward");
         const clear = () => { if (token === sequence) root.removeAttribute("data-page-transitioning"); };
@@ -66,5 +69,5 @@ export default function StorefrontRouter({ children }) {
     };
   }, []);
   return <Router basename={localeBase(localeFromPath(route.location.pathname)) || "/"}
-    location={sectionLocation(route.location)} navigationType={route.action} navigator={history}>{children}</Router>;
+    location={resolveLocation(route.location)} navigationType={route.action} navigator={history}>{children}</Router>;
 }

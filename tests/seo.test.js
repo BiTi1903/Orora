@@ -144,9 +144,11 @@ test('public category paths resolve the same source names in every language, mis
     loadTemplate: async () => '<html lang="vi"><head><meta charset="UTF-8"><title>x</title></head><body><div id="root"></div></body></html>' });
   for (const shareLang of ['vi', 'en', 'jp']) {
     for (const shareCategory of ['trang-da', 'trang-da-2', 'khong-ton-tai']) {
-      const res = { setHeader() {}, status(value) { this.code = value; return this; }, end() {} };
+      const res = { setHeader() {}, status(value) { this.code = value; return this; }, end(html) { this.html = html; } };
       await handler({ method: 'GET', query: { shareCategory, shareLang } }, res);
       assert.equal(res.code, shareCategory === 'khong-ton-tai' ? 404 : 200);
+      assert.equal(res.html.includes('data-not-found'), res.code === 404);
+      if (res.code === 404) assert.match(res.html, /name="robots" content="noindex, follow"/);
     }
   }
 });

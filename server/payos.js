@@ -188,5 +188,5 @@ export async function cancelPayosPaymentLink({ orderCode, reason = "Khach huy do
   const response = await fetchImpl(`${PAYOS_API_ORIGIN}/v2/payment-requests/${encodeURIComponent(orderCode)}/cancel`, { method: "POST", headers: payosHeaders(env), body: JSON.stringify({ cancellationReason: String(reason).slice(0, 100) }), signal: AbortSignal.timeout(8000) });
   const json = await response.json().catch(() => null);
   if (!response.ok || json?.code !== "00") throw Object.assign(new Error(json?.desc || "payos_cancel_failed"), { payosCode: json?.code });
-  return { status: String(json.data?.status || "CANCELLED").toUpperCase() };
+  return { status: String(json.data?.status || "").toUpperCase() };
 }

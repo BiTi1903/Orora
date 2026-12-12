@@ -154,7 +154,7 @@ function Hero({
       data-offscreen={!preview && !playing || undefined}
       data-paused={reducedMotion || undefined}
       data-font-state={fontState}
-      style={!classic ? {"--desktop-copy-position": `${hs.desktopCopyPosition ?? 56}%`, "--mobile-copy-position": `${hs.mobileCopyPosition ?? 60}%`, "--hero-desktop-action-gap": `${shared.desktopBottomGap ?? 16}px`, "--hero-mobile-action-gap": `${shared.mobileBottomGap ?? 12}px`} : undefined}
+      style={!classic ? {"--desktop-copy-position": `${hs.desktopCopyPosition ?? 62}%`, "--mobile-copy-position": `${hs.mobileCopyPosition ?? 60}%`, "--hero-desktop-action-gap": `${shared.desktopBottomGap ?? 16}px`, "--hero-mobile-action-gap": `${shared.mobileBottomGap ?? 12}px`} : undefined}
       className={`hero ${preview ? "hero--preview" : ""}`}
       onClick={preview ? select("image") : undefined}
       data-builder-key={preview ? "image" : undefined}

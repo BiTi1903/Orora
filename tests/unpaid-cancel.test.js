@@ -1,3 +1,4 @@
+import { runDueJobs } from "../server/order-jobs.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -62,7 +63,8 @@ test("customer cancels an unpaid PayOS order: PayOS link is cancelled first and 
 test("an order PayOS already reports as paid is kept, and an unreachable PayOS never cancels", async () => {
   const paid = await setup("PAID");
   const kept = await paid.call({ action: "cancelUnpaidOrder", requestId: paid.body.requestId });
-  assert.equal(kept.body.state, "paid");
+  assert.equal(kept.body.state, "processing", "wait for the signed webhook");
+  assert.equal(kept.body.paymentStatus, (await paid.order()).paymentStatus);
   assert.equal((await paid.order()).status, "new");
   assert.ok(!paid.fake.calls.some((c) => c.url.endsWith("/cancel")));
 
@@ -125,4 +127,28 @@ test("tick works when getDb returns the database directly (production wiring)", 
   const res = await t.cron({ tick: "1" }, "");
   assert.equal(res.statusCode, 200);
   assert.ok((await t.db.collection("jobLocks").doc("due").get()).data()?.at);
+});
+
+for (const status of ["UNDERPAID", "PROCESSING"]) {
+  test(status + " on cancellation requires review without marking the order paid", async () => {
+    const t = await setup(status);
+    const result = await t.call({ action: "cancelUnpaidOrder", requestId: t.body.requestId });
+    assert.equal(result.body.state, status.toLowerCase());
+    assert.equal(result.body.paymentStatus, "unpaid");
+    const check = await t.call({ action: "checkPaymentStatus", requestId: t.body.requestId });
+    assert.equal(check.body.paymentReview, status.toLowerCase());
+    assert.equal(check.body.payos, undefined);
+    assert.equal((await t.order()).status, "new");
+    assert.equal(t.fake.calls.some(call => call.url.endsWith("/cancel")), false);
+  });
+}
+
+test("a transfer due for cancellation gets no payment reminder in the same run", async () => {
+  const t = await setup(), subjects = [];
+  const result = await runDueJobs({ db: t.db, now: () => Date.parse("2026-12-03T04:00:00Z"), env: ENV,
+    fetchImpl: t.fake.fetchImpl, sendMail: async (_, message) => { subjects.push(message.subject); return { trackingId: "mock" }; } });
+  assert.equal(result.unpaidCancel.cancelled, 1);
+  assert.equal(result.paymentReminders.sent, 0);
+  assert.equal(subjects.length, 1);
+  assert.match(subjects[0], /hủy đơn/);
 });

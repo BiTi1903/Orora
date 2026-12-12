@@ -1338,3 +1338,23 @@ button.kpi-card:hover { border-color:var(--ad-line-rose, #f0d6e1); box-shadow:0 
   .products-admin .product-table-scroll td { vertical-align:middle; }
 }
 .payment-settings .payment-shortcuts { display:flex; gap:8px; flex-wrap:wrap; }
+
+@media (max-width: 800px) {
+  .products-admin .product-table-scroll :is(table,tbody) { display:block; min-width:0; }
+  .products-admin .product-table-scroll thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .products-admin .product-table-scroll tbody tr {
+    display:grid; grid-template-columns:56px minmax(0,1fr) auto;
+    grid-template-areas:"photo title title" "code price status" "actions actions actions";
+    align-items:center; gap:10px; padding:16px 2px; border-bottom:1px solid var(--a-line);
+  }
+  .products-admin .product-table-scroll td { padding:0; min-width:0; overflow-wrap:anywhere; border:0; }
+  .product-table-scroll td:nth-child(1) { grid-area:code; color:var(--ad-muted); }
+  .product-table-scroll td:nth-child(2) { grid-area:photo; align-self:start; }
+  .product-table-scroll td:nth-child(3) { grid-area:title; }
+  .product-table-scroll td:nth-child(4) { grid-area:price; font-weight:600; }
+  .product-table-scroll td:nth-child(5) { grid-area:status; }
+  .product-table-scroll td:nth-child(6) { grid-area:actions; }
+  .product-table-scroll .product-row-actions { min-width:0; }
+  .product-table-scroll .product-row-actions select { flex:1 0 100%; min-width:0; max-width:100%; min-height:44px; }
+}
+@media (min-width: 801px) { .product-mobile-stock { display:none; } }

@@ -1,3 +1,4 @@
+import { watchShimmer } from "../lib/shimmer-visibility";
 import { Link, useLocation } from "react-router-dom";
 import { prepareProductDetail } from "../lib/product-navigation";
 import { translatePhrase, useLocale } from "../lib/i18n";
@@ -14,7 +15,7 @@ export default function ProductViewLink({slug, image, styles, preview, builderKe
   if (preview) return <span className={className} style={style} data-builder-key={builderKey}
     onClick={event => {event.stopPropagation(); onSelect?.(builderKey);}}>{content}</span>;
   const prepare = () => prepareProductDetail(image);
-  return <Link to={`/product/${slug}`} state={location.pathname === "/" ? {catalogSearch:location.search} : undefined}
+  return <Link ref={watchShimmer} to={`/product/${slug}`} state={location.pathname === "/" ? {catalogSearch:location.search} : undefined}
     className={className} style={style} onFocus={prepare} onClick={prepare}
     onPointerEnter={event => {if (event.pointerType === "mouse") prepare();}}>{content}</Link>;
 }

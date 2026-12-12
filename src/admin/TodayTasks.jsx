@@ -26,7 +26,7 @@ function taskRows(kind, page) {
       orderId: o.id,
       code: o.code,
       when: kind === "payments" ? o.payos.exception.at : o.createdAt,
-      reason: kind==='payments' ? ({cancelled:'Tiền về sau khi hủy', underpaid:'Chuyển thiếu tiền', already_paid:'Có thêm giao dịch sau khi đã thanh toán',inventory_shortage:'Đã nhận tiền nhưng thiếu tồn kho'})[o.payos?.exception?.type] : 'Chưa xác nhận',
+      reason: kind==='payments' ? ({cancelled:'Tiền về sau khi hủy', processing:'Đang chờ đối soát PayOS', underpaid:'Chuyển thiếu tiền', already_paid:'Có thêm giao dịch sau khi đã thanh toán',inventory_shortage:'Đã nhận tiền nhưng thiếu tồn kho'})[o.payos?.exception?.type] : 'Chưa xác nhận',
       detail:kind==='payments' ? [formatVnd(o.payos.exception.amount),o.payos.exception.reference].filter(Boolean).join(' · ') : undefined,
       customerName: o.customer?.name || '',
       totalAmount: o.totalAmount ?? null,

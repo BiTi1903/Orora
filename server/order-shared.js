@@ -140,6 +140,13 @@ export async function applyOrderTransition(tx, db, ref, current, changes, actor,
     stockPatch = { inventory: { state: "pending_stock", reason: stockShortage, at: changes.updatedAt } };
   }
   const patch = { ...stockPatch, ...promoPatch, ...changes, updatedBy: actor.uid };
+  if (paymentStatus === "paid" && current.paymentReview) {
+    patch.paymentReview = null;
+    // Keep actual webhook exceptions for accounting. Only clear the temporary status check.
+    if (current.payos?.exception?.source === "status_check" && !current.payos.exception.reference) {
+      patch.payos = { ...(changes.payos || current.payos), exception: null };
+    }
+  }
   const activity = recordOrderActivity(tx, ref, {
     before: current, after: { ...current, ...patch }, user: actor, createdAt: changes.updatedAt,
     quantity: stockPatch.inventory?.state === "deducted" ? stockPatch.inventory.quantity : undefined,

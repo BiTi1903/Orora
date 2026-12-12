@@ -1,3 +1,4 @@
+import { watchShimmer } from "../lib/shimmer-visibility";
 import { catalogPath } from "../lib/storefront-paths";
 import {useClassicLayout} from '../lib/storefront-layout';
 import { sectionIsEnabled } from "../lib/page-sections";
@@ -397,7 +398,7 @@ function ProductDetail({
       ...(purchase.ctaRadius != null && purchase.ctaRadius !== "" ? { "--cta-radius": `${Math.max(0, Math.min(32, Number(purchase.ctaRadius)))}px` } : {}),
     }}>
       {cartButtonEnabled && <button type="button" className={`purchase-cta-cart ${selectedClass("pdAddToCart")}`} data-builder-key={preview ? "pdAddToCart" : undefined} style={addToCartStyle} disabled={soldOut || choice.quantity === ""} onClick={addToCart}>{cartIcon}<span>{addToCartText}</span></button>}
-      <button type="button" className={`purchase-website purchase-cta-buy ${selectedClass("pdWebsiteText")}`} data-builder-key={preview ? "pdWebsiteText" : undefined} style={websiteButtonStyle} aria-haspopup="dialog" aria-expanded={!preview && acceptsWebsiteOrders && !soldOut && orderProductId === (product.id || product.slug)} disabled={soldOut}
+      <button type="button" ref={watchShimmer} className={`purchase-website purchase-cta-buy ${selectedClass("pdWebsiteText")}`} data-builder-key={preview ? "pdWebsiteText" : undefined} style={websiteButtonStyle} aria-haspopup="dialog" aria-expanded={!preview && acceptsWebsiteOrders && !soldOut && orderProductId === (product.id || product.slug)} disabled={soldOut}
         aria-busy={opening} onPointerEnter={warmCheckout} onFocus={warmCheckout} onClick={buyNow}><span aria-live="polite">{buyNowText}</span><ButtonIcon name="orderArrow" defaultSize={15}/></button>
     </div>
   );
@@ -431,7 +432,7 @@ function ProductDetail({
             {cartIcon}
           </button>
         )}
-        <button type="button" className="purchase-website product-mobile-buy-cta" style={websiteButtonStyle} aria-haspopup="dialog" aria-expanded={!preview && acceptsWebsiteOrders && !soldOut && orderProductId === (product.id || product.slug)} disabled={soldOut}
+        <button type="button" ref={watchShimmer} className="purchase-website product-mobile-buy-cta" style={websiteButtonStyle} aria-haspopup="dialog" aria-expanded={!preview && acceptsWebsiteOrders && !soldOut && orderProductId === (product.id || product.slug)} disabled={soldOut}
           aria-busy={opening} onPointerEnter={warmCheckout} onFocus={warmCheckout} onClick={buyNow}><ButtonIcon name="orderNow" defaultSize={16}/><span>{buyNowBase}</span><ButtonIcon name="orderArrow" defaultSize={15}/></button>
       </div>
     </div>
@@ -743,7 +744,7 @@ function ProductDetail({
             )}
             <button
               type="button"
-              className="product-desktop-sticky-cta"
+              ref={watchShimmer} className="product-desktop-sticky-cta"
               style={websiteButtonStyle}
               disabled={soldOut}
               onPointerEnter={warmCheckout} onFocus={warmCheckout} onClick={buyNow}

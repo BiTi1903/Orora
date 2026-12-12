@@ -266,9 +266,9 @@
   flex-wrap: nowrap;
   width: 100%;
   align-items: stretch;
-  will-change: transform;
 }
 
+.gallery-viewport.is-dragging .gallery-track, .gallery-track.is-animating { will-change: transform; }
 .gallery-track.is-animating {
   transition: transform 0.8s cubic-bezier(0.22, 0.8, 0.28, 1);
 }

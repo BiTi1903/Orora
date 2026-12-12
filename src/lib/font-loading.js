@@ -1,5 +1,5 @@
 import {FONT_NAMES,toBareFontFamily} from './typography.js';
-const primary=new Set(['Jost','Cormorant Garamond','Arial','Georgia','Times New Roman']);
+const primary=new Set(['Noto Sans','Noto Serif','Mulish','Jost','Cormorant Garamond','Arial','Georgia','Times New Roman']);
 export function contentFonts(value){
  const found=new Set();
  const visit=item=>{if(!item||typeof item!=='object')return;for(const [key,child] of Object.entries(item)){if(key==='fontFamily'&&typeof child==='string'){const name=toBareFontFamily(child);if(FONT_NAMES.includes(name)&&!primary.has(name))found.add(name);}else if(typeof child==='object')visit(child);}};

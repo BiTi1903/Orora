@@ -84,6 +84,12 @@ export const CHECKOUT_RECEIPT_COPY={
  receiptFacebookLabelTransfer:'Liên hệ qua Facebook',
  receiptNextStepsBodyTransfer:'Sau khi nhận được chuyển khoản, ORORA sẽ tự xác nhận đơn và chuẩn bị giao hàng sớm nhất. Nếu cần hỗ trợ, bạn có thể liên hệ ORORA qua Zalo bên trên.',
  bankHeading:'Thông tin chuyển khoản',
+ receiptPaidTitle:'Đã nhận thanh toán thành công!',
+ receiptPaidBody:'ORORA đã nhận {{amount}} cho đơn {{code}} và sẽ chuẩn bị giao hàng.',
+ receiptUnderpaid:'Số tiền nhận được chưa đủ. Vui lòng liên hệ ORORA với mã đơn để đối soát trước khi chuyển thêm.',
+ receiptProcessing:'ORORA đang đối soát khoản thanh toán. Vui lòng không chuyển thêm tiền.',
+ receiptManual:'ORORA sẽ kiểm tra chuyển khoản thủ công. Vui lòng chỉ chuyển một lần và giữ lại biên lai.',
+
  bankName:'',
  bankAccountNumber:'',
  bankAccountName:'',

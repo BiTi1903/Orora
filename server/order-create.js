@@ -1,3 +1,4 @@
+import { paymentReview } from "./payment-state.js";
 // Tạo đơn của khách (website): kiểm tra dữ liệu, tính khuyến mãi/phí giao, giữ tồn kho, tạo link PayOS, gửi thư.
 import { dispatchZalo, setupTransferRequest } from "./zalo-orders.js";
 import { promotionCode, promotionDiscount } from "./promotions.js";
@@ -32,8 +33,9 @@ const orderCreatedPayload = (result, mailStatus) => ({
   totalAmount: result.totalAmount ?? null,
   paymentMethod: result.paymentMethod,
   paymentStatus: result.paymentStatus || "unpaid",
+  status: result.status, paymentReview: paymentReview(result),
   ...(result.paymentLinkState ? {paymentLinkState:result.paymentLinkState} : {}),
-  ...(result.payos?.qrCode ? { payos: Object.fromEntries(["qrCode","bin","accountNumber","accountName","amount","description","checkoutUrl","orderCode"].map(key=>[key,result.payos[key]])) } : {}),
+  ...(result.status !== "cancelled" && result.paymentStatus === "unpaid" && !paymentReview(result) && result.payos?.qrCode ? { payos: Object.fromEntries(["qrCode","bin","accountNumber","accountName","amount","description","checkoutUrl","orderCode"].map(key=>[key,result.payos[key]])) } : {}),
   message: result.shippingFee == null ? "Đã nhận đơn hàng. ORORA sẽ liên hệ xác nhận sản phẩm, phí giao hàng và cách thanh toán." : result.paymentMethod === "bank_transfer" ? "Đã nhận đơn hàng. Vui lòng chuyển khoản theo thông tin bên dưới, ORORA sẽ tự xác nhận khi nhận được tiền." : "Đã nhận đơn hàng. ORORA sẽ liên hệ xác nhận và hỗ trợ thanh toán.",
 });
 export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env = process.env, now = () => Date.now(), chooseCodeIndex, fetchImpl }) {
@@ -90,7 +92,7 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
           const [draft, order] = await tx.getAll(ref, db.collection("orders").doc(body.draftId));
           if (order.exists || draft.data()?.reminder?.sentAt) return; // Đã đặt hoặc đã nhắc: không ghi đè.
           const name = typeof body.name === "string" ? body.name.trim().slice(0, 100) : "";
-          tx.set(ref, { email, name, items, updatedAt: at, expiresAt: new Date(now() + 14 * 24 * HOUR), ...(draft.exists ? {} : { createdAt: at }) }, { merge: true });
+          tx.set(ref, { email, name, items, ...(draft.data()?.reminder?.skipped === "unavailable" ? { reminder: null } : {}), updatedAt: at, expiresAt: new Date(now() + 14 * 24 * HOUR), ...(draft.exists ? {} : { createdAt: at }) }, { merge: true });
         });
         return res.status(200).json({ ok: true });
       }
@@ -137,6 +139,9 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
           const result = await cancelUnpaidOrder({ db, orderId: body.requestId, env, now, fetchImpl, sendMail, reason: "customer" });
           if (result.state === "missing") return res.status(404).json({ message: "Không tìm thấy đơn hàng." });
           if (result.state === "paid") return res.status(200).json({ state: "paid", paymentStatus: "paid", message: "ORORA đã nhận được thanh toán nên đơn được giữ lại." });
+          if (result.state === "preparing") return res.status(409).json({ message: "Đang chuẩn bị mã QR. Vui lòng thử lại sau ít giây." });
+          if (result.state === "processing" || result.state === "underpaid")
+            return res.status(200).json({ state: result.state, paymentStatus: "unpaid" });
           if (result.state === "kept") return res.status(409).json({ state: "kept", message: "Đơn đã được ORORA xử lý nên không hủy được tại đây. Vui lòng liên hệ ORORA." });
           return res.status(200).json({ state: "cancelled", message: "Đã hủy đơn. Sản phẩm đã được trả lại kho." });
         } catch {
@@ -150,16 +155,16 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
         const snap = await orderRef.get();
         if (!snap.exists) return res.status(404).json({ message: "Không tìm thấy đơn hàng." });
         const d = snap.data();
-        if (d.paymentLinkState === "pending" && now() - millis(d.createdAt) > 30000) {
+        if (d.status !== "cancelled" && d.paymentStatus === "unpaid" && d.paymentLinkState === "pending" && now() - millis(d.createdAt) > 30000) {
           // The background link task did not finish: persist the static VietQR fallback
           // and send the confirmation mail it would have sent.
           // Chỉ một bên được chuyển đơn khỏi "pending": ai ghi trước thì thắng. Luôn trả trạng thái mới nhất
           // đọc trong transaction (có thể tác vụ nền vừa ghi link PayOS "ready").
           const { switched, latest } = await db.runTransaction(async (tx) => {
             const current = (await tx.get(orderRef)).data() || {};
-            if (current.paymentLinkState !== "pending") return { switched: false, latest: current };
-            tx.set(orderRef, { paymentLinkState: "manual" }, { merge: true });
-            return { switched: true, latest: { ...current, paymentLinkState: "manual" } };
+            if (current.paymentLinkState !== "pending" || current.status === "cancelled" || current.paymentStatus !== "unpaid") return { switched: false, latest: current };
+            tx.set(orderRef, { paymentLinkState: "manual", unpaidAutoCancel: false }, { merge: true });
+            return { switched: true, latest: { ...current, paymentLinkState: "manual", unpaidAutoCancel: false } };
           });
           Object.assign(d, latest);
           if (switched && sendMail && d.confirmationMail?.state === "awaiting_payment") {
@@ -167,7 +172,7 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
             if (schedule) schedule(mail); else await mail;
           }
         }
-        return res.status(200).json({ paymentLinkState: d.paymentLinkState || null, ...(d.payos?.qrCode ? {payos:{orderCode:d.payos.orderCode, qrCode:d.payos.qrCode, checkoutUrl:d.payos.checkoutUrl, bin:d.payos.bin, accountNumber:d.payos.accountNumber,accountName:d.payos.accountName,amount:d.payos.amount,description:d.payos.description}} : {}), paymentStatus: d.paymentStatus || "unpaid", status: d.status || "new", paidAt: millis(d.paidAt) || null });
+        return res.status(200).json({ paymentLinkState: d.paymentLinkState || null, paymentReview: paymentReview(d), ...(d.status !== "cancelled" && d.paymentStatus === "unpaid" && !paymentReview(d) && d.payos?.qrCode ? {payos:{orderCode:d.payos.orderCode, qrCode:d.payos.qrCode, checkoutUrl:d.payos.checkoutUrl, bin:d.payos.bin, accountNumber:d.payos.accountNumber,accountName:d.payos.accountName,amount:d.payos.amount,description:d.payos.description}} : {}), paymentStatus: d.paymentStatus || "unpaid", status: d.status || "new", paidAt: millis(d.paidAt) || null });
       }
       const promo = body.promotionCode ? promotionCode(body.promotionCode) : "";
       // Nguồn khách (UTM/trang giới thiệu) chỉ dùng cho báo cáo; làm sạch, không ảnh hưởng tính tiền.
@@ -377,7 +382,7 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
         result.paymentLinkState="manual";
         await db.runTransaction(async tx=>{
           const latest=(await tx.get(order)).data();
-          if(latest?.paymentLinkState==="pending")tx.set(order,{paymentLinkState:"manual"},{merge:true});
+          if(latest?.paymentLinkState==="pending")tx.set(order,{paymentLinkState:"manual",unpaidAutoCancel:false},{merge:true});
         });
         console.error("PayOS payment link creation failed; falling back to static VietQR:", err?.message || err);
         if (result.confirmationMail?.state === "awaiting_payment" && sendMail) {
@@ -417,7 +422,7 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
           // để màn hình và email không mâu thuẫn nhau.
           const outcome = await db.runTransaction(async tx=>{
             const latest=(await tx.get(order)).data();
-            if(latest?.paymentStatus==="paid"||latest?.paymentLinkState!=="pending")return {applied:false,latest};
+            if(latest?.status==="cancelled"||latest?.paymentStatus!=="unpaid"||latest?.paymentLinkState!=="pending")return {applied:false,latest};
             tx.set(order,{payos:payosData,paymentLinkState:"ready"},{merge:true});
             return {applied:true};
           });

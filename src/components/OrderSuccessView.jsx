@@ -61,6 +61,8 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
  const selectedApp=apps.find(app=>app.id===payerApp);
  const [qr,setQr]=useState(null);
  const [copyError,setCopyError]=useState("");
+ const [cancelState,setCancelState]=useState({busy:false,done:order.status==='cancelled',error:''});
+ const [review,setReview]=useState(order.paymentReview||null);
  const [livePaymentStatus,setLivePaymentStatus]=useState(order.paymentStatus||'unpaid');
  const copyValue=async(key,val)=>{
   if(preview||!val)return;
@@ -103,31 +105,50 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
   return ()=>{active=false;};
  },[payload]);
  useEffect(()=>{
-  if(preview||order.paymentMethod!=='bank_transfer'||!order.requestId||(!payos?.orderCode&&linkState!=='pending')||livePaymentStatus==='paid')return;
-  let active=true;
-  let attempts=0;
-  let inFlight=false;
+  if(preview||order.paymentMethod!=='bank_transfer'||!order.requestId||cancelState.done||livePaymentStatus==='paid')return;
+  let active=true, attempts=0, timeout;
+  const controller=new AbortController();
   const poll=async()=>{
-   if(!active||inFlight||attempts>=150)return;
-   inFlight=true;
-   attempts+=1;
+   if(!active||timeout||document.hidden)return;
+   const request=new AbortController();
+   const abort=()=>request.abort();
+   controller.signal.addEventListener('abort',abort,{once:true});
+   timeout=window.setTimeout(abort,12000);
    try {
-    const res=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'checkPaymentStatus',requestId:order.requestId})});
+    const res=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},signal:request.signal,body:JSON.stringify({action:'checkPaymentStatus',requestId:order.requestId})});
     if(!res.ok)return;
     const data=await res.json();
-    if(active&&linkState==='pending'&&data.paymentLinkState!=='pending')setLink(data);
-    if(active&&data?.paymentStatus==='paid'){setLivePaymentStatus('paid');}
-   } catch { /* ignore transient poll failure */ }
-   finally { inFlight=false; }
+    if(!active)return;
+    if(data.status==='cancelled'){
+     setCancelState({busy:false,done:true,error:''});
+     return;
+    }
+    if(data.paymentStatus==='paid'){
+     setLivePaymentStatus('paid');
+     setReview(null);
+     return;
+    }
+    if(data.paymentReview)setReview(data.paymentReview);
+    if(linkState==='pending'&&data.paymentLinkState&&data.paymentLinkState!=='pending')setLink(data);
+   } catch { /* retry on the next visible interval */ }
+   finally {
+    window.clearTimeout(timeout);
+    timeout=undefined;
+    controller.signal.removeEventListener('abort',abort);
+   }
   };
   const onReturn=()=>{if(document.visibilityState==='visible')poll();};
   const quick1=linkState==='pending'?window.setTimeout(poll,700):null;
   const quick2=linkState==='pending'?window.setTimeout(poll,1800):null;
-  const timer=window.setInterval(poll,4000);
+  // After ten minutes reduce network traffic. Returning to the tab always checks immediately.
+  const timer=window.setInterval(()=>{
+   if(document.hidden)return;
+   if(attempts++<150||attempts%8===0)return poll();
+  },4000);
   document.addEventListener('visibilitychange',onReturn);
-  window.addEventListener('focus',poll);
-  return ()=>{active=false;if(quick1)window.clearTimeout(quick1);if(quick2)window.clearTimeout(quick2);window.clearInterval(timer);document.removeEventListener('visibilitychange',onReturn);window.removeEventListener('focus',poll);};
- },[preview,order.paymentMethod,order.requestId,payos?.orderCode,livePaymentStatus,linkState]);
+  window.addEventListener('focus',onReturn);
+  return ()=>{active=false;controller.abort();if(quick1)window.clearTimeout(quick1);if(quick2)window.clearTimeout(quick2);window.clearInterval(timer);document.removeEventListener('visibilitychange',onReturn);window.removeEventListener('focus',onReturn);};
+ },[preview,order.paymentMethod,order.requestId,livePaymentStatus,linkState,cancelState.done]);
  const recipientBank=payos?resolveBank(payos.bin):bank;
  const recipientAccount=payos?payos.accountNumber:bankAccountNumber;
  const amount=payos?payos.amount:transferAmount;
@@ -142,9 +163,9 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
  const hasBankInfo=Boolean(payos||appearance.bankName||appearance.bankAccountNumber||appearance.bankAccountName);
  // Khách bấm đóng khi đơn chuyển khoản chưa thanh toán: nhắc trước, cho chọn tiếp tục / đã chuyển / hủy đơn (hoàn kho).
  const [leaving,setLeaving]=useState(false);
- const [cancelState,setCancelState]=useState({busy:false,done:false,error:''});
+
  const leaveRef=useRef(null);
- const awaitingTransfer=!preview&&order.paymentMethod==='bank_transfer'&&livePaymentStatus!=='paid'&&!cancelState.done&&Number(order.totalAmount)>0&&Boolean(order.requestId);
+ const awaitingTransfer=!preview&&!review&&order.paymentMethod==='bank_transfer'&&livePaymentStatus!=='paid'&&!cancelState.done&&Number(order.totalAmount)>0&&Boolean(order.requestId);
  const minutes=Number.isInteger(Number(appearance.unpaidCancelMinutes))&&Number(appearance.unpaidCancelMinutes)>=15?Number(appearance.unpaidCancelMinutes):60;
  const autoCancelNote=(payos?.orderCode||preview)&&appearance.unpaidAutoCancel!==false?text('receiptAutoCancelNote').replace(/\{\{minutes\}\}/g,String(minutes)):'';
  useEffect(()=>{
@@ -168,7 +189,10 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
   try{
    const res=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'cancelUnpaidOrder',requestId:order.requestId})});
    const data=await res.json().catch(()=>({}));
-   if(data.state==='paid'){setLivePaymentStatus('paid');setLeaving(false);setCancelState({busy:false,done:false,error:''});return;}
+   if(res.ok&&['processing','underpaid'].includes(data.state)){
+    setReview(data.state);setLeaving(false);setCancelState({busy:false,done:false,error:''});return;
+   }
+   if(res.ok&&data.state==='paid'&&data.paymentStatus==='paid'){setLivePaymentStatus('paid');setLeaving(false);setCancelState({busy:false,done:false,error:''});return;}
    if(!res.ok||data.state!=='cancelled')throw new Error(data.message||'Chưa hủy được đơn. Vui lòng thử lại.');
    setCancelState({busy:false,done:true,error:''});setLeaving(false);
   }catch(error){setCancelState({busy:false,done:false,error:tr(error.message)});}
@@ -200,9 +224,9 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
    {!preview&&leavePanel}
    {cancelState.done&&<div className="order-leave-panel is-done" role="status"><p>{text('leaveCancelled')}</p></div>}
    <div className="order-received-banner">
-    <div className="order-received-check" aria-hidden="true">
+    {!cancelState.done&&!review&&<div className="order-received-check" aria-hidden="true">
      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-    </div>
+    </div>}
     <div {...mark('osCode','order-received-code-wrap')}>
      <span className="order-received-code-label" style={codeLabelStyle}>{text('receiptCodeLabel')}</span>
      <div className="order-received-code-row">
@@ -210,29 +234,30 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
       {!preview&&<button type="button" className="order-copy-pill" onClick={()=>copyValue('code',order.code)}>{copiedKey==='code'?'✓ Đã chép':'Sao chép'}</button>}
      </div>
     </div>
-    <p {...mark('osMessage','order-received-msg')} style={messageStyle}>{displayMessage}</p>
+    {!cancelState.done&&!review&&!isPaid&&<p {...mark('osMessage','order-received-msg')} style={messageStyle}>{linkState==='manual'?text('receiptManual'):displayMessage}</p>}
    </div>
-   {text('receiptNextStepsBody')&&(
+   {!cancelState.done&&!review&&text('receiptNextStepsBody')&&(
     <div {...mark('osNextSteps','order-received-details checkout-card')}>
      <h3 style={cardHeadingStyle}>{text('receiptNextStepsHeading')}</h3>
      <ol className="order-progress-steps" aria-label="Tiến trình đơn hàng">
-      <li className="is-done"><span>1</span><strong>Đã tiếp nhận</strong></li>
-      <li className={isPaid?'is-done':undefined}><span>2</span><strong>{isPaid?'Đã thanh toán':'Xác nhận & đóng gói'}</strong></li>
-      <li><span>3</span><strong>Giao tận nơi</strong></li>
+      <li className="is-done"><span>1</span><strong>{tr('Đã tiếp nhận')}</strong></li>
+      <li className={isPaid?'is-done':undefined}><span>2</span><strong>{tr(isPaid?'Đã thanh toán':'Xác nhận & đóng gói')}</strong></li>
+      <li><span>3</span><strong>{tr('Giao tận nơi')}</strong></li>
      </ol>
-     <p className="order-help" style={nextStepsStyle}>{text('receiptNextStepsBody')}</p>
+     {!isPaid&&<p className="order-help" style={nextStepsStyle}>{text('receiptNextStepsBody')}</p>}
     </div>
    )}
    {order.paymentMethod==='bank_transfer'&&!cancelState.done&&(
     <div {...mark('osBank','order-received-details checkout-card order-bank-card')} style={bankTextStyle}>
      <h3 style={cardHeadingStyle}>{text('bankHeading')}</h3>
-     {autoCancelNote&&!isPaid&&!cancelState.done&&<p className="order-auto-cancel-note">{autoCancelNote}</p>}
-     {isPaid?(
+     {autoCancelNote&&!review&&!isPaid&&!cancelState.done&&<p className="order-auto-cancel-note">{autoCancelNote}</p>}
+     {preview&&selectedElement==='osBank'&&['receiptUnderpaid','receiptProcessing','receiptManual','receiptPaidTitle','receiptPaidBody'].map(key=><p key={key} className="order-help">{text(key)}</p>)}
+     {review&&!isPaid?<p role="status" className="order-leave-panel" style={leaveStyle}>{text(review==='underpaid'?'receiptUnderpaid':'receiptProcessing')}</p>:isPaid?(
       <div className="order-paid-confirmed" role="status">
-       <strong>✓ Đã nhận thanh toán thành công!</strong>
-       <span>Hệ thống đã xác nhận tự động khoản chuyển khoản {transferAmount>0?formatVnd(transferAmount):''} cho đơn {order.code}. ORORA sẽ tiến hành đóng gói và giao hàng cho bạn ngay.</span>
+       <strong>✓ {text('receiptPaidTitle')}</strong>
+       <span>{text('receiptPaidBody').replace('{{amount}}',transferAmount>0?formatVnd(transferAmount):'').replace('{{code}}',order.code)}</span>
       </div>
-     ):linkState==='pending'?<p role="status">Đang chuẩn bị mã QR cho đơn hàng…</p>:hasBankInfo?(
+     ):linkState==='pending'?<p role="status">{tr('Đang chuẩn bị mã QR cho đơn hàng…')}</p>:hasBankInfo?(
       <>
        {preview && !payload && <p>Chọn ngân hàng và nhập số tài khoản hợp lệ để xem mã QR mẫu.</p>}
        {copyError&&<p role="status">{copyError}</p>}
@@ -304,8 +329,8 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
      {[['Họ và tên',order.recipient.name],['Số điện thoại',order.recipient.phone],['Email',order.recipient.email],['Địa chỉ nhận hàng',order.recipient.address],['Ghi chú',order.recipient.note]].filter(([,value])=>value).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
     </dl>
    </details>
-   <OrderReceiptActions order={order} home={home} appearance={appearance} preview={preview} selectedElement={selectedElement} onSelect={onSelect}/>
-   <p {...mark('osEmailNote','order-help order-email-note')} style={emailNoteStyle}>{mailNote}</p>
+   {!cancelState.done&&!review&&<OrderReceiptActions order={{...order,paymentStatus:livePaymentStatus}} home={home} appearance={appearance} preview={preview} selectedElement={selectedElement} onSelect={onSelect}/>}
+   {!cancelState.done&&!review&&<p {...mark('osEmailNote','order-help order-email-note')} style={emailNoteStyle}>{mailNote}</p>}
    <div className="order-received-footer">
     {preview
      ?<a href="#tra-cuu-don-hang" style={trackingStyle} {...mark('osTracking','order-tracking-link')}>{text('receiptTrackingLabel')}</a>

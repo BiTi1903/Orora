@@ -1,3 +1,4 @@
+import { watchShimmer } from "../lib/shimmer-visibility";
 import { useFormFeedback } from "./useFormFeedback";
 import { validOrderPhone } from "../lib/order-phone";
 import { memo, useMemo, useState, useRef, useLayoutEffect } from "react";
@@ -767,7 +768,7 @@ function OrderFormFields({
             </div>
             <button
               type={preview ? "button" : "submit"}
-              className="website-order-submit"
+              ref={watchShimmer} className="website-order-submit"
               aria-busy={busy}
               style={checkoutSubmitStyle(appearance, busy)}
               disabled={(preview && !onSelect) || busy || !methods.length}

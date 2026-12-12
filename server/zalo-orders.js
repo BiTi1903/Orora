@@ -73,19 +73,34 @@ function prepareMessage(order, job, env) {
     tracking_id };
 }
 
+async function* queuedJobs(queue, transferOrderId) {
+  if (transferOrderId) {
+    yield await queue.doc(transferOrderId + "-transfer").get();
+    return;
+  }
+  const query = queue.where("state", "==", "queued").limit(10);
+  let cursor;
+  for (;;) {
+    const { docs } = await (cursor ? query.startAfter(cursor) : query).get();
+    yield* docs;
+    if (docs.length < 10) return;
+    cursor = docs.at(-1);
+  }
+}
+
 export async function dispatchZalo({ db, env, fetchImpl = fetch, transferOrderId }) {
   if (!env.ZALO_OA_ACCESS_TOKEN) return { enabled: false };
   const queue = db.collection("zaloOrderNotifications");
-  const jobs = transferOrderId ? { docs: [await queue.doc(transferOrderId + "-transfer").get()] } : await queue.where("state", "==", "queued").limit(10).get();
-  let accepted = 0;
-  for (const doc of jobs.docs) {
+  let accepted = 0, attempted = 0, checked = 0;
+  for await (const doc of queuedJobs(queue, transferOrderId)) {
+    checked++;
     const payload = await db.runTransaction(async tx => {
       const job = (await tx.get(doc.ref)).data();
       if (job?.state !== "queued") return;
       const order = (await tx.get(db.collection("orders").doc(job.orderId))).data();
       const transfer = job.event === "transfer";
       const createdMs = job.createdAt?.toMillis?.() ?? Number(job.createdAt);
-      if (!order || (transfer && (order.paymentStatus !== "unpaid" || order.paymentMethod !== "bank_transfer" ||
+      if (!order || (transfer && (order.paymentReview || order.payos?.exception?.type === "underpaid" || order.paymentStatus !== "unpaid" || order.paymentMethod !== "bank_transfer" ||
           Date.now() - createdMs > 7200000)) || order.status === "cancelled" || (job.event === "shipping" && order.status !== "shipping") ||
           (job.event === "paid" && order.paymentStatus !== "paid")) {
         tx.set(doc.ref, { state: "skipped" }, { merge: true });
@@ -123,6 +138,7 @@ export async function dispatchZalo({ db, env, fetchImpl = fetch, transferOrderId
       }
     } catch { result = { state: "unknown" }; }
     await doc.ref.set({ ...result, updatedAt: new Date() }, { merge: true });
+    if (++attempted === 10) break;
   }
-  return { checked: jobs.docs.length, accepted };
+  return { checked, accepted };
 }

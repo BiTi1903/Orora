@@ -1,3 +1,4 @@
+import { fetchInventoryCached } from "./admin-cache";
 import TranslationHelp from "./TranslationHelp";
 import { useConfirm } from "./confirm-context";
 import MoreMenu from "./MoreMenu";
@@ -80,6 +81,26 @@ export default function ProductsAdmin({ openRequest = null }) {
   const { categories, error: categoriesError } = useCategories();
   const [categorySaving, setCategorySaving] = useState("");
   const [items, setItems] = useState([]);
+  const [stock, setStock] = useState(null);
+  useEffect(() => {
+    let active = true;
+    const media = window.matchMedia("(max-width: 800px)");
+    const load = () => {
+      if (!media.matches) return;
+      fetchInventoryCached().then(({ items }) => {
+        const totals = new Map();
+        for (const item of items) {
+          const id = item.productId || item.id;
+          const previous = totals.get(id);
+          totals.set(id, previous === null || !Number.isInteger(item.quantity) ? null : (previous || 0) + item.quantity);
+        }
+        if (active) setStock(totals);
+      }).catch(() => { if (active) setStock(new Map()); });
+    };
+    load();
+    media.addEventListener("change", load);
+    return () => { active = false; media.removeEventListener("change", load); };
+  }, []);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState(empty);
   const [sections, setSections] = useState([]);
@@ -674,7 +695,7 @@ export default function ProductsAdmin({ openRequest = null }) {
               <input
                 id="products-search"
                 type="search"
-                placeholder="Tên hoặc mã sản phẩm…"
+                placeholder="Tên hoặc mã…"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
@@ -745,6 +766,7 @@ export default function ProductsAdmin({ openRequest = null }) {
                         </td>
                         <td>
                           <strong>{p.name}</strong>
+                          {stock && <div className="admin-muted product-mobile-stock">Tồn thực tế · {stock.has(p.id) ? stock.get(p.id) ?? "chưa nhập đủ" : "chưa có dữ liệu"}</div>}
                           <div className="product-list-meta">
                             <span className="admin-muted">
                               {enabledTabs > 0 ? `${enabledTabs}/3 mục nội dung` : "Chưa bật nội dung"}

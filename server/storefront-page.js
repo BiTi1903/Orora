@@ -50,14 +50,14 @@ function renderPage(template, seo, locale, product, image, facebookAppId) {
     .replace('<div id="root"></div>', () => `<div id="root"><noscript><main><h1>${escape(seo.name)}</h1><p>${escape(seo.description)}</p><img src="${escape(image)}" alt="${escape(seo.name)}" width="600" style="max-width:100%;height:auto"></main></noscript></div>`);
 }
 
-function sendNotFound(req, res, template, missingPath) {
+function sendNotFound(req, res, template, missingPath, locale = "vi") {
   const raw = typeof missingPath === "string" ? missingPath.slice(0, 200) : "";
   const path = "/" + raw.replace(/^\/+/, "").replace(/[^\w\-./~%]/g, "");
-  const seo = pageSeo(path, {}, [], false, undefined, "vi");
+  const seo = pageSeo(path, {}, [], false, undefined, locale);
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("X-Robots-Tag", "noindex, follow");
   res.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400");
-  return res.status(404).end(req.method === "HEAD" ? "" : renderPage(template, seo, "vi", undefined, heroShareImage({}), ""));
+  return res.status(404).end(req.method === "HEAD" ? "" : renderPage(template.replace('<body>', '<body data-not-found>'), seo, locale, undefined, heroShareImage({}), ""));
 }
 
 const PRODUCT_FIELDS = ["name","active","slug","slugAliases","canonicalSlug","publicId","number","description","story","image","image2","price","translations","translationSheet"];
@@ -100,7 +100,7 @@ export function createStorefrontPageHandler({ getDb, loadTemplate = readTemplate
       if (categories) {
         const items = categories.data()?.items || [];
         if (!categoryPaths(items).includes(req.query.shareCategory) && !items.some(item => item.id === req.query.shareCategory))
-          return sendNotFound(req, res, template, "san-pham/" + req.query.shareCategory);
+          return sendNotFound(req, res, template, "san-pham/" + req.query.shareCategory, locale);
       }
       home = localizeHomeContent(settings.data() || {}, locale);
       if (catalog) {

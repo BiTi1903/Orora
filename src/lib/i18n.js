@@ -64,6 +64,22 @@ export function useStorefrontTranslate({ preview = false } = {}) {
 
 // Built-in dictionary of storefront phrases & default CMS copy -> { en, ja }
 const PHRASE_DICTIONARY = {
+  "Đang chuẩn bị mã QR. Vui lòng thử lại sau ít giây.": {en:"Preparing your QR code. Try again in a few seconds.",ja:"QRコードを準備中です。数秒後にもう一度お試しください。"},
+  "Đã tiếp nhận": {en:"Order received",ja:"ご注文受付"},
+  "ORORA đã nhận {{amount}} cho đơn {{code}} và sẽ chuẩn bị giao hàng.": {en:"ORORA received {{amount}} for order {{code}} and will prepare it for shipment.", ja:"ご注文 {{code}} のお支払い {{amount}} を確認しました。発送の準備を進めます。"},
+  "Xác nhận & đóng gói": {en:"Confirm and pack",ja:"確認・梱包"},
+  "Giao tận nơi": {en:"Delivery",ja:"お届け"},
+  "Còn hàng": {"en": "In stock", "ja": "在庫あり"},
+  "Số tiền nhận được chưa đủ. Vui lòng liên hệ ORORA với mã đơn để đối soát trước khi chuyển thêm.": {"en": "We received a partial payment. Contact ORORA with your order code before sending any more money.", "ja": "お支払い額が不足しています。追加でお振り込みになる前に、注文番号を添えてORORAにお問い合わせください。"},
+  "ORORA đang đối soát khoản thanh toán. Vui lòng không chuyển thêm tiền.": {"en": "ORORA is verifying your payment. Please do not send another transfer.", "ja": "お支払いを確認中です。重複して振り込まないでください。"},
+  "ORORA sẽ kiểm tra chuyển khoản thủ công. Vui lòng chỉ chuyển một lần và giữ lại biên lai.": {"en": "ORORA will verify your transfer manually. Please pay only once and keep the receipt.", "ja": "ORORAが入金を確認いたします。お振り込みは一度だけ行い、明細を保管してください。"},
+  "Xịt khử mùi chuyên biệt, hỗ trợ kiểm soát mùi cơ thể và mồ hôi, với công thức dược mỹ phẩm từ Nhật Bản.": {"en": "A deodorizing mist for intimate areas that helps control odor and perspiration, developed with a Japanese skincare formula.", "ja": "日本のスキンケア処方を採用し、デリケートゾーンのニオイや汗を抑えるミストです。"},
+  "Gel dưỡng trắng nâng tone, cải thiện thâm sạm cho vùng da nhạy cảm": {"en": "A brightening gel that helps even out the tone of delicate skin and reduce the appearance of dark spots.", "ja": "デリケートな肌のキメを整え、くすみをケアするブライトニングジェルです。"},
+  "Dung dịch vệ sinh dạng bọt cho vùng nhạy cảm, giảm tình trạng ngứa ngày và kiểm soát mùi khó chịu": {"en": "A gentle intimate foam wash that helps relieve itching and control unwanted odor.", "ja": "かゆみや気になるニオイを抑えるデリケートゾーン用泡ソープです。"},
+  "Đã hủy đơn. Sản phẩm đã được trả lại kho, bạn có thể đặt lại bất cứ lúc nào.": {"en": "Order cancelled. You can place a new order at any time.", "ja": "注文をキャンセルしました。いつでも再注文できます。"},
+  "Đang chuẩn bị mã QR cho đơn hàng…": {"en": "Preparing your payment QR code…", "ja": "お支払い用のQRコードを準備しています…"},
+  "Đã nhận thanh toán thành công!": {"en": "Payment received!", "ja": "お支払いを確認しました。"},
+
   "Nhập mã đơn gồm 4–40 ký tự, dùng chữ cái, số, dấu gạch ngang hoặc gạch dưới.": {"en": "Enter a 4–40 character order code using letters, numbers, hyphens or underscores.", "ja": "注文番号は半角英数字、ハイフン、アンダースコアを使い、4～40文字で入力してください。"},
   "Nhập số điện thoại gồm 7 đến 15 chữ số.": {"en": "Enter a phone number with 7 to 15 digits.", "ja": "電話番号を7～15桁で入力してください。"},
   "Nhập số điện thoại đặt hàng hoặc 4 số cuối.": {"en": "Enter your phone number or its last four digits.", "ja": "ご注文時の電話番号または下4桁を入力してください。"},
@@ -629,6 +645,7 @@ export function localizeProduct(product, locale = currentLocale, productTranslat
       (typeof ov.description === "string" && ov.description.trim())
         ? ov.description
         : translatePhrase(product.description, locale),
+    ...(product.shoppingGuide ? { shoppingGuide: translatePhrase(product.shoppingGuide, locale) } : {}),
     details:
       (typeof ov.details === "string" && ov.details.trim())
         ? ov.details

@@ -94,3 +94,36 @@ test("an order after the first page of the same buyer's history suppresses the c
   assert.equal(result.skipped, 1);
   assert.equal(result.sent, 0);
 });
+
+test("removed items cannot keep subsequent drafts out of the reminder batch", async () => {
+  const ctx = fixture(), { db } = ctx;
+  await db.doc("products/serum").set({ name: "Test", price: "250.000đ", active: true });
+  for (let i = 0; i <= 20; i++) {
+    await db.doc("checkoutDrafts/d" + i).set({
+      createdAt: ago(6), updatedAt: ago(i === 20 ? 3 : 4), email: "demo" + i + "@example.com",
+      items: [{ productId: i === 20 ? "serum" : "removed", quantity: 1, variantId: "" }],
+    });
+  }
+  assert.equal((await runCartReminders(ctx)).skipped, 20);
+  assert.equal((await runCartReminders(ctx)).sent, 1);
+  assert.equal((await runCartReminders(ctx)).checked, 0);
+});
+
+test("PayOS continues past a batch of partial payments and leaves manual transfers alone", async () => {
+  const ctx = fixture(), { db } = ctx;
+  Object.assign(ctx.env, { PAYOS_CLIENT_ID: "id", PAYOS_API_KEY: "key", PAYOS_CHECKSUM_KEY: "key" });
+  ctx.fetchImpl = async url => {
+    const partial = Number(url.split("/").at(-1)) <= 10;
+    return { ok: true, json: async () => ({ code: "00", data: { status: partial ? "UNDERPAID" : "EXPIRED", amountPaid: partial ? 100 : 0 } }) };
+  };
+  for (let i = 1; i <= 12; i++) {
+    await db.doc("orders/" + String(i).padStart(2, "0")).set({
+      createdAt: ago(3), unpaidAutoCancel: true, paymentMethod: "bank_transfer", paymentStatus: "unpaid",
+      status: "new", payos: { orderCode: i }, paymentLinkState: i === 12 ? "manual" : "ready",
+    });
+  }
+  assert.equal((await runUnpaidAutoCancel(ctx)).kept, 10);
+  assert.equal((await runUnpaidAutoCancel(ctx)).cancelled, 1);
+  assert.equal((await db.doc("orders/11").get()).data().status, "cancelled");
+  assert.equal((await db.doc("orders/12").get()).data().status, "new");
+});
