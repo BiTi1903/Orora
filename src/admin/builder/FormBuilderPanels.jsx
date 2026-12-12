@@ -161,6 +161,7 @@ export function OrderFormBuilderSettings({selected,productDetail,onChange}){
  if(selected==='ofTitle'){
   return <>
    <SettingGroup title="Tiêu đề hộp thoại">
+   <p className="builder-help">Chỉnh viền, màu và nút tại phần nhắc chưa thanh toán của biên lai.</p>
    {labelField('discardTitle','Câu hỏi khi đang nhập đơn')}
    {labelField('keepEditing','Nút tiếp tục nhập')}
    {labelField('discardForm','Nút xác nhận đóng')}
@@ -316,6 +317,7 @@ export function OrderFormBuilderSettings({selected,productDetail,onChange}){
   return <>
    <SettingGroup title="Ô tích đồng ý">
     {labelField('selectionEdit','Nút chỉnh lựa chọn')}{labelField('selectionDone','Nút thu gọn lựa chọn')}
+    {labelField('policyLink','Liên kết chính sách')}
     {labelField('marketingConsentText','Lời mời nhận tin',3)}
     {labelField('consentText','Nội dung câu đồng ý',3)}
    </SettingGroup>
@@ -398,9 +400,10 @@ export function OrderSuccessBuilderSettings({selected,productDetail,onChange}){
     <p className="builder-help">Chỉ áp dụng đơn chuyển khoản qua PayOS (hệ thống tự biết khách đã trả tiền chưa). Trước khi hủy luôn hỏi PayOS; đã nhận tiền thì giữ đơn. Khách nhận email "Đơn đã hủy" (chỉnh ở Email › Thư tự động). Đơn VietQR tĩnh không tự hủy.</p>
    </SettingGroup>
    <SettingGroup title="Khung thông báo">
+    <p className="builder-help">Kiểu khung và nút dùng chung cho nhắc đóng form và nhắc chưa thanh toán.</p>
     <ColorField label="Màu nền khung" value={leaveFrame.background||'#fff7fa'} onChange={background=>patchLeave({background})}/>
-    <ColorField label="Màu viền khung" value={leaveFrame.borderColor||'#f0c9d8'} onChange={borderColor=>patchLeave({borderColor})}/>
-    <NumberFields value={leaveFrame} onChange={patchLeave} fields={[['borderWidth','Độ dày viền (px)',1,0,6],['radius','Bo góc khung (px)',16,0,40],['padding','Khoảng đệm trong (px)',16,8,40],['titleSize','Cỡ chữ tiêu đề (px)',16,12,32]]}/>
+    <ColorField label="Màu viền khung" value={leaveFrame.borderColor||'#cf5984'} onChange={borderColor=>patchLeave({borderColor})}/>
+    <NumberFields value={leaveFrame} onChange={patchLeave} fields={[['borderWidth','Độ dày viền (px)',2,0,6],['radius','Bo góc khung (px)',16,0,40],['padding','Khoảng đệm trong (px)',16,8,40],['titleSize','Cỡ chữ tiêu đề (px)',16,12,32]]}/>
     <label className="admin-check"><input type="checkbox" role="switch" checked={leaveFrame.shadow!==false} onChange={event=>patchLeave({shadow:event.target.checked})}/>Đổ bóng khung</label>
     <ColorField label="Màu tiêu đề" value={leaveFrame.titleColor||'#3a1526'} onChange={titleColor=>patchLeave({titleColor})}/>
     <ColorField label="Màu dòng báo hạn" value={leaveFrame.noteColor||'#81294d'} onChange={noteColor=>patchLeave({noteColor})}/>

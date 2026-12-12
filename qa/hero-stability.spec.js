@@ -10,7 +10,7 @@ test('cold and warm font loads keep the same hero geometry and real italic weigh
  const measure=()=>page.evaluate(()=>{const hero=document.querySelector('.hero'),rotator=document.querySelector('.hero-rotator'),word=document.querySelector('.rotator-box em');return {height:hero.getBoundingClientRect().height,rotatorTop:rotator.getBoundingClientRect().top,weight:getComputedStyle(word).fontWeight,width:document.querySelector('.rotator-box').getBoundingClientRect().width};});
  const first=await measure();expect(first.weight).toBe('500');
  const shopButton=page.locator('.hero-actions').getByRole('link',{name:'Xem sản phẩm'});
- await expect(page.locator('.hero-actions a').first()).toHaveAttribute('href','#shop');
+ await expect(page.locator('.hero-actions a').first()).toHaveAttribute('href','/san-pham');
  await expect(shopButton).toHaveClass(/hero-btn-primary/);
  await expect(shopButton).toBeInViewport({ ratio:1 });
  await expect(page.locator('.rotator-box em')).toHaveText('được làm sạch');const rotated=await measure();

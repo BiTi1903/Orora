@@ -376,7 +376,7 @@ export default function ShopCart() {
                   className="cart-checkout-btn"
                   style={checkoutBtnStyle}
                   onClick={() => {
-                    closeCart(() => navigate("/#shop"));
+                    closeCart(() => navigate("/san-pham"));
                   }}
                 >
                   {copy.shopNow}

@@ -9,7 +9,8 @@ import { CHECKOUT_COPY, checkoutSubmitStyle } from "../lib/checkout-presentation
 import { cdnSrc, THUMB } from "../lib/image-cdn";
 import { formatShippingOffer, shippingOfferTemplate } from "../lib/shipping";
 import { freeShipTextCss } from "../lib/free-ship-style";
-import { useStorefrontTranslate } from "../lib/i18n";
+import { localizedPath } from "../lib/locale-path";
+import { useLocale, useStorefrontTranslate } from "../lib/i18n";
 import "../styles/checkout.css";
 import { builderMark } from "../lib/builder-selection";
 
@@ -66,6 +67,7 @@ function OrderFormFields({
   });
   const [editSelection, setEditSelection] = useState(false);
   const feedback = useFormFeedback("orderConsent");
+  const locale = useLocale();
   const tr = useStorefrontTranslate({ preview });
   const [initialProfile] = useState(() => readProfile(preview));
   const savedProfile = initialProfile.fields;
@@ -359,7 +361,7 @@ function OrderFormFields({
             <span className="checkout-step-num" aria-hidden="true">
               1
             </span>
-            <span>{copy.recipientHeading}</span>
+            <span>{label("recipientHeading")}</span>
           </h3>
           <div {...mark("ofRecipientFields")}>
             <div className="order-field-row">
@@ -457,7 +459,7 @@ function OrderFormFields({
             <span className="checkout-step-num" aria-hidden="true">
               2
             </span>
-            <span>{copy.addressHeading}</span>
+            <span>{label("addressHeading")}</span>
           </h3>
           <div {...mark("ofAddressFields")}>
             <div className="order-field-row order-address-row">
@@ -542,7 +544,7 @@ function OrderFormFields({
             <span className="checkout-step-num" aria-hidden="true">
               3
             </span>
-            <span>{copy.paymentHeading}</span>
+            <span>{label("paymentHeading")}</span>
           </h3>
           <div {...mark("ofPaymentFields")} style={paymentOptionStyle}>
             {methods.length > 0 && (
@@ -581,7 +583,7 @@ function OrderFormFields({
             )}
             {feedback.note("paymentMethod")}
             <details className="checkout-note">
-              <summary>{copy.noteLabel}</summary>
+              <summary>{label("noteLabel")}</summary>
               <label>
                 {label("noteFieldLabel")}
                 <textarea
@@ -718,13 +720,13 @@ function OrderFormFields({
             {label("consentText")}{" "}
             {
               <a
-                href="/chinh-sach"
+                href={localizedPath("/chinh-sach", locale)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="order-consent-link"
                 onClick={(event) => event.stopPropagation()}
               >
-                (Chính sách bảo mật & đổi trả)
+                ({label("policyLink")})
               </a>
             }
           </span>

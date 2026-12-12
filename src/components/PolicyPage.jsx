@@ -104,11 +104,11 @@ export default function PolicyPage({preview, selectedElement, onSelect} = {}) {
             <ol>
               {sections.map((section) => (
                 <li key={section.id}>
-                  <a href={`#${section.id}`} className={activeId === section.id ? "is-active" : undefined} aria-current={activeId === section.id ? "true" : undefined}
-                    onClick={(event) => { if (preview) { event.preventDefault(); return; } const target = document.getElementById(section.id); if (!target) return; event.preventDefault(); target.scrollIntoView({ behavior: "smooth", block: "start" }); window.history.replaceState(window.history.state, "", `#${section.id}`); setActiveId(section.id); }}>
+                  <Link to={"/chinh-sach/" + section.id} replace className={activeId === section.id ? "is-active" : undefined} aria-current={activeId === section.id ? "true" : undefined}
+                    onClick={event => { if (preview) event.preventDefault(); else setActiveId(section.id); }}>
                     <PolicyIcon name={section.icon} small />
                     <span>{tr(section.heading)}</span>
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ol>

@@ -5,7 +5,7 @@ import {useState,useEffect,useRef} from 'react';
 import {Link} from 'react-router-dom';
 import OrderReceiptActions from './OrderReceiptActions';
 import {PAYMENT_LABELS,formatVnd} from '../lib/commerce';
-import {CHECKOUT_RECEIPT_COPY,receiptCopyKey,receiptModalStyle} from '../lib/checkout-presentation';
+import {checkoutLeaveStyle,CHECKOUT_RECEIPT_COPY,receiptCopyKey,receiptModalStyle} from '../lib/checkout-presentation';
 import {toCss} from '../lib/typography';
 import { useStorefrontTranslate } from '../lib/i18n';
 import '../styles/checkout.css';
@@ -152,7 +152,11 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
   leaveGuardRef.current=()=>{if(!awaitingTransfer)return false;setLeaving(true);return true;};
   return()=>{leaveGuardRef.current=null;};
  },[leaveGuardRef,awaitingTransfer]);
- useEffect(()=>{if(leaving)leaveRef.current?.querySelector('button')?.focus();},[leaving]);
+ useEffect(()=>{
+   if (!leaving) return;
+   if (!awaitingTransfer) return;
+   leaveRef.current?.querySelector('button')?.focus();
+ },[leaving, awaitingTransfer]);
  useEffect(()=>{
   if(!awaitingTransfer)return;
   const warn=event=>{event.preventDefault();event.returnValue='';};
@@ -169,16 +173,8 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
    setCancelState({busy:false,done:true,error:''});setLeaving(false);
   }catch(error){setCancelState({busy:false,done:false,error:tr(error.message)});}
  };
- const leaveFrame=appearance.receiptLeaveFrame||{};
- const px=(value,min,max)=>Number.isFinite(Number(value))&&value!==''&&value!=null?`${Math.max(min,Math.min(max,Number(value)))}px`:undefined;
- const leaveStyle={...toCss(appearance.receiptLeaveStyle,{responsive:true}),
-  '--leave-bg':leaveFrame.background,'--leave-border':leaveFrame.borderColor,'--leave-border-width':px(leaveFrame.borderWidth,0,6),
-  '--leave-radius':px(leaveFrame.radius,0,40),'--leave-padding':px(leaveFrame.padding,8,40),'--leave-shadow':leaveFrame.shadow===false?'none':undefined,
-  '--leave-title':leaveFrame.titleColor,'--leave-title-size':px(leaveFrame.titleSize,12,32),'--leave-note':leaveFrame.noteColor,
-  '--leave-continue-bg':leaveFrame.continueBackground,'--leave-continue-text':leaveFrame.continueText,
-  '--leave-cancel-bg':leaveFrame.cancelBackground,'--leave-cancel-text':leaveFrame.cancelText,'--leave-cancel-border':leaveFrame.cancelBorder,
-  '--leave-button-radius':px(leaveFrame.buttonRadius,0,40),'--leave-button-height':px(leaveFrame.buttonHeight,44,72)};
- const leavePanel=(preview||leaving)&&<div ref={leaveRef} {...(preview?mark('osLeave','order-leave-panel'):{className:'order-leave-panel'})} role={preview?undefined:'alertdialog'} aria-modal={preview?undefined:'false'} aria-labelledby="order-leave-title" style={leaveStyle}>
+ const leaveStyle=checkoutLeaveStyle(appearance);
+ const leavePanel=(preview||(leaving&&awaitingTransfer))&&<div ref={leaveRef} {...(preview?mark('osLeave','order-leave-panel'):{className:'order-leave-panel'})} role={preview?undefined:'alertdialog'} aria-modal={preview?undefined:'false'} aria-labelledby="order-leave-title" style={leaveStyle}>
   <strong id="order-leave-title">{text('leaveTitle')}</strong>
   <p>{text('leaveBody').replace(/\{\{code\}\}/g,order.code||'')}</p>
   {autoCancelNote&&<p className="order-leave-note">{autoCancelNote}</p>}
@@ -313,7 +309,8 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
    <div className="order-received-footer">
     {preview
      ?<a href="#tra-cuu-don-hang" style={trackingStyle} {...mark('osTracking','order-tracking-link')}>{text('receiptTrackingLabel')}</a>
-     :sectionIsEnabled(home,"ordertracking") && <Link className="order-tracking-link" to={`/tra-cuu-don-hang?code=${encodeURIComponent(order.code)}`} state={{code:order.code,phone:order.recipient.phone}} style={trackingStyle} onClick={onClose}>{text('receiptTrackingLabel')}</Link>}
+     :sectionIsEnabled(home,"ordertracking") && <Link replace={!awaitingTransfer} className="order-tracking-link" to={`/tra-cuu-don-hang?code=${encodeURIComponent(order.code)}`} state={{code:order.code,phone:order.recipient.phone}} style={trackingStyle} target={awaitingTransfer ? "_blank" : undefined} rel={awaitingTransfer ? "noopener noreferrer" : undefined}
+       onClick={awaitingTransfer ? undefined : onClose}>{text('receiptTrackingLabel')}</Link>}
     <button type="button" className="order-received-close-btn" style={closeStyle} {...(preview?mark('osCloseBtn','order-received-close-btn'):{onClick:()=>{if(!leaveGuardRef?.current?.())onClose?.();}})}>{text('receiptCloseLabel')}</button>
    </div>
    {preview&&leavePanel}

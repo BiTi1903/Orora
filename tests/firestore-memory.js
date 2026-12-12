@@ -41,7 +41,7 @@ export function memoryDb() {
         if(condition.operator === '<')return value < condition.value;
         return value === condition.value;
       });
-      docs.sort((a, b) => settings.field === "createdAt" ? ((a.data().createdAt - b.data().createdAt) || a.id.localeCompare(b.id)) * (settings.direction === "desc" ? -1 : 1) : a.id.localeCompare(b.id));
+      docs.sort((a, b) => ["createdAt","updatedAt","completedAt","paymentReminderDueAt"].includes(settings.field) ? ((a.data()[settings.field] - b.data()[settings.field]) || a.id.localeCompare(b.id)) * (settings.direction === "desc" ? -1 : 1) : a.id.localeCompare(b.id));
       if (settings.cursor?.data) {
         const index = docs.findIndex((doc) => doc.id === settings.cursor.id);
         docs = index < 0 ? [] : docs.slice(index + 1);

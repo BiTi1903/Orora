@@ -292,7 +292,7 @@ export const BUILTIN_MAIL_PRESETS = [
       eyebrow: "Bản tin ORORA",
       heading: "Khám phá bộ sưu tập",
       buttonLabel: "Xem sản phẩm",
-      buttonUrl: "https://ororavn.com/#shop",
+      buttonUrl: "https://ororavn.com/san-pham",
       showCoupon: false,
     },
   },

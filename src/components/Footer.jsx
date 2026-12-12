@@ -157,17 +157,17 @@ function Footer({
             {infoTitle}
           </h3>
 
-          <LinkOrSpan preview={preview} selectedClass={selectedClass} select={select} style={css("link")} href="/#about" sel="ftAbout">
+          <LinkOrSpan preview={preview} selectedClass={selectedClass} select={select} style={css("link")} href="/ve-orora" sel="ftAbout">
             {aboutText}
           </LinkOrSpan>
-          <LinkOrSpan preview={preview} selectedClass={selectedClass} select={select} style={css("link")} href="/#shop" sel="ftShop">
+          <LinkOrSpan preview={preview} selectedClass={selectedClass} select={select} style={css("link")} href="/san-pham" sel="ftShop">
             {shopText}
           </LinkOrSpan>
           {(preview || sectionIsEnabled(home,'ordertracking')) && (data.footerTrackingText ?? 'Tra cứu đơn hàng') && <LinkOrSpan preview={preview} selectedClass={selectedClass} select={select} style={css("link")} href="/tra-cuu-don-hang" sel="ftTracking">{data.footerTrackingText ?? 'Tra cứu đơn hàng'}</LinkOrSpan>}
           <LinkOrSpan preview={preview} selectedClass={selectedClass} select={select} style={css("link")} href="/chinh-sach" sel="ftTerms">
             {termsText}
           </LinkOrSpan>
-          <LinkOrSpan preview={preview} selectedClass={selectedClass} select={select} style={css("link")} href="/chinh-sach#bao-mat" sel="ftPrivacy">
+          <LinkOrSpan preview={preview} selectedClass={selectedClass} select={select} style={css("link")} href="/chinh-sach/bao-mat" sel="ftPrivacy">
             {privacyText}
           </LinkOrSpan>
         </div>

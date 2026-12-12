@@ -3,7 +3,7 @@ import {toCss} from './typography.js';
 import {boundedOrDefault as bounded} from './bounded.js';
 
 export const CHECKOUT_COPY={
- discardTitle:'Bỏ thông tin đặt hàng vừa nhập?', keepEditing:'Tiếp tục nhập', discardForm:'Đóng form',
+ discardTitle:'Đóng form? Thông tin liên hệ vẫn được giữ trong tab này.', keepEditing:'Tiếp tục nhập', discardForm:'Đóng form',
  title:'Đặt hàng trên website',
  intro:'Kiểm tra sản phẩm và nhập thông tin nhận hàng.',
  volumeLabel:'Dung tích',
@@ -48,6 +48,7 @@ export const CHECKOUT_COPY={
  bankPaymentHint:'Mã VietQR và thông tin chuyển khoản hiện ngay sau khi bạn đặt đơn; ORORA tự xác nhận khi nhận được tiền.',
  selectionEdit:'Thay đổi',selectionDone:'Thu gọn',
  marketingConsentText:'Nhận tin về sản phẩm mới và mã quà từ ORORA (tùy chọn).',
+ policyLink:'Chính sách bảo mật & đổi trả',
  consentText:'Tôi đồng ý để ORORA liên hệ, gửi email xác nhận và xử lý đơn hàng theo thông tin đã cung cấp.',
 };
 export const CHECKOUT_RECEIPT_COPY={
@@ -180,4 +181,16 @@ export function receiptModalStyle(value={}){
   ...(value.receiptCloseIconBorderColor?{'--receipt-close-icon-border':value.receiptCloseIconBorderColor}:{}),
   ...toCss(value.receiptTextStyle,{responsive:true}),
  };
+}
+
+export function checkoutLeaveStyle(appearance = {}) {
+ const leaveFrame=appearance.receiptLeaveFrame||{};
+ const px=(value,min,max)=>Number.isFinite(Number(value))&&value!==''&&value!=null?`${Math.max(min,Math.min(max,Number(value)))}px`:undefined;
+ return {...toCss(appearance.receiptLeaveStyle,{responsive:true}),
+  '--leave-bg':leaveFrame.background,'--leave-border':leaveFrame.borderColor,'--leave-border-width':px(leaveFrame.borderWidth,0,6),
+  '--leave-radius':px(leaveFrame.radius,0,40),'--leave-padding':px(leaveFrame.padding,8,40),'--leave-shadow':leaveFrame.shadow===false?'none':undefined,
+  '--leave-title':leaveFrame.titleColor,'--leave-title-size':px(leaveFrame.titleSize,12,32),'--leave-note':leaveFrame.noteColor,
+  '--leave-continue-bg':leaveFrame.continueBackground,'--leave-continue-text':leaveFrame.continueText,
+  '--leave-cancel-bg':leaveFrame.cancelBackground,'--leave-cancel-text':leaveFrame.cancelText,'--leave-cancel-border':leaveFrame.cancelBorder,
+  '--leave-button-radius':px(leaveFrame.buttonRadius,0,40),'--leave-button-height':px(leaveFrame.buttonHeight,44,72)};
 }

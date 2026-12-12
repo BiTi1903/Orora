@@ -57,3 +57,15 @@ test('the reminder offers only continue and cancel, and continue keeps the order
  await expect(page.getByText('Đã đóng')).toHaveCount(0);
  expect(calls).not.toContain('cancelUnpaidOrder');
 });
+
+test('tracking opens separately while a transfer is pending',async({page})=>{
+  const calls=await open(page,{});
+  const link=page.locator('.order-tracking-link');
+  await expect(link).toHaveAttribute('target','_blank');
+  await expect(link).toHaveAttribute('href','/tra-cuu-don-hang?code=OW_0001B');
+  const popup=page.waitForEvent('popup');
+  await link.click();
+  await (await popup).close();
+  await expect(page.locator('.order-auto-cancel-note')).toBeVisible();
+  expect(calls).not.toContain('cancelUnpaidOrder');
+});

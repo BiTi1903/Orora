@@ -22,7 +22,7 @@ export default function ScrollToTop(){
  useLayoutEffect(()=>{
   const firstLoad=lastPath.current===null;
   const pathChanged=lastPath.current!==pathname;lastPath.current=pathname;
-  if (!pathChanged && state?.keepScroll) return;
+  if (!pathChanged && navigationType !== 'POP' && state?.keepScroll) return;
   const saved = pathname === '/' && navigationType === 'POP' ? positions.current.get(key) : undefined;
   if (saved !== undefined) {
    const restore = () => window.scrollTo({ top: saved, behavior: 'instant' });
@@ -49,7 +49,7 @@ export default function ScrollToTop(){
   if(!id){
    // Lần tải đầu trang đã ở đầu (cuộn tự khôi phục đã tắt): không gọi scrollTo để khỏi buộc tính bố cục khi trang đang dựng.
    if(firstLoad)return;
-   if(!pathChanged&&pathname!=='/tra-cuu-don-hang')return;
+   if(!pathChanged&&pathname!=='/tra-cuu-don-hang'&&pathname!=='/')return;
    const top=()=>window.scrollTo({top:0,left:0,behavior:'instant'});
    top();
    // Safari may finish unlocking the drawer / restoring layout after this effect.

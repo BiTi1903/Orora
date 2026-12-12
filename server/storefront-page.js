@@ -1,3 +1,4 @@
+import { categoryPaths } from "../src/lib/storefront-paths.js";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { localizeHomeContent, localizeProduct } from "../src/lib/i18n.js";
@@ -91,10 +92,16 @@ export function createStorefrontPageHandler({ getDb, loadTemplate = readTemplate
     let home = {}, product, unavailable = false;
     try {
       const db = getDb();
-      const [settings, catalog] = await Promise.all([
+      const [settings, catalog, categories] = await Promise.all([
         db.collection("settings").doc("home").get(),
         slug && loadCatalog(db),
+        req.query.shareCategory && db.collection("settings").doc("productCategories").get(),
       ]);
+      if (categories) {
+        const items = categories.data()?.items || [];
+        if (!categoryPaths(items).includes(req.query.shareCategory) && !items.some(item => item.id === req.query.shareCategory))
+          return sendNotFound(req, res, template, "san-pham/" + req.query.shareCategory);
+      }
       home = localizeHomeContent(settings.data() || {}, locale);
       if (catalog) {
         const match = findProductByRoute(catalog, slug);

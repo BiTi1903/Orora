@@ -34,7 +34,7 @@ export function chatSettings(value = {}) {
 
 export function safeChatHref(value) {
   if (typeof value !== "string") return null;
-  if (/^\/(?:#(?:shop|about|contact))?$/.test(value) || /^\/product\/[a-z0-9-]+$/.test(value)) return value;
+  if (/^\/(?:san-pham|ve-orora|lien-he|#(?:shop|about|contact))?$/.test(value) || /^\/product\/[a-z0-9-]+$/.test(value)) return value;
   if (/^tel:\+?\d{7,15}$/.test(value)) return value;
   try {
     const url = new URL(value);

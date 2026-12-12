@@ -1,3 +1,4 @@
+import { catalogPath } from "../lib/storefront-paths";
 import { flushSync } from "react-dom";
 import {useClassicLayout} from '../lib/storefront-layout';
 import {useLocale, translatePhrase} from "../lib/i18n";
@@ -407,11 +408,22 @@ function Collection({
   const filtering=filterSettings.enabled!==false&&!excludeId&&!headStylesOverride;
   const savedFilters=preview||excludeId?localFilters:readCatalogFilters(location.search);
   const showCategories=sectionIsEnabled(preview ? home : liveHome,"categories");
-  const categoryId=savedFilters.category;
+  const selectedCategory = categories.find(item => item.id === savedFilters.category)
+    || categories.find(item => item.urlKey === savedFilters.category);
+  const categoryId = selectedCategory?.id || savedFilters.category;
+  const canonicalCategory = selectedCategory?.urlKey;
+  useEffect(() => {
+    if (preview || excludeId || !canonicalCategory || savedFilters.category === canonicalCategory) return;
+    const params = new URLSearchParams(location.search);
+    params.set("category", canonicalCategory);
+    navigate(catalogPath(params), { replace: true, state: { keepScroll: true } });
+  }, [canonicalCategory, savedFilters.category, preview, excludeId, location.search, navigate]);
   const changeFilters=next=>{
     const normalized=catalogFilters(next);
     if(preview||excludeId){setLocalFilters(normalized);return;}
-    navigate({pathname:location.pathname,search:writeCatalogFilters(location.search,normalized),hash:'#shop'},{replace:true,preventScrollReset:true,state:{keepScroll:true}});
+    const item = categories.find(c => c.id === normalized.category);
+    if (item?.urlKey) normalized.category = item.urlKey;
+    navigate(catalogPath(writeCatalogFilters(location.search,normalized)),{replace:true,preventScrollReset:true,state:{keepScroll:true}});
   };
   const setCategoryId=id=>changeFilters({...savedFilters,category:id,page:1});
   const rawProducts=preview?sampleProducts||[]:liveProducts;

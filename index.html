@@ -13,7 +13,8 @@
     window.__ororaEnteredAt = Date.now();
     var __isHomeRoute = /^\/(?:en\/?|jp\/?)?$/.test(location.pathname);
     var __isProductRoute = /^\/(?:(?:en|jp)\/)?product\/[^/]+/.test(location.pathname);
-    if (__isHomeRoute || __isProductRoute) {
+    var __isSectionRoute = /^\/(?:(?:en|jp)\/)?(?:san-pham(?:\/[a-z0-9-]+)?|ve-orora|lien-he|nhan-uu-dai|lookbook)\/?$/.test(location.pathname);
+    if (__isHomeRoute || __isProductRoute || __isSectionRoute) {
       window.__ororaShellPromise = fetch('/api/storefront-shell').then(function (response) {
         if (!response.ok) return null;
         return response.json();

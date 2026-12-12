@@ -23,11 +23,11 @@ export function buildChatKnowledge(records, home = {}, path = "") {
   try { current = match ? findProductByRoute(catalog, decodeURIComponent(match[1])) : null; } catch { /* Ignore invalid route encodings. */ }
   const contact = contactLinks(home, "", home.productDetailStyles?.contactActions || {});
   const links = [
-    home.sectionVisibility?.collection !== false && { id: "catalog", label: "Xem tất cả sản phẩm", href: "/#shop" },
+    home.sectionVisibility?.collection !== false && { id: "catalog", label: "Xem tất cả sản phẩm", href: "/san-pham" },
     { id: "tracking", label: "Tra cứu đơn hàng", href: "/tra-cuu-don-hang" },
     { id: "policy", label: "Chính sách đổi trả & bảo mật", href: "/chinh-sach" },
-    home.sectionVisibility?.about !== false && { id: "about", label: "Về ORORA", href: "/#about" },
-    home.sectionVisibility?.footer !== false && { id: "contact", label: "Thông tin liên hệ", href: "/#contact" },
+    home.sectionVisibility?.about !== false && { id: "about", label: "Về ORORA", href: "/ve-orora" },
+    home.sectionVisibility?.footer !== false && { id: "contact", label: "Thông tin liên hệ", href: "/lien-he" },
     contact.zalo && { id: "zalo", label: "Nhắn ORORA qua Zalo", href: contact.zalo },
     contact.phone && { id: "phone", label: "Gọi ORORA", href: contact.phone },
     socialShopUrl(home.shopLinks?.facebookUrl, "facebook") && { id: "facebook", label: "Facebook ORORA", href: socialShopUrl(home.shopLinks.facebookUrl, "facebook") },

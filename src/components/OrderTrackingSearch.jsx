@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { normalizeTrackingPhone } from "../lib/order-tracking";
 import { Link } from "react-router-dom";
 import ButtonIcon from "./ButtonIcon";
 import "../styles/order-tracking.css";
@@ -20,6 +22,18 @@ const ReceiptIcon = () => (
 
 export default function OrderTrackingSearch({ copy, styles = {}, mode, code, phone, busy, error, onMode, onCode, onPhone, onSubmit, preview = false }) {
   const css = (key) => trackingStyle(styles, key);
+  const [invalid, setInvalid] = useState("");
+  const verify = event => {
+    event.preventDefault();
+    const byCode = mode === "code";
+    const suffix = byCode && /^\d{4}$/.test(phone.replace(/[\s().-]/g, ""));
+    const field = byCode && !/^[A-Z0-9_-]{4,40}$/.test(code.trim().toUpperCase()) ? "lookup-code"
+      : !suffix && !normalizeTrackingPhone(phone) ? (byCode ? "lookup-code-phone" : "lookup-phone") : "";
+    setInvalid(field);
+    if (field) event.currentTarget.querySelector("#" + field)?.focus();
+    else onSubmit(event);
+  };
+  const validation = field => invalid === field ? { "aria-invalid": true, "aria-describedby": "lookup-problem" } : {};
   const Form = preview ? "div" : "form";
   return (
     <div className="order-tracking-search-layout">
@@ -28,13 +42,13 @@ export default function OrderTrackingSearch({ copy, styles = {}, mode, code, pho
           <h2 className="tracking-search-title" style={css("formTitle")}>{copy.formTitle}</h2>
         </div>
 
-        <Form className="order-tracking-search-form" data-mode={mode} onSubmit={preview ? undefined : onSubmit} aria-label="Tra cứu đơn hàng" aria-busy={busy}>
+        <Form className="order-tracking-search-form" data-mode={mode} noValidate={!preview} onChange={() => setInvalid("")} onSubmit={preview ? undefined : verify} aria-label="Tra cứu đơn hàng" aria-busy={busy}>
           <div className="order-tracking-modes" role="group" aria-label="Tra cứu theo">
             {[
               ["phone", copy.phoneTab, PhoneIcon],
               ["code", copy.codeTab, ReceiptIcon],
             ].map(([key, label, Icon]) => (
-              <button key={key} type="button" aria-pressed={mode === key} onClick={() => onMode(key)}>
+              <button key={key} type="button" aria-pressed={mode === key} onClick={() => { setInvalid(""); onMode(key); }}>
                 <Icon />
                 <strong style={css("modeTitle")}>{label}</strong>
               </button>
@@ -51,6 +65,7 @@ export default function OrderTrackingSearch({ copy, styles = {}, mode, code, pho
                 <span>{copy.codeLabel}</span>
                 <input
                   id={preview ? "preview-lookup-code" : "lookup-code"}
+                  {...validation("lookup-code")}
                   value={code}
                   onChange={onCode}
                   style={css("input")}
@@ -67,6 +82,7 @@ export default function OrderTrackingSearch({ copy, styles = {}, mode, code, pho
                 <span>{copy.codePhoneLabel}</span>
                 <input
                   id={preview ? "preview-lookup-code-phone" : "lookup-code-phone"}
+                  {...validation("lookup-code-phone")}
                   type="tel"
                   inputMode="tel"
                   value={phone}
@@ -85,6 +101,7 @@ export default function OrderTrackingSearch({ copy, styles = {}, mode, code, pho
               <span>{copy.phoneLabel}</span>
               <input
                 id={preview ? "preview-lookup-phone" : "lookup-phone"}
+                  {...validation("lookup-phone")}
                 type="tel"
                 inputMode="tel"
                 value={phone}
@@ -99,6 +116,9 @@ export default function OrderTrackingSearch({ copy, styles = {}, mode, code, pho
             </label>
           )}
 
+          {invalid && <p id="lookup-problem" role="alert" className="order-tracking-error">
+            {invalid === "lookup-code" ? copy.invalidCode : mode === "code" ? copy.invalidSuffix : copy.invalidPhone}
+          </p>}
           <button className="order-tracking-submit" aria-busy={busy} type={preview ? "button" : "submit"} disabled={busy} style={css("button")}>
             <span>{busy ? copy.loadingLabel : copy.submitLabel}</span>
             <ButtonIcon name="trackingSubmit" defaultSize={18}>→</ButtonIcon>
@@ -148,7 +168,7 @@ export default function OrderTrackingSearch({ copy, styles = {}, mode, code, pho
                 <ButtonIcon name="trackingContact" defaultSize={16} />
               </span>
             ) : (
-              <Link className="tracking-contact-link" to="/#contact" style={css("help")}>
+              <Link className="tracking-contact-link" to="/lien-he" style={css("help")}>
                 {copy.contactLabel}
                 <ButtonIcon name="trackingContact" defaultSize={16} />
               </Link>

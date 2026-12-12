@@ -1,3 +1,4 @@
+import { categoryPaths } from "../lib/storefront-paths";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, translatePhrase } from "../lib/i18n";
 import { applySheet } from "../lib/translation-rows";
@@ -25,5 +26,9 @@ export default function useCategories() {
     const applied = applySheet({ ...categoryDoc, items: fallbackItems }, categoryDoc, "categories", locale);
     return Array.isArray(applied?.items) ? applied.items : fallbackItems;
   }, [rawCategories, categoryDoc, locale, isAdmin]);
-  return { categories, error, retry };
+  const linked = useMemo(() => {
+    const paths = categoryPaths(rawCategories);
+    return categories.map((item, index) => ({ ...item, urlKey: paths[index] }));
+  }, [categories, rawCategories]);
+  return { categories: linked, error, retry };
 }

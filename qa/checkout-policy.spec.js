@@ -111,3 +111,29 @@ test('checkout focuses invalid recipient fields and clears corrected inline feed
  await phone.fill('0912345678');
  await expect(form.locator('.orora-field-note')).toHaveCount(0);
 });
+
+test('a delayed coupon for the previous email never discounts the new account',async({page})=>{
+  let release, requested;
+  await page.route('**/api/orders',async route=>{
+    const data=route.request().postDataJSON();
+    if(data.action!=='quotePromotion')return route.fulfill({json:{ok:true}});
+    requested=data.email;
+    if(requested==='first@example.invalid') await new Promise(done=>{release=done;});
+    await route.fulfill({json:{discount:10000,code:'THANKS'}});
+  });
+  await mount(page,`import Order from '/src/components/OrderForm.jsx';${render("R.createElement(Order,{product:{id:'1',name:'Demo',price:'100000'},home:{},onClose:()=>{}})")}`);
+  const email=page.locator('input[name=email]');
+  const apply=page.getByRole('button',{name:'Áp dụng'});
+  await email.fill('first@example.invalid');
+  await page.locator('#gift-code').fill('THANKS');
+  await apply.click();
+  await expect.poll(()=>requested).toBe('first@example.invalid');
+  await email.fill('second@example.invalid');
+  release();
+  await expect(apply).toBeEnabled();
+  await expect(page.locator('.checkout-total')).toContainText('100.000');
+  await expect(page.locator('.checkout-gift-saving')).toHaveCount(0);
+  await apply.click();
+  await expect.poll(()=>requested).toBe('second@example.invalid');
+  await expect(page.locator('.checkout-total')).toContainText('90.000');
+});

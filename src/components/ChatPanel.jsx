@@ -1,3 +1,4 @@
+import { sectionLink } from "../lib/storefront-paths";
 import "../styles/chat-panel.css";
 import useChatEntrance from "../hooks/useChatEntrance";
 import { chatAppearanceVars, CHAT_LABELS } from "../lib/chat-appearance";
@@ -52,7 +53,7 @@ function ChatLink({ href, children, className, onNavigate }) {
   const safe = safeChatHref(href);
   if (!safe) return null;
   return safe.startsWith("/") ? (
-    <Link to={safe} className={className} onClick={onNavigate}>
+    <Link to={sectionLink(safe)} className={className} onClick={onNavigate}>
       {children}
     </Link>
   ) : (

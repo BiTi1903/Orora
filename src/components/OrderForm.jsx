@@ -1,3 +1,4 @@
+import useCheckoutBack from "../hooks/useCheckoutBack";
 import { currentTrafficSource } from "../lib/traffic-source";
 import { send as trackShopEvent } from "../lib/shop-analytics";
 import { OrderSuccessContent } from "./OrderSuccessView";
@@ -5,6 +6,7 @@ import { toCss } from "../lib/typography";
 import OrderFormFields from "./OrderFormFields";
 import {
   checkoutStyle,
+  checkoutLeaveStyle,
   CHECKOUT_COPY,
   CHECKOUT_RECEIPT_COPY,
   receiptModalStyle,
@@ -191,11 +193,22 @@ export default function OrderForm({
   const [quote, setQuote] = useState(null);
   const [promoMessage, setPromoMessage] = useState("");
   const [checking, setChecking] = useState(false);
-  const emailRef = useRef("");
+  const quoteRequest = useRef(null);
+  useEffect(() => () => quoteRequest.current?.abort(), []);
+  function invalidateQuote() {
+    quoteRequest.current?.abort();
+    quoteRequest.current = null;
+    setChecking(false);
+    setQuote(null);
+  }
   const applied = quote?.subtotal === subtotal && quote.code === code.trim().toUpperCase() ? quote : null;
   async function applyCode(currentEmail) {
     const emailToCheck =
-      typeof currentEmail === "string" ? currentEmail.trim().toLowerCase() : emailRef.current;
+      String(currentEmail || "").trim().toLowerCase();
+    quoteRequest.current?.abort();
+    const controller = new AbortController();
+    quoteRequest.current = controller;
+    const timer = setTimeout(() => controller.abort(), 15000);
     setChecking(true);
     setPromoMessage("");
     setQuote(null);
@@ -203,6 +216,7 @@ export default function OrderForm({
       const response = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           action: "quotePromotion",
           code,
@@ -212,11 +226,16 @@ export default function OrderForm({
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message);
-      setQuote({ ...data, subtotal, email: emailToCheck || "" });
+      if (quoteRequest.current === controller) setQuote({ ...data, subtotal, email: emailToCheck });
     } catch (error) {
-      setPromoMessage(error.message || "Chưa kiểm tra được mã.");
+      if (quoteRequest.current === controller)
+        setPromoMessage(controller.signal.aborted ? "Chưa kiểm tra được mã." : error.message || "Chưa kiểm tra được mã.");
     } finally {
-      setChecking(false);
+      clearTimeout(timer);
+      if (quoteRequest.current === controller) {
+        quoteRequest.current = null;
+        setChecking(false);
+      }
     }
   }
   const total =
@@ -244,6 +263,10 @@ export default function OrderForm({
       }
     }
   }, [result?.code]);
+  useCheckoutBack(hasProduct && !closing, () => {
+    if (busy || leaveGuard.current?.()) return;
+    requestClose();
+  });
   if (result?.code)
     return (
       <ModalDialog
@@ -290,12 +313,14 @@ export default function OrderForm({
         <section
           className="order-leave-panel"
           role="alertdialog"
-          aria-label={tr("Bỏ thông tin đặt hàng vừa nhập?")}
+          style={checkoutLeaveStyle(appearance)}
+          aria-labelledby="discard-checkout-title"
         >
-          <strong>{tr(appearance.formLabels?.discardTitle || CHECKOUT_COPY.discardTitle)}</strong>
+          <strong id="discard-checkout-title">{tr(appearance.formLabels?.discardTitle || CHECKOUT_COPY.discardTitle)}</strong>
           <div className="order-leave-actions">
             <button
               type="button"
+              className="order-leave-primary"
               autoFocus
               onClick={() => {
                 setDiscard(false);
@@ -304,7 +329,7 @@ export default function OrderForm({
             >
               {tr(appearance.formLabels?.keepEditing || CHECKOUT_COPY.keepEditing)}
             </button>
-            <button type="button" onClick={finishClose}>
+            <button type="button" className="order-leave-cancel" onClick={finishClose}>
               {tr(appearance.formLabels?.discardForm || CHECKOUT_COPY.discardForm)}
             </button>
           </div>
@@ -316,7 +341,7 @@ export default function OrderForm({
             code,
             change: (value) => {
               setCode(value);
-              setQuote(null);
+              invalidateQuote();
               setPromoMessage("");
             },
             apply: applyCode,
@@ -330,13 +355,8 @@ export default function OrderForm({
               saveDraftRef.current?.();
             },
             emailChanged: (value) => {
-              if (
-                quote &&
-                String(value || "")
-                  .trim()
-                  .toLowerCase() !== quote.email
-              ) {
-                setQuote(null);
+              if (quoteRequest.current || (quote && value.trim().toLowerCase() !== quote.email)) {
+                invalidateQuote();
                 setPromoMessage(tr("Email đã thay đổi. Hãy bấm Áp dụng lại mã ưu đãi."));
               }
             },
@@ -442,6 +462,11 @@ export default function OrderForm({
                   paymentMethod: data.get("paymentMethod"),
                   consent: data.get("consent") === "on",
                 };
+            if (applied && recipient.email !== applied.email) {
+              invalidateQuote();
+              setPromoMessage(tr("Email đã thay đổi. Hãy bấm Áp dụng lại mã ưu đãi."));
+              return;
+            }
             if (code.trim() && !applied) {
               setPromoMessage("Hãy áp dụng mã hoặc xóa mã trước khi đặt hàng.");
               return;

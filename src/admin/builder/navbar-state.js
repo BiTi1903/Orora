@@ -3,9 +3,9 @@ import {withTrackingNavLink} from "../../lib/navbar-links.js";
 const DEFAULT_NAV = {
   navLogo: "ORORA",
   navLinks: [
-    { label: "Về Chúng Tôi", href: "/#about" },
-    { label: "Sản phẩm", href: "/#shop" },
-    { label: "Liên Hệ", href: "/#contact" },
+    { label: "Về Chúng Tôi", href: "/ve-orora" },
+    { label: "Sản phẩm", href: "/san-pham" },
+    { label: "Liên Hệ", href: "/lien-he" },
   ],
   navStyles: {
     logo: {

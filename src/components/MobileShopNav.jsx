@@ -1,3 +1,4 @@
+import { sectionLink } from "../lib/storefront-paths";
 import { navigationLabel, useStorefrontTranslate } from "../lib/i18n";
 import RollingCount from "./RollingCount";
 import useMobileSafari from "../hooks/useMobileSafari";
@@ -71,7 +72,7 @@ export default function MobileShopNav({ preview = false, previewData }) {
     items.push({
       id: "cart",
       icon: "products",
-      to: "/#cart",
+      to: "",
       label: tr(home.navStyles?.cart?.copy?.label || "Giỏ hàng"),
     });
   const [passedTicker, setPassedTicker] = useState(false);
@@ -242,7 +243,7 @@ export default function MobileShopNav({ preview = false, previewData }) {
     ["--lens-stretch", "--lens-squash", "--lens-radius-left", "--lens-radius-right"].forEach((key) =>
       bar.style.removeProperty(key),
     );
-    bar.querySelectorAll("a").forEach((link) => {
+    bar.querySelectorAll("a,button").forEach((link) => {
       ["--icon-scale", "--icon-lift", "--icon-shift", "--icon-glow"].forEach((key) =>
         link.style.removeProperty(key),
       );
@@ -272,7 +273,7 @@ export default function MobileShopNav({ preview = false, previewData }) {
       moved: false,
       left: bounds.left,
       width: bar.clientWidth,
-      links: [...bar.querySelectorAll("a")].map((link) => ({
+      links: [...bar.querySelectorAll("a,button")].map((link) => ({
         link,
         left: link.offsetLeft,
         width: link.offsetWidth,
@@ -392,12 +393,12 @@ export default function MobileShopNav({ preview = false, previewData }) {
         <span className="mobile-nav-lens" aria-hidden="true" />
         {items.map((item) => {
           const internal = item.to.startsWith("/"),
-            Tag = internal ? Link : "a";
+            Tag = item.id === "cart" ? "button" : internal ? Link : "a";
           return (
             <Tag
               key={item.id}
               data-cart-target={item.id === "cart" ? "" : undefined}
-              {...(internal ? { to: preview ? "#" : item.to } : { href: preview ? "#" : item.to })}
+              {...(item.id === "cart" ? { type: "button", "aria-haspopup": "dialog" } : internal ? { to: preview ? "#" : sectionLink(item.to) } : { href: preview ? "#" : item.to })}
               onClick={(event) => {
                 if (preview) {
                   event.preventDefault();

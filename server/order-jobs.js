@@ -9,23 +9,36 @@ import { millis } from "./values.js";
 import { applyOrderTransition } from "./order-shared.js";
 
 export const cronAuthorized = (req, env) => Boolean(env.CRON_SECRET) && req.headers.authorization === "Bearer " + env.CRON_SECRET;
+// Page by timestamp and document ID (snapshot cursor). Limit eligible work, never
+// the number of unrelated rows ahead of it. One range field needs no composite index.
+function dueBatch(collection, field, from, until, eligible) {
+  const query = collection.where(field, ">=", new Date(from))
+    .where(field, "<=", new Date(until)).orderBy(field, "asc");
+  return matchingBatch(query, eligible, 20);
+}
+
+async function matchingBatch(source, eligible, limit) {
+  const batch = [];
+  const query = source.limit(100);
+  let cursor;
+  while (batch.length < limit) {
+    const { docs } = await (cursor ? query.startAfter(cursor) : query).get();
+    for (const doc of docs) {
+      if (eligible(doc.data())) batch.push(doc);
+      if (batch.length === limit) break;
+    }
+    if (docs.length < 100) break;
+    cursor = docs.at(-1);
+  }
+  return batch;
+}
+
 export async function runPaymentReminders({ db, sendMail, env, now }) {
   const clockMs = now();
-  const cutoff = clockMs - 24 * 60 * 60 * 1000;
-  const snap = await db.collection("orders")
-    .where("createdAt", ">=", new Date(cutoff))
-    .orderBy("createdAt", "desc")
-    .limit(200)
-    .get();
-  const due = snap.docs
-    .filter((doc) => {
-      const d = doc.data();
-      if (d.paymentMethod !== "bank_transfer" || d.paymentStatus === "paid" || d.status === "cancelled" || d.paymentReminderSentAt) return false;
-      const dueMs = millis(d.paymentReminderDueAt);
-      const createdMs = millis(d.createdAt);
-      return dueMs > 0 && dueMs <= clockMs && createdMs >= cutoff;
-    })
-    .slice(0, 20);
+  const cutoff = clockMs - 24 * HOUR;
+  const due = await dueBatch(db.collection("orders"), "paymentReminderDueAt", cutoff, clockMs, d =>
+    d.paymentMethod === "bank_transfer" && d.paymentStatus !== "paid" && d.status !== "cancelled" &&
+    !d.paymentReminderSentAt && millis(d.createdAt) >= cutoff && validOrderEmail(d.customer?.email));
   let sent = 0;
   for (const doc of due) {
     try {
@@ -42,9 +55,10 @@ export async function runCartReminders({ db, sendMail, env, now }) {
   if (!settings.enabled) return { ok: true, disabled: true, checked: 0, sent: 0 };
   const clockMs = now();
   const dueBefore = clockMs - settings.delayHours * HOUR;
-  // Chỉ nhắc nháp trong 48 giờ gần đây; nháp cũ hơn bỏ qua.
-  const snap = await db.collection("checkoutDrafts").where("updatedAt", ">=", new Date(clockMs - 48 * HOUR)).orderBy("updatedAt", "asc").limit(100).get();
-  const candidates = snap.docs.filter((doc) => { const d = doc.data(); return !d.reminder?.sentAt && !d.convertedAt && millis(d.updatedAt) <= dueBefore; }).slice(0, 20);
+  // Allow at least one full day to catch up even with the maximum 72-hour delay.
+  const from = Math.min(clockMs - 48 * HOUR, dueBefore - 24 * HOUR);
+  const candidates = await dueBatch(db.collection("checkoutDrafts"), "updatedAt", from, dueBefore, d =>
+    !d.reminder?.sentAt && !d.reminder?.skipped && !d.convertedAt && validOrderEmail(d.email));
   let sent = 0, skipped = 0;
   for (const doc of candidates) {
     const draft = doc.data();
@@ -52,10 +66,11 @@ export async function runCartReminders({ db, sendMail, env, now }) {
       // Khách đã đặt (cùng phiên hoặc cùng email sau khi bắt đầu) hoặc đã hủy nhận tin → không nhắc.
       const [order, recent, subscriber] = await Promise.all([
         db.collection("orders").doc(doc.id).get(),
-        db.collection("orders").where("customer.email", "==", draft.email).limit(10).get(),
+        matchingBatch(db.collection("orders").where("customer.email", "==", draft.email).select("createdAt"),
+          item => millis(item.createdAt) >= millis(draft.createdAt) - HOUR, 1),
         db.collection("newsletterSubscribers").doc(subscriberId(draft.email)).get(),
       ]);
-      const ordered = order.exists || recent.docs.some((item) => millis(item.data().createdAt) >= millis(draft.createdAt) - HOUR);
+      const ordered = order.exists || recent.length > 0;
       if (ordered || subscriber.data()?.status === "unsubscribed") {
         await doc.ref.set({ convertedAt: ordered ? new Date(clockMs) : null, reminder: { skipped: ordered ? "ordered" : "unsubscribed", at: new Date(clockMs) } }, { merge: true });
         skipped += 1;
@@ -75,15 +90,8 @@ export async function runReviewInvites({ db, sendMail, env, now }) {
   const clockMs = now();
   const dueBefore = clockMs - settings.delayDays * 86400000;
   // Chỉ đơn hoàn tất trong 45 ngày gần đây (và có completedAt — tức hoàn tất sau khi có tính năng này).
-  const snap = await db.collection("orders")
-    .where("completedAt", ">=", new Date(dueBefore - 45 * 86400000))
-    .orderBy("completedAt", "asc")
-    .limit(200)
-    .get();
-  const due = snap.docs.filter((doc) => {
-    const d = doc.data();
-    return d.status === "completed" && !d.reviewInvite?.sentAt && millis(d.completedAt) <= dueBefore && validOrderEmail(d.customer?.email);
-  }).slice(0, 20);
+  const due = await dueBatch(db.collection("orders"), "completedAt", dueBefore - 45 * 86400000, dueBefore, d =>
+    d.status === "completed" && !d.reviewInvite?.sentAt && validOrderEmail(d.customer?.email));
   let sent = 0;
   for (const doc of due) {
     try {
@@ -140,12 +148,11 @@ export async function runUnpaidAutoCancel({ db, sendMail, env, now, fetchImpl })
   const settings = unpaidOrderSettings((await db.collection("settings").doc("home").get()).data());
   if (!settings.autoCancel) return { ok: true, disabled: true, cancelled: 0 };
   const clockMs = now();
-  const snap = await db.collection("orders").where("createdAt", ">=", new Date(clockMs - 72 * HOUR)).orderBy("createdAt", "asc").limit(300).get();
-  // Chỉ đơn PayOS tạo sau khi có tính năng (cờ unpaidAutoCancel) để không hủy hàng loạt đơn cũ.
-  const due = snap.docs.filter((doc) => {
-    const d = doc.data();
-    return d.unpaidAutoCancel === true && d.paymentMethod === "bank_transfer" && d.paymentStatus !== "paid" && d.status === "new" && d.payos?.orderCode && millis(d.createdAt) <= clockMs - settings.minutes * 60000;
-  }).slice(0, 10);
+  // Query only open transfers, so even a busy COD day adds no reads here.
+  const pending = db.collection("orders").where("unpaidAutoCancel", "==", true)
+    .where("status", "==", "new").where("paymentMethod", "==", "bank_transfer");
+  const due = await matchingBatch(pending, d => d.paymentStatus !== "paid" && d.payos?.orderCode &&
+    millis(d.createdAt) >= clockMs - 72 * HOUR && millis(d.createdAt) <= clockMs - settings.minutes * 60000, 10);
   let cancelled = 0, kept = 0;
   for (const doc of due) {
     try {

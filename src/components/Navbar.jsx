@@ -1,3 +1,4 @@
+import { sectionLink } from "../lib/storefront-paths";
 import {useClassicLayout} from '../lib/storefront-layout';
 import { sectionIsEnabled } from "../lib/page-sections";
 import {navigationLabel, useStorefrontTranslate } from "../lib/i18n";
@@ -20,18 +21,18 @@ import { STOREFRONT_LANGUAGES_ENABLED, SUPPORTED_LOCALES, useLocale, setLocale }
 import { builderSelection } from "../lib/builder-selection";
 
 const DEFAULT_LINKS = [
-  { label: "Về Chúng Tôi", href: "/#about" },
-  { label: "Sản phẩm", href: "/#shop" },
-  { label: "Liên Hệ", href: "/#contact" },
+  { label: "Về Chúng Tôi", href: "/ve-orora" },
+  { label: "Sản phẩm", href: "/san-pham" },
+  { label: "Liên Hệ", href: "/lien-he" },
 ];
 
 /* Link để trống / chỉ "/" → dùng link mặc định theo vị trí (Về Chúng Tôi → about, Sản phẩm → shop, Liên Hệ → contact).
-   "#about" → "/#about" để bấm từ trang chi tiết sản phẩm vẫn về đúng mục ở trang chủ. */
+   "#about" → "/ve-orora" để bấm từ trang chi tiết sản phẩm vẫn về đúng mục ở trang chủ. */
 function resolveHref(item, index) {
   const raw = (item?.href || "").trim();
   if (!raw || raw === "/") return item?.kind === "order-tracking" ? "/tra-cuu-don-hang" : DEFAULT_LINKS[index]?.href || "/";
   const path = raw.startsWith("#") ? `/${raw}` : raw;
-  return ({ "/ve-orora": "/#about", "/san-pham": "/#shop", "/lien-he": "/#contact" })[path] || path;
+  return sectionLink(path);
 }
 
 function NavDropdown({ children, label, items, onSelect }) {
@@ -139,8 +140,8 @@ function NavbarQuickSearch() {
     event.preventDefault();
     const cleaned = query.trim();
     setOpen(false);
-    if (cleaned) navigate(`/?q=${encodeURIComponent(cleaned)}#shop`);
-    else navigate("/#shop");
+    if (cleaned) navigate(`/san-pham?q=${encodeURIComponent(cleaned)}`);
+    else navigate("/san-pham");
   };
 
   return (
@@ -236,11 +237,11 @@ function Navbar({
   const tiktok = socialShopUrl(home.shopLinks?.tiktokUrl || home.footerTikTok, "tiktok");
   const submenu = (item, index) => {
     const href = resolveHref(item, index);
-    if (href === "/#shop" && home.sectionVisibility?.collection !== false) return [
-      { label: tr("Tất cả sản phẩm"), href: "/#shop" },
-      ...((preview || sectionIsEnabled(home, "categories")) ? categories.filter((category) => category.id && category.name).map((category) => ({ label: category.name, href: `/?category=${encodeURIComponent(category.id)}#shop` })) : []),
+    if (href === "/san-pham" && home.sectionVisibility?.collection !== false) return [
+      { label: tr("Tất cả sản phẩm"), href: "/san-pham" },
+      ...((preview || sectionIsEnabled(home, "categories")) ? categories.filter((category) => category.id && category.name).map((category) => ({ label: category.name, href: `/san-pham/${encodeURIComponent(category.urlKey || category.id)}` })) : []),
     ];
-    if (href === "/#contact") return [zalo && { label: "Zalo", href: zalo, external: true }, facebook && { label: "Facebook", href: facebook, external: true }, tiktok && { label: "TikTok", href: tiktok, external: true }].filter(Boolean);
+    if (href === "/lien-he") return [zalo && { label: "Zalo", href: zalo, external: true }, facebook && { label: "Facebook", href: facebook, external: true }, tiktok && { label: "TikTok", href: tiktok, external: true }].filter(Boolean);
     return [];
   };
 

@@ -263,19 +263,7 @@ export default function OrderTracking() {
         onMode={switchMode}
         onCode={edit(setCode)}
         onPhone={edit(setPhone)}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (mode === "code") {
-            if (!code.trim() || !phone.trim()) {
-              setError("Nhập mã đơn và số điện thoại (hoặc 4 số cuối) để tra cứu.");
-              return;
-            }
-          } else if (!phone.trim()) {
-            setError("Nhập số điện thoại để tra cứu.");
-            return;
-          }
-          lookup();
-        }}
+        onSubmit={() => lookup()}
       />
       {orders.length > 0 && (
         <div ref={result} tabIndex={-1} className="order-tracking-list" style={css("resultBody")}>

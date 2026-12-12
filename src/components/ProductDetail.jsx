@@ -1,3 +1,4 @@
+import { catalogPath } from "../lib/storefront-paths";
 import {useClassicLayout} from '../lib/storefront-layout';
 import { sectionIsEnabled } from "../lib/page-sections";
 import useStorefrontStock from "../hooks/useStorefrontStock";
@@ -68,7 +69,7 @@ function ProductNotFoundView() {
         <span className="product-eyebrow">ORORA</span>
         <h1>Không tìm thấy sản phẩm</h1>
         <p>Sản phẩm này có thể đã ngừng kinh doanh hoặc đường dẫn đã thay đổi. Bạn có thể khám phá thêm các sản phẩm nổi bật khác của ORORA.</p>
-        <Link to="/#shop" className="product-not-found-cta">← Về danh sách sản phẩm</Link>
+        <Link to="/san-pham" className="product-not-found-cta">← Về danh sách sản phẩm</Link>
       </div>
       {suggested.length > 0 && (
         <section className="product-not-found-suggestions" aria-label="Gợi ý sản phẩm nổi bật">
@@ -199,8 +200,8 @@ function ProductDetail({
   }, [preview, mobileViewport, showMobileBuy, product?.id]);
 
   useEffect(() => {
-    if (!preview && product?.canonicalSlug && id !== product.canonicalSlug) navigate(productPath(product), { replace: true, state: cartLocation.state });
-  }, [id, product, preview, navigate, cartLocation.state]);
+    if (!preview && product?.canonicalSlug && id !== product.canonicalSlug) navigate(productPath(product) + cartLocation.search, { replace: true, state: cartLocation.state });
+  }, [id, product, preview, navigate, cartLocation.state, cartLocation.search]);
 
   const productIdentity = product?.id || product?.slug;
   // Sản phẩm có sẵn ngay khi mở trang: ScrollToTop đã đưa lên đầu, không cuộn (ép tính bố cục) lần nữa.
@@ -452,7 +453,7 @@ function ProductDetail({
         ) : (
           <nav className="product-breadcrumb" aria-label="Đường dẫn trang">
             <Link to="/">{tr("Trang chủ")}</Link><span aria-hidden="true">/</span>
-            <Link to={{ pathname: "/", search: cartLocation.state?.catalogSearch || "", hash: "#shop" }}
+            <Link to={catalogPath(cartLocation.state?.catalogSearch)}
               onClick={event => {
                 if (cartLocation.state?.catalogSearch === undefined || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                 event.preventDefault();
@@ -520,8 +521,8 @@ function ProductDetail({
             const reviews = { length: summary.count };
             const avg = summary.average.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
             return (
-              <a
-                href="#product-reviews"
+              <button
+                type="button"
                 className="product-rating-summary"
                 onClick={(event) => {
                   if (preview) {
@@ -538,7 +539,7 @@ function ProductDetail({
                 <span className="product-rating-summary-stars" aria-hidden="true">★</span>
                 <strong>{avg}</strong>
                 <span className="product-rating-summary-count">({reviews.length} {ps.reviewSummary?.text?.trim() || "đánh giá đã mua hàng"})</span>
-              </a>
+              </button>
             );
           })()}
 

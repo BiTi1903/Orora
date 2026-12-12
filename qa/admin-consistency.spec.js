@@ -69,14 +69,14 @@ test('classic opens by default and pink switches hero order and phone card count
  'hooks/useProducts.js':'export default function products(){return {products:[1,2,3].map(id=>({id:String(id),name:"SP "+id})),loading:false}}',
  });
  const frame=page.frameLocator('iframe'), action=frame.locator('.hero-actions a').first(), cards=frame.locator('.gallery-slide:not([inert])');
- await expect(action).toHaveAttribute('href','#about');
+ await expect(action).toHaveAttribute('href','/ve-orora');
  await expect(action).toContainText('Discover');await expect(cards).toHaveCount(2);
  const collection=frame.locator('.collection');
  const originalGradient=await collection.evaluate(el=>getComputedStyle(el).backgroundImage);
  await expect(frame.locator('.gallery-fixed-links')).toHaveCount(0);
  await page.getByRole('button',{name:'Đổi bố cục'}).click();
- await expect(action).toHaveAttribute('href','#shop');await expect(action).toContainText('Xem sản phẩm');
- await expect(cards).toHaveCount(1);await expect(action).toHaveCSS('color','rgb(255, 255, 255)');await expect(action).toHaveClass(/is-filled/);await expect(page.frameLocator('iframe').locator('.hero-actions a').nth(1)).toHaveCSS('color','rgb(146, 54, 85)');
+ await expect(action).toHaveAttribute('href','/san-pham');await expect(action).toContainText('Xem sản phẩm');
+ await expect(cards).toHaveCount(1);await expect(action).toHaveCSS('color','rgb(255, 255, 255)');await expect(action).toHaveClass(/is-filled/);await expect(page.frameLocator('iframe').locator('.hero-actions a').nth(1)).toHaveCSS('color','rgb(156, 40, 84)');
  await expect(collection).toHaveCSS('background-image',originalGradient);
  await expect(action.locator('[data-button-icon]')).toHaveCount(0);
  const positions=await frame.locator('.hero').evaluate(hero=>{

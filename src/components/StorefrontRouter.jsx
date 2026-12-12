@@ -1,3 +1,4 @@
+import { sectionLink, sectionLocation } from "../lib/storefront-paths";
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Router, UNSAFE_createBrowserHistory as createBrowserHistory } from "react-router-dom";
@@ -16,6 +17,9 @@ if (initial.pathname === "/" && getLocale() !== "vi") {
 if (/^\/(en|jp)\/admin(?:\/|$)/.test(initial.pathname)) {
   history.replace({ ...initial, pathname: localizedPath(initial.pathname, "vi") }, initial.state);
 }
+const oldUrl = location.pathname + location.search + location.hash;
+const cleanUrl = sectionLink(oldUrl);
+if (cleanUrl !== oldUrl) history.replace(cleanUrl, history.location.state);
 syncLanguage(history.location);
 
 const isAdminPath = (pathname) => /^\/admin(?:\/|$)/.test(pathname);
@@ -38,7 +42,7 @@ export default function StorefrontRouter({ children }) {
       syncLanguage(next.location);
       const previous = latest.current.location;
       latest.current = next;
-      if (pageTransitionAllowed(previous, next.location, next.action)) {
+      if (pageTransitionAllowed(sectionLocation(previous), sectionLocation(next.location), next.action)) {
         const root = document.documentElement, token = ++sequence;
         root.setAttribute("data-page-transitioning", next.action === "POP" ? "back" : "forward");
         const clear = () => { if (token === sequence) root.removeAttribute("data-page-transitioning"); };
@@ -62,5 +66,5 @@ export default function StorefrontRouter({ children }) {
     };
   }, []);
   return <Router basename={localeBase(localeFromPath(route.location.pathname)) || "/"}
-    location={route.location} navigationType={route.action} navigator={history}>{children}</Router>;
+    location={sectionLocation(route.location)} navigationType={route.action} navigator={history}>{children}</Router>;
 }

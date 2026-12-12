@@ -1152,3 +1152,6 @@ html[data-glass-frames] #root .order-tracking-modal .order-tracking-result,
     height: auto;
   }
 }
+
+.order-tracking-search-form .order-tracking-error { grid-column: 1 / -1; order: 1; margin: 0; }
+.order-tracking-search-form input[aria-invalid="true"] { border-color: #bd4072; }

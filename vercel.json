@@ -10,7 +10,14 @@
     { "source": "/:lang(en|jp)/product/:slug", "destination": "/api/storefront/page?shareLang=:lang&shareSlug=:slug" },
     { "source": "/:page(chinh-sach|tra-cuu-don-hang)", "destination": "/api/storefront/page?sharePage=:page" },
     { "source": "/:lang(en|jp)/:page(chinh-sach|tra-cuu-don-hang)", "destination": "/api/storefront/page?shareLang=:lang&sharePage=:page" },
-    { "source": "/:locale(en|jp)/:path*", "destination": "/storefront-app.html" },
+    { "source": "/:section(san-pham|ve-orora|lien-he|nhan-uu-dai|lookbook)", "destination": "/api/storefront/page" },
+    { "source": "/:lang(en|jp)/:section(san-pham|ve-orora|lien-he|nhan-uu-dai|lookbook)", "destination": "/api/storefront/page?shareLang=:lang" },
+    { "source": "/san-pham/:category([a-z0-9-]+)", "destination": "/api/storefront/page?shareCategory=:category" },
+    { "source": "/:lang(en|jp)/san-pham/:category([a-z0-9-]+)", "destination": "/api/storefront/page?shareCategory=:category&shareLang=:lang" },
+    { "source": "/chinh-sach/:topic(cam-ket|doi-tra|thanh-toan|bao-mat|lien-he)", "destination": "/api/storefront/page?sharePage=chinh-sach" },
+    { "source": "/:lang(en|jp)/chinh-sach/:topic(cam-ket|doi-tra|thanh-toan|bao-mat|lien-he)", "destination": "/api/storefront/page?sharePage=chinh-sach&shareLang=:lang" },
+    { "source": "/:lang(en|jp)/danh-gia", "destination": "/storefront-app.html" },
+    { "source": "/:lang(en|jp)/admin/:rest*", "destination": "/storefront-app.html" },
     { "source": "/scheduled/mail-review", "destination": "/api/admin-orders?scheduledReview=1" },
     { "source": "/api/payos-webhook", "destination": "/api/orders?payosWebhook=1" },
     {
@@ -29,26 +36,7 @@
       "source": "/sitemap.xml",
       "destination": "/api/storefront/sitemap"
     },
-    {
-      "source": "/san-pham",
-      "destination": "/storefront-app.html"
-    },
-    {
-      "source": "/danh-gia",
-      "destination": "/storefront-app.html"
-    },
-    {
-      "source": "/ve-orora",
-      "destination": "/storefront-app.html"
-    },
-    {
-      "source": "/lien-he",
-      "destination": "/storefront-app.html"
-    },
-    {
-      "source": "/product/(.*)",
-      "destination": "/storefront-app.html"
-    },
+    { "source": "/danh-gia", "destination": "/storefront-app.html" },
     {
       "source": "/admin",
       "destination": "/storefront-app.html"

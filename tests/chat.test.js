@@ -164,7 +164,7 @@ test("settings respect intentionally empty starters and safe links reject arbitr
   assert.equal(chatSettings().starters.length, 4); assert.deepEqual(chatSettings({ starters: [] }).starters, []);
   assert.equal(chatSettings({ enabled: false }).enabled, false);
   for (const href of ["javascript:alert(1)", "//evil.example", "https://evil.example", "/admin", "/product/../admin", "data:text/html,bad"]) assert.equal(safeChatHref(href), null);
-  for (const href of ["/product/white-gel-bodyplex", "/#shop", "https://zalo.me/0901234567", "tel:0901234567"]) assert.equal(safeChatHref(href), href);
+  for (const href of ["/product/white-gel-bodyplex", "/#shop", "/san-pham", "/ve-orora", "/lien-he", "https://zalo.me/0901234567", "tel:0901234567"]) assert.equal(safeChatHref(href), href);
   const knowledge = buildChatKnowledge([{ ...first, id: "first-story" }, { ...second, id: "whip" }], home);
   const reply = guidedChatReply(knowledge, [{ role: "user", content: "Tôi muốn tư vấn theo nhu cầu" }]);
   assert.match(reply.answer, /nhu cầu|vấn đề|ngân sách/); assert.equal(reply.mode, "guided");

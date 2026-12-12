@@ -50,7 +50,7 @@ export function NavbarSettings({ selected, navbar, onChange, onStyleChange }) {
               />
             </div>
             <small className="builder-help">
-              Mặc định: Về Chúng Tôi → /#about, Sản phẩm → /#shop, Liên Hệ → /#contact (footer). Để trống hoặc
+              Mặc định: Về Chúng Tôi → /ve-orora, Sản phẩm → /san-pham, Liên Hệ → /lien-he (footer). Để trống hoặc
               "/" sẽ dùng link mặc định.
             </small>
             <small className="builder-help">Font, căn lề, margin và padding dùng chung cho mọi link.</small>

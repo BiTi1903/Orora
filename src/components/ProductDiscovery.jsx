@@ -101,14 +101,14 @@ export function ProductNeedsView({
         </div>
       )}
       {showAllLink && (
-        <a
+        <Link
           className="product-discovery-all"
-          href="#shop"
+          to="/san-pham"
           onClick={preview ? (event) => event.preventDefault() : undefined}
           style={sloganTextStyle(s.linkStyle)}
         >
           {s.linkLabel ?? "Xem tất cả sản phẩm"}
-        </a>
+        </Link>
       )}
     </section>
   );

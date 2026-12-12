@@ -1,4 +1,5 @@
-import {localizedPath} from "../lib/locale-path";
+import { Link } from "react-router-dom";
+import { sectionLink } from "../lib/storefront-paths";
 import {useClassicLayout, heroSecondaryColor, heroAccentStyle} from '../lib/storefront-layout';
 import {navigationLabel,useLocale} from "../lib/i18n";
 import useVisiblePlayback from "../hooks/useVisiblePlayback";
@@ -20,12 +21,8 @@ function Hero({
   const playing = useVisiblePlayback(section,!preview, {initiallyVisible:true, threshold:0});
   const classic = useClassicLayout();
   const locale=useLocale();
-  const heroHref = href => {
-    if (preview) return undefined;
-    if (!/^\/(?!\/)/.test(href)) return href;
-    const url = new URL(href, window.location.origin);
-    return localizedPath(url.pathname, locale) + url.search + url.hash;
-  };
+  const Action = preview ? "a" : Link;
+  const actionProps = href => preview ? {} : { to: sectionLink(href) };
   const label=value=>preview?value:navigationLabel(value,locale);
   const live = useHomeContent();
   const c = preview && previewData ? previewData : live;
@@ -210,8 +207,8 @@ function Hero({
       {/* =========================
           VÒNG CHỮ XOAY
       ========================= */}
-      {(preview || c.heroRingText) && <a
-        href={preview ? undefined : "#shop"}
+      {(preview || c.heroRingText) && <Action
+        {...actionProps("/san-pham")}
         className={`hero-ring ${selectedClass("ring")}`}
         aria-label="Xem sản phẩm"
         data-builder-key={preview ? "ring" : undefined}
@@ -233,7 +230,7 @@ function Hero({
         </svg>
 
         <b aria-hidden="true">✿</b>
-      </a>}
+      </Action>}
 
       {/* =========================
           NỘI DUNG HERO
@@ -316,8 +313,8 @@ function Hero({
             BUTTONS
         ========================= */}
         <div className="hero-actions" style={!classic ? {paddingTop:`${shared.offset ?? 12}px`} : undefined}>
-          <a
-            href={heroHref(classic ? c.heroButtonLink || "#about" : c.shopButtonLink || "#shop")}
+          <Action
+            {...actionProps(classic ? c.heroButtonLink || "#about" : c.shopButtonLink || "#shop")}
             className={`hero-btn hero-btn-primary ${primaryFilled ? "is-filled" : ""} ${selectedClass("btnPrimary")}`}
             style={{
               ...(!classic ? {...pinkText, ...(primaryFilled ? {color: hs.btnPrimary?.color || "#ffffff"} : {})} : toCss(hs.btnPrimary,{responsive:true})),
@@ -330,17 +327,17 @@ function Hero({
           >
             {label(classic ? c.heroButtonText || "Khám phá" : !c.shopButtonText || /^(sản phẩm|products)$/i.test(c.shopButtonText.trim()) ? "Xem sản phẩm" : c.shopButtonText)}
             {classic && <ButtonIcon name="heroPrimary"/>}
-          </a>
+          </Action>
 
-          <a
-            href={heroHref(classic ? c.shopButtonLink || "#shop" : c.heroButtonLink || "#about")}
+          <Action
+            {...actionProps(classic ? c.shopButtonLink || "#shop" : c.heroButtonLink || "#about")}
             className={`hero-btn hero-btn-ghost ${selectedClass("btnSecondary")}`}
             style={{...(!classic ? {...pinkText, color:heroSecondaryColor(hs)} : toCss(hs.btnSecondary,{responsive:true})),background:hs.btnSecondary?.transparentFill ? "transparent" : hs.btnSecondary?.backgroundColor,borderColor:hs.btnSecondary?.borderColor,borderRadius:hs.btnSecondary?.borderRadius==null?undefined:`${hs.btnSecondary.borderRadius}px`}}
           data-builder-key={preview ? "btnSecondary" : undefined}
             onClick={select("btnSecondary")}
           >
             {label(classic ? c.shopButtonText || "Xem sản phẩm" : c.heroButtonText || "Khám phá")}
-          </a>
+          </Action>
         </div>
       </div>
 

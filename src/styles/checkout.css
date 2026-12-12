@@ -334,7 +334,8 @@
     font-size: 16px;
     min-height: 48px;
   }
-  .checkout-form .website-order-submit { min-height: 52px; }
+  .checkout-form .website-order-submit { min-height: 52px; min-width: 0; padding-inline: 8px; overflow-wrap: anywhere; }
+  .checkout-mobile-total { min-width: 0; overflow-wrap: anywhere; }
   .order-form-modal [style*="--mobile-font-size"],
   .order-success-modal [style*="--mobile-font-size"] { font-size: var(--mobile-font-size) !important; }
   .order-form-modal:has(.checkout-form :is(input:not([type="checkbox"]):not([type="radio"]),textarea):focus) .checkout-sticky,
@@ -633,7 +634,10 @@
 
 .checkout-cart-reminder-note { display: block; margin: -4px 0 8px; color: var(--plum-soft, #755968); font-size: 12px; line-height: 1.4; }
 /* Nhắc khi thoát lúc đơn chuyển khoản chưa thanh toán */
-.order-leave-panel { position: sticky; top: 0; z-index: 3; display: grid; gap: 8px; margin: 0 0 12px; padding: var(--leave-padding, 16px); border: var(--leave-border-width, 1px) solid var(--leave-border, #f0c9d8); border-radius: var(--leave-radius, 16px); background: var(--leave-bg, #fff7fa); box-shadow: var(--leave-shadow, 0 12px 30px rgba(58, 21, 38, .12)); color: var(--plum, #3a1526); }
+.order-leave-panel { position: sticky; top: 0; z-index: 3; display: grid; gap: 8px; margin: 0 0 12px; padding: var(--leave-padding, 16px); border: var(--leave-border-width, 2px) solid var(--leave-border, #cf5984); border-radius: var(--leave-radius, 16px); background: var(--leave-bg, #fff7fa); box-shadow: var(--leave-shadow, 0 12px 30px rgba(58, 21, 38, .12)); color: var(--plum, #3a1526); }
+.order-form-modal .order-leave-panel, .order-success-modal .order-leave-panel {
+  max-height: 75dvh; overflow: auto; overscroll-behavior: contain;
+}
 .order-leave-panel strong { font-size: var(--leave-title-size, 16px); color: var(--leave-title, inherit); }
 .order-leave-panel p { margin: 0; line-height: 1.5; }
 .order-leave-panel.is-done { position: static; box-shadow: none; background: #f6fbf7; border-color: #cfe7d6; }

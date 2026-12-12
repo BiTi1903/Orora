@@ -132,3 +132,21 @@ test('product share pages reuse the catalog for a minute instead of reading ever
   assert.equal((await run('gel')).status, 200);
   assert.equal(catalogReads, 3);
 });
+
+test('public category paths resolve the same source names in every language, missing categories return 404', async () => {
+  const { createStorefrontPageHandler } = await import('../server/storefront-page.js');
+  const { memoryDb } = await import('./firestore-memory.js');
+  const db = memoryDb();
+  await db.doc('settings/productCategories').set({ items: [
+    { id: 'legacy-id', name: 'Trắng Da' }, { id: 'other-id', name: 'Trắng da' },
+  ] });
+  const handler = createStorefrontPageHandler({ getDb: () => db,
+    loadTemplate: async () => '<html lang="vi"><head><meta charset="UTF-8"><title>x</title></head><body><div id="root"></div></body></html>' });
+  for (const shareLang of ['vi', 'en', 'jp']) {
+    for (const shareCategory of ['trang-da', 'trang-da-2', 'khong-ton-tai']) {
+      const res = { setHeader() {}, status(value) { this.code = value; return this; }, end() {} };
+      await handler({ method: 'GET', query: { shareCategory, shareLang } }, res);
+      assert.equal(res.code, shareCategory === 'khong-ton-tai' ? 404 : 200);
+    }
+  }
+});
