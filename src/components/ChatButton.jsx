@@ -65,6 +65,35 @@ function ChatButton() {
     const observer=new MutationObserver(update);observer.observe(document.documentElement,{attributes:true,attributeFilter:['class','style']});
     return()=>{cancelAnimationFrame(frame);clearTimeout(timer);observer.disconnect();window.removeEventListener('resize',update);window.visualViewport?.removeEventListener('resize',update);};
   },[home.loading,settings.enabled,location.pathname,dock]);
+  // Watch only the small strip occupied by the docked launcher, including late-loading footers.
+  useEffect(() => {
+    const launcher = button.current?.parentElement;
+    if (!launcher || !position || open || dragging || !window.IntersectionObserver) return;
+    const area = launcher.getBoundingClientRect();
+    const margin = [area.top, innerWidth - area.right, innerHeight - area.bottom, area.left]
+      .map(value => -Math.floor(value - 6) + "px").join(" ");
+    const observer = new IntersectionObserver(([entry]) => {
+      launcher.toggleAttribute("data-over-footer", entry.isIntersecting);
+    }, { rootMargin: margin });
+    let waiting;
+    const attach = () => {
+      const footer = document.querySelector("footer.footer");
+      if (!footer) return false;
+      observer.observe(footer);
+      waiting?.disconnect();
+      return true;
+    };
+    if (!attach()) {
+      waiting = new MutationObserver(attach);
+      const main = document.querySelector("main");
+      if (main) waiting.observe(main, { childList: true });
+    }
+    return () => {
+      waiting?.disconnect();
+      observer.disconnect();
+      launcher.removeAttribute("data-over-footer");
+    };
+  }, [position, open, dragging, location.pathname, home.loading, settings.enabled]);
   const finishDrag = (event) => {
     if (!drag.current || event.pointerId !== drag.current.pointerId) return;
     suppressClick.current = drag.current.moved;

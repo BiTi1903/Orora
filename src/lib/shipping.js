@@ -29,11 +29,20 @@ export function freeShippingProgress(settings,subtotal){
  return {threshold,reached:subtotal>threshold,remaining:Math.max(0,threshold+1-subtotal)};
 }
 
-export function freeShippingMessage(settings,subtotal) {
- const threshold=freeShippingThreshold(settings);
- if(!validShippingFee(threshold) || !Number.isSafeInteger(subtotal))return "";
- return subtotal>threshold ? "Đã đạt ngưỡng miễn phí giao hàng tại khu vực được hỗ trợ." : `Mua thêm ${(threshold+1-subtotal).toLocaleString("vi-VN")} đ để được miễn phí giao hàng tại khu vực được hỗ trợ.`;
+export const SHIPPING_THRESHOLD_COPY = "Miễn phí giao hàng cho đơn trên {{threshold}} tại khu vực hỗ trợ";
+
+export function shippingOfferTemplate(value) {
+  // Upgrade the two previous defaults, preserving custom messages with {{amount}}.
+  return typeof value !== "string" ||
+    /^Mua thêm {{amount}} để được miễn phí (giao hàng|vận chuyển)$/.test(value)
+    ? SHIPPING_THRESHOLD_COPY : value;
 }
+
+export function formatShippingOffer(template, progress, formatPrice) {
+  return template.replaceAll("{{amount}}", formatPrice(progress.remaining))
+    .replaceAll("{{threshold}}", formatPrice(progress.threshold));
+}
+
 export function shippingPolicy(enabled) {
   return enabled ? "Phí giao hàng được tính tự động theo Tỉnh/Thành phố và Phường/Xã trước khi quý khách xác nhận đặt đơn." : "Phí giao hàng sẽ được xác nhận sau.";
 }

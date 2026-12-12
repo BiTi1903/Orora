@@ -1,5 +1,5 @@
 import {localizedPath} from "../lib/locale-path";
-import {useClassicLayout} from '../lib/storefront-layout';
+import {useClassicLayout, heroSecondaryColor} from '../lib/storefront-layout';
 import {navigationLabel,useLocale} from "../lib/i18n";
 import useVisiblePlayback from "../hooks/useVisiblePlayback";
 import ButtonIcon from "./ButtonIcon";
@@ -152,6 +152,7 @@ function Hero({
   return (
     <section
       ref={section}
+      data-plain-labels={!classic && mcCfg.framed !== true || undefined}
       data-offscreen={!preview && !playing || undefined}
       data-paused={reducedMotion || undefined}
       data-font-state={fontState}
@@ -160,9 +161,9 @@ function Hero({
       onClick={preview ? select("image") : undefined}
       data-builder-key={preview ? "image" : undefined}
     >
-      {imageUrl && <picture style={!classic ? {"--pink-tint":(hs.tintPercent ?? 15)/100} : undefined} key={imageKey} className={`hero-media${preview || paintedImage === imageKey ? " is-ready" : ""}`} aria-hidden="true">
+      {imageUrl && <picture style={!classic ? {"--pink-tint":(hs.tintPercent ?? 15)/100, "--hero-mobile-inset": Math.min(10,Math.max(0,hs.mobileImageInset ?? 5))+"%"} : undefined} key={imageKey} className={`hero-media${preview || paintedImage === imageKey ? " is-ready" : ""}`} aria-hidden="true">
         {imageMobileUrl && <source media="(max-width: 600px)" srcSet={sources.mobileSrcSet || imageMobileUrl} sizes="100vw"/>}
-        <img src={imageUrl} srcSet={sources.desktopSrcSet || undefined} sizes="100vw" alt="" loading="eager" fetchPriority="high" decoding="async" onLoad={revealImage}/>
+        <img data-mobile-art={!classic && !!imageMobileUrl && hs.mobileImageInset !== 0 || undefined} src={imageUrl} srcSet={sources.desktopSrcSet || undefined} sizes="100vw" alt="" loading="eager" fetchPriority="high" decoding="async" onLoad={revealImage}/>
       </picture>}
 
 
@@ -326,14 +327,14 @@ function Hero({
           data-builder-key={preview ? "btnPrimary" : undefined}
             onClick={select("btnPrimary")}
           >
-            {label(classic ? c.heroButtonText || "Khám phá" : !c.shopButtonText || c.shopButtonText.trim() === "Products" ? "Xem sản phẩm" : c.shopButtonText)}
+            {label(classic ? c.heroButtonText || "Khám phá" : !c.shopButtonText || /^(sản phẩm|products)$/i.test(c.shopButtonText.trim()) ? "Xem sản phẩm" : c.shopButtonText)}
             {classic && <ButtonIcon name="heroPrimary"/>}
           </a>
 
           <a
             href={heroHref(classic ? c.shopButtonLink || "#shop" : c.heroButtonLink || "#about")}
             className={`hero-btn hero-btn-ghost ${selectedClass("btnSecondary")}`}
-            style={{...(!classic ? pinkText : toCss(hs.btnSecondary,{responsive:true})),background:hs.btnSecondary?.transparentFill ? "transparent" : hs.btnSecondary?.backgroundColor,borderColor:hs.btnSecondary?.borderColor,borderRadius:hs.btnSecondary?.borderRadius==null?undefined:`${hs.btnSecondary.borderRadius}px`}}
+            style={{...(!classic ? {...pinkText, color:heroSecondaryColor(hs)} : toCss(hs.btnSecondary,{responsive:true})),background:hs.btnSecondary?.transparentFill ? "transparent" : hs.btnSecondary?.backgroundColor,borderColor:hs.btnSecondary?.borderColor,borderRadius:hs.btnSecondary?.borderRadius==null?undefined:`${hs.btnSecondary.borderRadius}px`}}
           data-builder-key={preview ? "btnSecondary" : undefined}
             onClick={select("btnSecondary")}
           >

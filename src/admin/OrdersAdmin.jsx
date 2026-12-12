@@ -60,6 +60,7 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
   const [page, setPage] = useState(1);
   const [lastFilterKey, setLastFilterKey] = useState("");
   const [search, setSearch] = useState(pendingRequest?.search || "");
+  const [searchPage, setSearchPage] = useState(null);
   const [bouncedIds, setBouncedIds] = useState([]);
   const [mailFilter, setMailFilter] = useState("all");
   const [statusPage,setStatusPage]=useState(null);
@@ -135,17 +136,22 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
     catch (error) { setNotice({ error: true, text: error.message }); }
     finally { working.current = false; workRevision.current++; setBusy(false); }
   };
-  const searchOnServer = (raw = search) => {
-    const keyword = String(raw || "").trim();
+  function showSearchPage(keyword, data, previous) {
+    const matches = data.orders || [];
+    if (matches.length) mergeOrders(matches);
+    setSearchPage({
+      keyword,
+      cursor: data.nextCursor,
+      scanned: (previous?.scanned || 0) + (data.scanned || 0),
+      found: (previous?.found || 0) + matches.length,
+    });
+  }
+  const searchOnServer = (previous = null) => {
+    const keyword = search.trim();
     if (!keyword) return;
     perform(async () => {
-      const data = await orderRequest(null, { q: keyword });
-      if (Array.isArray(data?.orders) && data.orders.length) {
-        mergeOrders(data.orders);
-        setNotice({ text: `Tìm thấy ${data.orders.length} đơn khớp trên máy chủ.` });
-      } else {
-        setNotice({ text: "Không tìm thấy thêm đơn nào trên máy chủ theo mã đơn / SĐT / email này." });
-      }
+      const data = await orderRequest(null, { q: keyword, ...(previous?.cursor ? { cursor: previous.cursor } : {}) });
+      showSearchPage(keyword, data, previous);
     });
   };
   // Tìm nhanh (Ctrl+K) mở Đơn hàng kèm từ khóa (SĐT, mã đơn…): tìm luôn trên máy chủ.
@@ -155,8 +161,7 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
     const controller = new AbortController();
     orderRequest(null, { q: keyword }, { signal: controller.signal }).then((data) => {
       if (controller.signal.aborted) return;
-      if (Array.isArray(data?.orders) && data.orders.length) { mergeOrders(data.orders); setNotice({ text: `Tìm thấy ${data.orders.length} đơn khớp “${keyword}” trên máy chủ.` }); }
-      else setNotice({ text: `Không tìm thấy đơn nào khớp “${keyword}” trên máy chủ.` });
+      showSearchPage(keyword, data);
     }).catch((error) => { if (!controller.signal.aborted) setNotice({ error: true, text: error.message }); });
     return () => controller.abort();
   }, [pendingRequest]); // eslint-disable-line react-hooks/exhaustive-deps -- chỉ chạy khi có yêu cầu mới.
@@ -416,11 +421,11 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
     window.print();
     return () => { window.removeEventListener("afterprint", finish); root.classList.remove("is-printing-slips"); };
   }, [printJob]);
-  const advancedActive = Boolean(filters.min || filters.max || filters.from || filters.to || filters.method !== "all" || mailFilter !== "all");
+  const filterCount = Object.keys(EMPTY_ORDER_FILTERS).filter(key => filters[key] !== EMPTY_ORDER_FILTERS[key]).length + Number(mailFilter !== "all");
   const anyFilter = Boolean(search || statusFilter !== "all" || mailFilter !== "all" || Object.keys(EMPTY_ORDER_FILTERS).some((key) => filters[key] !== EMPTY_ORDER_FILTERS[key]));
   const copy = (text, message) => { navigator.clipboard?.writeText(text).then(() => setNotice({ text: message })).catch(() => {}); };
-  return <section aria-busy={busy || checkingAllMails}>
-    <div className="admin-top"><div><h1>Đơn hàng</h1><p className="admin-muted">Bấm vào đơn để xem và xử lý. Tìm theo mã đơn, SĐT, email hoặc tên; bấm tiêu đề cột để sắp xếp.</p></div><div className="admin-actions admin-page-actions"><button className="admin-btn primary" disabled={busy || checkingAllMails} onClick={() => perform(async () => { const data = await fetchOrdersCached({ force: true }); extended.current = false; setOrders(data.orders); setCursor(data.nextCursor); setReady(true); onOrderChanged?.(); })}>Tải lại</button><MoreMenu label="Thêm thao tác đơn hàng">
+  return <section className="orders-workspace" aria-busy={busy || checkingAllMails}>
+    <div className="admin-top"><div><h1>Đơn hàng</h1><p className="admin-muted">Chọn một đơn để xem chi tiết và xử lý.</p></div><div className="admin-actions admin-page-actions"><button className="admin-btn primary" disabled={busy || checkingAllMails} onClick={() => perform(async () => { const data = await fetchOrdersCached({ force: true }); extended.current = false; setOrders(data.orders); setCursor(data.nextCursor); setReady(true); onOrderChanged?.(); })}>Tải lại</button><MoreMenu label="Thêm thao tác đơn hàng">
       <button type="button" role="menuitem" disabled={busy || !visibleOrders.length} onClick={exportCsv}>Xuất CSV ({visibleOrders.length} đơn)</button>
       <button type="button" role="menuitem" aria-busy={checkingAllMails} disabled={busy || checkingAllMails} onClick={checkAllMails}>{checkingAllMails ? "Đang kiểm tra mail…" : "Kiểm tra mail 20 đơn gần nhất"}</button>
       <button type="button" role="menuitem" onClick={() => openEmailTab("order-mails")}>Thư đơn hàng đã gửi (Email)</button>
@@ -431,15 +436,20 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
     {!ready ? <p className="admin-muted">Đang tải dữ liệu đơn hàng…</p> : <>
       <div className="order-status-tabs" role="group" aria-label="Lọc trạng thái đơn hàng">{[["all", "Tất cả"], ...Object.entries(STATUSES)].map(([key, label]) => <button key={key} type="button" aria-pressed={statusFilter === key} onClick={() => setStatusFilter(key)}>{label}<span>{statusCounts?.[key] ?? (key === "all" ? orders.length : orders.filter((order) => order.status === key).length)}</span></button>)}</div>
       <div className="admin-order-filter-bar">
-        <div className="admin-field"><label htmlFor="order-search">Tìm đơn hàng</label><input id="order-search" type="search" placeholder="Mã đơn OW_..., SĐT, email hoặc tên" value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && search.trim()) { event.preventDefault(); searchOnServer(); } }} /></div>
-        <div className="admin-field"><label htmlFor="order-filter-payment">Thanh toán</label><select id="order-filter-payment" value={filters.payment} onChange={(event) => setFilters({ ...filters, payment: event.target.value })}><option value="all">Tất cả thanh toán</option><option value="paid">Đã thanh toán</option><option value="unpaid">Chưa thu tiền</option></select></div>
+        <div className="admin-field"><label htmlFor="order-search">Tìm đơn hàng</label><input id="order-search" type="search" placeholder="Mã đơn OW_..., SĐT, email hoặc tên" value={search} onChange={(event) => { setSearch(event.target.value); setSearchPage(null); }} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing && search.trim()) { event.preventDefault(); searchOnServer(); } }} /></div>
+
         <div className="admin-actions">
           {search.trim() && <button type="button" className="admin-btn" disabled={busy} onClick={() => searchOnServer()}>Tìm trên máy chủ</button>}
           {anyFilter && <button type="button" className="admin-btn" onClick={() => { setFilters(EMPTY_ORDER_FILTERS); setSearch(""); setStatusFilter("all"); setMailFilter("all"); }}>Xóa bộ lọc</button>}
         </div>
       </div>
-      <details className="admin-filter-panel" open={mailFilter !== "all" || undefined}><summary>Bộ lọc khác{advancedActive ? " · Đang áp dụng" : ""}</summary>
+      {searchPage?.keyword === search.trim() && <div className="order-search-scope" role="status">
+        <span>{searchPage.found} kết quả trên máy chủ{searchPage.scanned > 0 && ` · Đã kiểm tra ${searchPage.scanned} đơn`}</span>
+        {searchPage.cursor && <button className="admin-btn" type="button" disabled={busy} onClick={() => searchOnServer(searchPage)}>Tìm tiếp trong đơn cũ hơn</button>}
+      </div>}
+      <details className="admin-filter-panel" open={mailFilter !== "all" || undefined}><summary>Bộ lọc khác{filterCount > 0 ? ` (${filterCount})` : ""}</summary>
         <div className="admin-form-grid">
+        <div className="admin-field"><label htmlFor="order-filter-payment">Thanh toán</label><select id="order-filter-payment" value={filters.payment} onChange={(event) => setFilters({ ...filters, payment: event.target.value })}><option value="all">Tất cả thanh toán</option><option value="paid">Đã thanh toán</option><option value="unpaid">Chưa thu tiền</option></select></div>
           {[["min", "Từ số tiền (đ)"], ["max", "Đến số tiền (đ)"]].map(([key, label]) => <div className="admin-field" key={key}><label htmlFor={`order-filter-${key}`}>{label}</label><input id={`order-filter-${key}`} type="number" min="0" step="1" value={filters[key]} onChange={(event) => setFilters({ ...filters, [key]: event.target.value })} /></div>)}
           {[["from", "Từ ngày đặt"], ["to", "Đến ngày đặt"]].map(([key, label]) => <div className="admin-field" key={key}><label htmlFor={`order-filter-${key}`}>{label}</label><input id={`order-filter-${key}`} type="date" value={filters[key]} onChange={(event) => setFilters({ ...filters, [key]: event.target.value })} /></div>)}
           <div className="admin-field"><label htmlFor="order-filter-method">Phương thức thanh toán</label><select id="order-filter-method" value={filters.method} onChange={(event) => setFilters({ ...filters, method: event.target.value })}><option value="all">Tất cả phương thức</option>{Object.entries(PAYMENT_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>
@@ -448,7 +458,7 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
         {mailFilter === "error" && <p className="admin-muted">Thư bị trả lại chỉ hiện với các đơn gần đây đã kiểm tra Outlook.</p>}
       </details>
       {(invalidMoneyRange(filters.min, filters.max) || (filters.from && filters.to && filters.from > filters.to)) && <p className="admin-error" role="alert">Khoảng tiền hoặc khoảng ngày chưa hợp lệ.</p>}
-      <p className="admin-muted">Hiển thị {visibleOrders.length} / {orders.length} đơn đã tải{cursor ? ". Nhập mã đơn/SĐT rồi bấm Enter để tìm trên máy chủ, hoặc bấm Tải thêm đơn ở cuối bảng." : "."}</p>
+      <p className="admin-muted">Hiển thị {visibleOrders.length} / {orders.length} đơn đã tải{cursor ? ". Nhấn Enter để tìm thêm trên máy chủ." : "."}</p>
       {pageIds.length > 0 && <label className="admin-check order-pick-all-mobile"><input type="checkbox" {...pageCheckbox} />Chọn tất cả đơn trên trang này</label>}
       <div className="admin-card admin-order-list-scroll" role="region" aria-label="Danh sách đơn hàng" tabIndex={0}><table className="admin-table order-list-table"><thead><tr><th className="order-pick-cell"><label className="order-pick-hit"><input type="checkbox" aria-label="Chọn tất cả đơn trên trang này" {...pageCheckbox} /></label></th>{sortColumns.map(([key, label]) => <th key={key} aria-sort={sortCol === key ? (sortDir === "asc" ? "ascending" : "descending") : "none"}><button type="button" className={`admin-sort-btn${sortCol === key ? " is-active" : ""}`} onClick={() => toggleSort(key)}><span>{label}</span><span className="admin-sort-icon" aria-hidden="true">{sortCol === key ? (sortDir === "asc" ? "↑" : "↓") : "↕"}</span></button></th>)}</tr></thead><tbody>
         {pageOrders.map((order) => { const mailState = effectiveMailState(order.confirmationMail); const lines = packingSlipItems(order); const mailIssue = Boolean(order.customer?.email) && MAIL_ISSUES.has(mailState); return <tr key={order.id} className={picked.has(order.id) ? "is-picked" : undefined} onClick={(event) => { if (!event.target.closest("a, button, input, label")) showDetail(order); }}>

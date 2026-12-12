@@ -1196,7 +1196,7 @@ button.kpi-card:hover { border-color:var(--ad-line-rose, #f0d6e1); box-shadow:0 
 /* ---- Điện thoại (≤ 800px): thanh trên 56px cố định + menu ngăn kéo trượt từ trái, nền mờ phía sau ---- */
 .admin-mobilebar, .admin-drawer-backdrop, .admin-drawer-close { display: none; }
 @media (max-width: 800px) {
-  .admin-shell { --admin-top-offset: 56px; }
+  .admin-shell { --admin-top-offset: 56px; grid-template-rows: var(--admin-top-offset) 1fr; }
   html.admin-drawer-open { overflow: hidden; }
   .admin-mobilebar { position: sticky; top: 0; z-index: 50; display: grid; grid-template-columns: 44px 44px minmax(0, 1fr) 44px 44px; align-items: center; gap: 4px; height: 56px; padding: 0 8px; background: rgba(255, 253, 254, .96); border-bottom: 1px solid var(--ad-line-rose); box-shadow: 0 1px 10px rgba(58, 21, 38, .05); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
   .admin-mobilebar-brand { justify-self: center; font-family: "Cormorant Garamond", Georgia, serif; font-size: 22px; font-weight: 700; letter-spacing: 3.5px; line-height: 1; color: var(--ad-primary-strong); }
@@ -1319,3 +1319,22 @@ button.kpi-card:hover { border-color:var(--ad-line-rose, #f0d6e1); box-shadow:0 
   .customer-order-row { grid-template-columns: minmax(0, 1fr) auto; }
   .customer-order-money { grid-column: 1 / -1; text-align: left; }
 }
+
+.order-search-scope { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:8px 0; font-size:14px; }
+.orders-workspace .admin-order-filter-bar .admin-actions:empty { display:none; }
+@media (max-width:800px) {
+  .orders-workspace > .admin-top { display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:6px; margin-bottom:12px; }
+  .orders-workspace > .admin-top .admin-muted { display:none; }
+  .orders-workspace .admin-top .admin-actions { width:auto; flex:0 0 auto; margin:0; }
+  .orders-workspace .order-status-tabs { display:flex; overflow-x:auto; flex-wrap:nowrap; padding:2px 0 6px; margin-bottom:10px; }
+  .orders-workspace .order-status-tabs button { flex:none; padding:9px 12px; }
+  .orders-workspace .admin-filter-panel { padding:0; margin:10px 0; border:0; background:transparent; }
+  .orders-workspace .admin-order-filter-bar { margin:0; gap:8px; }
+  .orders-workspace .admin-order-filter-bar .admin-field { flex-basis:100%; }
+}
+@media (min-width:1100px) {
+  .products-admin:has(.product-list-tools) { max-width:1180px; margin-inline:auto; }
+  .products-admin .product-list-tools { grid-template-columns:minmax(280px, 2fr) minmax(170px,1fr) auto; }
+  .products-admin .product-table-scroll td { vertical-align:middle; }
+}
+.payment-settings .payment-shortcuts { display:flex; gap:8px; flex-wrap:wrap; }

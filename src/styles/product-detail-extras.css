@@ -99,23 +99,16 @@ dialog.product-lightbox.orora-modal[open] { animation: orora-lightbox-in .26s cu
 .product-lightbox .orora-modal-heading {
   justify-content: flex-end;
 }
-.product-lightbox-nav-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
+.lightbox-stage { position:relative; min-height:0; flex:1; display:flex; }
+.product-lightbox-nav-group { position:absolute; inset:0; z-index:1; display:flex; align-items:center; justify-content:space-between; padding:0 8px; pointer-events:none; }
 .product-lightbox-nav-group button {
-  min-width: 38px;
-  min-height: 38px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg-soft, #fff);
-  color: var(--plum);
-  font: 600 14px/1 var(--font-body);
-  cursor: pointer;
-  transition: border-color .15s ease, background .15s ease;
+  pointer-events:auto;
+  width:44px; height:44px; padding:0;
+  border:1px solid var(--line); border-radius:50%;
+  background:rgb(255 255 255 / 90%); color:var(--plum);
+  font:400 25px/1 var(--font-body); cursor:pointer;
 }
+.lightbox-count { position:absolute; top:12px; left:50%; transform:translateX(-50%); background:#fffefef0; color:var(--plum); border-radius:16px; padding:5px 12px; font:500 13px/1.4 var(--font-body); }
 .product-lightbox-nav-group button:hover:not(:disabled) {
   border-color: var(--rose-deep);
   color: var(--rose-deep);

@@ -1,3 +1,4 @@
+import {SHIPPING_THRESHOLD_COPY} from './shipping.js';
 export const CART_STORAGE_KEY='orora-cart-v1';
 export function readCartRows(){try{const saved=JSON.parse(localStorage.getItem(CART_STORAGE_KEY));return Array.isArray(saved)?saved.filter(r=>r&&typeof r.id==='string'&&typeof r.variantId==='string'&&Number.isInteger(r.quantity)&&r.quantity>0&&r.quantity<=20).slice(0,100):[];}catch{return [];}}
 export const CART_COPY={title:'Giỏ hàng',add:'Thêm vào giỏ',empty:'Giỏ hàng đang trống.',shopNow:'Xem sản phẩm',remove:'Xóa',order:'Chi tiết',buyNow:'Mua ngay',total:'Tạm tính',shipping:'Chưa gồm phí giao hàng',choose:'Chọn dung tích',volume:'Dung tích',chooseHelp:'Chọn dung tích muốn đặt.',added:'Đã thêm vào giỏ',viewCart:'Xem giỏ',label:'Giỏ hàng',increase:'Tăng số lượng',decrease:'Giảm số lượng',quantity:'Số lượng'};
@@ -17,4 +18,4 @@ export function mergeCartRows(current,incoming){
 }
 
 // Chữ thanh miễn phí giao hàng trong giỏ (sửa trong Admin › Form giỏ hàng). {{amount}} = số tiền còn thiếu.
-export const FREE_SHIP_COPY={freeShipRemaining:'Mua thêm {{amount}} để được miễn phí giao hàng',freeShipReached:'Tuyệt! Đơn đã đạt mức miễn phí giao hàng 🎉',freeShipLabel:'Tiến độ miễn phí giao hàng'};
+export const FREE_SHIP_COPY={freeShipRemaining:SHIPPING_THRESHOLD_COPY,freeShipReached:'Tuyệt! Đơn đã đạt mức miễn phí giao hàng 🎉',freeShipLabel:'Tiến độ miễn phí giao hàng'};

@@ -205,6 +205,8 @@ export function Testimonials({
   const LabelWrap = preview ? "div" : Reveal;
   const TitleWrap = preview ? "div" : Reveal;
   const css = (key) => toCss(ts[key], { responsive: true });
+  const reviewStyle = css("reviewText");
+  if (reviewStyle.lineHeight < 1.45) reviewStyle.lineHeight = 1.5;
 
   const sectionStyle = {
     "--reviews-blush": ts.section?.background,
@@ -270,7 +272,7 @@ export function Testimonials({
             >
               <div className="stars" role="img" aria-label="5 trên 5 sao">★★★★★</div>
 
-              <p style={css("reviewText")}>“{r.text}”</p>
+              <p style={reviewStyle}>“{r.text}”</p>
 
               <div className="review-author">
                 {r.image ? (
@@ -399,7 +401,7 @@ export function Newsletter({
               data-builder-key={preview ? "nlPlaceholder" : undefined}
               onClick={select("nlPlaceholder")}
               style={css("input")}
-              readOnly={preview}
+              readOnly={preview || submission.busy}
             />
             <button
               type="submit"
@@ -421,7 +423,7 @@ export function Newsletter({
             onClick={select("nlConsent")}
             style={css("consent")}
           >
-            <input type="checkbox" name="consent" required={!preview} disabled={preview} />
+            <input type="checkbox" name="consent" required={!preview} disabled={preview || submission.busy} />
             <span>{c.newsletterConsent ?? "Tôi đồng ý nhận email về sản phẩm và ưu đãi từ ORORA. Có thể hủy đăng ký bất cứ lúc nào."}</span>
           </label>
           {feedback.note("newsletterConsent")}

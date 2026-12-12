@@ -159,7 +159,7 @@ export default function NewsletterAdmin({ initialView = "write", viewRequest, on
 
   const campaignTemplates = groupMailTemplates(campaigns);
   const currentMessage = writerDrafts.private || EMPTY;
-  const openMessage = (item) => {
+  const setMessageContent = (item) => {
     setWriterDrafts((drafts) => ({
       ...drafts,
       private: {
@@ -170,6 +170,9 @@ export default function NewsletterAdmin({ initialView = "write", viewRequest, on
         ...(templateReference(item) ? { templateRef: templateReference(item) } : {}),
       },
     }));
+  };
+  const openMessage = (item) => {
+    setMessageContent(item);
     setView("write");
     setPreview(null);
     setNotice({ text: "Đã mở nội dung để sửa. Kiểm tra người nhận và nội dung trước khi gửi." });
@@ -185,17 +188,7 @@ export default function NewsletterAdmin({ initialView = "write", viewRequest, on
       return;
     }
     const item = templates?.find((entry) => entry.id === id);
-    if (item)
-      setWriterDrafts((drafts) => ({
-        ...drafts,
-        private: {
-          design: item.design,
-          subject: item.subject,
-          text: item.text,
-          templateKind: "private",
-          ...(templateReference(item) ? { templateRef: templateReference(item) } : {}),
-        },
-      }));
+    if (item) setMessageContent(item);
   };
 
   // Nạp các mẫu thư gửi riêng đã có để chọn theo loại trong mục Gửi thư.

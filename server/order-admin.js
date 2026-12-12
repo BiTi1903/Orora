@@ -137,33 +137,47 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
         };
         if (!historyOnly && !bounceOnly && rawQuery) {
           const lookups = [];
-          const upper = rawQuery.toUpperCase();
-          if (/^[A-Z0-9_-]{3,40}$/i.test(upper)) {
-            lookups.push(orders.where("code", "==", upper).limit(25).get());
-          }
-          if (rawQuery.includes("@")) {
-            lookups.push(orders.where("customer.email", "==", rawQuery.toLowerCase()).limit(50).get());
-          }
-          const normalizedPhone = normalizeTrackingPhone(rawQuery);
-          if (normalizedPhone) {
-            const variants = [normalizedPhone, `+${normalizedPhone}`];
-            if (normalizedPhone.startsWith("0") && [10, 11].includes(normalizedPhone.length)) {
-              variants.push(`84${normalizedPhone.slice(1)}`, `+84${normalizedPhone.slice(1)}`);
+          if (!req.query.cursor) {
+            const upper = rawQuery.toUpperCase();
+            if (/^[A-Z0-9_-]{3,40}$/i.test(upper)) {
+              lookups.push(orders.where("code", "==", upper).limit(25).get());
             }
-            lookups.push(orders.where("customer.phone", "in", [...new Set(variants)]).limit(50).get());
-          }
-          if (uuid(rawQuery)) {
-            lookups.push(orders.doc(rawQuery).get().then((snap) => ({ docs: snap.exists ? [snap] : [] })));
+            if (rawQuery.includes("@")) {
+              lookups.push(orders.where("customer.email", "==", rawQuery.toLowerCase()).limit(50).get());
+            }
+            const normalizedPhone = normalizeTrackingPhone(rawQuery);
+            if (normalizedPhone) {
+              const variants = [normalizedPhone, `+${normalizedPhone}`];
+              if (normalizedPhone.startsWith("0") && [10, 11].includes(normalizedPhone.length)) {
+                variants.push(`84${normalizedPhone.slice(1)}`, `+84${normalizedPhone.slice(1)}`);
+              }
+              lookups.push(orders.where("customer.phone", "in", [...new Set(variants)]).limit(50).get());
+            }
+            if (uuid(rawQuery)) {
+              lookups.push(orders.doc(rawQuery).get().then((snap) => ({ docs: snap.exists ? [snap] : [] })));
+            }
           }
           const snaps = lookups.length ? await Promise.all(lookups) : [];
+          let searchCursor = null;
+          let scanned = 0;
           const found = new Map();
           for (const snap of snaps) {
             for (const doc of snap.docs || []) found.set(doc.id, formatOrderDoc(doc));
           }
           if (!found.size) {
             const needle = fold(rawQuery);
-            const recent = await orders.orderBy("createdAt", "desc").limit(200).get();
-            for (const doc of recent.docs) {
+            let searchQuery = orders.orderBy("createdAt", "desc");
+            if (req.query.cursor) {
+              if (!uuid(req.query.cursor)) return res.status(400).json({ message: "Trang không hợp lệ." });
+              const last = await orders.doc(req.query.cursor).get();
+              if (!last.exists) return res.status(400).json({ message: "Hãy tìm lại từ đầu danh sách." });
+              searchQuery = searchQuery.startAfter(last);
+            }
+            const recent = await searchQuery.limit(201).get();
+            const batch = recent.docs.slice(0, 200);
+            scanned = batch.length;
+            if (recent.docs.length > scanned) searchCursor = batch.at(-1).id;
+            for (const doc of batch) {
               const formatted = formatOrderDoc(doc);
               const haystack = [
                 formatted.code,
@@ -177,7 +191,7 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
             }
           }
           const list = [...found.values()].sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));
-          return res.status(200).json({ orders: list, nextCursor: null, serverSearch: true });
+          return res.status(200).json({ orders: list, nextCursor: searchCursor, scanned, serverSearch: true });
         }
         const pageSize = historyOnly || bounceOnly ? 20 : 50;
         const customerEmail = req.query?.customerEmail;

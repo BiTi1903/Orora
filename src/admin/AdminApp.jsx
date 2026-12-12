@@ -265,7 +265,7 @@ function AdminWorkspace({ user }) {
       window.removeEventListener("popstate", onNav);
 
     };
-  }, [tab]);
+  }, [tab, confirm]);
 
   useEffect(() => {
     const open = async (event) => {
@@ -278,7 +278,7 @@ function AdminWorkspace({ user }) {
     };
     window.addEventListener("orora-admin-store", open);
     return () => window.removeEventListener("orora-admin-store", open);
-  }, [tab]);
+  }, [tab, confirm]);
 
   useEffect(() => {
     const onNavigate = (event) => {

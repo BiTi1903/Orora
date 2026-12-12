@@ -1,3 +1,4 @@
+import {shippingOfferTemplate} from '../../lib/shipping';
 import {CART_COPY,FREE_SHIP_COPY} from '../../lib/cart-copy';
 import {CART_BUTTON_FIELDS,CART_SELECTION_FIELDS,CART_TOAST_FIELDS} from '../../lib/cart-presentation';
 import useProducts from '../../hooks/useProducts';
@@ -7,12 +8,9 @@ import {freeShipTextCss,freeShipTextStyle} from '../../lib/free-ship-style';
 import CartButton from '../../components/CartButton';
 import CartSelectionDialog from '../../components/CartSelectionDialog';
 import CartToast from '../../components/CartToast';
-import { UnitNumber,SettingGroup,StyleTypographyBlock,ColorField} from './ui';
+import { NumberFields,UnitNumber,SettingGroup,StyleTypographyBlock,ColorField} from './ui';
 
 const previewOptions=[{id:'small',label:'180ml'},{id:'large',label:'220ml'}];
-function NumberFields({fields,value,onChange}){
- return fields.map(([key,label,fallback,min,max])=><UnitNumber key={key} label={label} min={min} max={max} value={value[key]??fallback} onChange={event=>onChange({[key]:Number(event.target.value)})}/>);
-}
 export default function CartSettings({navbar,onChange}){
  const value=navbar.navStyles?.cart||{},button=value.navbarButton||{},popup=value.selectionPopup||{},checkoutBtn=value.checkoutButton||{};
  const patch=next=>onChange({navStyles:{...navbar.navStyles,cart:{...value,...next}}});
@@ -102,12 +100,12 @@ export default function CartSettings({navbar,onChange}){
   <SettingGroup title="Thanh miễn phí giao hàng trong giỏ">
    <label><input type="checkbox" role="switch" checked={value.freeShipBar!==false} onChange={event=>patch({freeShipBar:event.target.checked})}/>Hiện thanh tiến độ (tắt thì chỉ hiện dòng chữ)</label>
    <label><input type="checkbox" role="switch" checked={value.freeShipCelebrate!==false} onChange={event=>patch({freeShipCelebrate:event.target.checked})}/>Bung cánh hoa khi vừa đạt miễn phí giao hàng</label>
-   {[['freeShipRemaining','Chữ khi chưa đạt (dùng {{amount}} cho số tiền còn thiếu)'],['freeShipReached','Chữ khi đã đạt']].map(([key,label])=><label className="builder-field" key={key}>{label}<input value={value.copy?.[key]??FREE_SHIP_COPY[key]} onChange={event=>patch({copy:{...value.copy,[key]:event.target.value}})}/></label>)}
+   {[['freeShipRemaining','Chữ khi chưa đạt ({{threshold}} là ngưỡng, {{amount}} là số tiền còn thiếu)'],['freeShipReached','Chữ khi đã đạt']].map(([key,label])=><label className="builder-field" key={key}>{label}<input value={value.copy?.[key]??FREE_SHIP_COPY[key]} onChange={event=>patch({copy:{...value.copy,[key]:event.target.value}})}/></label>)}
    <ColorField label="Màu thanh" value={value.freeShipBarColor||'#b53c77'} onChange={freeShipBarColor=>patch({freeShipBarColor})}/>
    <ColorField label="Màu nền thanh" value={value.freeShipTrackColor||'#f6dde8'} onChange={freeShipTrackColor=>patch({freeShipTrackColor})}/>
    <StyleTypographyBlock title="Kiểu chữ dòng báo miễn phí giao hàng" style={freeShipTextStyle(value.freeShipText)} onStyleChange={next=>patch({freeShipText:{...freeShipTextStyle(value.freeShipText),...next}})}/>
    <div data-admin-preview className="cart-free-ship" style={{'--free-ship-bar':value.freeShipBarColor||undefined,'--free-ship-track':value.freeShipTrackColor||undefined}}>
-    <p style={freeShipTextCss(value.freeShipText)}>{(value.copy?.freeShipRemaining??FREE_SHIP_COPY.freeShipRemaining).replace(/\{\{amount\}\}/g,'120.000 đ')}</p>
+    <p style={freeShipTextCss(value.freeShipText)}>{shippingOfferTemplate(value.copy?.freeShipRemaining).replaceAll('{{amount}}','120.000 đ').replaceAll('{{threshold}}','400.000 đ')}</p>
     <div className="cart-free-ship-track"><span style={{width:'70%'}}/></div>
    </div>
    <small className="builder-help">Mức miễn phí giao hàng chỉnh ở Admin › Giao hàng. Thanh chỉ hiện khi đã đặt mức miễn phí.</small>

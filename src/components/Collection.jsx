@@ -335,7 +335,19 @@ function Collection({
 }) {
   const { products: liveProducts, loading, error, retry } = useProducts({ enabled: !preview });
   const catalogReady = !preview && !loading && !error && liveProducts.length > 0;
-  useEffect(() => { if (catalogReady) prefetchProductDetail(); }, [catalogReady]);
+  const collectionRef = useRef(null);
+  useEffect(() => {
+    const node = collectionRef.current;
+    if (!catalogReady || !node || !window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        prefetchProductDetail();
+      }
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [catalogReady]);
   const liveHome = useHomeContent();
   const { categories } = useCategories();
   const locale = useLocale();
@@ -431,6 +443,7 @@ function Collection({
   return (
     <section
       className={`collection ${preview ? "collection--preview" : ""} ${className} ${selectedClass(k("colSection"))}`.trim()}
+      ref={collectionRef}
       id={preview || excludeId ? undefined : "shop"}
       data-home-pink={homePink || undefined}
       style={sectionStyle}

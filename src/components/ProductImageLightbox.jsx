@@ -11,7 +11,7 @@ export default function ProductImageLightbox({ src, images, initialIndex = 0, na
   const gallery = Array.isArray(images) && images.length ? images : src ? [src] : [];
   const [index, setIndex] = useState(() => Math.max(0, Math.min(gallery.length - 1, initialIndex)));
   const [zoom, setZoom] = useState(initialPoint ? 2 : 1);
-  const [loadLarge, setLoadLarge] = useState(Boolean(initialPoint));
+  const [largeSrc, setLargeSrc] = useState(initialPoint ? gallery[index] : null);
   const [actionStatus, setActionStatus] = useState("");
   const [showImageLink, setShowImageLink] = useState(false);
   const currentSrc = gallery[index] || src;
@@ -50,15 +50,39 @@ export default function ProductImageLightbox({ src, images, initialIndex = 0, na
     );
   }, [fitWidth]);
 
+  const zoomFrame = useRef(0);
+  const pendingZoom = useRef(null);
+  const lastZoom = useRef(zoom);
+  useLayoutEffect(() => {
+    lastZoom.current = zoom;
+  }, [zoom]);
+  useLayoutEffect(() => () => {
+    cancelAnimationFrame(zoomFrame.current);
+    zoomFrame.current = 0;
+    pendingZoom.current = null;
+    anchor.current = null;
+  }, [currentSrc]);
+
+  function schedulePinch(value, point) {
+    pendingZoom.current = { value, point };
+    if (zoomFrame.current) return;
+    zoomFrame.current = requestAnimationFrame(() => {
+      zoomFrame.current = 0;
+      const pending = pendingZoom.current;
+      pendingZoom.current = null;
+      if (pending) changeZoom(pending.value, pending.point);
+    });
+  }
+
   function changeZoom(value, point) {
     const next = clampZoom(value);
-    if (next === zoom) return;
-    const box = viewRef.current.getBoundingClientRect();
+    if (next === lastZoom.current) return;
+    const box = point ? null : viewRef.current.getBoundingClientRect();
     const image = imageRef.current.getBoundingClientRect();
     const x = point?.x ?? box.left + box.width / 2;
     const y = point?.y ?? box.top + box.height / 2;
     anchor.current = { x, y, fx: (x-image.left)/image.width, fy: (y-image.top)/image.height };
-    if (next >= 2) setLoadLarge(true);
+    if (next >= 2) setLargeSrc(currentSrc);
     setZoom(next);
   }
 
@@ -154,8 +178,10 @@ export default function ProductImageLightbox({ src, images, initialIndex = 0, na
 
   return (
     <ModalDialog title={name} closeLabel={tr("Đóng cửa sổ")} onClose={onClose} className={imageActions ? "product-lightbox product-lightbox--actions" : "product-lightbox"} hideCloseButton={imageActions}>
+      <div className="lightbox-stage">
       {hasMultiple && (
         <div className="product-lightbox-nav-group">
+          <span className="lightbox-count" aria-live="polite">{index+1} / {gallery.length}</span>
           <button type="button" aria-label={tr("Ảnh trước")} onClick={() => stepImage(-1)}>‹</button>
           <button type="button" aria-label={tr("Ảnh sau")} onClick={() => stepImage(1)}>›</button>
         </div>
@@ -197,7 +223,7 @@ export default function ProductImageLightbox({ src, images, initialIndex = 0, na
           }
           if (pinch.current?.length && pointers.current.size === 2) {
             const points = [...pointers.current.values()];
-            changeZoom((pinch.current.zoom * distance(points)) / pinch.current.length, {x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2});
+            schedulePinch((pinch.current.zoom * distance(points)) / pinch.current.length, {x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2});
           }
         }}
         onPointerUp={release}
@@ -209,11 +235,12 @@ export default function ProductImageLightbox({ src, images, initialIndex = 0, na
       >
         <img
           ref={imageRef}
-          src={cdnSrc(currentSrc, { w: loadLarge ? 2400 : 1600, q: "auto:best" })}
+          src={cdnSrc(currentSrc, { w: largeSrc === currentSrc ? 2400 : 1600, q: "auto:best" })}
           alt={name}
           draggable={false}
           style={{ width: fitWidth ? fitWidth * zoom : "100%" }}
         />
+      </div>
       </div>
       {imageActions && (
         <>

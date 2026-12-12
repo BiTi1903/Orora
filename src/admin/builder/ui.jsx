@@ -379,3 +379,7 @@ export function SectionSurfaceControls({ value = {}, onChange, label = "MÃ u ná»
     </>
   );
 }
+
+export function NumberFields({fields,value,onChange}){
+ return fields.map(([key,label,fallback,min,max])=><UnitNumber key={key} label={label} min={min} max={max} value={value[key]??fallback} onChange={event=>onChange({[key]:Number(event.target.value)})}/>);
+}

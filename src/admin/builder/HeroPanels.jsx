@@ -3,6 +3,8 @@ import {contrastRatio} from "../../lib/color-contrast";
 import ImageUploadControl from "./ImageUploadControl";
 import { UnitNumber, SettingGroup, StyleTypographyBlock, ColorField } from "./ui";
 
+import {heroSecondaryColor} from "../../lib/storefront-layout";
+
 function HeroFieldSettings({ data, hero, onChange, classic, selected }) {
   const fieldId=useId();
   if (!data || data.type === "heroEmpty") {
@@ -22,6 +24,7 @@ function HeroFieldSettings({ data, hero, onChange, classic, selected }) {
               onChange={event=>onChange({heroStyles:{...hero.heroStyles,[key]:Number(event.target.value)}})}/>
           </label>
         )}
+        {!classic && <UnitNumber label="Lề mỗi bên ảnh Hero điện thoại (%, 0 để phủ kín)" min="0" max="10" value={hero.heroStyles?.mobileImageInset ?? 5} onChange={e=>onChange({heroStyles:{...hero.heroStyles,mobileImageInset:Math.min(10,Math.max(0,Number(e.target.value)))}})}/>}
         {!classic && <UnitNumber label={"Sắc hồng trên ảnh (%)"} min="0" max="100" value={hero.heroStyles?.tintPercent ?? 15} onChange={e=>onChange({heroStyles:{...hero.heroStyles,tintPercent:Math.min(100,Math.max(0,Number(e.target.value)))}})}/>}
         <ImageUploadControl label="Ảnh nền máy tính" value={hero.heroImage || ""} width={2000} onChange={heroImage => onChange({ heroImage })}/>
         <ImageUploadControl label="Ảnh nền điện thoại" value={hero.heroImageMobile || ""} width={1200} onChange={heroImageMobile => onChange({ heroImageMobile })}/>
@@ -187,7 +190,8 @@ export function HeroSettings(props) {
   }});
   const primary = hero.heroStyles?.btnPrimary || {};
   const secondary = hero.heroStyles?.btnSecondary || {};
-  const ratio = contrastRatio(secondary.color || '#ac466e', secondary.transparentFill ? 'transparent' : secondary.backgroundColor || 'transparent');
+  const textColor = props.classic ? secondary.color || '#ac466e' : heroSecondaryColor(hero.heroStyles);
+  const ratio = contrastRatio(textColor, secondary.transparentFill ? 'transparent' : secondary.backgroundColor || 'transparent');
   const lowContrast = ratio != null && ratio < 4.5;
 
   return <>
@@ -204,6 +208,7 @@ export function HeroSettings(props) {
     {selected === 'btnSecondary' && <SettingGroup title="Nền và độ tương phản nút phụ">
       <label className="admin-check"><input type="checkbox" checked={secondary.transparentFill === true}
         onChange={e=>style('btnSecondary',{transparentFill:e.target.checked,backgroundColor:secondary.backgroundColor || '#ffffff'})}/>Nền trong suốt</label>
+      {!props.classic && <ColorField label="Màu chữ nút phụ" value={textColor} onChange={color => style("btnSecondary", {color})}/>}
       <ColorField label="Nền nút phụ" value={secondary.backgroundColor || '#ffffff'} onChange={backgroundColor => style('btnSecondary', {backgroundColor, transparentFill:false})}/>
       <label className="admin-check"><input type="checkbox" checked={!!secondary.borderColor && secondary.borderColor !== 'transparent'}
         onChange={e=>style('btnSecondary',{borderColor:e.target.checked ? '#cf89a6' : 'transparent'})}/>Hiện viền nút phụ</label>
@@ -223,7 +228,12 @@ export function HeroSettings(props) {
       <StyleTypographyBlock title="Từ thay đổi — kiểu chữ và độ đậm" style={hero.heroStyles?.rotatorAccent || {}} onStyleChange={patch => style('rotatorAccent', patch)}/>
     </>}
     {["chip1", "chip2", "chip3"].includes(selected) && (
-      <SettingGroup title="Hiển thị thẻ kính trên điện thoại">
+      <SettingGroup title="Hiển thị nhãn Hero">
+        {!props.classic && <label className="admin-check">
+          <input type="checkbox" checked={hero.heroStyles?.mobileChips?.framed === true}
+            onChange={e => style("mobileChips", { framed: e.target.checked })}/>
+          Dùng khung kính cho các nhãn trên máy tính và điện thoại
+        </label>}
         <label className="admin-check">
           <input
             type="checkbox"

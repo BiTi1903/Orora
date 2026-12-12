@@ -57,6 +57,11 @@ function LinkOrSpan({ href, children, className, sel, preview, selectedClass, se
   );
 }
 
+function socialUrl(value) {
+  const url = value?.trim();
+  return url && !url.startsWith("#") ? url : "";
+}
+
 function Footer({
   preview = false,
   previewData = null,
@@ -93,10 +98,10 @@ function Footer({
     data.footerAddress || "";
 
   const socialTitle = data.footerSocialTitle || "";
-  const instagram = data.footerInstagram || "";
-  const facebook = data.footerFacebook || "";
-  const tikTok = data.footerTikTok || "";
-  const youtube = data.footerYouTube || "";
+  const instagram = socialUrl(data.footerInstagram);
+  const facebook = socialUrl(data.footerFacebook);
+  const tikTok = socialUrl(data.footerTikTok);
+  const youtube = socialUrl(data.footerYouTube);
 
   const copyright =
     data.footerCopyright || "";

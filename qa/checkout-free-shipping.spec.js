@@ -8,9 +8,9 @@ test('checkout tells the shopper the order ships free and the wording is editabl
   'hooks/useHomeContent.js':'export default ()=>({shippingSettings:{enabled:true,freeAbove:400000,defaultFee:25000,provinces:{}}})',
  });
  const banner=page.locator('.checkout-free-ship');
- await expect(banner).toHaveText('Mua thêm 51.001 đ để được miễn phí vận chuyển');
+ await expect(banner).toHaveText('Miễn phí giao hàng cho đơn trên 400.000 đ tại khu vực hỗ trợ');
  // Màu và khung dòng báo khi chưa đạt ngưỡng chỉnh được trong Admin.
- await page.getByLabel('Màu nền khi chưa đạt ngưỡng (Mua thêm …)',{exact:true}).fill('#123456');
+ await page.getByLabel('Màu nền khi chưa đạt ngưỡng',{exact:true}).fill('#123456');
  await expect(banner).toHaveCSS('background-color','rgb(18, 52, 86)');
  await page.getByLabel('Bo góc khung dòng báo (px)',{exact:true}).fill('4');
  await expect(banner).toHaveCSS('border-top-left-radius','4px');

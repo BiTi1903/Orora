@@ -1,12 +1,13 @@
 import { useFormFeedback } from "./useFormFeedback";
 import { validOrderPhone } from "../lib/order-phone";
-import { memo, useMemo, useState } from "react";
+import { memo, useMemo, useState, useRef, useLayoutEffect } from "react";
 import ProductPurchaseSelection from "./ProductPurchaseSelection";
 import AddressSelect from "./AddressSelect";
 import { PAYMENT_LABELS, formatVnd } from "../lib/commerce";
 import { toCss } from "../lib/typography";
 import { CHECKOUT_COPY, checkoutSubmitStyle } from "../lib/checkout-presentation";
 import { cdnSrc, THUMB } from "../lib/image-cdn";
+import { formatShippingOffer, shippingOfferTemplate } from "../lib/shipping";
 import { freeShipTextCss } from "../lib/free-ship-style";
 import { useStorefrontTranslate } from "../lib/i18n";
 import "../styles/checkout.css";
@@ -69,20 +70,41 @@ function OrderFormFields({
   const [initialProfile] = useState(() => readProfile(preview));
   const savedProfile = initialProfile.fields;
   const [remember, setRemember] = useState(initialProfile.remember);
-  function storeProfile(form, persist) {
-    if (preview || !form) return;
+  const pendingProfile = useRef(null);
+  function flushProfile() {
+    const pending = pendingProfile.current;
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingProfile.current = null;
+    const { form, persist } = pending;
     const fields = Object.fromEntries(
-      ["name", "phone", "email", "addressDetail"].map((key) => [
-        key,
-        form.elements.namedItem(key)?.value || "",
-      ]),
+      ["name", "phone", "email", "addressDetail"].map(key => [key, form.elements.namedItem(key)?.value || ""])
     );
     try {
-      if (!persist) localStorage.removeItem(PROFILE_KEY + "_remembered");
-      sessionStorage.setItem(PROFILE_KEY, JSON.stringify(fields));
-      if (persist) localStorage.setItem(PROFILE_KEY + "_remembered", JSON.stringify(fields));
-    } catch {
-      /* Allow checkout with disabled storage. */
+      const data = JSON.stringify(fields);
+      sessionStorage.setItem(PROFILE_KEY, data);
+      if (persist) localStorage.setItem(PROFILE_KEY + "_remembered", data);
+    } catch { /* Storage is optional. */ }
+  }
+  useLayoutEffect(() => {
+    if (preview) return;
+    window.addEventListener("pagehide", flushProfile);
+    return () => {
+      window.removeEventListener("pagehide", flushProfile);
+      flushProfile();
+    };
+  }, [preview]);
+  function storeProfile(form, persist, immediate = false) {
+    if (preview || !form) return;
+    clearTimeout(pendingProfile.current?.timer);
+    pendingProfile.current = { form, persist };
+    if (immediate) {
+      if (!persist) {
+        try { localStorage.removeItem(PROFILE_KEY + "_remembered"); } catch { /* Storage is optional. */ }
+      }
+      flushProfile();
+    } else {
+      pendingProfile.current.timer = setTimeout(flushProfile, 300);
     }
   }
   const [addressError, setAddressError] = useState(false);
@@ -113,7 +135,7 @@ function OrderFormFields({
         ? tr(ownCopy("freeShipReachedLabel"))
         : ""
       : ownCopy("freeShipRemainingLabel")
-        ? tr(ownCopy("freeShipRemainingLabel")).replace(/\{\{amount\}\}/g, formatVnd(freeShip.remaining))
+        ? formatShippingOffer(tr(shippingOfferTemplate(ownCopy("freeShipRemainingLabel"))), freeShip, formatVnd)
         : "";
   const {
     headingStyle,
@@ -180,6 +202,7 @@ function OrderFormFields({
         feedback.onChange(event);
         onEdit?.(event);
       }}
+      onBlur={flushProfile}
       className="website-order checkout-form"
       aria-busy={busy}
       aria-label={copy.title?.trim() || CHECKOUT_COPY.title}
@@ -187,6 +210,8 @@ function OrderFormFields({
       onKeyDown={(event) => {
         if (
           !preview &&
+          !event.defaultPrevented &&
+          !event.nativeEvent.isComposing &&
           event.key === "Enter" &&
           event.target.tagName === "INPUT" &&
           !(
@@ -419,7 +444,7 @@ function OrderFormFields({
                 checked={remember}
                 onChange={(e) => {
                   setRemember(e.target.checked);
-                  storeProfile(e.target.form, e.target.checked);
+                  storeProfile(e.target.form, e.target.checked, true);
                 }}
               />{" "}
               {tr("Ghi nhớ thông tin trên thiết bị này")}
@@ -609,7 +634,7 @@ function OrderFormFields({
                 disabled={busy || promo?.checking || preview}
                 onChange={(e) => promo?.change(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                     e.preventDefault();
                     if (promo?.code.trim() && !promo.applied && !promo.checking)
                       promo.apply(e.currentTarget.form?.elements?.namedItem("email")?.value || "");

@@ -1206,7 +1206,7 @@ export default function VisualBuilder({
               type="search"
               value={sectionSearch}
               onChange={(event) => setSectionSearch(event.target.value)}
-              placeholder="Ví dụ: navbar, sản phẩm…"
+              placeholder="Tìm mục giao diện…"
             />
           </label>
           {sectionSearch.trim() && (

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { addressProvinces, addressWards, resolveDeliveryAddress, createAddressesHandler } from "../server/addresses.js";
-import { shippingFeeFor, freeShippingProgress } from "../src/lib/shipping.js";
+import { shippingFeeFor, freeShippingProgress, formatShippingOffer, shippingOfferTemplate } from "../src/lib/shipping.js";
 import { createOrderHandler } from "../server/orders.js";
 import { renderOrderMessage, validateOrderTemplate } from "../server/order-mail.js";
 import { hasOrderTokens } from "../src/lib/template-kinds.js";
@@ -95,4 +95,13 @@ test("free shipping progress tells the order form when the subtotal passes the t
   assert.equal(free.fee, 0); assert.equal(free.freeShipping, true); assert.equal(free.waivedFee, 25000);
   const paid = shippingFeeFor(settings, "75", "1", 349000);
   assert.equal(paid.fee, 25000); assert.equal(paid.freeShipping, undefined);
+});
+
+test("shipping text states the strict threshold while retaining custom amounts", () => {
+  const progress = freeShippingProgress({freeAbove:400000}, 400000);
+  assert.equal(progress.reached, false);
+  const previous = "Mua thêm {{amount}} để được miễn phí giao hàng";
+  assert.equal(formatShippingOffer(shippingOfferTemplate(previous), progress, String),
+    "Miễn phí giao hàng cho đơn trên 400000 tại khu vực hỗ trợ");
+  assert.equal(formatShippingOffer(shippingOfferTemplate("Thêm {{amount}} đ"), progress, String), "Thêm 1 đ");
 });

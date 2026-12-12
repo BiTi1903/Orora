@@ -26,8 +26,12 @@ export default function PaymentSettings() {
     </div>
     <div className="admin-card admin-form">
       <h2>Phương thức thanh toán & kênh mua</h2>
-      <p className="admin-muted">Bật/tắt phương thức thanh toán cho đơn web và liên kết mua qua TikTok Shop, Facebook. Chỉnh trong Chỉnh giao diện để xem trước ngay.</p>
-      <div><button type="button" className="admin-btn" onClick={() => openStoreSettings("links")}>Mở Kênh mua & thanh toán</button></div>
+      <p className="admin-muted">Bật/tắt phương thức thanh toán cho đơn web và liên kết mua qua TikTok Shop, Facebook. Mở từng mục để chỉnh và xem trước.</p>
+      <div className="payment-shortcuts">
+        <button type="button" className="admin-btn" onClick={() => openStoreSettings("links")}>Mở Kênh mua & thanh toán</button>
+        <button type="button" className="admin-btn" onClick={() => openStoreSettings("orderform")}>Form đặt hàng</button>
+        <button type="button" className="admin-btn" onClick={() => openStoreSettings("ordersuccess")}>Biên lai và chuyển khoản</button>
+      </div>
     </div>
     <div className="admin-card admin-form">
       <h2>Đơn chưa thanh toán</h2>

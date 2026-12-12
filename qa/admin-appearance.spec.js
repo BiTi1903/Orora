@@ -54,7 +54,14 @@ test('all admin pages use styled controls and fit the viewport',async({page},tes
   await adminNav(page,name);
   await expect(page.locator('#admin-menu').getByRole('button',{name:['Phí vận chuyển','Chat AI','Thanh toán'].includes(name)?'Cài đặt':name,exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
   await expect(page.getByText('Đang tải mục quản trị…',{exact:true})).toHaveCount(0);await expect(page.locator('.admin-main [aria-busy="true"], .analytics-skeleton')).toHaveCount(0);
-  await audit(page);await shot(page,testInfo,name);
+  await audit(page);
+  if(name==='Đơn hàng' && page.viewportSize().width===390) {
+   const heading=await page.locator('.orders-workspace h1').boundingBox();
+   expect(heading.y).toBeLessThan(110);
+   const first=await page.locator('.order-code-link').first().boundingBox();
+   expect(first.y).toBeLessThan(500);
+  }
+  await shot(page,testInfo,name);
  }
  await adminNav(page,'Email');
  for(const name of ['Thư cần xử lý','Thư đã gửi','Thư tự động','Gửi thư']){

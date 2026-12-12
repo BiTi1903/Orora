@@ -508,3 +508,17 @@ html[data-cta-shimmer] :is(.purchase-website, .website-order-submit, .product-de
   .product-detail:not(.product-detail--preview):has(+ .footer) { padding-bottom: 0; }
   .product-detail:not(.product-detail--preview) + .footer { padding-top: 44px; }
 }
+
+.gallery-load-error, .checkout-loading-status {
+  position:absolute; z-index:5; bottom:56px; left:50%; transform:translateX(-50%);
+  width:max-content; max-width:90%; background:#fffbfc; border:1px solid var(--line);
+  color:var(--plum); padding:6px 12px; border-radius:12px; font:500 14px/1.5 var(--font-body);
+}
+.gallery-load-error button { padding:10px 12px; color:var(--rose-deep); text-decoration:underline; }
+.checkout-loading-status { position:fixed; z-index:1500; bottom:calc(120px + env(safe-area-inset-bottom)); }
+@media(max-width:768px) {
+  dialog.product-lightbox .orora-modal-content { padding:0; }
+  .lightbox-stage .product-lightbox-view { height:auto; border:0; border-radius:0; background:transparent; }
+  dialog.product-lightbox .orora-modal-heading { padding:6px 12px; border-bottom:0; }
+  dialog.product-lightbox .orora-modal-heading > button { width:44px; height:44px; flex-basis:44px; }
+}

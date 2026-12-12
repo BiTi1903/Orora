@@ -23,7 +23,7 @@ import "../styles/shop-cart.css";
 import { cdnSrc, THUMB } from "../lib/image-cdn";
 import { CART_COPY, CART_STORAGE_KEY, readCartRows, cartRowsFromLink, mergeCartRows } from "../lib/cart-copy";
 import { useLocale, translatePhrase } from "../lib/i18n";
-const loadOrderForm = () => import("./OrderForm");
+import { loadOrderForm } from "../lib/load-order-form";
 export default function ShopCart() {
   const locale = useLocale();
   const navigate = useNavigate();

@@ -1,3 +1,4 @@
+import {SHIPPING_THRESHOLD_COPY} from './shipping.js';
 import {toCss} from './typography.js';
 import {boundedOrDefault as bounded} from './bounded.js';
 
@@ -38,7 +39,7 @@ export const CHECKOUT_COPY={
  shippingUnknownLabel:'Chọn tỉnh và phường để tính phí',
  shippingFreeLabel:'Miễn phí',
  freeShipReachedLabel:'🎉 Đơn của bạn được miễn phí vận chuyển',
- freeShipRemainingLabel:'Mua thêm {{amount}} để được miễn phí vận chuyển',
+ freeShipRemainingLabel:SHIPPING_THRESHOLD_COPY,
  promotionLabel:'Mã quà', promotionApply:'Áp dụng', promotionSavings:'Bạn tiết kiệm',
  subtotalPendingLabel:'Tạm tính (chưa gồm phí giao)',
  totalLabel:'Tổng thanh toán',

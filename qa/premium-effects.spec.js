@@ -17,11 +17,11 @@ test('gift wrap and card message are sent with the order',async({page})=>{
  await expect.poll(()=>body?.gift).toEqual({wrap:true,message:'Chúc mừng sinh nhật'});
 });
 
-test('free shipping bar shows the remaining amount and celebrates once when reached',async({page})=>{
+test('free shipping bar shows the threshold and celebrates once when reached',async({page})=>{
  await mount(page,`import '/src/styles/shop-cart.css';import '/src/styles/global.css';import Bar from '/src/components/FreeShipProgress.jsx';
  function Fixture(){const [total,setTotal]=R.useState(300000);return R.createElement('div',{style:{padding:20}},R.createElement('button',{onClick:()=>setTotal(450000)},'Thêm hàng'),R.createElement(Bar,{shipping:{freeAbove:400000},total,settings:{freeShipBarColor:'#123456'}}));}
  ${render('R.createElement(Fixture)')}`);
- await expect(page.getByRole('status')).toHaveText('Mua thêm 100.001 đ để được miễn phí giao hàng');
+ await expect(page.getByRole('status')).toHaveText('Miễn phí giao hàng cho đơn trên 400.000 đ tại khu vực hỗ trợ');
  const bar=page.getByRole('progressbar');await expect(bar).toHaveAttribute('aria-valuenow','75');
  await page.getByRole('button',{name:'Thêm hàng'}).click();
  await expect(page.getByRole('status')).toHaveText('Tuyệt! Đơn đã đạt mức miễn phí giao hàng 🎉');

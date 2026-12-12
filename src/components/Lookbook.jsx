@@ -27,16 +27,32 @@ function LookbookCard({
   useEffect(() => {
     const el = videoRef.current;
     if (!el || !src) return;
-    if (typeof IntersectionObserver !== "function") {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = !window.IntersectionObserver;
+    const update = () => {
+      if (!visible || motion.matches || document.hidden) {
+        el.pause();
+        return;
+      }
+      if (el.getAttribute("src") !== src) el.src = src;
       el.play().catch(() => {});
-      return;
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) el.play().catch(() => {});
-      else el.pause();
-    }, { threshold: 0.05 });
-    observer.observe(el);
-    return () => observer.disconnect();
+    };
+    const observer = window.IntersectionObserver && new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting && entry.intersectionRatio >= .05;
+      update();
+    }, { threshold: .05 });
+    observer?.observe(el);
+    motion.addEventListener("change", update);
+    document.addEventListener("visibilitychange", update);
+    update();
+    return () => {
+      observer?.disconnect();
+      motion.removeEventListener("change", update);
+      document.removeEventListener("visibilitychange", update);
+      el.pause();
+      el.removeAttribute("src");
+      el.load();
+    };
   }, [src]);
 
   return (
@@ -47,8 +63,8 @@ function LookbookCard({
       >
         {item.tag?.trim() && <span className="lookbook-tag">{tr(item.tag)}</span>}
         {src ? (
-          <video ref={videoRef} className="lookbook-video" src={src} poster={poster || undefined}
-            muted loop playsInline disablePictureInPicture disableRemotePlayback preload="metadata" />
+          <video ref={videoRef} className="lookbook-video" poster={poster || undefined}
+            muted loop playsInline disablePictureInPicture disableRemotePlayback preload="none" />
         ) : poster ? (
           <img className="lookbook-poster" src={poster} alt={item.title || "ORORA Lookbook"} loading="lazy" decoding="async" />
         ) : (

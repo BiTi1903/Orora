@@ -19,9 +19,7 @@ export default function ModalDialog({
   headerStyle,
   closeButtonStyle,
   initialFocusRef,
-  allowBackgroundScroll = false,
   desktopPlacement,
-  outsideClickIgnoreSelector,
   panel,
   motionEnabled = true,
   motionSource,
@@ -29,12 +27,6 @@ export default function ModalDialog({
   motionClosing = false,
   onMotionClosed,
 }) {
-  const closeRef = useRef(onClose);
-  useLayoutEffect(() => {
-    closeRef.current = () => {
-      if (!closeDisabled) onClose();
-    };
-  });
   const motionRef = useRef(null),
     motionClosedRef = useRef(onMotionClosed);
   useLayoutEffect(() => {
@@ -46,42 +38,6 @@ export default function ModalDialog({
   useLayoutEffect(() => {
     const dialog = ref.current;
     const body = dialog.ownerDocument.body;
-    if (allowBackgroundScroll) {
-      dialog.show();
-      const ignored = (event) =>
-        outsideClickIgnoreSelector && event.target.closest?.(outsideClickIgnoreSelector);
-      let start = null;
-      const down = (event) => {
-        start =
-          !ignored(event) && !dialog.contains(event.target)
-            ? { x: event.clientX, y: event.clientY, id: event.pointerId }
-            : null;
-      };
-      const up = (event) => {
-        if (
-          !ignored(event) &&
-          start &&
-          start.id === event.pointerId &&
-          Math.hypot(event.clientX - start.x, event.clientY - start.y) < 8 &&
-          !dialog.contains(event.target) &&
-          !body.querySelector("dialog:modal")
-        )
-          closeRef.current();
-        start = null;
-      };
-      const escape = (event) => {
-        if (event.key === "Escape" && !body.querySelector("dialog:modal")) closeRef.current();
-      };
-      body.addEventListener("pointerdown", down);
-      body.addEventListener("pointerup", up);
-      body.addEventListener("keydown", escape);
-      return () => {
-        body.removeEventListener("pointerdown", down);
-        body.removeEventListener("pointerup", up);
-        body.removeEventListener("keydown", escape);
-        dialog.close();
-      };
-    }
     const lock = locks.get(body) || { count: 0, overflow: body.style.overflow };
     lock.count++;
     locks.set(body, lock);
@@ -96,7 +52,7 @@ export default function ModalDialog({
         locks.delete(body);
       }
     };
-  }, [allowBackgroundScroll, outsideClickIgnoreSelector, initialFocusRef]);
+  }, [initialFocusRef]);
   useLayoutEffect(() => {
     const dialog = ref.current,
       viewport = window.visualViewport;
@@ -219,13 +175,12 @@ export default function ModalDialog({
   const pointerDownOutsideRef = useRef(false);
   return (
     <>
-      {allowBackgroundScroll && <div className="orora-modeless-backdrop" aria-hidden="true" />}
       <dialog
         ref={ref}
         data-panel={panel}
         data-desktop-placement={desktopPlacement}
         data-motion-closing={motionClosing || undefined}
-        className={`orora-modal ${className}${allowBackgroundScroll ? " is-modeless" : ""}`}
+        className={`orora-modal ${className}`}
         aria-labelledby={titleId}
         style={{ "--backdrop-duration": (motionEnabled ? motionDuration : 0) + "ms", ...style }}
         onClose={(event) => {

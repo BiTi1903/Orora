@@ -41,3 +41,21 @@ test('chat launcher ignores inline (non-fixed) product buy card on desktop and s
  expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
 });
 
+
+test('footer links stay accessible under the docked chat and omit placeholders', async ({page}) => {
+ await mount(page,`import Chat from '/src/components/ChatButton.jsx';import Footer from '/src/components/Footer.jsx';
+ ${render("R.createElement(R.Fragment,null,R.createElement('main',null,R.createElement('div',{style:{height:'150vh'}}),R.createElement(Footer)),R.createElement(Chat))")}`, {
+  'hooks/useHomeContent.js': 'export default function home(){return {loading:false,footerYouTube:" # ",footerInstagram:"https://www.instagram.com/orora/",chatSettings:{hintEnabled:false}}}',
+ });
+ const launcher=page.locator('.orora-chat-launcher');
+ await expect(launcher).toBeVisible();
+ await expect(page.locator('footer a[href*="instagram.com"]')).toHaveCount(1);
+ await expect(page.getByRole('link',{name:'YouTube'})).toHaveCount(0);
+ await page.locator('footer').evaluate(footer=>{
+  const button=document.querySelector('.orora-chat-launcher').getBoundingClientRect();
+  window.scrollBy({top:footer.getBoundingClientRect().top-button.top+8,behavior:'instant'});
+ });
+ await expect(launcher).toBeHidden();
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+ await expect(launcher).toBeVisible();
+});

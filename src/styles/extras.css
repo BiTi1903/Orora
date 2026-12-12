@@ -368,3 +368,6 @@ html[data-orora-layout="pink"] .newsletter {
 @media(max-width:768px) {
   .footer:not(.footer--preview) { contain-intrinsic-block-size:auto 680px; }
 }
+
+.newsletter-title { text-wrap: balance; }
+.newsletter-title em { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }

@@ -5,17 +5,18 @@ import { PRODUCT_DETAIL_COLOR_DEFAULTS } from "../controls/color-defaults";
 
 /** Bộ chỉnh khối ảnh chính và hàng ảnh phụ ở trang chi tiết sản phẩm. */
 export default function ProductImageSettings({ selected, data, productDetail, onStyleChange }) {
-  if (data.type === "pdImage" || selected === "pdImage") {
-    const layout = productDetail.imageLayout || {};
-    const space = (label, key) => (
-      <SelectField
-        label={label}
-        value={layout[key] ?? 0}
-        options={SPACE_OPTIONS}
-        suffix="px"
-        onChange={(value) => onStyleChange({ [key]: Number(value) })}
-      />
-    );
+  const primary = data.type === "pdImage" || selected === "pdImage";
+  const layout = (primary ? productDetail.imageLayout : productDetail.thumbsLayout) || {};
+  const space = (label, key) => (
+    <SelectField
+      label={label}
+      value={layout[key] ?? 0}
+      options={SPACE_OPTIONS}
+      suffix="px"
+      onChange={(value) => onStyleChange({ [key]: Number(value) })}
+    />
+  );
+  if (primary) {
     return (
       <>
         <SettingGroup title="Khối ảnh (chính + phụ)">
@@ -129,16 +130,6 @@ export default function ProductImageSettings({ selected, data, productDetail, on
   }
 
   if (data.type === "pdThumbs" || selected === "pdThumbs") {
-    const layout = productDetail.thumbsLayout || {};
-    const space = (label, key) => (
-      <SelectField
-        label={label}
-        value={layout[key] ?? 0}
-        options={SPACE_OPTIONS}
-        suffix="px"
-        onChange={(value) => onStyleChange({ [key]: Number(value) })}
-      />
-    );
     return (
       <>
         <SettingGroup title="Ảnh phụ">

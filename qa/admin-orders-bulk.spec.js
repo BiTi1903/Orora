@@ -7,6 +7,9 @@ const ORDERS=[order('o1','OW_A1','new'),order('o2','OW_A2','new',{trackingCode:'
 const mocks={
  'admin/order-api.js':`const orders=${JSON.stringify(ORDERS)};export const MAIL_STATES={accepted:'Đã gửi đi'};
   export async function orderRequest(body,params={}){
+   if(params.q==='nguyen anh')return params.cursor==='o200'
+    ? {orders:[{...orders[0],id:'o201',code:'OW_OLD',customer:{...orders[0].customer,name:'Nguyễn Ánh'}}],scanned:1,nextCursor:null}
+    : {orders:[],scanned:200,nextCursor:'o200'};
    if(!body)return params.id?{order:orders.find(o=>o.id===params.id),mails:[],activities:[]}:{orders,nextCursor:null};
    (window.__posts||=[]).push(body);await new Promise(r=>setTimeout(r,40));
    if(body.id==='o2'&&body.status==='shipping')throw new Error('Kho không đủ hàng');
@@ -111,5 +114,21 @@ test('packing slip settings edit content and print style with a live preview and
  const saved=await page.evaluate(()=>window.__saved.at(-1));
  expect(saved).toMatchObject({senderPhone:'0911 222 333',footer:'Quay video khi mở hàng giúp shop nhé',showPrices:false,paper:'label',titleStyle:{fontSize:26,textAlign:'left'}});
  await expect(save).toBeDisabled();
+ await fit(page);
+});
+
+test('order search can continue after an empty page and clears its scope on edit',async({page})=>{
+ await mount(page,app,mocks);
+ const input=page.locator('#order-search');
+ await input.fill('nguyen anh');
+ await input.press('Enter');
+ const more=page.getByRole('button',{name:'Tìm tiếp trong đơn cũ hơn'});
+ await expect(page.locator('.order-search-scope')).toContainText('Đã kiểm tra 200 đơn');
+ await more.click();
+ await expect(page.locator('.order-search-scope')).toContainText('Đã kiểm tra 201 đơn');
+ await expect(more).toHaveCount(0);
+ await expect(page.getByRole('checkbox',{name:'Chọn đơn OW_OLD'})).toBeVisible();
+ await input.fill('khach');
+ await expect(page.locator('.order-search-scope')).toHaveCount(0);
  await fit(page);
 });

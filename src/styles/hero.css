@@ -567,3 +567,42 @@ html[data-orora-layout="pink"] .hero .scroll {
 .hero .description,.hero .hero-rotator { text-shadow:0 1px 4px #fff; }
 
 .hero[data-offscreen] *, .hero[data-offscreen] *::before, .hero[data-offscreen] *::after { animation-play-state: paused !important; }
+
+.hero[data-plain-labels] :is(.chip-in, .hero-mobile-chip) {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  padding-inline: 2px;
+}
+.hero[data-plain-labels] .hero-mobile-chips { column-gap: max(12px, var(--hmc-gap)); }
+@media (max-width: 600px) {
+  .hero-media img[data-mobile-art] {
+    position: absolute;
+    left: var(--hero-mobile-inset);
+    top: 50%;
+    translate: 0 -50%;
+    width: calc(100% - 2 * var(--hero-mobile-inset));
+    height: auto;
+    max-height: 100%;
+    object-fit: contain;
+    mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent),
+      linear-gradient(transparent, black 10%, black 90%, transparent);
+    mask-composite: intersect;
+  }
+}
+@media (min-width: 769px) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .hero:not(.hero--preview) { view-timeline-name: --hero-view; }
+    .hero:not(.hero--preview) .hero-media img {
+      animation: heroPan linear both;
+      animation-timeline: --hero-view;
+      animation-range: exit 0% exit 100%;
+    }
+    @keyframes heroPan {
+      from { transform: scale(var(--home-scroll-scale, 1.04)); }
+      to { transform: translateY(var(--home-scroll-pan, 2%)) scale(var(--home-scroll-scale, 1.04)); }
+    }
+  }
+}

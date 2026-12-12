@@ -1,3 +1,4 @@
+import { SkeletonCards } from "../../components/ProductSkeleton";
 import {useRef,useState} from "react";
 import {PAGE_TRANSITION_STYLES,pageTransitionStyle} from "../../lib/glass-surfaces";
 import {UnitNumber,ColorField,SettingGroup} from "./ui";
@@ -32,7 +33,7 @@ function TransitionPreview({value}){
 function SkeletonPreview({value}){
  const vars={'--skeleton-speed':`${Math.max(.8,Math.min(3,Number(value.skeletonSpeed)||1.5))}s`,'--skeleton-radius':`${Math.max(0,Math.min(28,Number(value.skeletonRadius??14)))}px`,...(value.skeletonBase?{'--skeleton-base':value.skeletonBase}:{}),...(value.skeletonShine?{'--skeleton-shine':value.skeletonShine}:{})};
  return <div className={`builder-skeleton-preview product-skeleton${value.skeletonShimmer===false?' is-static':''}`} style={vars} data-admin-preview aria-label="Xem trước khung chờ">
-  {[0,1].map(index=><div key={index} className="product-skeleton-card" aria-hidden="true"><div className="loading-placeholder product-skeleton-image"/><div className="loading-placeholder loading-line product-skeleton-title"/><div className="loading-placeholder loading-line product-skeleton-price"/><div className="loading-placeholder product-skeleton-button"/></div>)}
+  <SkeletonCards count={2}/>
  </div>;
 }
 

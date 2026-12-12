@@ -31,7 +31,7 @@ import RecentlyViewedProducts from "./RecentlyViewedProducts";
 import useProducts from "../hooks/useProducts";
 import { isProductContentGroupVisible, productImages, productInformationBlocks, secondaryProductImages, PRODUCT_CONTENT_GROUPS } from "../lib/product-content";
 import ConsultationDialog from "./ConsultationDialog";
-import OrderForm from "./OrderForm";
+import { loadOrderForm } from "../lib/load-order-form";
 import { availablePaymentMethods, formatProductPrice, formatVnd, parseVndPrice, purchaseChannelLabels, socialShopUrl } from "../lib/commerce";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -110,7 +110,16 @@ function ProductDetail({
   const pageRef = useRef(null);
   const mobileBuyRef = useRef(null);
   const purchaseSectionRef = useRef(null);
-  const [orderProductId, setOrderProductId] = useState(null);
+  const [checkout, setCheckout] = useState(null);
+  const orderProductId = checkout?.id;
+  const OrderForm = checkout?.Form;
+  const [checkoutError, setCheckoutError] = useState(false);
+  const [opening, setOpening] = useState(false);
+  useEffect(() => {
+    if (!checkoutError) return;
+    const timer = setTimeout(() => setCheckoutError(false), 5000);
+    return () => clearTimeout(timer);
+  }, [checkoutError]);
   const [orderSource, setOrderSource] = useState(null);
   const [purchaseSelection, setPurchaseSelection] = useState(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -339,8 +348,13 @@ function ProductDetail({
       detail: { product, variantId, quantity: Number(choice.quantity) || 1, source: event.currentTarget.getBoundingClientRect().toJSON() },
     }));
   };
-  const warmCheckout = () => { if (!preview) getAddressOptions().catch(() => {}); };
-  const buyNow = (event) => {
+  const warmCheckout = () => {
+    if (preview || soldOut) return;
+    getAddressOptions().catch(() => {});
+    loadOrderForm().catch(() => {});
+  };
+  const buyNow = async (event) => {
+    if (opening || soldOut) return;
     if (preview) { select("pdWebsiteText")(event); return; }
     const btn = event.currentTarget;
     animateButtonPress(btn, true, home.navStyles?.surfaces);
@@ -353,7 +367,16 @@ function ProductDetail({
       ], { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
     }
     setOrderSource(btn.getBoundingClientRect().toJSON());
-    setOrderProductId(product.id || product.slug);
+    setOpening(true);
+    setCheckoutError(false);
+    try {
+      const { default: Form } = await loadOrderForm();
+      if (btn.isConnected) setCheckout({ id: product.id || product.slug, Form });
+    } catch {
+      setCheckoutError(true);
+    } finally {
+      setOpening(false);
+    }
   };
   const cartIcon = <ButtonIcon name="productCart" defaultSize={18} allowHidden={false}>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -374,7 +397,7 @@ function ProductDetail({
     }}>
       {cartButtonEnabled && <button type="button" className={`purchase-cta-cart ${selectedClass("pdAddToCart")}`} data-builder-key={preview ? "pdAddToCart" : undefined} style={addToCartStyle} disabled={soldOut || choice.quantity === ""} onClick={addToCart}>{cartIcon}<span>{addToCartText}</span></button>}
       <button type="button" className={`purchase-website purchase-cta-buy ${selectedClass("pdWebsiteText")}`} data-builder-key={preview ? "pdWebsiteText" : undefined} style={websiteButtonStyle} aria-haspopup="dialog" aria-expanded={!preview && acceptsWebsiteOrders && !soldOut && orderProductId === (product.id || product.slug)} disabled={soldOut}
-        onPointerEnter={warmCheckout} onFocus={warmCheckout} onClick={buyNow}><span aria-live="polite">{buyNowText}</span><ButtonIcon name="orderArrow" defaultSize={15}/></button>
+        aria-busy={opening} onPointerEnter={warmCheckout} onFocus={warmCheckout} onClick={buyNow}><span aria-live="polite">{buyNowText}</span><ButtonIcon name="orderArrow" defaultSize={15}/></button>
     </div>
   );
   // Keep the live fixed bar outside the product content stacking contexts.
@@ -408,7 +431,7 @@ function ProductDetail({
           </button>
         )}
         <button type="button" className="purchase-website product-mobile-buy-cta" style={websiteButtonStyle} aria-haspopup="dialog" aria-expanded={!preview && acceptsWebsiteOrders && !soldOut && orderProductId === (product.id || product.slug)} disabled={soldOut}
-          onPointerEnter={warmCheckout} onFocus={warmCheckout} onClick={buyNow}><ButtonIcon name="orderNow" defaultSize={16}/><span>{buyNowBase}</span><ButtonIcon name="orderArrow" defaultSize={15}/></button>
+          aria-busy={opening} onPointerEnter={warmCheckout} onFocus={warmCheckout} onClick={buyNow}><ButtonIcon name="orderNow" defaultSize={16}/><span>{buyNowBase}</span><ButtonIcon name="orderArrow" defaultSize={15}/></button>
       </div>
     </div>
   );
@@ -637,7 +660,7 @@ function ProductDetail({
                 </div>
               );
             })()}
-            {!preview && acceptsWebsiteOrders && !soldOut && orderProductId === (product.id || product.slug) && createPortal(<OrderForm key={product.id || product.slug} product={product} motionSource={orderSource} home={home} selection={{ variantId, quantity: choice.quantity }} fromCart={incoming?.productId === product.id} onSelectionChange={changeSelection} onClose={() => setOrderProductId(null)} />, document.body)}
+            {!preview && acceptsWebsiteOrders && !soldOut && OrderForm && orderProductId === (product.id || product.slug) && createPortal(<OrderForm key={product.id || product.slug} product={product} motionSource={orderSource} home={home} selection={{ variantId, quantity: choice.quantity }} fromCart={incoming?.productId === product.id} onSelectionChange={changeSelection} onClose={() => setCheckout(null)} />, document.body)}
           </section>
 
         </div></div>
@@ -671,6 +694,11 @@ function ProductDetail({
         tr={tr}
       />
 
+      {(checkoutError || opening) && createPortal(
+        <div className="checkout-loading-status" role="status">
+          {tr(opening ? "Đang mở form đặt hàng…" : "Chưa tải được form. Bạn vui lòng thử lại.")}
+        </div>, document.body
+      )}
       {pinBuyBar && mobileBuyBar && createPortal(mobileBuyBar, document.body)}
       {!preview && !mobileViewport && showMobileBuy && createPortal(
         <div
@@ -717,11 +745,8 @@ function ProductDetail({
               className="product-desktop-sticky-cta"
               style={websiteButtonStyle}
               disabled={soldOut}
-              onClick={(event) => {
-                if (soldOut) return;
-                setOrderSource(event.currentTarget.getBoundingClientRect().toJSON());
-                setOrderProductId(product.id || product.slug);
-              }}
+              onPointerEnter={warmCheckout} onFocus={warmCheckout} onClick={buyNow}
+              aria-busy={opening}
             >
               {tr(soldOut ? "Hết hàng" : (purchase.mobileBuyLabel?.trim() || "Mua ngay"))}
             </button>

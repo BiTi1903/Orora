@@ -529,37 +529,7 @@ export async function sendPaymentReminderMail({ db, orderId, sendMail, env = pro
     tx.set(orderRef, { paymentReminderSentAt: createdAt }, { merge: true });
     return { recipient: data.customer.email, code: data.code, message, metadata };
   });
-  if (!claimed) return { skipped: true };
-  let state = "accepted";
-  let tracking = {};
-  let failure = {};
-  try {
-    if (typeof sendMail !== "function") throw new Error("mail_configuration_missing");
-    tracking = safeMailTracking(await sendMail(claimed.recipient, claimed.message));
-  } catch (error) {
-    failure = describeMailError(error);
-    tracking = safeMailTracking(error.mailTracking);
-    state = [
-      "mail_configuration_missing",
-      "mail_transport_invalid",
-      "mail_auth_failed",
-      "mail_send_failed",
-      "mail_smtp_auth_failed",
-      "mail_smtp_connection_failed",
-    ].includes(error.message)
-      ? "failed"
-      : "unknown";
-  }
-  const updatedAt = new Date();
-  await db.runTransaction(async (tx) => {
-    if (state === "accepted") await recordTemplateUse(tx, db, claimed.metadata);
-    tx.set(eventRef, { state, ...failure, ...tracking, updatedAt }, { merge: true });
-    tx.set(
-      db.collection("orderMailReview").doc(orderId + "-" + eventRef.id),
-      reviewRecord("order", claimed.recipient, state, tracking, eventRef.path, claimed.code),
-    );
-  });
-  return { state };
+  return deliverOrderEvent({ claimed, db, eventRef, orderId, sendMail });
 }
 
 // Mời khách đánh giá sau khi đơn hoàn tất. Gửi tối đa một lần mỗi đơn.
@@ -612,37 +582,7 @@ export async function sendReviewInviteMail({ db, orderId, sendMail, env = proces
     tx.set(orderRef, { reviewInvite: { ...(data.reviewInvite || {}), sentAt: createdAt } }, { merge: true });
     return { recipient: data.customer.email, code: data.code, message, metadata };
   });
-  if (!claimed) return { skipped: true };
-  let state = "accepted";
-  let tracking = {};
-  let failure = {};
-  try {
-    if (typeof sendMail !== "function") throw new Error("mail_configuration_missing");
-    tracking = safeMailTracking(await sendMail(claimed.recipient, claimed.message));
-  } catch (error) {
-    failure = describeMailError(error);
-    tracking = safeMailTracking(error.mailTracking);
-    state = [
-      "mail_configuration_missing",
-      "mail_transport_invalid",
-      "mail_auth_failed",
-      "mail_send_failed",
-      "mail_smtp_auth_failed",
-      "mail_smtp_connection_failed",
-    ].includes(error.message)
-      ? "failed"
-      : "unknown";
-  }
-  const updatedAt = new Date();
-  await db.runTransaction(async (tx) => {
-    if (state === "accepted") await recordTemplateUse(tx, db, claimed.metadata);
-    tx.set(eventRef, { state, ...failure, ...tracking, updatedAt }, { merge: true });
-    tx.set(
-      db.collection("orderMailReview").doc(orderId + "-" + eventRef.id),
-      reviewRecord("order", claimed.recipient, state, tracking, eventRef.path, claimed.code),
-    );
-  });
-  return { state };
+  return deliverOrderEvent({ claimed, db, eventRef, orderId, sendMail });
 }
 
 // Nhắc giỏ hàng bỏ dở: dựng "đơn nháp" từ sản phẩm hiện tại để hiện tên, ảnh, giá; gửi tối đa 1 lần.
@@ -742,5 +682,38 @@ export async function sendCartReminderMail({ db, draftId, sendMail, env = proces
     { reminder: { ...claimed.reminder, state, ...failure, updatedAt: new Date() } },
     { merge: true },
   );
+  return { state };
+}
+async function deliverOrderEvent({ claimed, db, eventRef, orderId, sendMail }) {
+  if (!claimed) return { skipped: true };
+  let state = "accepted";
+  let tracking = {};
+  let failure = {};
+  try {
+    if (typeof sendMail !== "function") throw new Error("mail_configuration_missing");
+    tracking = safeMailTracking(await sendMail(claimed.recipient, claimed.message));
+  } catch (error) {
+    failure = describeMailError(error);
+    tracking = safeMailTracking(error.mailTracking);
+    state = [
+      "mail_configuration_missing",
+      "mail_transport_invalid",
+      "mail_auth_failed",
+      "mail_send_failed",
+      "mail_smtp_auth_failed",
+      "mail_smtp_connection_failed",
+    ].includes(error.message)
+      ? "failed"
+      : "unknown";
+  }
+  const updatedAt = new Date();
+  await db.runTransaction(async (tx) => {
+    if (state === "accepted") await recordTemplateUse(tx, db, claimed.metadata);
+    tx.set(eventRef, { state, ...failure, ...tracking, updatedAt }, { merge: true });
+    tx.set(
+      db.collection("orderMailReview").doc(orderId + "-" + eventRef.id),
+      reviewRecord("order", claimed.recipient, state, tracking, eventRef.path, claimed.code),
+    );
+  });
   return { state };
 }

@@ -81,6 +81,7 @@
 
 /* ---- Luxury Minimalist Checkout Modal ---- */
 .order-form-modal.orora-modal {
+  font-family: var(--font-body);
   width: min(var(--checkout-formWidth, 560px), calc(100% - 20px));
   max-width: calc(100% - 20px);
   border-radius: var(--checkout-formRadius, 20px);
@@ -88,7 +89,7 @@
   background: var(--checkout-bg, #ffffff);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  box-shadow: 0 24px 64px rgba(24, 14, 20, .18);
+  box-shadow: 0 16px 48px rgba(58, 21, 38, .12);
   overscroll-behavior: contain;
   contain: layout style;
   /* Khi tự cuộn tới một ô (phím Tab, báo lỗi), chừa chỗ để thanh Tổng thanh toán dính ở đáy không che ô đó. */

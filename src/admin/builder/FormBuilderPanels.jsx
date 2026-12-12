@@ -2,26 +2,24 @@ import {banks,resolveBank} from '../../lib/vietqr';
 import {CART_COPY} from '../../lib/cart-copy';
 import {CART_MODAL_FIELDS} from '../../lib/cart-presentation';
 import {CHECKOUT_COPY,CHECKOUT_RECEIPT_COPY,CHECKOUT_FRAME_FIELDS,CHECKOUT_EXTRA_FIELDS,RECEIPT_FRAME_FIELDS} from '../../lib/checkout-presentation';
-import { UnitNumber,SettingGroup,StyleTypographyBlock,ColorField} from './ui';
+import { NumberFields,UnitNumber,SettingGroup,StyleTypographyBlock,ColorField} from './ui';
 import {freeShipTextStyle} from '../../lib/free-ship-style';
 import {InspectorGroup} from './Inspector';
 import CartSettings from './CartSettings';
 
-function NumberList({fields,value,onChange}){
- return fields.map(([key,label,fallback,min,max])=>(
-  <UnitNumber key={key} label={label} min={min} max={max} value={value[key]??fallback} onChange={event=>onChange({[key]:Number(event.target.value)})}/>
- ));
-}
-
-export function CartFormSettings({selected,navbar,onChange}){
- const cart=navbar.navStyles?.cart||{};
- const patch=next=>onChange({navStyles:{...navbar.navStyles,cart:{...cart,...next}}});
- const copyField=(key,label)=>(
+function cartCopyField(cart,patch){
+ return (key,label)=>(
   <label className="builder-field" key={key}>
    {label}
    <input value={cart.copy?.[key]??CART_COPY[key]} onChange={event=>patch({copy:{...cart.copy,[key]:event.target.value}})}/>
   </label>
  );
+}
+
+export function CartFormSettings({selected,navbar,onChange}){
+ const cart=navbar.navStyles?.cart||{};
+ const patch=next=>onChange({navStyles:{...navbar.navStyles,cart:{...cart,...next}}});
+ const copyField=cartCopyField(cart,patch);
  const patchBtn=(field,next)=>patch({[field]:{...(cart[field]||{}),...next}});
 
  if(selected==='cartTitle'){
@@ -41,7 +39,7 @@ export function CartFormSettings({selected,navbar,onChange}){
  }
  if(selected==='cartImage'){
   return <SettingGroup title="Khung ảnh sản phẩm">
-   <NumberList fields={[CART_MODAL_FIELDS[3]]} value={cart} onChange={patch}/>
+   <NumberFields fields={[CART_MODAL_FIELDS[3]]} value={cart} onChange={patch}/>
   </SettingGroup>;
  }
  if(selected==='cartItemName'){
@@ -55,7 +53,7 @@ export function CartFormSettings({selected,navbar,onChange}){
  }
  if(selected==='cartQty'){
   return <SettingGroup title="Khung chọn số lượng">
-   <NumberList fields={[CART_MODAL_FIELDS[4]]} value={cart} onChange={patch}/>
+   <NumberFields fields={[CART_MODAL_FIELDS[4]]} value={cart} onChange={patch}/>
    <ColorField label="Màu nền ô số lượng" value={cart.quantityBackground||'#ffffff'} onChange={quantityBackground=>patch({quantityBackground})}/>
    <ColorField label="Màu viền ô số lượng" value={cart.quantityBorderColor||'#efd7e1'} onChange={quantityBorderColor=>patch({quantityBorderColor})}/>
    <ColorField label="Màu chữ / dấu +/-" value={cart.quantityTextColor||cart.accent||'#b8446d'} onChange={quantityTextColor=>patch({quantityTextColor})}/>
@@ -117,17 +115,12 @@ export function CartFormSettings({selected,navbar,onChange}){
 export function CartFormSectionSettings({navbar,onChange}){
  const cart=navbar.navStyles?.cart||{};
  const patch=next=>onChange({navStyles:{...navbar.navStyles,cart:{...cart,...next}}});
- const copyField=(key,label)=>(
-  <label className="builder-field" key={key}>
-   {label}
-   <input value={cart.copy?.[key]??CART_COPY[key]} onChange={event=>patch({copy:{...cart.copy,[key]:event.target.value}})}/>
-  </label>
- );
+ const copyField=cartCopyField(cart,patch);
  return <>
   <InspectorGroup title="Khung & màu sắc giỏ hàng">
    <SettingGroup title="Khung hộp thoại">
     <label><input type="checkbox" role="switch" checked={cart.enabled!==false} onChange={event=>patch({enabled:event.target.checked})}/>Hiện giỏ hàng trên website</label>
-    <NumberList fields={CART_MODAL_FIELDS.slice(0,3)} value={cart} onChange={patch}/>
+    <NumberFields fields={CART_MODAL_FIELDS.slice(0,3)} value={cart} onChange={patch}/>
     <label className="builder-field">Giỏ hàng trên máy tính mở kiểu<select value={cart.desktopPlacement==='right'?'right':'bottom'} onChange={event=>patch({desktopPlacement:event.target.value})}><option value="bottom">Bật từ dưới lên (như điện thoại)</option><option value="right">Trượt từ mép phải</option></select></label>
     <ColorField label="Màu nền hộp thoại" value={cart.modalBackground||'#ffffff'} onChange={modalBackground=>patch({modalBackground})}/>
     <ColorField label="Màu nền thanh tiêu đề" value={cart.headerBackground||cart.modalBackground||'#ffffff'} onChange={headerBackground=>patch({headerBackground})}/>
@@ -294,9 +287,9 @@ export function OrderFormBuilderSettings({selected,productDetail,onChange}){
    <SettingGroup title="Báo miễn phí vận chuyển">
     <p className="builder-help" data-spacing="flush">Hiện trên dòng Tạm tính khi tạm tính vượt ngưỡng miễn phí trong Phí vận chuyển. Xoá trắng ô chữ để ẩn dòng đó.</p>
     {labelField('freeShipReachedLabel','Chữ khi đơn đã được miễn phí vận chuyển')}
-    {labelField('freeShipRemainingLabel','Chữ khi chưa đạt ngưỡng ({{amount}} là số tiền còn thiếu)')}
+    {labelField('freeShipRemainingLabel','Chữ khi chưa đạt ngưỡng ({{threshold}} là ngưỡng, {{amount}} là số tiền còn thiếu)')}
     <p className="builder-help" data-spacing="flush">Xem trước: chọn "Giao hàng" ở khung xem trước để đổi giữa chưa đạt ngưỡng và đã miễn phí.</p>
-    <ColorField label="Màu nền khi chưa đạt ngưỡng (Mua thêm …)" value={value.freeShipPendingBackground||'#fbeff4'} onChange={freeShipPendingBackground=>patch({freeShipPendingBackground})}/>
+    <ColorField label="Màu nền khi chưa đạt ngưỡng" value={value.freeShipPendingBackground||'#fbeff4'} onChange={freeShipPendingBackground=>patch({freeShipPendingBackground})}/>
     <ColorField label="Màu chữ khi chưa đạt ngưỡng" value={value.freeShipPendingColor||value.accentColor||'#a2396b'} onChange={freeShipPendingColor=>patch({freeShipPendingColor})}/>
     <ColorField label="Màu nền khi đã miễn phí" value={value.freeShipBackground||'#eaf6ee'} onChange={freeShipBackground=>patch({freeShipBackground})}/>
     <ColorField label="Màu chữ khi đã miễn phí và chữ Miễn phí" value={value.freeShipColor||'#1f6b3f'} onChange={freeShipColor=>patch({freeShipColor})}/>
@@ -350,7 +343,7 @@ export function OrderFormSectionSettings({productDetail,onChange}){
  return <>
   <InspectorGroup title="Khung hộp thoại & màu sắc">
    <SettingGroup title="Khung form đặt hàng">
-    <NumberList fields={CHECKOUT_FRAME_FIELDS} value={value} onChange={patch}/>
+    <NumberFields fields={CHECKOUT_FRAME_FIELDS} value={value} onChange={patch}/>
     <ColorField label="Màu nền form đặt hàng" value={value.formBackground||'#fffafb'} onChange={formBackground=>patch({formBackground})}/>
     <ColorField label="Màu nền thanh tiêu đề" value={value.headerBackground||value.formBackground||'#fffafb'} onChange={headerBackground=>patch({headerBackground})}/>
     <ColorField label="Màu viền form đặt hàng" value={value.formBorderColor||'#efd7e1'} onChange={formBorderColor=>patch({formBorderColor})}/>
@@ -359,7 +352,7 @@ export function OrderFormSectionSettings({productDetail,onChange}){
   </InspectorGroup>
   <InspectorGroup title="Thẻ mục, ô nhập liệu & kiểu chữ chung">
    <SettingGroup title="Khung sản phẩm, thẻ mục & ô nhập">
-    <NumberList fields={CHECKOUT_EXTRA_FIELDS} value={value} onChange={patch}/>
+    <NumberFields fields={CHECKOUT_EXTRA_FIELDS} value={value} onChange={patch}/>
     <ColorField label="Màu nền khung sản phẩm" value={value.productCardBackground||'#fff8fb'} onChange={productCardBackground=>patch({productCardBackground})}/>
     <ColorField label="Màu viền khung sản phẩm" value={value.productCardBorderColor||'#efd7e1'} onChange={productCardBorderColor=>patch({productCardBorderColor})}/>
     <ColorField label="Màu nền các khối mục" value={value.cardBackground||'#ffffff'} onChange={cardBackground=>patch({cardBackground})}/>
@@ -407,7 +400,7 @@ export function OrderSuccessBuilderSettings({selected,productDetail,onChange}){
    <SettingGroup title="Khung thông báo">
     <ColorField label="Màu nền khung" value={leaveFrame.background||'#fff7fa'} onChange={background=>patchLeave({background})}/>
     <ColorField label="Màu viền khung" value={leaveFrame.borderColor||'#f0c9d8'} onChange={borderColor=>patchLeave({borderColor})}/>
-    <NumberList value={leaveFrame} onChange={patchLeave} fields={[['borderWidth','Độ dày viền (px)',1,0,6],['radius','Bo góc khung (px)',16,0,40],['padding','Khoảng đệm trong (px)',16,8,40],['titleSize','Cỡ chữ tiêu đề (px)',16,12,32]]}/>
+    <NumberFields value={leaveFrame} onChange={patchLeave} fields={[['borderWidth','Độ dày viền (px)',1,0,6],['radius','Bo góc khung (px)',16,0,40],['padding','Khoảng đệm trong (px)',16,8,40],['titleSize','Cỡ chữ tiêu đề (px)',16,12,32]]}/>
     <label className="admin-check"><input type="checkbox" role="switch" checked={leaveFrame.shadow!==false} onChange={event=>patchLeave({shadow:event.target.checked})}/>Đổ bóng khung</label>
     <ColorField label="Màu tiêu đề" value={leaveFrame.titleColor||'#3a1526'} onChange={titleColor=>patchLeave({titleColor})}/>
     <ColorField label="Màu dòng báo hạn" value={leaveFrame.noteColor||'#81294d'} onChange={noteColor=>patchLeave({noteColor})}/>
@@ -418,7 +411,7 @@ export function OrderSuccessBuilderSettings({selected,productDetail,onChange}){
     <ColorField label="Nền nút Hủy đơn" value={leaveFrame.cancelBackground||'#ffffff'} onChange={cancelBackground=>patchLeave({cancelBackground})}/>
     <ColorField label="Chữ nút Hủy đơn" value={leaveFrame.cancelText||'#81294d'} onChange={cancelText=>patchLeave({cancelText})}/>
     <ColorField label="Viền nút Hủy đơn" value={leaveFrame.cancelBorder||'#e7cdd8'} onChange={cancelBorder=>patchLeave({cancelBorder})}/>
-    <NumberList value={leaveFrame} onChange={patchLeave} fields={[['buttonRadius','Bo góc nút (px)',12,0,40],['buttonHeight','Chiều cao nút (px)',44,44,72]]}/>
+    <NumberFields value={leaveFrame} onChange={patchLeave} fields={[['buttonRadius','Bo góc nút (px)',12,0,40],['buttonHeight','Chiều cao nút (px)',44,44,72]]}/>
    </SettingGroup>
    <StyleTypographyBlock title="Kiểu chữ khung nhắc" style={value.receiptLeaveStyle||{}} onStyleChange={next=>patch({receiptLeaveStyle:{...value.receiptLeaveStyle,...next}})}/>
   </>;
@@ -442,7 +435,7 @@ export function OrderSuccessBuilderSettings({selected,productDetail,onChange}){
   return <>
    <SettingGroup title="Mã đơn hàng">
     {field('receiptCodeLabel','Nhãn mã đơn hàng')}
-    <NumberList fields={[RECEIPT_FRAME_FIELDS[3]]} value={value} onChange={patch}/>
+    <NumberFields fields={[RECEIPT_FRAME_FIELDS[3]]} value={value} onChange={patch}/>
     <ColorField label="Màu nền khung mã đơn" value={value.receiptBannerBackground||'#faf8f9'} onChange={receiptBannerBackground=>patch({receiptBannerBackground})}/>
     <ColorField label="Màu viền khung mã đơn" value={value.receiptBannerBorderColor||'#ece4e8'} onChange={receiptBannerBorderColor=>patch({receiptBannerBorderColor})}/>
    </SettingGroup>
@@ -508,7 +501,7 @@ export function OrderSuccessBuilderSettings({selected,productDetail,onChange}){
     {field('receiptSubtotalLabel','Nhãn dòng Tiền sản phẩm')}
     {field('receiptShippingLabel','Nhãn dòng Phí giao hàng')}
     {field('receiptTotalLabel','Nhãn dòng Tổng thanh toán')}
-    <NumberList fields={[RECEIPT_FRAME_FIELDS[4]]} value={value} onChange={patch}/>
+    <NumberFields fields={[RECEIPT_FRAME_FIELDS[4]]} value={value} onChange={patch}/>
     <ColorField label="Màu nền thẻ chi tiết" value={value.receiptCardBackground||'#ffffff'} onChange={receiptCardBackground=>patch({receiptCardBackground})}/>
     <ColorField label="Màu viền thẻ chi tiết" value={value.receiptCardBorderColor||'#ece4e8'} onChange={receiptCardBorderColor=>patch({receiptCardBorderColor})}/>
    </SettingGroup>
@@ -521,7 +514,7 @@ export function OrderSuccessBuilderSettings({selected,productDetail,onChange}){
   return <>
    <SettingGroup title="Thẻ Thông tin người nhận">
     {field('receiptRecipientHeading','Tiêu đề Thông tin người nhận')}
-    <NumberList fields={[RECEIPT_FRAME_FIELDS[4]]} value={value} onChange={patch}/>
+    <NumberFields fields={[RECEIPT_FRAME_FIELDS[4]]} value={value} onChange={patch}/>
     <ColorField label="Màu nền thẻ" value={value.receiptCardBackground||'#ffffff'} onChange={receiptCardBackground=>patch({receiptCardBackground})}/>
     <ColorField label="Màu viền thẻ" value={value.receiptCardBorderColor||'#ece4e8'} onChange={receiptCardBorderColor=>patch({receiptCardBorderColor})}/>
    </SettingGroup>
@@ -585,7 +578,7 @@ export function OrderSuccessSectionSettings({productDetail,onChange}){
  const patch=next=>onChange({purchaseOptions:{...value,...next}});
  return <InspectorGroup title="Khung hộp thoại & kiểu chữ chung">
   <SettingGroup title="Khung hộp thoại đã đặt hàng">
-   <NumberList fields={RECEIPT_FRAME_FIELDS.slice(0,3)} value={value} onChange={patch}/>
+   <NumberFields fields={RECEIPT_FRAME_FIELDS.slice(0,3)} value={value} onChange={patch}/>
    <UnitNumber label={"Cỡ chữ thông tin đơn (px)"} min={12} max={18} value={value.receiptFontSize??13} onChange={event=>patch({receiptFontSize:Number(event.target.value)})}/>
    <ColorField label="Màu nền hộp thoại" value={value.receiptModalBackground||'#fffafb'} onChange={receiptModalBackground=>patch({receiptModalBackground})}/>
    <ColorField label="Màu viền hộp thoại" value={value.receiptModalBorderColor||'#efd7e1'} onChange={receiptModalBorderColor=>patch({receiptModalBorderColor})}/>

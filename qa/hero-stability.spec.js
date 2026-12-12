@@ -24,3 +24,16 @@ test('failed fonts reveal a stable fallback instead of leaving hero copy hidden'
  await expect(page.locator('.hero')).toHaveAttribute('data-font-state','fallback');
  await expect(page.locator('.hero-content')).toBeVisible();await fit(page);
 });
+
+test('pink hero upgrades the old shop label and pale color without overriding custom designs',async({page})=>{
+ const old={...hero,shopButtonText:'Sản Phẩm',heroChip1:'BODYPLEX',heroStyles:{pinkActions:{color:'#ff80a6'}}};
+ const custom={...old,shopButtonText:'Chọn quà',heroStyles:{btnSecondary:{color:'#862346'},mobileChips:{framed:true}}};
+ await mount(page,`import Hero from '/src/components/Hero.jsx';${render("R.createElement(R.Fragment,null,R.createElement(Hero),R.createElement(Hero,{preview:true,previewData:"+JSON.stringify(custom)+"}))")}`,{'hooks/useHomeContent.js':`export default function home(){return ${JSON.stringify(old)}}`});
+ const live=page.locator('.hero').first(),preview=page.locator('.hero').last();
+ await expect(live.locator('.hero-btn-primary')).toHaveText('Xem sản phẩm');
+ await expect(live.locator('.hero-btn-ghost')).toHaveCSS('color','rgb(156, 40, 84)');
+ await expect(live).toHaveAttribute('data-plain-labels','true');
+ await expect(preview.locator('.hero-btn-primary')).toHaveText('Chọn quà');
+ await expect(preview.locator('.hero-btn-ghost')).toHaveCSS('color','rgb(134, 35, 70)');
+ await expect(preview).not.toHaveAttribute('data-plain-labels','true');
+});

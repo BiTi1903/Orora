@@ -52,5 +52,3 @@
 .mobile-nav-lens::after { content:''; position:absolute; inset:-1px; box-sizing:border-box; padding:1px; border-radius:inherit; background:conic-gradient(from 35deg,#ffffffcc,#f2d2e099 24%,#ffffff44 50%,#e9c2d499 76%,#ffffffcc); opacity:calc(var(--lens-rim-opacity,.8) * .65); -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0); -webkit-mask-composite:xor; mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0); mask-composite:exclude; }
 .mobile-shop-nav.is-sliding .mobile-nav-lens { top:-10px; height:calc(100% + 8px - env(safe-area-inset-bottom,0px)); background:linear-gradient(140deg,#ffffff20,#ffffff00 55%,#ffffff10); box-shadow:0 4px 14px #68243e1c; transition:top .2s,height .2s,border-radius .12s,opacity .15s; }
 @media(prefers-reduced-motion:reduce) { .mobile-nav-lens,.mobile-shop-nav.is-sliding .mobile-nav-lens { top:5px; height:calc(100% - 10px - env(safe-area-inset-bottom,0px)); transform:translateX(var(--lens-x,0px)); border-radius:26px; transition:none; } }
-
-@media(max-width:768px) { body:has(.shop-cart.is-modeless[open]) .mobile-shop-nav { z-index:1301; } }

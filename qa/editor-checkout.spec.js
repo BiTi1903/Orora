@@ -304,4 +304,45 @@ test('a vertical touch leaves the gallery scrollable; a tap opens the selected p
  await expect(viewer).toBeVisible();
  expect((await viewer.boundingBox()).width).toBeCloseTo(page.viewportSize().width,0);
  await expect(viewer.locator('.product-lightbox-view img')).toHaveAttribute('src',photos.additionalImages[0]);
+ await expect(viewer.locator(".lightbox-count")).toHaveText("2 / 2");
+ const arrows = viewer.locator(".product-lightbox-nav-group button");
+ for (const arrow of await arrows.all()) expect((await arrow.boundingBox()).width).toBeGreaterThanOrEqual(44);
+ await arrows.last().click();
+ await expect(viewer.locator(".lightbox-count")).toHaveText("1 / 2");
+});
+
+test('promo Enter and Apply each check the code once without opening the address menu', async ({page}) => {
+ const actions = [];
+ await page.route('**/api/orders', async route => {
+  actions.push(route.request().postDataJSON().action);
+  await route.fulfill({status:400,json:{message:'Mã chưa hợp lệ'}});
+ });
+ await detail(page);
+ await page.getByRole('button',{name:'Mua ngay',exact:true}).click();
+ const dialog = page.getByRole('dialog');
+ const code = dialog.locator('#gift-code');
+ for (const method of ['Enter','Apply']) {
+  await code.fill(method);
+  if (method === 'Enter') await code.press('Enter');
+  else await dialog.locator('.checkout-gift-controls button').click();
+  await expect(dialog.locator('.checkout-gift [role=alert]')).toBeVisible();
+  await expect(dialog.getByRole('listbox')).toHaveCount(0);
+  await expect(dialog.getByRole('combobox').first()).not.toBeFocused();
+ }
+ expect(actions).toEqual(['quotePromotion','quotePromotion']);
+});
+
+test('a failed secondary photo keeps the previous photo and can be retried',async({page})=>{
+ const picture='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"/>');
+ const photos={...product,image:picture,additionalImages:['/qa-broken.svg']};
+ let broken=true;
+ await page.route('**/qa-broken.svg',r=>broken?r.abort():r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"/>'}));
+ await detail(page,null,{'lib/api.js':`export const getProduct=async()=>(${JSON.stringify(photos)});`});
+ await page.getByRole('tab',{name:'Ảnh phụ 1',exact:true}).click();
+ await expect(page.locator('.gallery-load-error')).toBeVisible();
+ await expect(page.locator('.gallery-previous-photo')).toHaveAttribute('src',picture);
+ broken=false;
+ await page.locator('.gallery-load-error button').click();
+ await expect(page.locator('.gallery-previous-photo')).toHaveCount(0);
+ await expect(page.locator('.product-detail-main-img')).toHaveAttribute('src','/qa-broken.svg');
 });

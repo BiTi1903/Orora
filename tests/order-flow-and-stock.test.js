@@ -617,3 +617,24 @@ test("gift wrap and card message are saved on the order and validated", async ()
   const plain = (await db.collection("orders").get()).docs.map((doc) => doc.data()).filter((item) => !item.gift);
   assert.equal(plain.length, 1);
 });
+
+test("admin can continue past 200 newer orders when searching by name", async () => {
+  const { db, adminOrdersHandler } = await seedOrderEnv();
+  const ids = Array.from({ length: 201 }, () => crypto.randomUUID());
+  await Promise.all(ids.map((id, index) => db.collection("orders").doc(id).set({
+    createdAt: new Date(1700000000000 + index * 1000),
+    customer: { name: index ? "Khách mới" : "Nguyễn Ánh" },
+  })));
+  const first = makeRes();
+  await adminOrdersHandler(makeReq({ method: "GET", query: { q: "nguyen anh" } }), first);
+  assert.equal(first.statusCode, 200);
+  assert.equal(first.body.scanned, 200);
+  assert.equal(first.body.nextCursor, ids[1]);
+  assert.deepEqual(first.body.orders, []);
+  const last = makeRes();
+  await adminOrdersHandler(makeReq({ method: "GET", query: { q: "nguyen anh", cursor: first.body.nextCursor } }), last);
+  assert.equal(last.statusCode, 200);
+  assert.equal(last.body.scanned, 1);
+  assert.equal(last.body.orders[0].id, ids[0]);
+  assert.equal(last.body.nextCursor, null);
+});
