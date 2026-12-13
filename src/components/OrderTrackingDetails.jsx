@@ -1,3 +1,4 @@
+import {canRequestTransfer} from "../lib/payment-display";
 import { CHECKOUT_RECEIPT_COPY } from "../lib/checkout-presentation";
 import { useEffect, useState } from "react";
 import "../styles/order-tracking.css";
@@ -28,7 +29,7 @@ export default function OrderTrackingDetails({ order, copy: suppliedCopy, styles
  const money=value=>value==null?copy.pendingTotalLabel:formatVnd(value);
  const paid=order.paymentStatus==='paid',refunded=order.paymentStatus==='refunded';
  const reviewKey = order.paymentReview === 'underpaid' ? 'receiptUnderpaid' : 'receiptProcessing';
- const unpaidTransfer = !order.paymentReview && order.paymentMethod === 'bank_transfer' && !paid && !refunded && order.status !== 'cancelled';
+ const unpaidTransfer = canRequestTransfer(order);
  const appearance = home?.productDetailStyles?.purchaseOptions || {};
  const payos = order.payos?.qrCode ? order.payos : null;
  const bank = resolveBank(payos?.bin || appearance.bankCode || appearance.bankName);

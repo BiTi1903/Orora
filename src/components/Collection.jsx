@@ -344,7 +344,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
           {products.map((product, i) => (
             <button
               key={product.id}
-              aria-label={`Xem ${product.name}`}
+              aria-label={`${tr("Xem")} ${product.name}`}
               aria-pressed={i === index % count}
               type="button"
               className={i === index % count ? "is-active" : ""}

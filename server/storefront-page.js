@@ -86,7 +86,7 @@ export function createStorefrontPageHandler({ getDb, loadTemplate = readTemplate
     if (page === "notfound") return sendNotFound(req, res, await loadTemplate(), missingPath);
     const locale = lang === "jp" ? "ja" : lang === "en" ? "en" : "vi";
     if ((slug !== undefined && (typeof slug !== "string" || !slug || slug.length > 200 || /[/\\]/.test(slug))) ||
-        !["home", "chinh-sach", "tra-cuu-don-hang"].includes(page)) return res.status(404).end();
+        !["home", "danh-gia", "chinh-sach", "tra-cuu-don-hang"].includes(page)) return res.status(404).end();
     const path = slug ? "/product/" + encodeURIComponent(slug) : page === "home" ? "/" : "/" + page;
     const template = await loadTemplate();
     let home = {}, product, unavailable = false;
@@ -111,7 +111,7 @@ export function createStorefrontPageHandler({ getDb, loadTemplate = readTemplate
     const seo = pageSeo(product ? "/product/" + product.canonicalSlug : path, home, product ? [product] : [], unavailable, undefined, locale);
     const image = heroShareImage({ heroImage: product?.image || product?.image2 || home.heroImage, heroImageMobile: home.heroImageMobile });
     res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.setHeader("Cache-Control", unavailable || page === "tra-cuu-don-hang" ? "no-store" : "public, max-age=0, s-maxage=60, stale-while-revalidate=120");
+    res.setHeader("Cache-Control", unavailable || seo.noindex ? "no-store" : "public, max-age=0, s-maxage=60, stale-while-revalidate=120");
     const status = unavailable ? 503 : slug && !product ? 404 : 200;
     return res.status(status).end(req.method === "HEAD" ? "" : renderPage(template, seo, locale, product, image, home.shopLinks?.facebookAppId));
   };

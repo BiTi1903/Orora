@@ -16,7 +16,7 @@ export function createCatalogHandler({getDb}) {
    const products=catalog.filter(item=>item.active!==false).map(item=>({
     ...item,productReviews:publishedProductReviews(item),
     ...(verified.has(item.id)?{verifiedReviews:verified.get(item.id).reviews,reviewSummary:verified.get(item.id).summary}:{}),
-    ...(Array.isArray(item.detailSections)?{detailSections:item.detailSections.filter(section=>section&&section.enabled!==false)}:{}),
+    ...(Array.isArray(item.detailSections)?{detailSections:item.detailSections.filter(section=>section&&section.enabled!==false).map(section=>section.showText===false?{...section,content:"",title:""}:section)}:{}),
    }));
    for (const product of products) {
      if (!product.translationSheet) continue;

@@ -123,3 +123,23 @@ test("default tracking, review and receipt labels have both translations and kee
     }
   }
 });
+
+test("translation rejects changes to units and discount types even with identical digits",async()=>{
+ const db=memoryDb();
+ await db.doc('products/p').set({description:'Bộ dưỡng 100 g, giảm 15%.'});
+ const result=await translateDocument({db,id:'p',env,fetchImpl:async()=>reply([{id:0,en:'Set 100 ml, save 15%',ja:'100g、15円引き'}])});
+ assert.equal(result.saved,0);
+ assert.equal(result.failed,true);
+});
+test("caption migration fills known assets once without publishing hidden text or replacing edits",async()=>{
+ const db=memoryDb(),ref=db.doc('products/first-story');
+ await ref.set({detailSections:[{id:'img',image:'https://example.org/iro067fnnoadi3qqpivt.webp',showText:false,content:'Hidden text'}]});
+ await processTranslations({db,env:{}});
+ const item=(await ref.get()).data();
+ assert.equal(translationRows('first-story',item).length,1);
+ assert.match(localizeProduct({...item,id:'first-story'},'en').detailSections[0].imageAlt,/perspiration/);
+ item.detailSections[0].imageAlt='Manual edit';
+ await ref.set(item);
+ await processTranslations({db,env:{}});
+ assert.equal((await ref.get()).data().detailSections[0].imageAlt,'Manual edit');
+});

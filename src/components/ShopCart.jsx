@@ -334,7 +334,7 @@ export default function ShopCart() {
       {open && (
         <ModalDialog
           panel="cart"
-          desktopPlacement={settings.desktopPlacement === "right" ? "right" : "bottom"}
+          desktopPlacement={settings.desktopPlacement === "bottom" ? "bottom" : "right"}
           motionEnabled={popupMotion}
           motionClosing={closing}
           onMotionClosed={finishClose}

@@ -223,10 +223,14 @@ export default function ProductInformationEditor({
                     value={item.image || ""}
                     width={1920}
                     disabled={disabled}
-                    onChange={(image) => update(item.id, { image })}
+                    onChange={(image) => update(item.id, { image, imageAlt:image===item.image?item.imageAlt||"":"" })}
                     onBusyChange={(busy) => onUpload(item.id, busy)}
                   />
 
+                  {item.image && <label className="builder-field">Mô tả ảnh {index+1} cho trình đọc màn hình và bản dịch
+                    <textarea value={item.imageAlt || ""} maxLength={600} disabled={disabled}
+                      onChange={event=>update(item.id,{imageAlt:event.target.value})}/>
+                  </label>}
                   <label className="admin-check">
                     <input
                       type="checkbox"

@@ -4,7 +4,7 @@ import {mount,render} from './fixtures';
 
 test('checkout policy opens in its own tab, directly and after reload',async({page})=>{
   const config=JSON.parse(readFileSync('vercel.json','utf8'));
-  expect(config.rewrites).toContainEqual({source:'/:page(chinh-sach|tra-cuu-don-hang)',destination:'/api/storefront/page?sharePage=:page'});
+  expect(config.rewrites).toContainEqual({source:'/:page(chinh-sach|tra-cuu-don-hang|danh-gia)',destination:'/api/storefront/page?sharePage=:page'});
   await mount(page,`import Order from '/src/components/OrderForm.jsx';${render("R.createElement(Order,{product:{id:'1',name:'SP',price:'100000'},home:{},onClose:()=>{}})")}`);
   const popup=page.waitForEvent('popup');
   await page.getByRole('link',{name:/Chính sách bảo mật/}).click();

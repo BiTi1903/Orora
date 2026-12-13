@@ -46,6 +46,8 @@ const itemCount = (order) => packingSlipItems(order).reduce((total, line) => tot
 // Nhãn thanh toán ngắn cho cột bảng; màu theo trạng thái (đã thu / hoàn / chưa thu).
 const paymentTone = (order) => order.paymentStatus === "refunded" ? "refunded" : order.paymentStatus === "paid" ? "paid" : "unpaid";
 const MAIL_ISSUES = new Set(["failed", "unknown", "stuck"]);
+const needsReconciliation = order => Boolean(order.paymentReview || order.payos?.exception);
+
 // Cài đặt phiếu giao hàng nằm trong module riêng (Firestore) để trang Đơn hàng chỉ tải khi cần in.
 const loadSlipSettings = () => import("./packing-slip-api").then((api) => api.getPackingSlipSettings());
 export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingRequest, onOrderChanged, statusCounts, canUseNewsletter = true }) {
@@ -109,7 +111,7 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
     return () => { alive = false; };
   }, [refreshKey]);
   useEffect(() => {
-    if (statusFilter === "all") return;
+    if (statusFilter === "all" || statusFilter === "review") return;
     const controller = new AbortController();
     orderRequest(null, { status: statusFilter }, { signal: controller.signal }).then((data) => {
       if (!controller.signal.aborted && Array.isArray(data?.orders)) {mergeOrders(data.orders);setStatusPage({status:statusFilter,cursor:data.nextCursor});}
@@ -264,7 +266,7 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
   const foldedQuery = foldText(query);
   const digitQuery = /^\+?[\d\s().-]+$/.test(query.trim()) ? foldPhone(query) : "";
   const filteredOrders = filterOrderDetails(orders.filter((order) => {
-    if (!matchesMail(order) || (statusFilter !== "all" && order.status !== statusFilter)) return false;
+    if (!matchesMail(order) || (statusFilter === "review" ? !needsReconciliation(order) : statusFilter !== "all" && order.status !== statusFilter)) return false;
     if (!foldedQuery) return true;
     const itemNames = Array.isArray(order.items) ? order.items.map((it) => orderProductName(it)) : [];
     const fields = [order.id, order.code, order.customer.name, order.customer.phone, order.customer.email, orderProductName(order.product), ...itemNames];
@@ -434,7 +436,8 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
     </MoreMenu></div></div>
     {notice && !selected && <p role="status" className={notice.error ? "admin-error" : "admin-success"}>{notice.text}{mailScanSummary && ((mailScanSummary.bounced?.length || 0) + (mailScanSummary.failed?.length || 0) > 0) && mailFilter !== "error" && <>{" "}<button type="button" className="admin-btn" style={{ marginLeft: 8, minHeight: 28, padding: "2px 10px", fontSize: 12 }} onClick={() => setMailFilter("error")}>Lọc xem thư lỗi</button></>}</p>}
     {!ready ? <p className="admin-muted">Đang tải dữ liệu đơn hàng…</p> : <>
-      <div className="order-status-tabs" role="group" aria-label="Lọc trạng thái đơn hàng">{[["all", "Tất cả"], ...Object.entries(STATUSES)].map(([key, label]) => <button key={key} type="button" aria-pressed={statusFilter === key} onClick={() => setStatusFilter(key)}>{label}<span>{statusCounts?.[key] ?? (key === "all" ? orders.length : orders.filter((order) => order.status === key).length)}</span></button>)}</div>
+      {statusFilter==="review" && <p role="status" className="admin-muted">Đối soát trong các đơn đã tải.{cursor?" Bấm Tải thêm đơn để kiểm tra các đơn cũ hơn.":""}</p>}
+      <div className="order-status-tabs" role="group" aria-label="Lọc trạng thái đơn hàng">{[["all", "Tất cả"], ["review", "Cần đối soát"], ...Object.entries(STATUSES)].map(([key, label]) => <button key={key} type="button" aria-pressed={statusFilter === key} onClick={() => setStatusFilter(key)}>{label}<span>{key === "review" ? orders.filter(needsReconciliation).length : statusCounts?.[key] ?? (key === "all" ? orders.length : orders.filter((order) => order.status === key).length)}</span></button>)}</div>
       <div className="admin-order-filter-bar">
         <div className="admin-field"><label htmlFor="order-search">Tìm đơn hàng</label><input id="order-search" type="search" placeholder="Mã đơn OW_..., SĐT, email hoặc tên" value={search} onChange={(event) => { setSearch(event.target.value); setSearchPage(null); }} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing && search.trim()) { event.preventDefault(); searchOnServer(); } }} /></div>
 
@@ -467,7 +470,7 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
           <td data-label="Khách hàng">{order.customer.name}{order.customer.phone && <small className="order-summary-note">{order.customer.phone}</small>}</td>
           <td data-label="Sản phẩm"><span>{lines[0]?.name || "—"}{lines.length > 1 && <span className="admin-muted"> +{lines.length - 1} sản phẩm khác</span>}</span><small className="order-summary-note">{itemCount(order)} món</small></td>
           <td data-label="Tổng tiền">{order.totalAmount != null ? formatVnd(order.totalAmount) : order.subtotal != null ? <>{formatVnd(order.subtotal)}<small className="order-summary-note">Chưa chốt phí ship</small></> : "Cần báo giá"}</td>
-          <td data-label="Thanh toán"><span className={`order-pay-badge is-${paymentTone(order)}`}>{orderPaymentLabel(order)}</span></td>
+          <td data-label="Thanh toán"><span className={`order-pay-badge is-${paymentTone(order)}`}>{orderPaymentLabel(order)}</span>{needsReconciliation(order)&&<small className="order-summary-note">Cần đối soát</small>}</td>
           <td data-label="Trạng thái"><span className={`order-state-badge ${order.status}`}>{STATUSES[order.status] || order.status}</span>{mailIssue && <span className="order-mail-flag"><span>Thư xác nhận: {MAIL_STATES[mailState]}</span><button type="button" className="admin-btn" disabled={busy} onClick={() => quickResendMail(order)}>{mailState === "stuck" ? "Gỡ kẹt mail" : "Gửi lại mail"}</button></span>}</td>
         </tr>; })}
       </tbody></table>{!visibleOrders.length && <p className="admin-muted">{orders.length ? "Không có đơn phù hợp với bộ lọc." : "Chưa có đơn hàng."}</p>}</div>
@@ -486,7 +489,7 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
         mergeOrders(data.orders);
         setStatusPage(current=>current===statusPage?{status:statusFilter,cursor:data.nextCursor}:current);
       })}>Tải thêm đơn cùng trạng thái</button>}
-      {statusFilter==="all" && cursor && <button className="admin-btn" disabled={busy} onClick={() => perform(async () => { extended.current = true; const data = await orderRequest(null, { cursor }); setOrders((items) => [...new Map([...items, ...data.orders].map((item) => [item.id, item])).values()]); setCursor(data.nextCursor); })}>Tải thêm đơn</button>}
+      {(statusFilter==="all" || statusFilter==="review") && cursor && <button className="admin-btn" disabled={busy} onClick={() => perform(async () => { extended.current = true; const data = await orderRequest(null, { cursor }); setOrders((items) => [...new Map([...items, ...data.orders].map((item) => [item.id, item])).values()]); setCursor(data.nextCursor); })}>Tải thêm đơn</button>}
     </>}
     {selected && <ModalDialog title={`Đơn ${selected.code}`} className="admin-order-modal admin-order-fullscreen" onClose={() => { sequence.current.value++; setDetail(null); }}><article aria-busy={busy || detail.loading} className="admin-order-detail" aria-label={`Chi tiết đơn ${selected.code}`}>
       {notice && <p role="status" className={notice.error ? "admin-error" : "admin-success"}>{notice.text}</p>}

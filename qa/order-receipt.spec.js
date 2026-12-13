@@ -104,3 +104,20 @@ test('bank handoff carries the order amount, recipient and reference',async({pag
  const url=new URL(await page.getByRole('link',{name:/Mở BIDV/}).getAttribute('href'));
  expect(Object.fromEntries(url.searchParams)).toMatchObject({app:'bidv',ba:'0012345678@vcb',am:'120000',tn:'DH OR-TEST'});
 });
+
+test('returning to the receipt after a full refund removes payment prompts and never promises an unsent email',async({page})=>{
+ const order={code:'DEMO',requestId:'test',productName:'Demo',recipient:{name:'Test'},quantity:1,paymentMethod:'bank_transfer',paymentStatus:'unpaid',totalAmount:150000,mailStatus:'awaiting_payment',paymentLinkState:'ready',payos:{orderCode:111,qrCode:'DEMO',amount:150000,bin:'970436'}};
+ let paymentStatus='unpaid';
+ await page.route('**/api/orders',route=>route.fulfill({json:{status:'confirmed',paymentStatus,mailStatus:'failed'}}));
+ await page.route('https://api.vietqr.io/**',route=>route.abort());
+ await mount(page,`import {OrderSuccessContent as Receipt} from '/src/components/OrderSuccessView.jsx';${render("R.createElement(Receipt,{order:"+JSON.stringify(order)+"})")}`);
+ await expect(page.locator('.order-vietqr > img')).toHaveCount(1);
+ paymentStatus='paid';
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect(page.locator('.order-paid-confirmed')).toBeVisible();
+ await expect(page.locator('.order-email-note')).toContainText('chưa gửi được');
+ paymentStatus='refunded';
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect(page.getByText('Đã hoàn tiền',{exact:true})).toBeVisible();
+ await expect(page.locator('.order-bank-card,.order-auto-cancel-note,.order-vietqr,.order-email-note')).toHaveCount(0);
+});

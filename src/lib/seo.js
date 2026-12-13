@@ -51,7 +51,7 @@ export function pageSeo(pathname, home = {}, products = [], productsLoading = fa
     if (product?.active === false) product = null;
     page = product ? {
       name: product.name, title: `${compact(product.name)} | ORORA VN`,
-      description: description(product.description || product.story) || `Tìm hiểu ${compact(product.name)} tại ORORA VN.`,
+      description: description(product.description || product.story) || (locale==="ja" ? `ORORA VNで${compact(product.name)}の詳細をご覧ください。` : locale==="en" ? `Discover ${compact(product.name)} at ORORA VN.` : `Tìm hiểu ${compact(product.name)} tại ORORA VN.`),
     } : { name: "Sản phẩm", title: "Sản phẩm | ORORA VN", description: "Thông tin sản phẩm ORORA VN.", noindex: !productsLoading };
   }
   const missing = locale === "en" ? "Page not found" : locale === "ja" ? "ページが見つかりません" : "Trang không tồn tại";

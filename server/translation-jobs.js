@@ -1,3 +1,4 @@
+import {catalogCopyPatch} from "./catalog-copy-v2.js";
 import {randomUUID} from "node:crypto";
 import {translationRows} from "../src/lib/translation-rows.js";
 import {exactTranslation} from "../src/lib/i18n.js";
@@ -7,10 +8,10 @@ const langs = ["en", "ja"];
 const queuePath = "settings/translationQueue";
 const sourceRef = (db, id) => id === "home" ? db.doc("settings/home")
   : id === "categories" ? db.doc("settings/productCategories") : db.collection("products").doc(id);
-const version = 1;
+const version = 2;
 
 function tokens(text) {
-  return (text.match(/\{\{?[^{}\n]+\}\}?|https?:\/\/[^\s]+|\d+(?:[.,]\d+)*/g) || []).sort().join("\n");
+  return (text.match(/\{\{?[^{}\n]+\}\}?|https?:\/\/[^\s]+|(?:[$€¥₫]|USD|VND|JPY)?\d+(?:[.,]\d+)*(?:\s*(?:%|％|ml|mg|kg|cm|mm|oz|g|l|đ|₫|円|USD|VND|JPY)(?![a-z]))?/gi) || []).map(token=>/^\d/.test(token)?token.replace(/\s/g,"").replace("％","%").toLowerCase():token).sort().join("\n");
 }
 
 function safeTranslation(source, value) {
@@ -124,8 +125,20 @@ export async function processTranslations({db,env=process.env,fetchImpl=fetch,no
     const queue = (await tx.get(ref)).data() || {};
     if (queue.enabled === false || queue.until > now()) return [];
     const work = {...queue.work};
-    if (queue.version !== version) {
+    if ((queue.version || 0) < version) {
       const snap = await tx.get(db.collection("products").select());
+      const products=snap.docs.filter(d=>["first-story","second-story","third-story","sdf","combo-3"].includes(d.id));
+      const records=await Promise.all(products.map(d=>tx.get(sourceRef(db,d.id))));
+      const homeRef=sourceRef(db,"home");
+      const home=(await tx.get(homeRef)).data();
+      const card=home?.productCardStyles;
+      if(card?.button?.text==="Xem"){
+        tx.set(homeRef,{productCardStyles:{button:{text:"Xem chi tiết"},...(card.price?.textAlign==="right"?{price:{textAlign:"left",fontStyle:"normal",italic:false}}:{})}},{merge:true});
+      }
+      for(const record of records){
+        const patch=catalogCopyPatch(record.id,record.data());
+        if(patch)tx.update(sourceRef(db,record.id),patch);
+      }
       for (const id of ["home","categories",...snap.docs.map(d=>d.id)]) work["doc:"+id] ??= owner;
     }
     const due = Object.entries(work).filter(([key,rev])=>{

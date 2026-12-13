@@ -7,7 +7,7 @@ import { informationMediaShadow, informationTabSettings, isLongSpecification } f
 import { groupedProductSections, isProductContentGroupVisible, normalizeProductBlockText, PRODUCT_CONTENT_GROUPS } from "../lib/product-content";
 import { responsiveImage } from "../lib/image-cdn";
 import { toCss } from "../lib/typography";
-import { useStorefrontTranslate } from "../lib/i18n";
+import { useLocale, useStorefrontTranslate } from "../lib/i18n";
 
 const tabKeys = {
   description: "pdTabDescription",
@@ -153,6 +153,7 @@ function InformationCopyBlock({
   const title = section.title?.trim();
   const groupName = PRODUCT_CONTENT_GROUPS[groupKey];
   const showTitle = title && title.toLocaleLowerCase("vi") !== groupName.toLocaleLowerCase("vi");
+  const locale=useLocale();
   const showCaption = section.showText !== false && Boolean(showTitle || section.content?.trim());
   const effect = image && captionEffect !== "none" ? captionEffect : undefined;
   return (
@@ -170,6 +171,8 @@ function InformationCopyBlock({
           forceLoading={replayingSkeleton}
         />
       )}
+      {!showCaption && !preview && locale!=="vi" && image && section.imageAlt?.trim() &&
+        <p className="product-information-media-text" style={captionBodyCss}>{section.imageAlt}</p>}
       {showCaption && (
         <div
           className={`${hasImages ? "product-information-media-text" : ""} ${selectedClass("pdInfoCaption")}`.trim()}

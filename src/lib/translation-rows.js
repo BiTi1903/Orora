@@ -189,6 +189,7 @@ export function translationRows(docKey, data) {
       );
     } else if (value && typeof value === "object") {
       for (const [key, item] of Object.entries(value)) {
+        if (path.includes("detailSections") && (value.enabled===false || (value.showText===false && ["content","title"].includes(key)))) continue;
         if (!skip.test(key)) visit(item, [...path, key], [...humanSegments, key], key, legacy?.[key], japanese?.[key]);
       }
     }

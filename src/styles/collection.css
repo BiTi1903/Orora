@@ -279,29 +279,22 @@
 }
 
 .gallery-dots {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  z-index: 3;
-  display: flex;
-  gap: 8px;
-  transform: translateX(-50%);
+  position:absolute; left:50%; bottom:0; z-index:3;
+  display:flex; max-width:100%; overflow-x:auto; scrollbar-width:none;
+  transform:translateX(-50%);
 }
-
 .gallery-dots button {
-  width: 8px;
-  height: 8px;
-  padding: 0;
-  border: 0;
-  border-radius: 99px;
-  background: rgba(184, 68, 109, 0.28);
-  cursor: pointer;
-  transition: width 0.35s ease, background 0.35s ease;
+  display:grid; place-items:center; flex:0 0 36px; height:36px;
+  padding:0; border:0; background:transparent; cursor:pointer;
 }
-
-.gallery-dots button.is-active {
-  width: 22px;
-  background: var(--rose);
+.gallery-dots button:focus-visible {outline-offset:-3px}
+.gallery-dots button::before {
+  content:""; width:22px; height:8px; border-radius:99px;
+  background:var(--rose); opacity:.48; transform:scaleX(.36);
+}
+.gallery-dots button.is-active::before {opacity:1; transform:scaleX(1)}
+@media(prefers-reduced-motion:no-preference){
+  .gallery-dots button::before {transition:transform .2s ease-out,opacity .2s ease-out}
 }
 
 .gallery-nav {

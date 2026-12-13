@@ -172,7 +172,7 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
             if (schedule) schedule(mail); else await mail;
           }
         }
-        return res.status(200).json({ paymentLinkState: d.paymentLinkState || null, paymentReview: paymentReview(d), ...(d.status !== "cancelled" && d.paymentStatus === "unpaid" && !paymentReview(d) && d.payos?.qrCode ? {payos:{orderCode:d.payos.orderCode, qrCode:d.payos.qrCode, checkoutUrl:d.payos.checkoutUrl, bin:d.payos.bin, accountNumber:d.payos.accountNumber,accountName:d.payos.accountName,amount:d.payos.amount,description:d.payos.description}} : {}), paymentStatus: d.paymentStatus || "unpaid", status: d.status || "new", paidAt: millis(d.paidAt) || null });
+        return res.status(200).json({ mailStatus:d.confirmationMail?.state || null, paymentLinkState: d.paymentLinkState || null, paymentReview: paymentReview(d), ...(d.status !== "cancelled" && d.paymentStatus === "unpaid" && !paymentReview(d) && d.payos?.qrCode ? {payos:{orderCode:d.payos.orderCode, qrCode:d.payos.qrCode, checkoutUrl:d.payos.checkoutUrl, bin:d.payos.bin, accountNumber:d.payos.accountNumber,accountName:d.payos.accountName,amount:d.payos.amount,description:d.payos.description}} : {}), paymentStatus: d.paymentStatus || "unpaid", status: d.status || "new", paidAt: millis(d.paidAt) || null });
       }
       const promo = body.promotionCode ? promotionCode(body.promotionCode) : "";
       // Nguồn khách (UTM/trang giới thiệu) chỉ dùng cho báo cáo; làm sạch, không ảnh hưởng tính tiền.

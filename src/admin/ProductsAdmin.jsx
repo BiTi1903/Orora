@@ -589,6 +589,10 @@ export default function ProductsAdmin({ openRequest = null }) {
                   khi dung tích không có giá riêng.
                 </small>
               </div>
+              {form.image?.includes("nnbm2njwrirquwh8beqw") && volumeOptions.some(v=>v.label && !/^40\s*ml$/i.test(v.label.trim())) &&
+                <p role="alert">Ảnh hiện tại ghi 40 ml. Hãy đối chiếu phân loại với hàng thực tế và chọn ảnh tương ứng trước khi bán.</p>}
+              {form.image?.includes("qohj4ltna8rdl390atyp") && volumeOptions.some(v=>v.label && !/^100\s*g$/i.test(v.label.trim())) &&
+                <p role="alert">Ảnh hiện tại ghi 100 g. Hãy kiểm tra đơn vị trên bao bì và phân loại bán trước khi lưu.</p>}
               <ProductVolumeEditor options={volumeOptions} onChange={setVolumeOptions} disabled={busy} />
             </div>
           )}

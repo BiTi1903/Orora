@@ -64,6 +64,7 @@ export function useStorefrontTranslate({ preview = false } = {}) {
 
 // Built-in dictionary of storefront phrases & default CMS copy -> { en, ja }
 const PHRASE_DICTIONARY = {
+  "Bạn có thể tra cứu đơn hàng bằng mã đơn ở trên.": {en:"Track your order using the order number above.",ja:"上記の注文番号で注文状況を確認できます。"},
   "Đang gửi…": {en:"Sending…",ja:"送信中…"},
   "Điện thoại / Zalo": {"en": "Phone / Zalo", "ja": "電話 / Zalo"},
   "Địa chỉ": {"en": "Address", "ja": "住所"},
