@@ -27,11 +27,13 @@ export function pageSeo(pathname, home = {}, products = [], productsLoading = fa
   };
   const translatedPages = {
     en: {
+      "/danh-gia": ["Product reviews","Rate your ORORA purchase."],
       "/": ["ORORA | Japanese Medical-Grade Body & Intimate Care", "Discover ORORA skincare and body care products from Japan."],
       "/chinh-sach": ["Store policies", "Read ORORA’s shopping, returns and privacy policies."],
       "/tra-cuu-don-hang": ["Track your order", "Check the status of your ORORA order."],
     },
     ja: {
+      "/danh-gia": ["商品レビュー","ORORAで購入した商品の感想をお聞かせください。"],
       "/": ["ORORA | 日本の皮膚科学発想ボディケア", "ORORAのスキンケア・ボディケア商品をご紹介します。"],
       "/chinh-sach": ["ご利用ガイド", "ORORAのお買い物、返品、プライバシーに関するご案内です。"],
       "/tra-cuu-don-hang": ["注文状況の確認", "ORORAでご注文いただいた商品の状況を確認できます。"],
@@ -52,7 +54,8 @@ export function pageSeo(pathname, home = {}, products = [], productsLoading = fa
       description: description(product.description || product.story) || `Tìm hiểu ${compact(product.name)} tại ORORA VN.`,
     } : { name: "Sản phẩm", title: "Sản phẩm | ORORA VN", description: "Thông tin sản phẩm ORORA VN.", noindex: !productsLoading };
   }
-  page ||= { name: "Trang không tồn tại", title: "Trang không tồn tại | ORORA VN", description: "", noindex: true };
+  const missing = locale === "en" ? "Page not found" : locale === "ja" ? "ページが見つかりません" : "Trang không tồn tại";
+  page ||= { name: missing, title: missing + " | ORORA VN", description: "", noindex: true };
   const url = `${SITE_URL}${localizedPath(product ? productPath(product) : path, locale)}`;
   const graph = [
     { "@type": "WebSite", "@id": `${SITE_URL}/#website`, name: SITE_NAME, alternateName: "ORORA VN", url: `${SITE_URL}/`, inLanguage: "vi-VN" },

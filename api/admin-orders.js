@@ -6,6 +6,10 @@ import { createAdminOrdersHandler } from "../server/orders.js";
 const admin = createAdminOrdersHandler({ getDb: getNewsletterDb, verifyToken: verifyAdminToken, lookupUser: getNewsletterUser, checkOutlook: createOutlookStatusReader(), sendMail: createMicrosoftMailer() });
 
 export default async function handler(req,res) {
+  if (req.query?.translations === "1") {
+    const {translationRequest} = await import("../server/translation-jobs.js");
+    return translationRequest(req,res,{getDb:getNewsletterDb,verifyToken:verifyAdminToken});
+  }
   if (req.query?.scheduledReview !== "1") return admin(req,res);
   res.setHeader("Cache-Control","no-store");
   if (req.method !== "GET" || !process.env.CRON_SECRET || req.headers.authorization !== "Bearer "+process.env.CRON_SECRET) return res.status(403).end();

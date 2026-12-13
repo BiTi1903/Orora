@@ -1,5 +1,5 @@
 const textField = /(?:title|description|label|text|body|name|caption|highlight|eyebrow|prefix|suffix|placeholder|consent|copyright|heading|question|answer|content|imageAlt|shoppingGuide|details|story|hint|note|button|greeting|address|headline|cta|material|origin|category|marqueeWords|heroRotator|heroChip\d+|testimonialsTitleEnd)$/i;
-const skip = /^(translations|phraseOverrides|translationSheet|slugAliases|productReviews|reviews)$/;
+const skip = /^(translations|phraseOverrides|translationSheet|slugAliases|productReviews|verifiedReviews|reviewSummary|fontBody|fontDisplay|bankName|bankAccountName|bankTransferNote|bankAccountNumber|knowledge|shippingSettings|paymentMethods|trackingCode|internalNote)$/;
 export const translationHeaders = ["Mã nội dung", "Vị trí", "Tiếng Việt", "English", "日本語"];
 
 const SEGMENT_LABELS = {
@@ -153,21 +153,35 @@ function formatTranslationWhere(docKey, data, humanSegments) {
   return parts.join(" › ");
 }
 
+function currentText(saved, vi, lang, legacy) {
+  if (saved && saved.vi !== vi) return "";
+  const text = saved?.[lang];
+  if (typeof text === "string" && text.trim()) return text;
+  return typeof legacy === "string" && legacy.trim() ? legacy : "";
+}
+
 export function translationRows(docKey, data) {
   const rows = [];
   function visit(value, path, humanSegments, field, legacy, japanese) {
     if (typeof value === "string") {
       const tabLabel = path.includes("informationTabs") && path.at(-2) === "labels" && ["description", "specifications", "usage"].includes(field);
-      const exactText = tabLabel || ["size","color","t","d"].includes(field) && !/^#[0-9a-f]+$/i.test(value);
-      if ((!exactText && !textField.test(field)) || !value.trim() || /^(https?:|\/|#)/.test(value)) return;
+      if (path.includes("reviews") && (docKey !== "home" || field !== "text")) return;
+      const copyField = ["reviewPageText", "orderTrackingText", "formLabels", "copy"].includes(path.at(-2))
+        || (path.includes("chatSettings") && path.at(-2) === "labels")
+        || (path.includes("starters") && field === "prompt")
+        || /^(?:lead|tag|intro|leaveTitle|leaveBody|leaveContinue|leaveCancel|leaveCancelled|receiptMessage|receiptProcessing|receiptManual|receiptUnderpaid|receipt\w+(?:Label|Hint|Body)Transfer|receiptMessageTransfer|usage)$/.test(field);
+      const exactText = copyField || tabLabel || ["size","color","t","d"].includes(field) && !/^#[0-9a-f]+$/i.test(value);
+      if ((!exactText && !textField.test(field)) || !value.trim() || /^(?:https?:|mailto:|tel:|\/|#)/i.test(value.trim())
+        || !/\p{L}/u.test(value.replace(/\{+\w+\}+/g, ""))
+        || /^\s*[0-9.,]+\s*(?:ml|l|g|mg|kg|cm|mm|oz)\s*$/i.test(value)) return;
       const key = JSON.stringify([docKey, ...path]);
       const saved = data.translationSheet?.[key];
       rows.push({
         key,
         where: formatTranslationWhere(docKey, data, humanSegments),
         vi: value,
-        en: saved?.vi === value ? (saved.en ?? legacy ?? "") : typeof legacy === "string" ? legacy : "",
-        ja: (saved?.vi === value ? saved.ja : null) ?? (typeof japanese === "string" ? japanese : ""),
+        en: currentText(saved, value, "en", legacy),
+        ja: currentText(saved, value, "ja", japanese),
       });
     } else if (Array.isArray(value)) {
       value.forEach((item, i) =>
@@ -188,12 +202,13 @@ export function applySheet(base, original, docKey, locale) {
   function visit(value, source, path) {
     if (typeof source === "string") {
       const entry = original.translationSheet[JSON.stringify([docKey, ...path])];
-      return entry?.vi === source && entry[locale] ? entry[locale] : value;
+      return entry?.vi === source && typeof entry[locale] === "string" && entry[locale].trim() ? entry[locale] : value;
     }
     if (Array.isArray(source)) return source.map((item, i) => visit(value?.[i], item, [...path, item?.id ? '@' + item.id : i]));
     if (!source || typeof source !== "object") return value;
     const result = {...value};
     for (const key of Object.keys(source)) {
+      if (key === "reviews" && docKey !== "home" || path.includes("reviews") && key !== "text") continue;
       if (!skip.test(key)) result[key] = visit(value?.[key], source[key], [...path, key]);
     }
     return result;

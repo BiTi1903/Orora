@@ -1,11 +1,13 @@
+import {useStorefrontTranslate} from "../lib/i18n";
 import ButtonIcon from "./ButtonIcon";
 import RollingCount from "./RollingCount";
 import {CART_COPY} from '../lib/cart-copy';
 import {cartButtonStyle} from '../lib/cart-presentation';
 import '../styles/shop-cart.css';
 export default function CartButton({settings={},count=0,inNavbar=false,onClick,preview=false,className="",mobilePreview=false,mobileLauncher=true}) {
- if(settings.enabled===false)return null;
- const label=settings.copy?.label||CART_COPY.label;
+ const tr = useStorefrontTranslate({preview});
+  if(settings.enabled===false)return null;
+ const label=tr(settings.copy?.label||CART_COPY.label);
  // Phone: the same button turns into a round icon in the top navbar (Admin: navbarButton.mobile).
  const mobile=mobileLauncher&&inNavbar&&settings.navbarButton?.mobile!==false;
  const badge=mobile&&count>0&&settings.navbarButton?.showCount!==false?(count>99?'99+':String(count)):undefined;

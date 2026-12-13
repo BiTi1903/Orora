@@ -1,3 +1,4 @@
+import {useStorefrontTranslate} from "../lib/i18n";
 import {responsiveImage} from "../lib/image-cdn";
 import useVisiblePlayback from "../hooks/useVisiblePlayback";
 import { useEffect, useRef, useState } from "react";
@@ -21,6 +22,7 @@ export default function ProductSlideshow({
   autoPlay = true,
   sizes = "(max-width: 1000px) 45vw, 28vw",
 }) {
+  const tr = useStorefrontTranslate();
   const list = clean(images);
   const root=useRef(null);
   const canPlay=useVisiblePlayback(root,autoPlay && list.length>1);
@@ -91,7 +93,7 @@ export default function ProductSlideshow({
               key={i}
               type="button"
               className={i === index ? "is-active" : ""}
-              aria-label={`Ảnh ${i + 1}`}
+              aria-label={`${tr("Ảnh")} ${i + 1}`}
               aria-pressed={i === index}
               onClick={(e) => {
                 e.preventDefault();

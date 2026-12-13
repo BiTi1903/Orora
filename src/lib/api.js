@@ -6,12 +6,13 @@ import {
   doc,
   getDoc,
   getDocs,
-  setDoc,
+  writeBatch,
   runTransaction,
   query, where, increment,
 } from "firebase/firestore";
 
 import { db } from "./firebase";
+import {queueTranslations, startTranslations} from "./translation-queue";
 import { invalidatePublicCatalog } from "./public-catalog.js";
 
 const needDb = () => {
@@ -51,6 +52,9 @@ async function checkCategoryAssignment(transaction, categoryId) {
 
 export async function saveProduct(product, { create = false } = {}) {
   needDb();
+  // Products loaded by an editor may predate a translator's latest manual changes.
+  product = {...product};
+  delete product.translationSheet;
   if (create) {
     const catalog = await getProducts();
     const counter = doc(db, "settings", "productSequence");
@@ -64,9 +68,11 @@ export async function saveProduct(product, { create = false } = {}) {
       record.slug = productSlug(record, catalog);
       await checkCategoryAssignment(transaction, product.categoryId);
       transaction.set(target, record);
+      queueTranslations(transaction, [id]);
       transaction.set(counter, { lastNumber: number }, { merge: true });
       return id;
     });
+    startTranslations();
     productsRead.invalidate();
     invalidatePublicCatalog();
     return id;
@@ -76,7 +82,9 @@ export async function saveProduct(product, { create = false } = {}) {
   await runTransaction(db, async transaction => {
     await checkCategoryAssignment(transaction, product.categoryId);
     transaction.set(doc(db, "products", id), { ...product, id }, { merge: true });
+    queueTranslations(transaction, [id]);
   });
+  startTranslations();
   productsRead.invalidate();
   invalidatePublicCatalog();
   return id;
@@ -101,11 +109,14 @@ export function getHomeContent() {
 export async function saveHomeContent(content) {
   needDb();
 
-  await setDoc(
-    doc(db, "settings", "home"),
-    content,
-    { merge: true }
-  );
+  const patch = {...content};
+  delete patch.translationSheet;
+  const batch = writeBatch(db);
+  batch.set(doc(db, "settings", "home"), patch, {merge:true});
+  const hasCopy = Object.keys(patch).some(key=>!["shippingSettings","cartReminders","reviewInvites"].includes(key));
+  if (hasCopy) queueTranslations(batch, ["home"]);
+  await batch.commit();
+  if (hasCopy) startTranslations();
   homeRead.invalidate();
 }
 
@@ -129,7 +140,9 @@ export async function saveCategory({ id, name }) {
     transaction.set(ref, { items: items.some((item) => item.id === categoryId)
       ? items.map((item) => item.id === categoryId ? category : item)
       : [...items, category] }, { merge: true });
+    queueTranslations(transaction, ["categories"]);
   });
+  startTranslations();
   return categoryId;
 }
 

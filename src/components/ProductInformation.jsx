@@ -16,6 +16,7 @@ const tabKeys = {
 };
 
 function InformationImage({ src, alt, imageName, preview, selectedClass, onSelect, forceLoading = false, steady = false }) {
+  const tr = useStorefrontTranslate({preview});
   const [state, setState] = useState("loading");
   const [open, setOpen] = useState(null);
   const imgRef = useRef(null);
@@ -56,7 +57,7 @@ function InformationImage({ src, alt, imageName, preview, selectedClass, onSelec
         />
       )}
       {!preview && effectiveState === "ready" && (
-        <button type="button" className="product-information-zoom" aria-label={`Xem ảnh lớn: ${imageName}`}
+        <button type="button" className="product-information-zoom" aria-label={`${tr("Xem ảnh lớn")}: ${imageName}`}
           aria-haspopup="dialog"
           onPointerDown={(event) => { touchInput.current = event.pointerType === "touch"; }}
           onClick={(event) => {
@@ -161,7 +162,7 @@ function InformationCopyBlock({
           key={image}
           src={image}
           alt={section.imageAlt?.trim() || (showTitle ? tr(title) : "")}
-          imageName={section.imageAlt?.trim() || (showTitle ? tr(title) : `${tr(groupName)} · Ảnh ${index + 1}`)}
+          imageName={section.imageAlt?.trim() || (showTitle ? tr(title) : `${tr(groupName)} · ${tr("Ảnh")} ${index + 1}`)}
           preview={preview}
           selectedClass={selectedClass}
           onSelect={select}

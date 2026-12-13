@@ -115,3 +115,37 @@ test('admin help opens on hover or tap', async ({page}) => {
   await help.press('Escape');
   await expect(help).toHaveAttribute('aria-expanded','false');
 });
+
+test('automatic translations can be paused and missing languages filled without replacing manual copy', async ({page})=>{
+  await page.route('**/*firebase_firestore.js*',route=>route.fulfill({
+    contentType:'application/javascript',
+    body:`const data={translationQueue:{enabled:true},home:{heroTitle:"Mới",translationSheet:{'["home","heroTitle"]':{vi:"Mới",en:"New arrivals"}}}};
+    window.translationFixture=data;
+    export const collection=()=>null,doc=(_db,_collection,id)=>id;
+    export const runTransaction=async(_db,action)=>action({set:(id,patch)=>Object.assign(data[id],patch)});
+    export const getDocFromServer=async id=>({data:()=>data[id]}), getDocsFromServer=async()=>({docs:[]});`
+  }));
+  await mount(page,`import ConfirmProvider from '/src/admin/ConfirmDialog.jsx';import Editor from '/src/admin/TranslationAdmin.jsx';${render("R.createElement(ConfirmProvider,null,R.createElement(Editor))")}`,{
+    'lib/firebase.js':'export const db={};',
+    'admin/order-api.js':`export async function orderRequest(body,params) {
+      const {translationQueue,home}=window.translationFixture;
+      if(translationQueue.enabled && translationQueue.work?.["doc:home"] && params.translations===1) {
+        Object.values(home.translationSheet)[0].ja="新着";
+        return {saved:1};
+      }
+    }`
+  });
+  const toggle=page.getByLabel('Tự dịch khi lưu nội dung mới');
+  const fill=page.getByRole('button',{name:/Dịch phần còn thiếu/});
+  await expect(fill).toBeEnabled();
+  await toggle.uncheck();
+  await expect(fill).toBeDisabled();
+  expect(await page.evaluate(()=>window.translationFixture.translationQueue.enabled)).toBe(false);
+  await toggle.check();
+  await fill.click();
+  await expect(fill).toContainText('(0)');
+  await page.locator('.translation-row').first().click();
+  await expect(page.getByRole('textbox',{name:'Tiếng Anh',exact:true})).toHaveValue('New arrivals');
+  await expect(page.getByRole('textbox',{name:'Tiếng Nhật',exact:true})).toHaveValue('新着');
+  await fit(page);
+});

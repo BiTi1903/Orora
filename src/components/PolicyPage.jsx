@@ -123,7 +123,7 @@ export default function PolicyPage({preview, selectedElement, onSelect} = {}) {
                 {commitments.map((item, index) => (
                   <li key={item.id || index} {...mark(`polItem-${item.id || index}`)}>
                     <span className="policy-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span>
-                    <span>{item.title && <strong>{item.title}: </strong>}<span>{policyDescription(item,home.shippingSettings)}</span></span>
+                    <span>{item.title && <strong>{item.title}: </strong>}<span>{tr(policyDescription(item,home.shippingSettings))}</span></span>
                   </li>
                 ))}
               </ul>
@@ -132,32 +132,32 @@ export default function PolicyPage({preview, selectedElement, onSelect} = {}) {
 
           <section id="doi-tra" {...mark("polFrame","policy-card")} aria-labelledby="policy-return">
             {head("policy-return", "polReturnsHeading", copy.returnsHeading, "return")}
-            <div className="policy-body" {...mark("polReturnsText")} style={body}>{paragraphs(returnsText).map((line, index) => <p key={index}>{line}</p>)}</div>
+            <div className="policy-body" {...mark("polReturnsText")} style={body}>{paragraphs(returnsText).map((line, index) => <p key={index}>{tr(line)}</p>)}</div>
           </section>
 
           <section id="thanh-toan" {...mark("polFrame","policy-card")} aria-labelledby="policy-payment">
             {head("policy-payment", "polPaymentHeading", copy.paymentHeading, "truck")}
             <div className="policy-body" style={body}>
               {paymentText ? (
-                <div {...mark("polPaymentText")}>{paragraphs(paymentText).map((line, index) => <p key={index}>{line}</p>)}</div>
+                <div {...mark("polPaymentText")}>{paragraphs(paymentText).map((line, index) => <p key={index}>{tr(line)}</p>)}</div>
               ) : (
                 <p {...mark("polPaymentText")}>
                   {!preview && sectionIsEnabled(home, "ordertracking") ? (
-                    <>Mỗi đơn hàng trên website đều được cấp mã đơn riêng để tra cứu tại trang <Link to="/tra-cuu-don-hang">{tr("Tra cứu đơn hàng")}</Link>. </>
+                    <>{tr("Mỗi đơn hàng trên website đều được cấp mã đơn riêng để tra cứu tại trang")} <Link to="/tra-cuu-don-hang">{tr("Tra cứu đơn hàng")}</Link>. </>
                   ) : (
-                    <>Mỗi đơn hàng trên website đều được cấp mã đơn riêng để ORORA xác nhận và hỗ trợ nhanh. </>
+                    <>{tr("Mỗi đơn hàng trên website đều được cấp mã đơn riêng để ORORA xác nhận và hỗ trợ nhanh.")} </>
                   )}
                   {tr(shippingPolicy(home.shippingSettings?.enabled))}
                 </p>
               )}
-              {!paymentText && shippingOffer(home.shippingSettings) && <p className="policy-highlight">{shippingOffer(home.shippingSettings)}</p>}
+              {!paymentText && shippingOffer(home.shippingSettings) && <p className="policy-highlight">{tr(shippingOffer(home.shippingSettings))}</p>}
             </div>
           </section>
 
           <section id="bao-mat" {...mark("polFrame","policy-card")} aria-labelledby="policy-privacy">
             {head("policy-privacy", "polPrivacyHeading", copy.privacyHeading, "lock")}
             <div className="policy-body" style={body}>
-              <div {...mark("polPrivacyText")}>{paragraphs(privacyText).map((line, index) => <p key={index}>{line}</p>)}</div>
+              <div {...mark("polPrivacyText")}>{paragraphs(privacyText).map((line, index) => <p key={index}>{tr(line)}</p>)}</div>
               {copy.qrNote.trim() && <p {...mark("polQrNote", "policy-note")}>{tr(copy.qrNote)}</p>}
             </div>
           </section>

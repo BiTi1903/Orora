@@ -220,7 +220,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
      :copy.receiptEmailNote));
 
  return (
-  <section className="order-received" aria-label="Thông tin đơn đã nhận" style={textStyle}>
+  <section className="order-received" aria-label={tr("Thông tin đơn đã nhận")} style={textStyle}>
    {!preview&&leavePanel}
    {cancelState.done&&<div className="order-leave-panel is-done" role="status"><p>{text('leaveCancelled')}</p></div>}
    <div className="order-received-banner">
@@ -231,7 +231,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
      <span className="order-received-code-label" style={codeLabelStyle}>{text('receiptCodeLabel')}</span>
      <div className="order-received-code-row">
       <strong className="order-received-code" style={codeStyle}>{order.code}</strong>
-      {!preview&&<button type="button" className="order-copy-pill" onClick={()=>copyValue('code',order.code)}>{copiedKey==='code'?'✓ Đã chép':'Sao chép'}</button>}
+      {!preview&&<button type="button" className="order-copy-pill" onClick={()=>copyValue('code',order.code)}>{tr(copiedKey==='code'?'✓ Đã chép':'Sao chép')}</button>}
      </div>
     </div>
     {!cancelState.done&&!review&&!isPaid&&<p {...mark('osMessage','order-received-msg')} style={messageStyle}>{linkState==='manual'?text('receiptManual'):displayMessage}</p>}
@@ -239,7 +239,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
    {!cancelState.done&&!review&&text('receiptNextStepsBody')&&(
     <div {...mark('osNextSteps','order-received-details checkout-card')}>
      <h3 style={cardHeadingStyle}>{text('receiptNextStepsHeading')}</h3>
-     <ol className="order-progress-steps" aria-label="Tiến trình đơn hàng">
+     <ol className="order-progress-steps" aria-label={tr("Tiến trình đơn hàng")}>
       <li className="is-done"><span>1</span><strong>{tr('Đã tiếp nhận')}</strong></li>
       <li className={isPaid?'is-done':undefined}><span>2</span><strong>{tr(isPaid?'Đã thanh toán':'Xác nhận & đóng gói')}</strong></li>
       <li><span>3</span><strong>{tr('Giao tận nơi')}</strong></li>
@@ -260,53 +260,53 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
      ):linkState==='pending'?<p role="status">{tr('Đang chuẩn bị mã QR cho đơn hàng…')}</p>:hasBankInfo?(
       <>
        {preview && !payload && <p>Chọn ngân hàng và nhập số tài khoản hợp lệ để xem mã QR mẫu.</p>}
-       {copyError&&<p role="status">{copyError}</p>}
+       {copyError&&<p role="status">{tr(copyError)}</p>}
        {qrUrl&&(
         <div className="order-vietqr">
-         <img src={qrUrl} alt="Mã QR chuyển khoản VietQR" loading="lazy" decoding="async"/>
-         <span>{payos?'Chỉ chuyển khoản 1 lần — hệ thống tự xác nhận ngay khi tiền về.':'Quét mã để chuyển khoản. ORORA sẽ kiểm tra và xác nhận thủ công.'}</span>
+         <img src={qrUrl} alt={tr("Mã QR chuyển khoản VietQR")} loading="lazy" decoding="async"/>
+         <span>{tr(payos?'Chỉ chuyển khoản 1 lần — hệ thống tự xác nhận ngay khi tiền về.':'Quét mã để chuyển khoản. ORORA sẽ kiểm tra và xác nhận thủ công.')}</span>
          {payos&&(
           <div className="order-payos-status" role="status">
            <span className="order-payos-dot" aria-hidden="true"/>
-           Đang chờ xác nhận chuyển khoản tự động…
+           {tr('Đang chờ xác nhận chuyển khoản tự động…')}
           </div>
          )}
          {!preview&&(
           <div className="payment-app-panel">
-           <div className="payment-app-modes" role="group" aria-label="Thanh toán bằng ứng dụng">
-            <button type="button" aria-pressed={!wallet} onClick={()=>setWallet(false)}>Ngân hàng</button>
+           <div className="payment-app-modes" role="group" aria-label={tr("Thanh toán bằng ứng dụng")}>
+            <button type="button" aria-pressed={!wallet} onClick={()=>setWallet(false)}>{tr("Ngân hàng")}</button>
             <button type="button" aria-pressed={wallet} onClick={()=>setWallet(true)}>MoMo</button>
            </div>
            {wallet ? <>
-            <p>Tải ảnh mã QR, mở MoMo rồi chọn ảnh trong mục Quét mã.</p>
+            <p>{tr("Tải ảnh mã QR, mở MoMo rồi chọn ảnh trong mục Quét mã.")}</p>
             <a className="payment-app-primary" href="momo://">{tr(appearance.openMomoLabel || "Mở MoMo")}</a>
            </> : canOpenBank ? <>
-            <input type="search" className="bank-search" aria-label="Tìm ngân hàng" placeholder="Tìm tên ngân hàng hoặc ứng dụng" value={bankSearch} onChange={e=>setBankSearch(e.target.value)}/>
-            <div className="bank-choice-grid" role="group" aria-label="Chọn ứng dụng ngân hàng của bạn">
+            <input type="search" className="bank-search" aria-label={tr("Tìm ngân hàng")} placeholder={tr("Tìm tên ngân hàng hoặc ứng dụng")} value={bankSearch} onChange={e=>setBankSearch(e.target.value)}/>
+            <div className="bank-choice-grid" role="group" aria-label={tr("Chọn ứng dụng ngân hàng của bạn")}>
              {matches.map(app=><button type="button" className="bank-choice" key={app.id} aria-pressed={app.id===payerApp} onClick={()=>setPayerApp(app.id)}>
               <img alt="" loading="lazy" src={paymentApps.some(saved=>saved.id===app.id)?`/bank-apps/${app.id}.webp`:app.logo}/>
               <span>{app.name}</span>
              </button>)}
-             {!matches.length && <p role="status">Không tìm thấy ngân hàng phù hợp.</p>}
+             {!matches.length && <p role="status">{tr("Không tìm thấy ngân hàng phù hợp.")}</p>}
             </div>
-            {selectedApp && <p>{selectedApp.autofill?'Kiểm tra người nhận và số tiền trước khi xác nhận.':'Tải mã QR rồi chọn ảnh trong ứng dụng để điền thông tin đơn.'}</p>}
-            {selectedApp && bankParams && <a className="payment-app-primary" href={payerApp==='mb'?`mbbank://applink?targetPage=QRPay&qrContent=${encodeURIComponent(payload)}`:`https://dl.vietqr.io/pay?${bankParams}`}>{appearance.openBankLabel || `Mở ${selectedApp.name}`}</a>}
-           </> : <p>Quét mã trên màn hình hoặc tải ảnh để mở trong ứng dụng.</p>}
-           <a className="payment-app-download" href={qrUrl} download={`ORORA-QR-${order.code}.png`}>Tải ảnh mã QR</a>
+            {selectedApp && <p>{tr(selectedApp.autofill?'Kiểm tra người nhận và số tiền trước khi xác nhận.':'Tải mã QR rồi chọn ảnh trong ứng dụng để điền thông tin đơn.')}</p>}
+            {selectedApp && bankParams && <a className="payment-app-primary" href={payerApp==='mb'?`mbbank://applink?targetPage=QRPay&qrContent=${encodeURIComponent(payload)}`:`https://dl.vietqr.io/pay?${bankParams}`}>{tr(appearance.openBankLabel) || tr('Mở {{bank}}').replace('{{bank}}',selectedApp.name)}</a>}
+           </> : <p>{tr("Quét mã trên màn hình hoặc tải ảnh để mở trong ứng dụng.")}</p>}
+           <a className="payment-app-download" href={qrUrl} download={`ORORA-QR-${order.code}.png`}>{tr("Tải ảnh mã QR")}</a>
           </div>
          )}
         </div>
        )}
        <dl>
-        {bankDisplayName&&<div><dt>Ngân hàng</dt><dd>{bankDisplayName}</dd></div>}
-        {bankAccountNumber&&<div><dt>Số tài khoản</dt><dd className="order-copy-dd"><span>{bankAccountNumber}</span>{!preview&&<button type="button" className="order-copy-pill" onClick={()=>copyValue('bank',bankAccountNumber)}>{copiedKey==='bank'?'✓ Đã chép':'Sao chép'}</button>}</dd></div>}
-        {bankAccountName&&<div><dt>Chủ tài khoản</dt><dd>{bankAccountName}</dd></div>}
-        {transferAmount>0&&<div><dt>Số tiền</dt><dd className="order-copy-dd"><span>{formatVnd(transferAmount)}</span>{!preview&&<button type="button" className="order-copy-pill" onClick={()=>copyValue('amount',String(transferAmount))}>{copiedKey==='amount'?'✓ Đã chép':'Sao chép'}</button>}</dd></div>}
-        <div><dt>Nội dung chuyển khoản</dt><dd className="order-copy-dd"><span>{transferNote}</span>{!preview&&<button type="button" className="order-copy-pill" onClick={()=>copyValue('note',transferNote)}>{copiedKey==='note'?'✓ Đã chép':'Sao chép'}</button>}</dd></div>
+        {bankDisplayName&&<div><dt>{tr("Ngân hàng")}</dt><dd>{bankDisplayName}</dd></div>}
+        {bankAccountNumber&&<div><dt>{tr("Số tài khoản")}</dt><dd className="order-copy-dd"><span>{bankAccountNumber}</span>{!preview&&<button type="button" className="order-copy-pill" onClick={()=>copyValue('bank',bankAccountNumber)}>{tr(copiedKey==='bank'?'✓ Đã chép':'Sao chép')}</button>}</dd></div>}
+        {bankAccountName&&<div><dt>{tr("Chủ tài khoản")}</dt><dd>{bankAccountName}</dd></div>}
+        {transferAmount>0&&<div><dt>{tr("Số tiền")}</dt><dd className="order-copy-dd"><span>{formatVnd(transferAmount)}</span>{!preview&&<button type="button" className="order-copy-pill" onClick={()=>copyValue('amount',String(transferAmount))}>{tr(copiedKey==='amount'?'✓ Đã chép':'Sao chép')}</button>}</dd></div>}
+        <div><dt>{tr("Nội dung chuyển khoản")}</dt><dd className="order-copy-dd"><span>{transferNote}</span>{!preview&&<button type="button" className="order-copy-pill" onClick={()=>copyValue('note',transferNote)}>{tr(copiedKey==='note'?'✓ Đã chép':'Sao chép')}</button>}</dd></div>
        </dl>
       </>
      ):(
-      <p className="order-help" style={bankTextStyle}>ORORA sẽ gửi thông tin tài khoản ngân hàng ngay khi xác nhận đơn hàng của bạn. Nội dung chuyển khoản: <strong>{order.code}</strong>.</p>
+      <p className="order-help" style={bankTextStyle}>{tr('ORORA sẽ gửi thông tin tài khoản ngân hàng ngay khi xác nhận đơn hàng của bạn. Nội dung chuyển khoản:')} <strong>{order.code}</strong>.</p>
      )}
     </div>
    )}
@@ -316,17 +316,17 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
      {Array.isArray(order.items)&&order.items.length>1
       ?<div className="order-received-items-row"><dt>{text('receiptProductLabel')} ({order.items.length})</dt><dd><ul className="order-received-items">{order.items.map((item,idx)=><li key={`${item.id||item.productId||idx}:${item.variantId||''}`}>{item.name}{item.variantLabel?` (${item.variantLabel})`:''} × {item.quantity}</li>)}</ul></dd></div>
       :<div><dt>{text('receiptProductLabel')}</dt><dd>{order.productName}{order.variantLabel?` (${order.variantLabel})`:''} × {order.quantity}</dd></div>}
-     <div><dt>{text('receiptPaymentLabel')}</dt><dd>{PAYMENT_LABELS[order.paymentMethod]||order.paymentMethod}</dd></div>
-     <div><dt>{text('receiptSubtotalLabel')}</dt><dd>{order.subtotal==null?'ORORA sẽ báo giá khi xác nhận':formatVnd(order.subtotal)}</dd></div>
+     <div><dt>{text('receiptPaymentLabel')}</dt><dd>{tr(PAYMENT_LABELS[order.paymentMethod]||order.paymentMethod)}</dd></div>
+     <div><dt>{text('receiptSubtotalLabel')}</dt><dd>{order.subtotal==null?tr('ORORA sẽ báo giá khi xác nhận'):formatVnd(order.subtotal)}</dd></div>
      {order.discount>0&&<div><dt>{tr('Ưu đãi')}{order.promotionCode?` (${order.promotionCode})`:''}</dt><dd>−{formatVnd(order.discount)}</dd></div>}
-     <div><dt>{text('receiptShippingLabel')}</dt><dd>{order.shippingFee==null?'Xác nhận sau':formatVnd(order.shippingFee)}</dd></div>
-     <div className="order-received-total" style={totalStyle}><dt>{text('receiptTotalLabel')}</dt><dd>{order.totalAmount==null?'ORORA sẽ xác nhận tổng tiền':formatVnd(order.totalAmount)}</dd></div>
+     <div><dt>{text('receiptShippingLabel')}</dt><dd>{order.shippingFee==null?tr('Xác nhận sau'):formatVnd(order.shippingFee)}</dd></div>
+     <div className="order-received-total" style={totalStyle}><dt>{text('receiptTotalLabel')}</dt><dd>{order.totalAmount==null?tr('ORORA sẽ xác nhận tổng tiền'):formatVnd(order.totalAmount)}</dd></div>
     </dl>
    </div>
    <details {...mark('osRecipient','order-received-details checkout-card')} open>
     <summary style={cardHeadingStyle}>{text('receiptRecipientHeading')}</summary>
     <dl style={recipientBodyStyle}>
-     {[['Họ và tên',order.recipient.name],['Số điện thoại',order.recipient.phone],['Email',order.recipient.email],['Địa chỉ nhận hàng',order.recipient.address],['Ghi chú',order.recipient.note]].filter(([,value])=>value).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+     {[['Họ và tên',order.recipient.name],['Số điện thoại',order.recipient.phone],['Email',order.recipient.email],['Địa chỉ nhận hàng',order.recipient.address],['Ghi chú',order.recipient.note]].filter(([,value])=>value).map(([label,value])=><div key={label}><dt>{tr(label)}</dt><dd>{value}</dd></div>)}
     </dl>
    </details>
    {!cancelState.done&&!review&&<OrderReceiptActions order={{...order,paymentStatus:livePaymentStatus}} home={home} appearance={appearance} preview={preview} selectedElement={selectedElement} onSelect={onSelect}/>}

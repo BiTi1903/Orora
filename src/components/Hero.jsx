@@ -210,7 +210,7 @@ function Hero({
       {(preview || c.heroRingText) && <Action
         {...actionProps("/san-pham")}
         className={`hero-ring ${selectedClass("ring")}`}
-        aria-label="Xem sản phẩm"
+        aria-label={label("Xem sản phẩm")}
         data-builder-key={preview ? "ring" : undefined}
         onClick={select("ring")}
       >
@@ -264,7 +264,7 @@ function Hero({
               </span>
             ))}
           </span>
-          {!String(c.heroTitle || "").trim() && <span className="sr-only">{String(c.heroSeoHeading || "").trim() || "ORORA – Chăm sóc cơ thể chuẩn Y khoa Nhật Bản"}</span>}
+          {!String(c.heroTitle || "").trim() && <span className="sr-only">{String(c.heroSeoHeading || "").trim() || label("ORORA – Chăm sóc cơ thể chuẩn Y khoa Nhật Bản")}</span>}
         </h1>
 
         <p

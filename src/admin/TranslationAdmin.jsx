@@ -10,6 +10,7 @@ import {collection, doc, getDocFromServer, getDocsFromServer, runTransaction} fr
 import {db} from "../lib/firebase";
 
 import {translationHeaders, translationRows} from "../lib/translation-rows";
+import {queueTranslations, startTranslations} from "../lib/translation-queue";
 import {excelCells} from "./email-export";
 
 const languages = ["en", "ja"];
@@ -52,6 +53,7 @@ export default function TranslationAdmin() {
   const [rows, setRows] = useState([]);
   const [draft, setDraft] = useState({});
   const [notice, setNotice] = useState({ text: "", kind: "status" });
+  const [automatic, setAutomatic] = useState(true);
   const [busy, setBusy] = useState(true);
   const fileInput = useRef(null);
   const [query, setQuery] = useState("");
@@ -60,8 +62,8 @@ export default function TranslationAdmin() {
   const [expanded, setExpanded] = useState(null);
 
   useEffect(() => {
-    readCurrentRows()
-      .then(setRows)
+    Promise.all([readCurrentRows(),getDocFromServer(doc(db,"settings","translationQueue"))])
+      .then(([items,queue])=>{ setRows(items); setAutomatic(queue.data()?.enabled !== false); })
       .catch(error => setNotice({ text: error.message || "Không tải được danh sách bản dịch.", kind: "error" }))
       .finally(() => setBusy(false));
   }, []);
@@ -95,6 +97,33 @@ export default function TranslationAdmin() {
       if (filter === "changed") setFilter("all");
       setNotice({ text: "Đã tải bản dịch mới nhất từ máy chủ.", kind: "success" });
     });
+  }
+
+  async function toggleAutomatic() {
+    const enabled = !automatic;
+    await runTransaction(db, async tx => {
+      tx.set(doc(db,"settings","translationQueue"),{enabled},{merge:true});
+    });
+    setAutomatic(enabled);
+    if (enabled) startTranslations();
+    setNotice({text:enabled ? "Đã bật dịch tự động." : "Đã tạm dừng các lượt dịch tiếp theo.", kind:"success"});
+  }
+
+  const missing = rows.filter(row=>!row.en || !row.ja);
+  async function fillMissing() {
+    const groups = [...new Set(missing.map(row=>JSON.parse(row.key)[0]))];
+    await runTransaction(db, async tx=>queueTranslations(tx,groups));
+    const result = await startTranslations();
+    const latest = await readCurrentRows();
+    setRows(latest);
+    setPage(0);
+    const remaining = latest.filter(row=>!row.en || !row.ja).length;
+    if (remaining && (!result || result.failed)) {
+      throw Error(`Còn ${remaining} mục chưa đủ bản dịch. Hãy kiểm tra lại nội dung hoặc thử dịch lại.`);
+    }
+    setNotice({kind:"success",text:remaining
+      ? `Còn ${remaining} mục. Hệ thống sẽ tiếp tục dịch theo lượt. Bấm Tải lại bản dịch để xem tiến độ.`
+      : "Đã lưu đủ bản dịch tiếng Anh và tiếng Nhật."});
   }
 
   async function download() {
@@ -204,6 +233,7 @@ export default function TranslationAdmin() {
     if (area === "home" && docId !== "home") return false;
     if (area === "categories" && docId !== "categories") return false;
     if (area === "products" && (docId === "home" || docId === "categories")) return false;
+    if (filter === "missing" && row.en && row.ja) return false;
     if (filter === "changed" && !changedKeys.has(row.key)) return false;
     if (languages.includes(filter) && row[filter]) return false;
     return normalizeSearch([row.vi, row.where, row.en, row.ja].join(" ")).includes(search);
@@ -262,6 +292,15 @@ export default function TranslationAdmin() {
         </div>
       </div>
 
+      <div className="translation-automatic">
+        <div>
+          <label><input type="checkbox" checked={automatic} disabled={busy} onChange={()=>run(toggleAutomatic)}/> Tự dịch khi lưu nội dung mới</label>
+          <p>Giữ bản đã chỉnh tay. Ô còn thiếu sẽ dùng từ điển, sau đó dùng OpenAI nếu cần. Có thể phát sinh phí API.</p>
+        </div>
+        <button type="button" className="admin-btn" disabled={busy || !automatic || !missing.length || changes.length>0} onClick={()=>run(fillMissing)}>
+          Dịch phần còn thiếu ({missing.length})
+        </button>
+      </div>
       <div className="translation-filters">
         <input type="search" aria-label="Tìm bản dịch" placeholder="Tìm câu, tên sản phẩm hoặc vị trí…" value={query}
           onChange={event => { setQuery(event.target.value); setPage(0); }}/>
@@ -273,6 +312,7 @@ export default function TranslationAdmin() {
         </select>
         <select aria-label="Lọc bản dịch" value={filter} onChange={event => { setFilter(event.target.value); setPage(0); }}>
           <option value="all">Tất cả trạng thái</option>
+          <option value="missing">Thiếu EN hoặc JP</option>
           <option value="en">Chưa có bản dịch EN</option>
           <option value="ja">Chưa có bản dịch JP</option>
           <option value="changed">Đã sửa, chưa lưu</option>

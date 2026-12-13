@@ -1,3 +1,4 @@
+import {useStorefrontTranslate} from '../lib/i18n';
 import {useEffect,useRef,useState} from 'react';
 import {contactLinks} from '../lib/contact';
 import {socialShopUrl} from '../lib/commerce';
@@ -6,6 +7,7 @@ import {receiptText} from '../lib/checkout-presentation';
 import {downloadOrderReceipt,renderOrderReceiptBlob,shareOrderReceiptBlob} from '../lib/order-receipt';
 import { builderMark } from '../lib/builder-selection';
 export default function OrderReceiptActions({order,home={},appearance={},preview=false,selectedElement,onSelect}){
+ const tr=useStorefrontTranslate({preview});
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[statusNote,setStatusNote]=useState('');
  const [blob,setBlob]=useState(null),[renderFailed,setRenderFailed]=useState(false);
  const shareBroken=useRef(false);
@@ -17,7 +19,7 @@ export default function OrderReceiptActions({order,home={},appearance={},preview
  },[order,home,preview]);
  const links=contactLinks(home,'',home.productDetailStyles?.contactActions||{});
  const facebook=socialShopUrl(home.shopLinks?.facebookUrl||home.footerFacebook,'facebook');
- const pay=order?.paymentMethod,zaloLabel=receiptText(appearance,'receiptZaloLabel',pay),fbLabel=receiptText(appearance,'receiptFacebookLabel',pay),saveLabel=appearance.receiptSaveLabel||'Lưu ảnh đơn hàng';
+ const pay=order?.paymentMethod,zaloLabel=tr(receiptText(appearance,'receiptZaloLabel',pay)),fbLabel=tr(receiptText(appearance,'receiptFacebookLabel',pay)),saveLabel=tr(appearance.receiptSaveLabel||'Lưu ảnh đơn hàng');
  const saveReceipt=async()=>{
   if(preview||busy||!order)return;
   setBusy(true);setError('');
@@ -46,11 +48,11 @@ export default function OrderReceiptActions({order,home={},appearance={},preview
  };
  const mark=builderMark(preview,selectedElement,onSelect);
  return <div className="order-receipt-actions" style={{'--receipt-accent':appearance.receiptAccent||'#b8446d','--receipt-surface':appearance.receiptBackground||'#fff5f8',...(appearance.receiptActionsBorderColor?{'--receipt-actions-border':appearance.receiptActionsBorderColor}:{}),...(appearance.receiptZaloBackground?{'--receipt-zalo-bg':appearance.receiptZaloBackground}:{}),...(appearance.receiptZaloColor?{'--receipt-zalo-color':appearance.receiptZaloColor}:{}),...toCss(appearance.receiptActionsTextStyle,{responsive:true})}}>
- {(links.zalo||facebook)&&<div {...mark('osContact','order-receipt-contact')}><div><strong>{receiptText(appearance,'receiptContactLabel',pay)}</strong><small>{receiptText(appearance,'receiptContactHint',pay)}</small></div>
+ {(links.zalo||facebook)&&<div {...mark('osContact','order-receipt-contact')}><div><strong>{tr(receiptText(appearance,'receiptContactLabel',pay))}</strong><small>{tr(receiptText(appearance,'receiptContactHint',pay))}</small></div>
  <div className="order-receipt-socials">{facebook&&<a className="receipt-social receipt-facebook" aria-label={fbLabel} title={fbLabel} href={preview?undefined:facebook} target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 22v-9h3l.5-4H14V7c0-1.2.4-2 2-2h2V1.4A25 25 0 0 0 15 1c-3 0-5 1.8-5 5v3H7v4h3v9z"/></svg></a>}
  {links.zalo&&<a className="receipt-social receipt-zalo receipt-zalo-primary" aria-label={zaloLabel} title={zaloLabel} href={preview?undefined:links.zalo} target="_blank" rel="noopener noreferrer" data-receipt-ready={blob?'true':'false'} onClick={handleZaloClick}><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M26 20a12 12 0 1 0-18 6l-3 4 7-2a12 12 0 0 0 14-8Z" fill="none" stroke="currentColor" strokeWidth="1.5"/><text x="5" y="19" fontSize="10" fontWeight="700" fill="currentColor">Zalo</text></svg><span>{zaloLabel}</span></a>}</div></div>}
- <div {...mark('osSave')} style={toCss(appearance.receiptSaveTextStyle,{responsive:true})}><div className="order-receipt-save"><div><strong>{saveLabel}</strong><small>{appearance.receiptSaveHint||'Giữ lại thông tin để tiện tra cứu'}</small></div>
- <button className="receipt-download receipt-download-pill" type="button" aria-label={busy?'Đang tạo ảnh…':saveLabel} title={saveLabel} aria-busy={busy} disabled={busy||(preview&&!onSelect)} onClick={preview&&onSelect?event=>{event.preventDefault();event.stopPropagation();onSelect('osSave');}:saveReceipt}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg><span>Tải ảnh</span></button></div>
- <small className="receipt-download-note" role="status">{statusNote||appearance.receiptDownloadNote||'Ảnh có thông tin người nhận. Trên điện thoại hỗ trợ chia sẻ, ấn Zalo sẽ mở hộp chọn gửi kèm ảnh; nếu không hỗ trợ sẽ tải ảnh dự phòng.'}</small></div>{error&&<p role="alert">{error}</p>}
+ <div {...mark('osSave')} style={toCss(appearance.receiptSaveTextStyle,{responsive:true})}><div className="order-receipt-save"><div><strong>{saveLabel}</strong><small>{tr(appearance.receiptSaveHint||'Giữ lại thông tin để tiện tra cứu')}</small></div>
+ <button className="receipt-download receipt-download-pill" type="button" aria-label={busy?tr('Đang tạo ảnh…'):saveLabel} title={saveLabel} aria-busy={busy} disabled={busy||(preview&&!onSelect)} onClick={preview&&onSelect?event=>{event.preventDefault();event.stopPropagation();onSelect('osSave');}:saveReceipt}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg><span>{tr('Tải ảnh')}</span></button></div>
+ <small className="receipt-download-note" role="status">{tr(statusNote||appearance.receiptDownloadNote||'Ảnh có thông tin người nhận. Trên điện thoại hỗ trợ chia sẻ, ấn Zalo sẽ mở hộp chọn gửi kèm ảnh; nếu không hỗ trợ sẽ tải ảnh dự phòng.')}</small></div>{error&&<p role="alert">{tr(error)}</p>}
  </div>;
 }

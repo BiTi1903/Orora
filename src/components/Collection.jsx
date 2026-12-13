@@ -1,7 +1,7 @@
 import { catalogPath } from "../lib/storefront-paths";
 import { flushSync } from "react-dom";
 import {useClassicLayout} from '../lib/storefront-layout';
-import {useLocale, translatePhrase} from "../lib/i18n";
+import {useStorefrontTranslate, useLocale, translatePhrase} from "../lib/i18n";
 import {secondaryProductImages} from "../lib/product-content";
 import { sectionIsEnabled } from "../lib/page-sections";
 import useStorefrontStock from '../hooks/useStorefrontStock';
@@ -51,6 +51,7 @@ function useCarouselMetrics(rootRef, phoneCount) {
 }
 
 function ProductCarousel({ products, cardStyles, preview, selectedElement, onSelect, keyMap = null, groupLayout = false, carouselSettings = {} }) {
+  const tr = useStorefrontTranslate({preview});
   const classic = useClassicLayout();
   const viewRef = useRef(null);
   const { perView, gap: measuredGap } = useCarouselMetrics(viewRef, classic || Number(carouselSettings.phoneCount) === 2 ? 2 : 1);
@@ -278,7 +279,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
       }}
     >
       {looping && (
-        <button type="button" className="gallery-nav prev" aria-label="Sản phẩm trước" onClick={goPrev}>
+        <button type="button" className="gallery-nav prev" aria-label={tr("Sản phẩm trước")} onClick={goPrev}>
           ‹
         </button>
       )}
@@ -333,7 +334,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
         })}
       </div>}
       {looping && (
-        <button type="button" className="gallery-nav next" aria-label="Sản phẩm sau" onClick={goNext}>
+        <button type="button" className="gallery-nav next" aria-label={tr("Sản phẩm sau")} onClick={goNext}>
           ›
         </button>
       )}

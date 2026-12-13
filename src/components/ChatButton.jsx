@@ -1,3 +1,4 @@
+import {useStorefrontTranslate} from "../lib/i18n";
 import { animateChatExit } from "../hooks/useChatEntrance";
 import {animateButtonPress, cancelButtonPress} from "../lib/button-press";
 import ChatHint from "./ChatHint";
@@ -15,6 +16,7 @@ const loadChatWindow = () => import("./ChatWindow").then((module) => { LoadedCha
 const LazyChatWindow = lazy(loadChatWindow);
 
 function ChatButton() {
+  const tr = useStorefrontTranslate();
   const home = useHomeContent();
   const { zalo } = contactLinks(home, "", home.productDetailStyles?.contactActions || {});
   const location = useLocation();
@@ -181,10 +183,10 @@ function ChatButton() {
         setChannel(zalo ? "choose" : "ai");
         setOpen(true);
       }}
-      aria-label={open ? "Đóng chat với ORORA" : "Chat với ORORA"}
+      aria-label={tr(open ? "Đóng chat với ORORA" : "Chat với ORORA")}
       aria-expanded={open}
       aria-controls={open ? panelId : undefined}
-      title="Trò chuyện với ORORA, kéo để di chuyển"
+      title={tr("Trò chuyện với ORORA, kéo để di chuyển")}
     >
       <span className="chat-icon" aria-hidden="true">{open ? "×" : "✦"}</span>
       <span className="chat-text">Trò chuyện cùng ORORA</span>

@@ -1,5 +1,5 @@
 import {StorefrontLayout, storefrontLayout} from './lib/storefront-layout';
-import {useLocale} from "./lib/i18n";
+import {useLocale,translatePhrase} from "./lib/i18n";
 import {translateVisiblePhrases} from "./lib/phrase-overrides";
 import {ButtonIconProvider} from "./components/ButtonIcon";
 import ButtonPressFeedback from './components/ButtonPressFeedback';
@@ -180,7 +180,7 @@ function App() {
         <Route path="/tra-cuu-don-hang" element={<main>{visible("navbar") && <Navbar />}{home.loading ? <RouteLoading/> : visible("ordertracking") ? <Suspense fallback={<RouteLoading/>}><OrderTracking /></Suspense> : <section className="product-not-found"><h1>Tra cứu đơn hàng đang tạm tắt</h1><p>Gửi mã đơn qua <a href="mailto:sales@ororavn.com">sales@ororavn.com</a> để ORORA kiểm tra tình trạng đơn.</p><Link to="/">Về trang chủ</Link></section>}{visible("footer") && <Footer />}</main>} />
         <Route path="/danh-gia" element={<main>{visible("navbar") && <Navbar />}<Suspense fallback={<RouteLoading/>}><ReviewPage /></Suspense>{visible("footer") && <Footer />}</main>} />
         <Route path="/chinh-sach" element={<main>{visible("navbar") && <Navbar />}<Suspense fallback={<RouteLoading/>}><PolicyPage /></Suspense>{visible("footer") && <Footer />}</main>} />
-        <Route path="*" element={<main>{visible("navbar") && <Navbar />}<section className="product-not-found"><h1 className="page-heading">Trang không tồn tại</h1><Link to="/">← Về trang chủ</Link></section>{visible("footer") && <Footer />}</main>} />
+        <Route path="*" element={<main>{visible("navbar") && <Navbar />}<section className="product-not-found"><h1 className="page-heading">{translatePhrase("Trang không tồn tại",locale)}</h1><Link to="/">{translatePhrase("← Về trang chủ",locale)}</Link></section>{visible("footer") && <Footer />}</main>} />
 
         {/* =========================
             PRODUCT DETAIL

@@ -114,3 +114,14 @@
   .translation-phrase-row { grid-template-columns: 1fr; }
   .translation-phrase-actions { justify-self: start; }
 }
+
+.translation-automatic {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  gap:12px; padding:16px; margin:0 0 18px;
+  background:var(--ad-surface-2,#fcf8fa); border:1px solid var(--a-line);
+  border-radius:var(--ad-r-md,10px);
+}
+.translation-automatic > div { flex:1 1 19rem; }
+.translation-automatic label { display:flex; align-items:center; gap:9px; font-weight:600; }
+.translation-automatic input { width:18px; height:18px; accent-color:var(--ad-primary); }
+.translation-automatic p { color:var(--ad-muted); margin:6px 0 0; font-size:13px; line-height:1.55; }

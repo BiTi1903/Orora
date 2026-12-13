@@ -1,3 +1,4 @@
+import {translatePhrase} from "../lib/i18n";
 import { useLayoutEffect, useId, useRef } from "react";
 import {
   POPUP_OPEN_EASING,
@@ -225,7 +226,7 @@ export default function ModalDialog({
           {!hideCloseButton && (
             <button
               type="button"
-              aria-label={closeLabel}
+              aria-label={translatePhrase(closeLabel)}
               disabled={closeDisabled}
               style={closeButtonStyle}
               onClick={onClose}

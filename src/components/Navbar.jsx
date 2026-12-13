@@ -36,10 +36,11 @@ function resolveHref(item, index) {
 }
 
 function NavDropdown({ children, label, items, onSelect }) {
+  const tr = useStorefrontTranslate();
   const [open, setOpen] = useState(false);
   const toggleRef = useRef(null);
   return <div className="nav-dropdown" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }} onKeyDown={(event) => { if (event.key === "Escape") { setOpen(false); toggleRef.current?.focus(); event.stopPropagation(); } }}>
-    <div className="nav-dropdown-heading">{children}<button ref={toggleRef} type="button" className="nav-dropdown-toggle" aria-label={`Mở danh sách ${label}`} aria-expanded={open} onClick={() => setOpen(!open)}><ButtonIcon name="navDropdown" defaultSize={12} allowHidden={false}/></button></div>
+    <div className="nav-dropdown-heading">{children}<button ref={toggleRef} type="button" className="nav-dropdown-toggle" aria-label={`${tr("Mở danh sách")} ${label}`} aria-expanded={open} onClick={() => setOpen(!open)}><ButtonIcon name="navDropdown" defaultSize={12} allowHidden={false}/></button></div>
     {open && <div className="nav-dropdown-panel">{items.map((entry) => entry.external ? <a key={entry.href} href={entry.href} target="_blank" rel="noreferrer" onClick={() => { setOpen(false); onSelect?.(); }}>{entry.label}<ButtonIcon name="navExternal" defaultSize={12}/></a> : <Link key={entry.href} to={entry.href} onClick={() => { setOpen(false); onSelect?.(); }}>{entry.label}</Link>)}</div>}
   </div>;
 }
@@ -101,6 +102,7 @@ function LanguageSwitcher({ settings = {}, preview = false, className = "", onSe
 }
 
 function NavbarQuickSearch() {
+  const tr = useStorefrontTranslate();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const wrapRef = useRef(null);
@@ -150,7 +152,7 @@ function NavbarQuickSearch() {
         ref={toggleRef}
         type="button"
         className="navbar-search-toggle"
-        aria-label="Tìm kiếm sản phẩm"
+        aria-label={tr("Tìm kiếm sản phẩm")}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
@@ -160,23 +162,23 @@ function NavbarQuickSearch() {
         </svg>
       </button>
       {open && (
-        <div className="navbar-search-popover" role="search" aria-label="Tìm kiếm nhanh sản phẩm">
+        <div className="navbar-search-popover" role="search" aria-label={tr("Tìm kiếm nhanh sản phẩm")}>
           <form className="navbar-search-form" onSubmit={onSubmit}>
             <input
               ref={inputRef}
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Tìm sản phẩm ORORA…"
-              aria-label="Nhập tên sản phẩm cần tìm"
+              placeholder={tr("Tìm sản phẩm ORORA…")}
+              aria-label={tr("Nhập tên sản phẩm cần tìm")}
             />
           </form>
           {loading && !products.length ? (
-            <p className="navbar-search-empty" role="status">Đang tải sản phẩm…</p>
+            <p className="navbar-search-empty" role="status">{tr("Đang tải sản phẩm…")}</p>
           ) : error && !products.length ? (
             <div className="navbar-search-empty" role="alert">
-              <p style={{ margin: "0 0 8px" }}>Chưa tải được danh sách sản phẩm.</p>
-              <button type="button" className="navbar-search-retry" onClick={retry}>Thử lại</button>
+              <p style={{ margin: "0 0 8px" }}>{tr("Chưa tải được danh sách sản phẩm.")}</p>
+              <button type="button" className="navbar-search-retry" onClick={retry}>{tr("Thử lại")}</button>
             </div>
           ) : matches.length > 0 ? (
             <div className="navbar-search-results">
@@ -190,13 +192,13 @@ function NavbarQuickSearch() {
                   {item.image && <img src={cdnSrc(item.image, THUMB)} alt="" loading="lazy" decoding="async" />}
                   <span>
                     <strong>{item.name}</strong>
-                    <small>{formatProductPrice(item.price) || "Liên hệ"}</small>
+                    <small>{formatProductPrice(item.price) || tr("Liên hệ")}</small>
                   </span>
                 </Link>
               ))}
             </div>
           ) : (
-            <p className="navbar-search-empty">Không tìm thấy sản phẩm phù hợp.</p>
+            <p className="navbar-search-empty">{tr("Không tìm thấy sản phẩm phù hợp.")}</p>
           )}
         </div>
       )}
@@ -358,7 +360,7 @@ function Navbar({
             className={`menu${menuOpen ? " menu--open" : ""}`}
             type="button"
             onClick={toggleMenu}
-            aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
+            aria-label={tr(menuOpen ? "Đóng menu" : "Mở menu")}
             aria-expanded={menuOpen}
             style={{ visibility: menuOpen ? "hidden" : undefined }}
             tabIndex={menuOpen ? -1 : 0}
@@ -379,7 +381,7 @@ function Navbar({
           <Link to="/" className="logo" onClick={closeMenu}>
             {logo}<span></span>
           </Link>
-          <button type="button" className="drawer-close" aria-label="Đóng menu" onClick={closeMenu}>×</button>
+          <button type="button" className="drawer-close" aria-label={tr("Đóng menu")} onClick={closeMenu}>×</button>
         </div>
 
         {showLanguages && <div className="mobile-drawer-lang">

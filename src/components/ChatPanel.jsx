@@ -1,3 +1,4 @@
+import {useStorefrontTranslate} from "../lib/i18n";
 import { sectionLink } from "../lib/storefront-paths";
 import "../styles/chat-panel.css";
 import useChatEntrance from "../hooks/useChatEntrance";
@@ -88,10 +89,11 @@ export default function ChatPanel({
     log = useRef(null),
     followLatest = useRef(true);
   const titleId = useId();
-  const label = (key) =>
+  const tr = useStorefrontTranslate();
+  const label = (key) => tr(
     typeof settings.labels?.[key] === "string" && settings.labels[key].trim()
       ? settings.labels[key].trim().slice(0, 120)
-      : CHAT_LABELS[key];
+      : CHAT_LABELS[key]);
   const mode = [...messages].reverse().find((m) => m.role === "assistant")?.mode || metadata?.mode;
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -182,13 +184,13 @@ export default function ChatPanel({
             reset();
             setInput("");
           }}
-          aria-label="Bắt đầu cuộc trò chuyện mới"
-          title="Cuộc trò chuyện mới"
+          aria-label={tr("Bắt đầu cuộc trò chuyện mới")}
+          title={tr("Cuộc trò chuyện mới")}
           disabled={!messages.length && !input}
         >
           ↺
         </button>
-        <button type="button" className="orora-chat-icon-button" onClick={onClose} aria-label="Đóng chat">
+        <button type="button" className="orora-chat-icon-button" onClick={onClose} aria-label={tr("Đóng chat")}>
           ×
         </button>
       </header>
@@ -201,7 +203,7 @@ export default function ChatPanel({
         className="orora-chat-log"
         role="log"
         tabIndex={-1}
-        aria-label="Cuộc trò chuyện với ORORA"
+        aria-label={tr("Cuộc trò chuyện với ORORA")}
         aria-live="polite"
         aria-relevant="additions"
       >
@@ -213,7 +215,7 @@ export default function ChatPanel({
           <p>{settings.greeting}</p>
         </div>
         {!messages.length && (
-          <div className="orora-chat-starters" aria-label="Chọn nhu cầu tư vấn">
+          <div className="orora-chat-starters" aria-label={tr("Chọn nhu cầu tư vấn")}>
             {settings.starters.map((item, index) => (
               <button
                 type="button"
@@ -314,7 +316,7 @@ export default function ChatPanel({
           }}
         >
           <textarea
-            aria-label="Tin nhắn của bạn"
+            aria-label={tr("Tin nhắn của bạn")}
             rows={2}
             maxLength={CHAT_MESSAGE_LIMIT}
             placeholder={settings.placeholder}
@@ -327,7 +329,7 @@ export default function ChatPanel({
               }
             }}
           />
-          <button type="submit" aria-label="Gửi tin nhắn" disabled={sending || !input.trim()}>
+          <button type="submit" aria-label={tr("Gửi tin nhắn")} disabled={sending || !input.trim()}>
             <svg
               width="19"
               height="19"

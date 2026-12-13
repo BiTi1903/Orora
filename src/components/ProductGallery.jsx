@@ -1,3 +1,4 @@
+import {useStorefrontTranslate} from "../lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import GalleryImage from "./GalleryImage";
 import { cdnSrc, THUMB, productMainImage } from "../lib/image-cdn";
@@ -23,6 +24,7 @@ export default function ProductGallery({
   setActiveImageIndex,
   setLightboxOpen,
 }) {
+  const tr = useStorefrontTranslate({preview});
   const imageBoxRef = useRef(null);
   const lastTouchAtRef = useRef(0);
   const [zoomActive, setZoomActive] = useState(false);
@@ -294,7 +296,7 @@ export default function ProductGallery({
             <button
               type="button"
               className="product-image-nav prev"
-              aria-label="Ảnh trước"
+              aria-label={tr("Ảnh trước")}
               onMouseEnter={(event) => { event.stopPropagation(); setZoomActive(false); }}
               onClick={(event) => { event.stopPropagation(); setZoomActive(false); stepMainImage(-1); }}
             >
@@ -303,7 +305,7 @@ export default function ProductGallery({
             <button
               type="button"
               className="product-image-nav next"
-              aria-label="Ảnh sau"
+              aria-label={tr("Ảnh sau")}
               onMouseEnter={(event) => { event.stopPropagation(); setZoomActive(false); }}
               onClick={(event) => { event.stopPropagation(); setZoomActive(false); stepMainImage(1); }}
             >
@@ -318,8 +320,8 @@ export default function ProductGallery({
           <button
             type="button"
             className="product-image-zoom-hint"
-            aria-label="Phóng to ảnh toàn màn hình"
-            title="Xem toàn màn hình"
+            aria-label={tr("Phóng to ảnh toàn màn hình")}
+            title={tr("Xem toàn màn hình")}
             onMouseEnter={(event) => { event.stopPropagation(); setZoomActive(false); }}
             onClick={(event) => {
               event.stopPropagation();
@@ -362,7 +364,7 @@ export default function ProductGallery({
             <button
               type="button"
               className="product-detail-thumb-peek prev"
-              aria-label="Ảnh phụ trước"
+              aria-label={tr("Ảnh phụ trước")}
               onClick={(e) => {
                 e.stopPropagation();
                 promoteToMain(prevThumb, false);
@@ -377,7 +379,7 @@ export default function ProductGallery({
           <div
             className="product-detail-thumbs"
             role="tablist"
-            aria-label="Ảnh phụ"
+            aria-label={tr("Ảnh phụ")}
             style={thumbsGridStyle}
           >
             {visibleThumbs.map((src, i) => {
@@ -392,7 +394,7 @@ export default function ProductGallery({
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  aria-label={`Ảnh phụ ${thumbPool.indexOf(src) + 1}`}
+                  aria-label={`${tr("Ảnh phụ")} ${thumbPool.indexOf(src) + 1}`}
                   className={`product-detail-thumb${isActive ? " is-active" : ""}`}
                   style={{
                     ...thumbBtnBaseStyle,
@@ -414,7 +416,7 @@ export default function ProductGallery({
             <button
               type="button"
               className="product-detail-thumb-peek next"
-              aria-label="Ảnh phụ sau"
+              aria-label={tr("Ảnh phụ sau")}
               onClick={(e) => {
                 e.stopPropagation();
                 promoteToMain(nextThumb, false);

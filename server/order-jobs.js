@@ -217,5 +217,10 @@ export async function runDueJobs({ db, sendMail, env, now, fetchImpl }) {
   await step("paymentReminders", () => runPaymentReminders({ db, sendMail, env, now }));
   await step("cartReminders", () => runCartReminders({ db, sendMail, env, now }));
   if (previous.reviewsDue) await step("reviewInvites", () => runReviewInvites({ db, sendMail, env, now }));
+  // Run last. A provider failure must never prevent payment or notification work.
+  if (now() - clockMs < 25000) await step("translations", async () => {
+    const {processTranslations} = await import("./translation-jobs.js");
+    return processTranslations({db,env,fetchImpl,now});
+  });
   return { ok: true, ...results };
 }
