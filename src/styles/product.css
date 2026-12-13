@@ -137,28 +137,47 @@
 .product-slideshow-dots {
   position: absolute;
   left: 50%;
-  bottom: 14px;
+  bottom: 2px;
   z-index: 5;
   display: flex;
-  gap: 7px;
+  width: max-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
   transform: translateX(-50%);
 }
 
+/* Keep the tap targets stationary while the selected marker grows. */
 .product-slideshow-dots button {
-  width: 7px;
-  height: 7px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.product-slideshow-dots button::before {
+  content: "";
+  width: 7px;
+  height: 7px;
   border-radius: 99px;
   background: rgba(255, 255, 255, 0.62);
   box-shadow: 0 1px 4px rgba(80, 20, 40, 0.18);
-  cursor: pointer;
-  transition: width 0.35s ease, background 0.35s ease;
+  transition: transform 0.35s ease, background-color 0.35s ease;
 }
 
-.product-slideshow-dots button.is-active {
-  width: 18px;
+.product-slideshow-dots button.is-active::before {
+  transform: scaleX(2.57);
   background: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-slideshow-dots button::before { transition: none; }
 }
 
 /* =====================================================

@@ -211,3 +211,23 @@ test('early shop and product photo work before live settings, while checkout wai
  expect(await photo.evaluate(node=>node===window.previousImage)).toBe(true);
  await fit(page);
 });
+
+test('story photo controls keep their tap area and position when the active photo changes', async ({ page }) => {
+  await mount(page, `import Slides from '/src/components/ProductSlideshow.jsx';
+    import '/src/styles/product.css';
+    ${render("R.createElement('div',{style:{height:320,width:260,position:'relative'}},R.createElement(Slides,{images:['/preview/product.svg?one','/preview/product.svg?two','/preview/product.svg?three'],autoPlay:false}))")}`);
+  const dots = page.locator('.product-slideshow-dots button');
+  const positions = () => dots.evaluateAll(nodes => nodes.map(node => {
+    const {x, y, width, height} = node.getBoundingClientRect();
+    return {x, y, width, height};
+  }));
+  await expect(dots).toHaveCount(3);
+  const before = await positions();
+  for (const box of before) {
+    expect(box.width).toBeGreaterThanOrEqual(24);
+    expect(box.height).toBeGreaterThanOrEqual(24);
+  }
+  await dots.nth(1).click({position:{x:4,y:4}});
+  await expect(dots.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  expect(await positions()).toEqual(before);
+});
