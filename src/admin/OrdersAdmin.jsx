@@ -1,3 +1,4 @@
+import { needsReconciliation } from "../lib/payment-display.js";
 import TranslationHelp from "./TranslationHelp";
 import { useConfirm } from "./confirm-context";
 import { ORDER_STATUSES as STATUSES } from "../lib/order-tracking";
@@ -46,7 +47,7 @@ const itemCount = (order) => packingSlipItems(order).reduce((total, line) => tot
 // Nhãn thanh toán ngắn cho cột bảng; màu theo trạng thái (đã thu / hoàn / chưa thu).
 const paymentTone = (order) => order.paymentStatus === "refunded" ? "refunded" : order.paymentStatus === "paid" ? "paid" : "unpaid";
 const MAIL_ISSUES = new Set(["failed", "unknown", "stuck"]);
-const needsReconciliation = order => Boolean(order.paymentReview || order.payos?.exception);
+const statusQuery = status => status === "review" ? { paymentExceptions: "1" } : { status };
 
 // Cài đặt phiếu giao hàng nằm trong module riêng (Firestore) để trang Đơn hàng chỉ tải khi cần in.
 const loadSlipSettings = () => import("./packing-slip-api").then((api) => api.getPackingSlipSettings());
@@ -111,13 +112,13 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
     return () => { alive = false; };
   }, [refreshKey]);
   useEffect(() => {
-    if (statusFilter === "all" || statusFilter === "review") return;
+    if (statusFilter === "all") return;
     const controller = new AbortController();
-    orderRequest(null, { status: statusFilter }, { signal: controller.signal }).then((data) => {
+    orderRequest(null, statusQuery(statusFilter), { signal: controller.signal }).then((data) => {
       if (!controller.signal.aborted && Array.isArray(data?.orders)) {mergeOrders(data.orders);setStatusPage({status:statusFilter,cursor:data.nextCursor});}
     }).catch(error => {if(!controller.signal.aborted)setNotice({error:true,text:error.message});});
     return () => controller.abort();
-  }, [statusFilter]);
+  }, [statusFilter, refreshKey]);
   useEffect(() => {
     if (!pendingRequest?.allStatuses || !pendingRequest.id) return;
     const requestId = ++sequence.current.value;
@@ -196,15 +197,16 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
       if (!await confirm(cancelNote, { title: "Xác nhận hủy đơn", confirmLabel: "Hủy đơn", danger: true })) return;
       if (willMail) patch = { ...patch, notifyCustomer: true };
     } else if (patch.status === "completed" && order.status !== "completed") {
-      if (!await confirm(`Đánh dấu hoàn tất đơn ${order.code}? Thao tác này sẽ ghi nhận đã thanh toán, trừ kho (nếu chưa trừ) và không thể lùi trạng thái.`, { title: "Xác nhận hoàn tất đơn", confirmLabel: "Hoàn tất" })) return;
+      if (!await confirm(`Đánh dấu hoàn tất đơn ${order.code}? ${order.paymentStatus === "refunded" ? "Đơn sẽ giữ nguyên trạng thái đã hoàn đủ tiền." : "Thao tác này sẽ ghi nhận đã thanh toán, trừ kho (nếu chưa trừ) và không thể lùi trạng thái."}`, { title: "Xác nhận hoàn tất đơn", confirmLabel: "Hoàn tất" })) return;
     }
     return perform(async () => {
-      if (patch.status === "completed") patch = { ...patch, paymentStatus: "paid" };
+      if (patch.status === "completed" && order.paymentStatus !== "refunded") patch = { ...patch, paymentStatus: "paid" };
       const localPatch = { ...patch };
       delete localPatch.notifyCustomer;
       const previous = Object.fromEntries(Object.keys(localPatch).map((key) => [key, order[key]]));
       patchLocal(order.id, localPatch);
       try { const result = await orderRequest({ id: order.id, ...patch }); if (result.inventory) patchLocal(order.id, { inventory: result.inventory });
+        if (result.paymentStatus) patchLocal(order.id, { paymentStatus: result.paymentStatus });
         if (result.trackingCode !== undefined || result.internalNote !== undefined) {
           patchLocal(order.id, { ...(result.trackingCode !== undefined ? { trackingCode: result.trackingCode } : {}), ...(result.internalNote !== undefined ? { internalNote: result.internalNote } : {}) });
         }
@@ -436,8 +438,8 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
     </MoreMenu></div></div>
     {notice && !selected && <p role="status" className={notice.error ? "admin-error" : "admin-success"}>{notice.text}{mailScanSummary && ((mailScanSummary.bounced?.length || 0) + (mailScanSummary.failed?.length || 0) > 0) && mailFilter !== "error" && <>{" "}<button type="button" className="admin-btn" style={{ marginLeft: 8, minHeight: 28, padding: "2px 10px", fontSize: 12 }} onClick={() => setMailFilter("error")}>Lọc xem thư lỗi</button></>}</p>}
     {!ready ? <p className="admin-muted">Đang tải dữ liệu đơn hàng…</p> : <>
-      {statusFilter==="review" && <p role="status" className="admin-muted">Đối soát trong các đơn đã tải.{cursor?" Bấm Tải thêm đơn để kiểm tra các đơn cũ hơn.":""}</p>}
-      <div className="order-status-tabs" role="group" aria-label="Lọc trạng thái đơn hàng">{[["all", "Tất cả"], ["review", "Cần đối soát"], ...Object.entries(STATUSES)].map(([key, label]) => <button key={key} type="button" aria-pressed={statusFilter === key} onClick={() => setStatusFilter(key)}>{label}<span>{key === "review" ? orders.filter(needsReconciliation).length : statusCounts?.[key] ?? (key === "all" ? orders.length : orders.filter((order) => order.status === key).length)}</span></button>)}</div>
+      {statusFilter==="review" && <p role="status" className="admin-muted">{statusPage?.status!=="review"?"Đang tải giao dịch cần đối soát…":statusPage.cursor?"Còn giao dịch cũ hơn. Bấm Tải thêm đơn cùng trạng thái để kiểm tra.":"Đã tải danh sách giao dịch cần đối soát."}</p>}
+      <div className="order-status-tabs" role="group" aria-label="Lọc trạng thái đơn hàng">{[["all", "Tất cả"], ["review", "Cần đối soát"], ...Object.entries(STATUSES)].map(([key, label]) => <button key={key} type="button" aria-pressed={statusFilter === key} onClick={() => setStatusFilter(key)}>{label}<span>{key === "review" ? (statusPage?.status==="review" ? orders.filter(needsReconciliation).length+(statusPage.cursor?"+":"") : "…") : statusCounts?.[key] ?? (key === "all" ? orders.length : orders.filter((order) => order.status === key).length)}</span></button>)}</div>
       <div className="admin-order-filter-bar">
         <div className="admin-field"><label htmlFor="order-search">Tìm đơn hàng</label><input id="order-search" type="search" placeholder="Mã đơn OW_..., SĐT, email hoặc tên" value={search} onChange={(event) => { setSearch(event.target.value); setSearchPage(null); }} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing && search.trim()) { event.preventDefault(); searchOnServer(); } }} /></div>
 
@@ -485,11 +487,11 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
       </div>}
       {pageCount > 1 && <div className="admin-pagination" aria-label="Phân trang đơn hàng"><span>Trang {activePage} / {pageCount} · {visibleOrders.length} đơn phù hợp</span><div className="admin-actions"><button type="button" className="admin-btn" disabled={activePage <= 1} onClick={() => setPage(activePage - 1)}>Trang trước</button><button type="button" className="admin-btn" disabled={activePage >= pageCount} onClick={() => setPage(activePage + 1)}>Trang sau</button></div></div>}
       {statusPage?.status===statusFilter && statusPage.cursor && <button className="admin-btn" disabled={busy} onClick={()=>perform(async()=>{
-        const data=await orderRequest(null,{status:statusFilter,cursor:statusPage.cursor});
+        const data=await orderRequest(null,{...statusQuery(statusFilter),cursor:statusPage.cursor});
         mergeOrders(data.orders);
         setStatusPage(current=>current===statusPage?{status:statusFilter,cursor:data.nextCursor}:current);
       })}>Tải thêm đơn cùng trạng thái</button>}
-      {(statusFilter==="all" || statusFilter==="review") && cursor && <button className="admin-btn" disabled={busy} onClick={() => perform(async () => { extended.current = true; const data = await orderRequest(null, { cursor }); setOrders((items) => [...new Map([...items, ...data.orders].map((item) => [item.id, item])).values()]); setCursor(data.nextCursor); })}>Tải thêm đơn</button>}
+      {statusFilter==="all" && cursor && <button className="admin-btn" disabled={busy} onClick={() => perform(async () => { extended.current = true; const data = await orderRequest(null, { cursor }); setOrders((items) => [...new Map([...items, ...data.orders].map((item) => [item.id, item])).values()]); setCursor(data.nextCursor); })}>Tải thêm đơn</button>}
     </>}
     {selected && <ModalDialog title={`Đơn ${selected.code}`} className="admin-order-modal admin-order-fullscreen" onClose={() => { sequence.current.value++; setDetail(null); }}><article aria-busy={busy || detail.loading} className="admin-order-detail" aria-label={`Chi tiết đơn ${selected.code}`}>
       {notice && <p role="status" className={notice.error ? "admin-error" : "admin-success"}>{notice.text}</p>}
@@ -518,9 +520,9 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
           <section className="admin-detail-box" aria-label="Thanh toán">
             <h3>Thanh toán</h3>
             <p>{PAYMENT_LABELS[selected.paymentMethod] || selected.paymentMethod}</p>
-            {selected.paymentMethod==="bank_transfer" && selected.paymentStatus!=="paid" && !selected.payos?.qrCode && selected.paymentLinkState!=="pending" && <p className="admin-muted">Đơn dùng VietQR tĩnh. Kiểm tra sao kê trước khi xác nhận thanh toán.</p>}
-            {selected.payos?.exception && <p role="status" className="admin-error">Cần đối soát PayOS · {selected.payos.exception.amount?.toLocaleString("vi-VN")} ₫ · {selected.payos.exception.reference}{selected.payos.exception.type === "inventory_shortage" ? " · Đã nhận tiền nhưng chưa trừ được kho: cập nhật Kiểm kho rồi chuyển đơn sang Đang giao." : ""}</p>}
-            <label className="admin-check"><input type="checkbox" checked={selected.paymentStatus === "paid"} disabled={busy || detail.loading || selected.status === "completed" || selected.status === "cancelled" || (selected.paymentStatus === "paid" && selected.inventory?.state === "deducted")} onChange={(event) => update(selected, { paymentStatus: event.target.checked ? "paid" : "unpaid" })} />Đã thanh toán</label>
+            {selected.paymentMethod==="bank_transfer" && selected.paymentStatus==="unpaid" && !selected.payos?.qrCode && selected.paymentLinkState!=="pending" && <p className="admin-muted">Đơn dùng VietQR tĩnh. Kiểm tra sao kê trước khi xác nhận thanh toán.</p>}
+            {needsReconciliation(selected) && selected.payos?.exception && <p role="status" className="admin-error">Cần đối soát PayOS · {selected.payos.exception.type==="after_refund"?"Tiền về sau khi hoàn tiền · ":""}{selected.payos.exception.amount?.toLocaleString("vi-VN")} ₫ · {selected.payos.exception.reference}{selected.payos.exception.type === "inventory_shortage" ? " · Đã nhận tiền nhưng chưa trừ được kho: cập nhật Kiểm kho rồi chuyển đơn sang Đang giao." : ""}</p>}
+            <label className="admin-check"><input type="checkbox" checked={selected.paymentStatus === "paid"} disabled={busy || detail.loading || selected.status === "completed" || selected.status === "cancelled" || selected.paymentStatus === "refunded" || (selected.paymentStatus === "paid" && selected.inventory?.state === "deducted")} onChange={(event) => update(selected, { paymentStatus: event.target.checked ? "paid" : "unpaid" })} />Đã thanh toán</label>
             <RefundPanel key={selected.id} order={selected} busy={busy || detail.loading} onRefund={async (form) => {
               let ok = false;
               await perform(async () => {

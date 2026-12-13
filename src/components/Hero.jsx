@@ -42,7 +42,7 @@ function Hero({
   }, []);
   const [i, setI] = useState(0);
   const [paintedImage,setPaintedImage]=useState("");
-  const fontState=useHeroFonts();
+  const fontState=useHeroFonts(section);
   const hs=c.heroStyles||{};
   const accent = toCss(heroAccentStyle(hs.rotatorAccent), {responsive:true});
   const shared = hs.pinkActions ?? hs.classicActions ?? {};

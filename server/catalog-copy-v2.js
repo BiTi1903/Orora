@@ -50,3 +50,7 @@ export function catalogCopyPatch(id,data) {
  if(changed)patch.detailSections=sections;
  return Object.keys(patch).length?{...patch,translationSheet:sheet}:null;
 }
+
+export function hasVietnameseArtwork(image) {
+  return typeof image === "string" && Object.hasOwn(captions, image.split("/").pop());
+}

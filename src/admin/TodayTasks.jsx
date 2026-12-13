@@ -1,3 +1,4 @@
+import { needsReconciliation } from "../lib/payment-display.js";
 import { LOW_STOCK_THRESHOLD } from '../lib/stock';
 import { useEffect, useState } from 'react';
 import { auth } from '../lib/firebaseAuth';
@@ -21,12 +22,12 @@ const issueLabels = {
 function taskRows(kind, page) {
   if (kind !== 'mail') {
     // Chỉ đơn có ngoại lệ PayOS mới thuộc nhóm đối soát; bỏ qua bản ghi thiếu dữ liệu thay vì làm lỗi cả bảng.
-    return (page.orders || []).filter((o) => kind !== 'payments' || o?.payos?.exception).map((o) => ({
+    return (page.orders || []).filter((o) => kind !== 'payments' || (o?.payos?.exception && needsReconciliation(o))).map((o) => ({
       key: o.id,
       orderId: o.id,
       code: o.code,
       when: kind === "payments" ? o.payos.exception.at : o.createdAt,
-      reason: kind==='payments' ? ({cancelled:'Tiền về sau khi hủy', processing:'Đang chờ đối soát PayOS', underpaid:'Chuyển thiếu tiền', already_paid:'Có thêm giao dịch sau khi đã thanh toán',inventory_shortage:'Đã nhận tiền nhưng thiếu tồn kho'})[o.payos?.exception?.type] : 'Chưa xác nhận',
+      reason: kind==='payments' ? ({after_refund:'Tiền về sau khi hoàn tiền',cancelled:'Tiền về sau khi hủy', processing:'Đang chờ đối soát PayOS', underpaid:'Chuyển thiếu tiền', already_paid:'Có thêm giao dịch sau khi đã thanh toán',inventory_shortage:'Đã nhận tiền nhưng thiếu tồn kho'})[o.payos?.exception?.type] : 'Chưa xác nhận',
       detail:kind==='payments' ? [formatVnd(o.payos.exception.amount),o.payos.exception.reference].filter(Boolean).join(' · ') : undefined,
       customerName: o.customer?.name || '',
       totalAmount: o.totalAmount ?? null,

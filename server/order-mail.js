@@ -582,7 +582,7 @@ export async function sendReviewInviteMail({ db, orderId, sendMail, env = proces
 }
 
 // Nhắc giỏ hàng bỏ dở: dựng "đơn nháp" từ sản phẩm hiện tại để hiện tên, ảnh, giá; gửi tối đa 1 lần.
-export async function sendCartReminderMail({ db, draftId, sendMail, env = process.env, dueBefore = Infinity, expectedEmail }) {
+export async function sendCartReminderMail({ db, draftId, sendMail, env = process.env, dueBefore = Infinity, expectedEmail, expectedRevision }) {
   const draftRef = db.collection("checkoutDrafts").doc(draftId);
   const preset = findMailPreset("cart_reminder");
   const templateRef = db.collection("newsletterTemplates").doc(preset.id);
@@ -593,10 +593,10 @@ export async function sendCartReminderMail({ db, draftId, sendMail, env = proces
     /* default */
   }
   const claimed = await db.runTransaction(async (tx) => {
-    const [draft, saved] = await tx.getAll(draftRef, templateRef);
-    if (!draft.exists) return null;
+    const [draft, saved, orderSnapshot] = await tx.getAll(draftRef, templateRef, db.collection("orders").doc(draftId));
+    if (!draft.exists || orderSnapshot.exists) return null;
     const data = draft.data();
-    if (data.reminder?.sentAt || data.reminder?.skipped || data.convertedAt || !validOrderEmail(data.email) ||
+    if ((expectedRevision !== undefined && expectedRevision !== (data.revision || 0)) || data.reminder?.sentAt || data.reminder?.skipped || data.convertedAt || !validOrderEmail(data.email) ||
         (expectedEmail && data.email !== expectedEmail) || millis(data.updatedAt) > dueBefore) return null;
     const productSnaps = await tx.getAll(
       ...data.items.map((item) => db.collection("products").doc(item.productId)),
@@ -606,6 +606,7 @@ export async function sendCartReminderMail({ db, draftId, sendMail, env = proces
       if (!product.exists || product.data().active === false) return [];
       const info = product.data();
       const variant = selectedVolumeOption(productVolumeOptions(info), item.variantId);
+      if (item.variantId && variant?.id !== item.variantId) return [];
       const priceText = volumePriceText(info, variant);
       return [
         {

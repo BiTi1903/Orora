@@ -25,3 +25,20 @@ test('checkout shows the reminder notice under the email field only when reminde
  await expect.poll(()=>saved.length).toBe(1);
  expect(saved[0]).toMatchObject({action:'saveCheckoutDraft',email:'an@example.com',name:'Nguyễn An',items:[{productId:'1',variantId:'',quantity:1}]});
 });
+
+test('editing and clearing an email revokes the saved recipient immediately',async({page})=>{
+ const writes=[];
+ await page.route('**/api/orders',route=>{writes.push(route.request().postDataJSON());return route.fulfill({json:{ok:true}});});
+ await mount(page,`import Order from '/src/components/OrderForm.jsx';${render("R.createElement(Order,{product:{id:'1',name:'SP',price:'100000'},home:{},onClose:()=>{}})")}`);
+ const email=page.locator('input[name=email]');
+ await email.fill('old@example.com');
+ await email.blur();
+ await email.fill('');
+ await expect.poll(()=>writes.length).toBe(2);
+ await email.fill('new@example.com');
+ await email.blur();
+ await expect.poll(()=>writes.length).toBe(3);
+ writes.sort((a,b)=>a.revision-b.revision);
+ expect(writes[1]).toMatchObject({draftId:writes[0].draftId,revision:2,clear:true});
+ expect(writes[2]).toMatchObject({draftId:writes[0].draftId,revision:3,email:'new@example.com'});
+});

@@ -126,6 +126,27 @@ export default function OrderForm({
   const cartReminder = home.cartReminders?.enabled !== false;
   const lastForm = useRef(null);
   const draftSent = useRef("");
+  const draftRevision = useRef(0);
+  const draftEmail = useRef("");
+  const sendDraft = useCallback((data) => {
+    const revision = ++draftRevision.current;
+    fetch("/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      keepalive: true,
+      body: JSON.stringify({ action: "saveCheckoutDraft", draftId: requestId.current, revision, ...data }),
+    }).then(async response => {
+      if (!response.ok || (await response.json()).throttled) throw Error("draft");
+    }).catch(() => {
+      if (draftRevision.current === revision) draftSent.current = "";
+    });
+  }, []);
+  const clearOldRecipient = useCallback(value => {
+    if (!draftEmail.current || draftEmail.current === value.trim().toLowerCase()) return;
+    draftEmail.current = "";
+    draftSent.current = "";
+    sendDraft({ clear: true });
+  }, [sendDraft]);
   const draftState = useRef({});
   useEffect(() => {
     draftState.current = { isMulti, normalizedItems, activeProduct, variantId, quantity, cartReminder };
@@ -160,14 +181,10 @@ export default function OrderForm({
       const key = JSON.stringify([email, name, items]);
       if (key === draftSent.current) return;
       draftSent.current = key;
-      fetch("/api/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        keepalive: true,
-        body: JSON.stringify({ action: "saveCheckoutDraft", draftId: requestId.current, email, name, items }),
-      }).catch(() => {});
+      draftEmail.current = email;
+      sendDraft({ email, name, items });
     };
-  }, []);
+  }, [sendDraft]);
   const methods = useMemo(() => availablePaymentMethods(home), [home]);
   const unitPrice = isMulti ? null : parseVndPrice(priceText);
   const subtotal = isMulti
@@ -355,6 +372,7 @@ export default function OrderForm({
               saveDraftRef.current?.();
             },
             emailChanged: (value) => {
+              clearOldRecipient(value);
               if (quoteRequest.current || (quote && value.trim().toLowerCase() !== quote.email)) {
                 invalidateQuote();
                 setPromoMessage(tr("Email đã thay đổi. Hãy bấm Áp dụng lại mã ưu đãi."));

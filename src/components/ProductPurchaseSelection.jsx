@@ -22,6 +22,8 @@ export default function ProductPurchaseSelection({
   const id = useId();
   const isAdmin = typeof window !== "undefined" && window.location?.pathname?.startsWith("/admin");
   const tr = useStorefrontTranslate({ preview: isAdmin });
+  const unitLabel = labels.volume ?? "Dung tích";
+  const byWeight = options.every(option => /[0-9]\s*(?:mg|g|kg)$/i.test(option.label));
   const changeQuantity = (amount) =>
     onQuantityChange(Math.min(MAX_ORDER_QUANTITY, Math.max(1, (Number(quantity) || 1) + amount)));
   return (
@@ -29,7 +31,7 @@ export default function ProductPurchaseSelection({
       {options.length > 0 && (
         <fieldset className="product-volume-options" disabled={volumeDisabled}>
           <legend {...textProps("pdSelectionLabel", "selectionLabel")}>
-            {tr(labels.volume ?? "Dung tích")}
+            {tr(byWeight && ["Dung tích","Volume","容量"].includes(unitLabel) ? "Khối lượng" : unitLabel)}
           </legend>
           <div className="product-volume-choices">
             {options.map((option) => (

@@ -1,3 +1,4 @@
+import { correctPublishedCatalog } from "./catalog-corrections.js";
 import { paymentReview, automaticLink, canRemind, unpaidOrderSettings } from "./payment-state.js";
 // Việc chạy định kỳ (cron): nhắc thanh toán, nhắc giỏ bỏ dở, mời đánh giá, tự hủy đơn quá hạn.
 import { dispatchZalo } from "./zalo-orders.js";
@@ -73,11 +74,15 @@ export async function runCartReminders({ db, sendMail, env, now }) {
       ]);
       const ordered = order.exists || recent.length > 0;
       if (ordered || subscriber.data()?.status === "unsubscribed") {
-        await doc.ref.set({ convertedAt: ordered ? new Date(clockMs) : null, reminder: { skipped: ordered ? "ordered" : "unsubscribed", at: new Date(clockMs) } }, { merge: true });
+        await db.runTransaction(async tx => {
+          const latest = (await tx.get(doc.ref)).data();
+          if (latest?.email !== draft.email || latest.revision !== draft.revision || latest.reminder?.sentAt) return;
+          tx.set(doc.ref, { convertedAt: ordered ? new Date(clockMs) : null, reminder: { skipped: ordered ? "ordered" : "unsubscribed", at: new Date(clockMs) } }, { merge: true });
+        });
         skipped += 1;
         continue;
       }
-      const outcome = await sendCartReminderMail({ db, draftId: doc.id, sendMail, env, dueBefore, expectedEmail: draft.email });
+      const outcome = await sendCartReminderMail({ db, draftId: doc.id, sendMail, env, dueBefore, expectedEmail: draft.email, expectedRevision: draft.revision || 0 });
       if (outcome?.skipped) skipped++;
       if (outcome?.state === "accepted") sent += 1;
     } catch {
@@ -207,11 +212,12 @@ export async function runDueJobs({ db, sendMail, env, now, fetchImpl }) {
     if (millis(state.at) > clockMs - 60000) return null;
     const reviewsDue = millis(state.reviewsAt) <= clockMs - HOUR;
     tx.set(lock, { at: new Date(clockMs), ...(reviewsDue ? { reviewsAt: new Date(clockMs) } : {}) }, { merge: true });
-    return { reviewsDue };
+    return { reviewsDue, catalogLabelsV3: state.catalogLabelsV3 };
   });
   if (!previous) return { ok: true, skipped: "recent" };
   const results = {};
   const step = async (name, task) => { try { results[name] = await task(); } catch { results[name] = { ok: false }; console.error("Due job failed:", name); } };
+  if (!previous.catalogLabelsV3) await step("catalog", () => correctPublishedCatalog(db));
   await step("zalo", () => dispatchZalo({ db, env, fetchImpl }));
   await step("unpaidCancel", () => runUnpaidAutoCancel({ db, sendMail, env, now, fetchImpl }));
   await step("paymentReminders", () => runPaymentReminders({ db, sendMail, env, now }));

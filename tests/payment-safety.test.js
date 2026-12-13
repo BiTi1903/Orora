@@ -56,6 +56,9 @@ test("PayOS payment is recorded even when stock is missing, and stock is settled
   const stock = (await db.collection("inventory").doc("serum").get()).data();
   assert.equal(stock.quantity, 3);
   assert.equal(stock.reserved, 0);
+  const resolved = db.doc("orders/" + body.requestId);
+  assert.equal((await resolved.get()).data().payos.exception, null);
+  assert.equal((await resolved.collection("paymentExceptions").get()).docs.length, 1);
   assert.equal((await db.collection("orders").doc(body.requestId).get()).data().inventory.state, "deducted");
 });
 
@@ -220,4 +223,36 @@ test("refunds are refused for unpaid orders", async () => {
   await admin({ method: "POST", headers: { ...HEADERS, authorization: "Bearer t" }, body: { action: "refundOrder", id: body.requestId, requestId: randomUUID(), amount: 1000, method: "cash" } }, res);
   assert.equal(res.statusCode, 409);
   assert.match(res.body.message, /đã thanh toán/);
+});
+
+test("full refunds survive PayOS retries, later transfers and order completion", async () => {
+  const db = memoryDb();
+  await seed(db);
+  await db.doc("inventory/serum").set({ quantity: 10, version: 1 });
+  const handler = createOrderHandler({ getDb: () => db, env: ENV, fetchImpl: payosFetch });
+  const body = orderBody();
+  await handler({ method: "POST", headers: HEADERS, query: {}, body }, response());
+  const ref = db.doc("orders/" + body.requestId);
+  const order = (await ref.get()).data();
+  await webhook(handler, order);
+  const admin = createAdminOrdersHandler({ getDb: () => db, verifyToken: async () => ({ uid: "owner" }), env: ENV });
+  const act = async patch => {
+    const res = response();
+    await admin({ method: "POST", headers: { ...HEADERS, authorization: "Bearer t" }, body: { id: ref.id, ...patch } }, res);
+    return res;
+  };
+  assert.equal((await act({ action: "refundOrder", requestId: randomUUID(), amount: order.totalAmount, method: "payos" })).statusCode, 200);
+  assert.equal((await webhook(handler, order)).body.status, "refunded");
+  assert.equal((await ref.collection("paymentExceptions").get()).docs.length, 0);
+  for (let i = 0; i < 2; i++) assert.equal((await webhook(handler, order, "FT2")).body.status, "after_refund");
+  assert.equal((await ref.collection("paymentExceptions").get()).docs.length, 1);
+  assert.equal((await act({ paymentStatus: "paid" })).statusCode, 409);
+  for (const status of ["confirmed", "shipping", "completed"]) {
+    assert.equal((await act({ status })).body.paymentStatus, "refunded");
+  }
+  const saved = (await ref.get()).data();
+  assert.equal(saved.paymentStatus, "refunded");
+  assert.equal(saved.payos.exception.reference, "FT2");
+  assert.equal((await db.doc("inventory/serum").get()).data().quantity, 8);
+  assert.equal((await db.collection("siteAnalyticsDaily").get()).docs[0].data().paidAmount, 0);
 });

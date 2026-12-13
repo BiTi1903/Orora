@@ -537,6 +537,7 @@ const PHRASE_DICTIONARY = {
 
   // Product Detail
   "← Về danh sách sản phẩm": { en: "← Back to Products", ja: "← 商品一覧へ戻る" },
+  "Khối lượng": { en: "Net weight", ja: "内容量" },
   "Dung tích": { en: "Volume", ja: "容量" },
   "Số lượng": { en: "Quantity", ja: "数量" },
   "Hoặc mua qua": { en: "Or order via", ja: "その他の購入方法" },

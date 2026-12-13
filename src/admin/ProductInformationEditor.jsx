@@ -227,6 +227,18 @@ export default function ProductInformationEditor({
                     onBusyChange={(busy) => onUpload(item.id, busy)}
                   />
 
+                  {item.image && <details>
+                    <summary>Ảnh theo ngôn ngữ</summary>
+                    <label className="admin-check">
+                      <input type="checkbox" checked={Boolean(item.vietnameseArtwork)} disabled={disabled}
+                        onChange={e=>update(item.id,{vietnameseArtwork:e.target.checked})}/>
+                      Ảnh có chữ Việt. Dùng mô tả đã dịch khi chưa có ảnh riêng.
+                    </label>
+                    {[["imageEn","Tiếng Anh"],["imageJa","Tiếng Nhật"]].map(([field,language])=>
+                      <ImageField key={field} label={language} value={item[field] || ""} width={1920} disabled={disabled}
+                        onChange={value=>update(item.id,{[field]:value})}
+                        onBusyChange={busy=>onUpload(item.id+"-"+field,busy)}/>)}
+                  </details>}
                   {item.image && <label className="builder-field">Mô tả ảnh {index+1} cho trình đọc màn hình và bản dịch
                     <textarea value={item.imageAlt || ""} maxLength={600} disabled={disabled}
                       onChange={event=>update(item.id,{imageAlt:event.target.value})}/>

@@ -103,6 +103,10 @@ test('checkout focuses invalid recipient fields and clears corrected inline feed
  const form=page.locator('.checkout-form'), name=form.locator('[name=name]'), phone=form.locator('[name=phone]');
  await form.locator('[type=submit]').click();
  await expect(name).toBeFocused();
+ await expect.poll(()=>name.evaluate(el=>{
+   const rect=el.getBoundingClientRect();
+   return document.elementFromPoint(rect.x+20, rect.y+rect.height/2)===el;
+ })).toBe(true);
  await expect(name).toHaveAccessibleDescription(/ít nhất 2 ký tự/);
  await name.fill('Hoa Mai');
  await form.locator('[type=submit]').click();

@@ -8,8 +8,8 @@ import { builderMark } from '../lib/builder-selection';
 
 const SAMPLE_CART_ROWS=[
  {id:'sample-1',name:'Combo Tự tin & Quyến rũ',variantLabel:'',price:758000,quantity:2},
- {id:'sample-2',name:'White Gel - Bodyplex',variantLabel:'',price:409000,quantity:1},
- {id:'sample-3',name:'Deodorant Mist - Bodyplex',variantLabel:'220ml',price:600000,quantity:1},
+ {id:'sample-2',name:'White Gel - Bodyplex',variantLabel:'100 g',price:409000,quantity:1},
+ {id:'sample-3',name:'Deodorant Mist - Bodyplex',variantLabel:'40 mL',price:349000,quantity:1},
 ];
 
 export default function CartFormPreview({settings={},products=[],selectedElement,onSelect}){

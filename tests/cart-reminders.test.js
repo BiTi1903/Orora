@@ -69,3 +69,30 @@ test("restoring merges into the existing cart without duplicating rows", () => {
   assert.deepEqual(mergeCartRows([{ id: "serum", variantId: "30ml", quantity: 1 }], [{ id: "serum", variantId: "30ml", quantity: 2 }, { id: "gel", variantId: "", quantity: 1 }]), [{ id: "serum", variantId: "30ml", quantity: 2 }, { id: "gel", variantId: "", quantity: 1 }]);
   assert.equal(cartRowsFromLink("?utm_source=email"), null);
 });
+
+test("newest recipient wins even if saves arrive in reverse order", async () => {
+  const ctx = await setup(), draftId = randomUUID();
+  await ctx.draft({ draftId, revision: 3, email: "current@example.com" });
+  await ctx.post({ action: "saveCheckoutDraft", draftId, revision: 2, clear: true });
+  await ctx.draft({ draftId, revision: 1, email: "old@example.com" });
+  await ctx.draft({ draftId, email: "legacy@example.com" });
+  ctx.tick(3 * HOUR);
+  assert.equal((await ctx.dispatch()).body.sent, 1);
+  assert.deepEqual(ctx.mails.map(mail => mail.to), ["current@example.com"]);
+});
+
+test("a cleared recipient cannot be restored by a delayed save, including the first save", async () => {
+  const ctx = await setup();
+  for (const existing of [true, false]) {
+    const draftId = randomUUID();
+    if (existing) await ctx.draft({ draftId, revision: 1 });
+    await ctx.post({ action: "saveCheckoutDraft", draftId, revision: 2, clear: true });
+    await ctx.draft({ draftId, revision: 1 });
+    const data = (await ctx.db.doc("checkoutDrafts/" + draftId).get()).data();
+    assert.equal(data.revision, 2);
+    assert.equal(data.email, undefined);
+    assert.equal(data.name, undefined);
+  }
+  ctx.tick(3 * HOUR);
+  assert.equal((await ctx.dispatch()).body.sent, 0);
+});

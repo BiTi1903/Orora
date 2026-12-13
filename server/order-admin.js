@@ -77,7 +77,7 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
           if (d.convertedAt) converted += 1;
           if (d.reminder?.sentAt && d.convertedAt && millis(d.convertedAt) >= millis(d.reminder.sentAt)) recovered += 1;
         }
-        return res.status(200).json({ drafts: snap.docs.length, sent, recovered, converted });
+        return res.status(200).json({ drafts: snap.docs.filter(doc=>!doc.data().cleared).length, sent, recovered, converted });
       }
       if (req.method === "GET" && req.query?.reviewPendingCount === "1") {
         const snapshot = await db.collection("productReviews").where("status", "==", "pending").count().get();
@@ -459,7 +459,8 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
           }
         }
         const nextStatus = body.status ?? cur.status;
-        const nextPaymentStatus = body.status === "completed" ? "paid" : body.status !== undefined ? cur.paymentStatus : body.paymentStatus;
+        const nextPaymentStatus = body.status === undefined ? body.paymentStatus
+          : body.status === "completed" && cur.paymentStatus !== "refunded" ? "paid" : cur.paymentStatus;
         const metaPatch = {};
         if (typeof body.trackingCode === "string") metaPatch.trackingCode = body.trackingCode.trim().slice(0, 120);
         if (typeof body.internalNote === "string") metaPatch.internalNote = body.internalNote.trim().slice(0, 1000);
@@ -474,7 +475,7 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
           });
         }
         const notifyPaidConfirmation = cur.paymentStatus !== "paid" && nextPaymentStatus === "paid" && cur.confirmationMail?.state === "awaiting_payment" && validOrderEmail(cur.customer?.email);
-        return { ...transition, ...metaPatch, notifyStatus, missingEmail, notifyPaidConfirmation };
+        return { ...transition, ...metaPatch, paymentStatus: nextPaymentStatus, notifyStatus, missingEmail, notifyPaidConfirmation };
       });
       const { notifyStatus, missingEmail, notifyPaidConfirmation, ...updated } = result;
       let mailState = null;
@@ -487,7 +488,7 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
         catch { mailState = "unknown"; }
       }
       let message = body.status === "completed"
-        ? "Đã hoàn tất đơn hàng và ghi nhận đã thanh toán."
+        ? updated.paymentStatus === "refunded" ? "Đã hoàn tất đơn hàng. Đơn đã hoàn đủ tiền." : "Đã hoàn tất đơn hàng và ghi nhận đã thanh toán."
         : body.status === "cancelled"
           ? "Đã hủy đơn hàng."
           : "Đã cập nhật trạng thái đơn hàng.";

@@ -65,7 +65,7 @@ export default function CartSettings({navbar,onChange}){
     <StyleTypographyBlock title="Chữ “Đã thêm vào giỏ”" style={toast.titleStyle||{}} onStyleChange={next=>patchToast({titleStyle:{...toast.titleStyle,...next}})}/>
     <StyleTypographyBlock title="Tên sản phẩm trong thông báo" style={toast.nameStyle||{}} onStyleChange={next=>patchToast({nameStyle:{...toast.nameStyle,...next}})}/>
    </details>
-   <div data-admin-preview className="cart-toast-preview" aria-label="Xem trước thông báo đã thêm vào giỏ"><CartToast preview settings={value} copy={toastCopy} notice={{image:sample?.image?cdnSrc(sample.image,THUMB):'',name:sample?.name||'Nến thơm Hoa hồng',variant:'180ml'}} onViewCart={event=>event.preventDefault()}/></div>
+   <div data-admin-preview className="cart-toast-preview" aria-label="Xem trước thông báo đã thêm vào giỏ"><CartToast preview settings={value} copy={toastCopy} notice={{image:sample?.image?cdnSrc(sample.image,THUMB):'',name:sample?.name||'Nến thơm Hoa hồng',variant:sample?.volumeOptions?.[0]?.label||''}} onViewCart={event=>event.preventDefault()}/></div>
   </SettingGroup>
   <SettingGroup title="Nút Mua ngay trong giỏ hàng">
    {copy('buyNow','Chữ nút Mua ngay')}

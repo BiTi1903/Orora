@@ -149,11 +149,14 @@ function InformationCopyBlock({
   captionTitleCss,
   captionBodyCss,
 }) {
-  const image = section.image?.trim?.();
+  const locale = useLocale();
+  const localized = !preview && (locale === "en" || locale === "ja");
+  const artwork = localized && (locale === "ja" ? section.imageJa : section.imageEn);
+  const useText = localized && section.vietnameseArtwork && section.imageAlt?.trim() && !artwork;
+  const image = useText ? "" : artwork || section.image?.trim?.();
   const title = section.title?.trim();
   const groupName = PRODUCT_CONTENT_GROUPS[groupKey];
   const showTitle = title && title.toLocaleLowerCase("vi") !== groupName.toLocaleLowerCase("vi");
-  const locale=useLocale();
   const showCaption = section.showText !== false && Boolean(showTitle || section.content?.trim());
   const effect = image && captionEffect !== "none" ? captionEffect : undefined;
   return (
@@ -171,7 +174,7 @@ function InformationCopyBlock({
           forceLoading={replayingSkeleton}
         />
       )}
-      {!showCaption && !preview && locale!=="vi" && image && section.imageAlt?.trim() &&
+      {!showCaption && localized && (image || useText) && section.imageAlt?.trim() &&
         <p className="product-information-media-text" style={captionBodyCss}>{section.imageAlt}</p>}
       {showCaption && (
         <div

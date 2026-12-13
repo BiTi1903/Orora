@@ -44,7 +44,13 @@ export function useFormFeedback(consentKey) {
     const field = event.target;
     if (field !== field.form.querySelector("input:invalid,textarea:invalid,select:invalid")) return;
     show(field);
-    field.focus();
+    field.focus({ preventScroll: true });
+    // Wait for the inline error and the sticky checkout footer to settle.
+    requestAnimationFrame(() => {
+      if (field.isConnected && document.activeElement === field) {
+        field.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+      }
+    });
   }
   function onChange(event) {
     if (error && error.field.validity.valid) setError(null);

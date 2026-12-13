@@ -77,10 +77,13 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
       if (body.action === "saveCheckoutDraft") {
         const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
         const items = cleanDraftItems(body.items);
-        if (!uuid(body.draftId) || !validOrderEmail(email) || !items.length) return res.status(400).json({ message: "Nháp đơn không hợp lệ." });
+        const revision = body.revision ?? 0;
+        const clear = body.clear === true;
+        if (!uuid(body.draftId) || !Number.isSafeInteger(revision) || revision < 0 ||
+            (clear ? revision === 0 : !validOrderEmail(email) || !items.length)) return res.status(400).json({ message: "Nháp đơn không hợp lệ." });
         const db = await getDb();
         const settings = cartReminderSettings((await db.collection("settings").doc("home").get()).data());
-        if (!settings.enabled) return res.status(200).json({ ok: true, disabled: true });
+        if (!settings.enabled && !clear) return res.status(200).json({ ok: true, disabled: true });
         const salt = rateLimitSalt(env);
         if (salt) {
           const wait = await reserveRequestBudget(db, req, { scope: "checkout-draft", cost: 1, budget: 20, windowMs: 10 * 60000, now: now(), salt });
@@ -91,8 +94,15 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
         await db.runTransaction(async (tx) => {
           const [draft, order] = await tx.getAll(ref, db.collection("orders").doc(body.draftId));
           if (order.exists || draft.data()?.reminder?.sentAt) return; // Đã đặt hoặc đã nhắc: không ghi đè.
+          const previous = draft.data()?.revision || 0;
+          if (previous && revision <= previous) return;
+          // Keep a revision even if the clear reaches Firestore before the first save.
+          if (clear) {
+            tx.set(ref, { revision, cleared: true, updatedAt: at, expiresAt: new Date(now() + 14 * 24 * HOUR) });
+            return;
+          }
           const name = typeof body.name === "string" ? body.name.trim().slice(0, 100) : "";
-          tx.set(ref, { email, name, items, ...(draft.data()?.reminder?.skipped === "unavailable" ? { reminder: null } : {}), updatedAt: at, expiresAt: new Date(now() + 14 * 24 * HOUR), ...(draft.exists ? {} : { createdAt: at }) }, { merge: true });
+          tx.set(ref, { revision, cleared: false, email, name, items, ...(draft.data()?.reminder?.skipped === "unavailable" ? { reminder: null } : {}), updatedAt: at, expiresAt: new Date(now() + 14 * 24 * HOUR), ...(draft.data()?.createdAt ? {} : { createdAt: at }) }, { merge: true });
         });
         return res.status(200).json({ ok: true });
       }

@@ -126,6 +126,9 @@ async function preparePromotionRelease(tx, db, current, status, updatedAt) {
 export async function applyOrderTransition(tx, db, ref, current, changes, actor, env, { deferStockShortage = false, activity: activityOptions = {} } = {}) {
   const status = changes.status ?? current.status;
   const paymentStatus = changes.paymentStatus ?? current.paymentStatus;
+  if (current.paymentStatus === "refunded" && paymentStatus !== "refunded") {
+    throw Object.assign(new Error("Đơn đã hoàn đủ tiền không thể đổi trạng thái thanh toán."), { status: 409 });
+  }
   const writeRevenue = await prepareRevenueChange(tx, db, ref.id, current, status, paymentStatus, changes.refundedAmount !== undefined ? { refundedAmount: changes.refundedAmount } : {});
   const { promoPatch, writePromotionRelease } = await preparePromotionRelease(tx, db, current, status, changes.updatedAt);
   let stockPatch;
@@ -146,6 +149,11 @@ export async function applyOrderTransition(tx, db, ref, current, changes, actor,
     if (current.payos?.exception?.source === "status_check" && !current.payos.exception.reference) {
       patch.payos = { ...(changes.payos || current.payos), exception: null };
     }
+  }
+  // Only resolve the inventory warning. Its immutable paymentExceptions event stays on file.
+  if (current.payos?.exception?.type === "inventory_shortage" &&
+      ["deducted", "released", "restocked"].includes(stockPatch.inventory?.state)) {
+    patch.payos = { ...(patch.payos || current.payos), exception: null };
   }
   const activity = recordOrderActivity(tx, ref, {
     before: current, after: { ...current, ...patch }, user: actor, createdAt: changes.updatedAt,

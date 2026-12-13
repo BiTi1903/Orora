@@ -36,7 +36,10 @@ export async function handlePayosWebhook({ req, res, getDb, sendMail, notifyStor
     if (!current.exists) return { status: "missing" };
     const cur = current.data();
     const reference = String(body.data.reference || "");
-    const exception = cur.status === "cancelled" ? "cancelled"
+    const refunded = cur.paymentStatus === "refunded";
+    if (refunded && reference && reference === cur.payos?.reference) return { status: "refunded" };
+    const exception = refunded ? "after_refund"
+      : cur.status === "cancelled" ? "cancelled"
       : cur.paymentStatus === "paid" ? "already_paid"
       : paidAmount < cur.totalAmount ? "underpaid" : "";
     if (exception) {

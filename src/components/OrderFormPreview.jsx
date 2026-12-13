@@ -32,8 +32,8 @@ export default function OrderFormPreview({appearance={},shopLinks,canvas=false,s
     <OrderFormFields
      preview
      product={{name:'Deodorant Mist - Bodyplex',price:'349000'}}
-     options={[{id:'180ml',label:'180ml'},{id:'220ml',label:'220ml'}]}
-     variantId="180ml"
+     options={[{id:'mist',label:'40 mL'}]}
+     variantId="mist"
      quantity={1}
      addresses={{provinces:[{code:"01",name:"Hà Nội"}],wards:[{code:"sample",name:"Phường Ba Đình"}]}}
      provinceCode={zone==="pending"?"":"01"}
