@@ -19,7 +19,29 @@ if(page.viewportSize().width===1440)await page.screenshot({path:'/tmp/desktop-pr
 
 test('mobile chat hint stays out of product price and action areas',async({page})=>{
  await page.clock.install();await mount(page,`import Hint from '/src/components/ChatHint.jsx';import '/src/styles/chat-button.css';function Fixture(){const anchor=R.useRef(null);return R.createElement(R.Fragment,null,R.createElement('div',{className:'product-card-actions',id:'obstacle',style:{position:'fixed',top:0,left:0,width:100,height:44}}),R.createElement('div',{className:'orora-chat-launcher',style:{bottom:200}},R.createElement('button',{ref:anchor,style:{width:52,height:52}},'Chat'),R.createElement(Hint,{anchor,settings:{hintEnabled:true,hintDelay:0,hintDuration:30,hintText:'Bạn cần tư vấn? Nhắn ORORA nhé!'}})))};${render('R.createElement(Fixture)')}`);
- const hint=page.locator('.orora-chat-hint');await expect(hint).toBeVisible();await page.evaluate(()=>{const r=document.querySelector('.orora-chat-hint').getBoundingClientRect(),box=document.getElementById('obstacle');Object.assign(box.style,{left:r.x+'px',top:r.y+'px',width:r.width+'px',height:r.height+'px'});window.dispatchEvent(new Event('scroll'));});await page.clock.runFor(30);if(page.viewportSize().width<=768)await expect(hint).toBeHidden();else await expect(hint).toBeVisible();await page.evaluate(()=>{document.getElementById('obstacle').style.top='0px';window.dispatchEvent(new Event('scroll'));});await page.clock.runFor(30);await expect(hint).toBeVisible();
+ const hint = page.locator('.orora-chat-hint');
+ await expect(hint).toBeVisible();
+ const mobile = page.viewportSize().width <= 768;
+ for (const className of ['product-card-actions', 'product-information']) {
+   // Detail content mounts asynchronously. Exercise both insertion and scrolling away.
+   await page.evaluate(name => {
+     const rect = document.querySelector('.orora-chat-hint').getBoundingClientRect();
+     const old = document.getElementById('obstacle');
+     const box = old.cloneNode(false);
+     box.className = name;
+     Object.assign(box.style, {
+       left: rect.x + 'px', top: rect.y + 'px',
+       width: rect.width + 'px', height: rect.height + 'px',
+     });
+     old.replaceWith(box);
+   }, className);
+   await page.clock.runFor(60);
+   if (mobile) await expect(hint).toBeHidden();
+   else await expect(hint).toBeVisible();
+   await page.locator('#obstacle').evaluate(el => { el.style.top = '0px'; });
+   await page.clock.runFor(60);
+   await expect(hint).toBeVisible();
+ }
 });
 
 test('desktop hover reveals the sharp loaded alternate product image', async ({page}) => {

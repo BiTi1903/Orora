@@ -1,6 +1,7 @@
 // When the dock overlaps shopping controls, let the shopper read and tap them.
 export const mobileChatObstacles = [
-  ".product-detail-info", ".product-detail-description", ".product-information-nav", ".product-information-media-text",
+  // Artwork can contain its own text, and translated descriptions may have no image.
+  ".product-detail-info", ".product-detail-description", ".product-information",
   ".lookbook-media", ".gallery-info", ".product-details", ".gallery-fixed-links",
   ".product-card-actions", ".product-price", ".catalog-toolbar", ".hero-actions", ".footer",
 ].join(",");
