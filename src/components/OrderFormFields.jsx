@@ -287,7 +287,7 @@ function OrderFormFields({
           <strong
             {...mark("ofPrice", "checkout-item-price")}
             style={pricePillStyle}
-            aria-label="Giá sản phẩm"
+            aria-label={tr("Giá sản phẩm")}
           >
             {itemTotal}
           </strong>
@@ -295,7 +295,7 @@ function OrderFormFields({
         {isMulti ? (
           <details open={preview || undefined}>
             <summary>{tr("Xem danh sách sản phẩm")}</summary>
-            <ul className="checkout-items-list" aria-label="Danh sách sản phẩm đặt mua">
+            <ul className="checkout-items-list" aria-label={tr("Danh sách sản phẩm đặt mua")}>
               {items.map((item, idx) => (
                 <li key={`${item.productId}:${item.variantId}:${idx}`}>
                   <span>

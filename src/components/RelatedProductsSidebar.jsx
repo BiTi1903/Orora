@@ -34,7 +34,7 @@ export default function RelatedProductsSidebar({ product, preview = false, previ
   if (!loading && !error && !items.length) return null;
   const pick = (key) => (event) => { if (!preview || !onSelect) return; event.preventDefault(); event.stopPropagation(); onSelect(key); };
   const selection = (key) => preview && selectedElement === key ? "builder-selected" : "";
-  return <aside className="related-product-sidebar" aria-label="Sản phẩm khác">
+  return <aside className="related-product-sidebar" aria-label={tr("Sản phẩm khác")}>
     <h2 className={selection("relTitle")} data-builder-key={preview ? "relTitle" : undefined} onClick={pick("relTitle")} style={compactStyle(styles.relTitle, 24)}>{tr(styles.relTitle?.text?.trim() || "Sản phẩm khác")}</h2>
     {error && !preview ? <CatalogLoadError value={styles.loadError} onRetry={retry}/> : loading && !preview ? <p className="related-product-loading" role="status">{tr("Đang tải sản phẩm…")}</p> : <div className="related-product-list">{items.map((item) => <Link key={item.id || item.slug} to={productPath(item)} className="related-product-mini" title={item.name} aria-label={`Xem ${item.name}`} onClick={preview ? pick("relName") : undefined}>
       <span className={`related-product-image ${selection("relImage")}`} data-builder-key={preview ? "relImage" : undefined} onClick={preview ? pick("relImage") : undefined}>{item.image ? <img src={cdnSrc(item.image, THUMB)} alt="" loading="lazy" width="64" height="64" /> : <span aria-hidden="true">◇</span>}<span className={`related-product-number ${selection("relNumber")}`} data-builder-key={preview ? "relNumber" : undefined} style={readableTextStyle(styles.relNumber, 12)} onClick={preview ? pick("relNumber") : undefined}>#{productNumber(item)}</span></span>

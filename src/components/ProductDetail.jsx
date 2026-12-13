@@ -62,19 +62,20 @@ function subscribeMobileBuy(update) {
 }
 
 function ProductNotFoundView() {
+  const tr = useStorefrontTranslate();
   const { products } = useProducts({ enabled: true });
   const suggested = products.filter((item) => item && item.active !== false).slice(0, 4);
   return (
     <div className="product-not-found">
       <div className="product-not-found-card">
         <span className="product-eyebrow">ORORA</span>
-        <h1>Không tìm thấy sản phẩm</h1>
-        <p>Sản phẩm này có thể đã ngừng kinh doanh hoặc đường dẫn đã thay đổi. Bạn có thể khám phá thêm các sản phẩm nổi bật khác của ORORA.</p>
-        <Link to="/san-pham" className="product-not-found-cta">← Về danh sách sản phẩm</Link>
+        <h1>{tr("Không tìm thấy sản phẩm")}</h1>
+        <p>{tr("Sản phẩm này có thể đã ngừng kinh doanh hoặc đường dẫn đã thay đổi. Bạn có thể khám phá thêm các sản phẩm nổi bật khác của ORORA.")}</p>
+        <Link to="/san-pham" className="product-not-found-cta">{tr("← Về danh sách sản phẩm")}</Link>
       </div>
       {suggested.length > 0 && (
-        <section className="product-not-found-suggestions" aria-label="Gợi ý sản phẩm nổi bật">
-          <h2>Gợi ý dành cho bạn</h2>
+        <section className="product-not-found-suggestions" aria-label={tr("Gợi ý sản phẩm nổi bật")}>
+          <h2>{tr("Gợi ý dành cho bạn")}</h2>
           <div className="product-recently-viewed-grid">
             {suggested.map((item) => (
               <Link key={item.id} to={productPath(item, products)} className="product-recent-card">
@@ -83,7 +84,7 @@ function ProductNotFoundView() {
                 </div>
                 <div className="product-recent-meta">
                   <strong>{item.name}</strong>
-                  <span>{formatProductPrice(item.price) || "Liên hệ"}</span>
+                  <span>{formatProductPrice(item.price) || tr("Liên hệ")}</span>
                 </div>
               </Link>
             ))}
@@ -251,7 +252,7 @@ function ProductDetail({
   /* ---------- đang tải ---------- */
   if (product === undefined) {
     return (
-      <div className="product-detail-skeleton" role="status" aria-live="polite" aria-label="Đang tải sản phẩm">
+      <div className="product-detail-skeleton" role="status" aria-live="polite" aria-label={tr("Đang tải sản phẩm")}>
         <div className="product-skeleton-gallery">
           <div className="product-skeleton-block is-media" />
           <div className="product-skeleton-thumbs">
@@ -267,7 +268,7 @@ function ProductDetail({
           <div className="product-skeleton-block is-line is-short" />
           <div className="product-skeleton-block is-cta" />
         </div>
-        <span className="sr-only">Đang tải sản phẩm…</span>
+        <span className="sr-only">{tr("Đang tải sản phẩm…")}</span>
       </div>
     );
   }
@@ -452,7 +453,7 @@ function ProductDetail({
         {preview ? (
           <span className="product-back">{tr("← Về danh sách sản phẩm")}</span>
         ) : (
-          <nav className="product-breadcrumb" aria-label="Đường dẫn trang">
+          <nav className="product-breadcrumb" aria-label={tr("Đường dẫn trang")}>
             <Link to="/">{tr("Trang chủ")}</Link><span aria-hidden="true">/</span>
             <Link to={catalogPath(cartLocation.state?.catalogSearch)}
               onClick={event => {
@@ -556,20 +557,20 @@ function ProductDetail({
 
           {!(stockText && visible("number")) && (stock === "out" || stock === "low") && <p className={`product-stock-badge is-${stock}`}>{tr(soldOut ? "Hết hàng" : "Còn ít")}</p>}
           <ProductPurchaseSelection showVolumePrice={false} product={product} options={options} variantId={variantId} quantity={choice.quantity} onVariantChange={(variantId) => changeSelection({ variantId })} onQuantityChange={(quantity) => changeSelection({ quantity })} disabled={soldOut} textProps={textProps} quantityProps={quantityProps} />
-          <section ref={purchaseSectionRef} className={`purchase-options ${selectedClass("pdPurchaseOptions")}`} aria-label="Chọn kênh mua hàng" data-builder-key={preview ? "pdPurchaseOptions" : undefined} onClick={preview ? select("pdPurchaseOptions") : undefined}>
+          <section ref={purchaseSectionRef} className={`purchase-options ${selectedClass("pdPurchaseOptions")}`} aria-label={tr("Chọn kênh mua hàng")} data-builder-key={preview ? "pdPurchaseOptions" : undefined} onClick={preview ? select("pdPurchaseOptions") : undefined}>
             {!pinBuyBar && (luxuryPurchase ? ctaPair : mobileBuyBar)}
             {(preview || (!soldOut && (tiktokShop || facebookShop)) || (contactSettings.showTrigger === true && (showZalo || showCall || home.chatSettings?.enabled !== false || (!contact.zalo && contact.email && contactSettings.showZalo !== false)))) && (
               <div className="purchase-channels-block" style={{ ...(purchase.channelColor ? { "--channel-color": purchase.channelColor } : {}), ...(purchase.channelHoverColor ? { "--channel-hover": purchase.channelHoverColor } : {}) }}>
                 <h2 {...textProps("pdPurchaseHeading", "purchaseHeading")}>{tr(purchase.heading?.trim() || (luxuryPurchase ? "Hỗ trợ tư vấn & đặt qua kênh khác" : "Hoặc mua qua"))}</h2>
                 <div className="purchase-channels-row">
                   {!soldOut && showExternalChannels && (preview || tiktokShop || facebookShop) && (
-                    <div className="purchase-social" aria-label="Đặt hàng trên mạng xã hội">
+                    <div className="purchase-social" aria-label={tr("Đặt hàng trên mạng xã hội")}>
                       {(preview || facebookShop) && <a className="purchase-facebook" href={preview ? undefined : facebookShop} target="_blank" rel="noreferrer" style={{ ...css("purchaseOptions"), background: purchase.facebookBackground, ...(purchase.facebookBackground ? { color: "#fff" } : {}), ...toCss(purchase.facebookStyle) }}><ButtonIcon name="facebook" defaultSize={15}/><span className={selectedClass("pdFacebookText")} data-builder-key={preview ? "pdFacebookText" : undefined} onClick={preview ? select("pdFacebookText") : undefined}>{channelLabels.facebookLabel}</span><svg className="purchase-external" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8" /></svg></a>}
                       {(preview || tiktokShop) && <a className="purchase-tiktok" href={preview ? undefined : tiktokShop} target="_blank" rel="noreferrer" style={{ ...css("purchaseOptions"), background: purchase.tiktokBackground, ...(purchase.tiktokBackground ? { color: "#fff" } : {}), ...toCss(purchase.tiktokStyle) }}><ButtonIcon name="tiktok" defaultSize={15}/><span className={selectedClass("pdTiktokText")} data-builder-key={preview ? "pdTiktokText" : undefined} onClick={preview ? select("pdTiktokText") : undefined}>{channelLabels.tiktokLabel}</span><svg className="purchase-external" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8" /></svg></a>}
                     </div>
                   )}
                   {(preview || (contactSettings.showTrigger === true && (showZalo || showCall || home.chatSettings?.enabled !== false || (!contact.zalo && contact.email && contactSettings.showZalo !== false)))) && (
-                    <div className={`product-contact-actions product-consultation ${selectedClass("pdContactActions")}`} aria-label="Tư vấn sản phẩm" data-builder-key={preview ? "pdContactActions" : undefined} onClick={preview ? select("pdContactActions") : undefined} style={preview && contactSettings.showTrigger !== true ? { opacity: 0.42 } : undefined}>
+                    <div className={`product-contact-actions product-consultation ${selectedClass("pdContactActions")}`} aria-label={tr("Tư vấn sản phẩm")} data-builder-key={preview ? "pdContactActions" : undefined} onClick={preview ? select("pdContactActions") : undefined} style={preview && contactSettings.showTrigger !== true ? { opacity: 0.42 } : undefined}>
                       <button type="button" className="product-consultation-toggle" style={css("contactActions")} aria-haspopup="dialog" onClick={preview ? select("pdContactActions") : (event) => { setConsultationSource(event.currentTarget.getBoundingClientRect().toJSON()); setConsultationOpen(true); }}>
                         <ButtonIcon name="consultation" defaultSize={15}/>
                         <span>{tr(contactSettings.triggerLabel?.trim() || "Tư vấn")}</span>
@@ -578,22 +579,22 @@ function ProductDetail({
                         {(preview || showZalo) && (
                           <a className="consultation-choice is-zalo" href={preview ? undefined : contact.zalo} target={preview ? undefined : "_blank"} rel="noreferrer" onClick={() => setConsultationOpen(false)} style={{ ...css("contactActions"), background: contactSettings.primaryBackground, borderColor: contactSettings.primaryBackground, color: contactSettings.primaryColor }}>
                             <strong>{tr(contactSettings.zaloLabel?.trim() || "Tư vấn qua Zalo")}</strong>
-                            <span>Nhắn tin trực tiếp với chuyên viên ORORA</span>
+                            <span>{tr("Nhắn tin trực tiếp với chuyên viên ORORA")}</span>
                           </a>
                         )}
                         {home.chatSettings?.enabled !== false && (
                           <button type="button" className="consultation-choice is-ai" onClick={() => { setConsultationOpen(false); window.dispatchEvent(new CustomEvent("orora-chat-open", { detail: { channel: "ai" } })); }}>
                             <strong>{tr("Tư vấn cùng AI")}</strong>
-                            <span>Trợ lý AI giải đáp nhanh thành phần & cách dùng</span>
+                            <span>{tr("Trợ lý AI giải đáp nhanh thành phần & cách dùng")}</span>
                           </button>
                         )}
                         {(preview || showCall) && (
                           <a className="consultation-choice is-call" href={preview ? undefined : contact.phone} onClick={() => setConsultationOpen(false)} style={{ ...css("contactActions"), background: contactSettings.secondaryBackground, color: contactSettings.secondaryColor }}>
                             <strong>{tr(contactSettings.callLabel?.trim() || "Gọi tư vấn")}</strong>
-                            <span>Hỗ trợ trực tiếp qua điện thoại</span>
+                            <span>{tr("Hỗ trợ trực tiếp qua điện thoại")}</span>
                           </a>
                         )}
-                        {!preview && !contact.zalo && contact.email && contactSettings.showZalo !== false && <a className="consultation-choice" href={contact.email}><strong>Liên hệ qua email</strong><span>Gửi câu hỏi tới đội ngũ ORORA</span></a>}
+                        {!preview && !contact.zalo && contact.email && contactSettings.showZalo !== false && <a className="consultation-choice" href={contact.email}><strong>{tr("Liên hệ qua email")}</strong><span>{tr("Gửi câu hỏi tới đội ngũ ORORA")}</span></a>}
                       </ConsultationDialog>}
                     </div>
                   )}
@@ -644,7 +645,7 @@ function ProductDetail({
               return (
                 <div
                   className={`product-trust-strip ${selectedClass("pdTrustStrip")}`}
-                  aria-label="Cam kết mua hàng"
+                  aria-label={tr("Cam kết mua hàng")}
                   data-builder-key={preview ? "pdTrustStrip" : undefined}
                   onClick={preview ? select("pdTrustStrip") : undefined}
                   style={stripStyle}

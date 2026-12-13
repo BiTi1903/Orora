@@ -214,7 +214,7 @@ export function LookbookView({ value, products = [], preview = false, compact = 
           <button
             type="button"
             className="lookbook-detail-arrow"
-            aria-label="Video trước"
+            aria-label={tr("Video trước")}
             onClick={(e) => {
               e.stopPropagation();
               setDetailSlide((safeSlide - 1 + items.length) % items.length);
@@ -226,7 +226,7 @@ export function LookbookView({ value, products = [], preview = false, compact = 
           <button
             type="button"
             className="lookbook-detail-arrow"
-            aria-label="Video tiếp theo"
+            aria-label={tr("Video tiếp theo")}
             onClick={(e) => {
               e.stopPropagation();
               setDetailSlide((safeSlide + 1) % items.length);

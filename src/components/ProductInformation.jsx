@@ -323,7 +323,7 @@ export default function ProductInformation({
   return (
     <div
       className="product-detail-sections product-information"
-      aria-label="Thông tin chi tiết sản phẩm"
+      aria-label={tr("Thông tin chi tiết sản phẩm")}
       data-skeleton-effect={config.skeletonEffect}
       data-tab-transition={config.tabTransition}
       data-reveal-effect={config.revealEffect}
@@ -334,7 +334,7 @@ export default function ProductInformation({
         className="product-information-nav"
         data-tab-count={keys.length}
         role="tablist"
-        aria-label="Nội dung sản phẩm"
+        aria-label={tr("Nội dung sản phẩm")}
       >
         {keys.map((key) => (
           <button

@@ -2,8 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {memoryDb,response} from "./firestore-memory.js";
 import {processTranslations,translateDocument,translationRequest} from "../server/translation-jobs.js";
-import {localizeHomeContent,localizeProduct,translatePhrase} from "../src/lib/i18n.js";
+import {exactTranslation,localizeHomeContent,localizeProduct,translatePhrase} from "../src/lib/i18n.js";
 import {translationRows} from "../src/lib/translation-rows.js";
+import {ORDER_TRACKING_FIELDS} from "../src/lib/order-tracking-copy.js";
+import {REVIEW_PAGE_COPY} from "../src/lib/review-copy.js";
+import {CHECKOUT_COPY,CHECKOUT_RECEIPT_COPY} from "../src/lib/checkout-presentation.js";
 
 const env = {OPENAI_API_KEY:"test-only"};
 const key = (...parts)=>JSON.stringify(parts);
@@ -104,5 +107,19 @@ test("shipping offer preserves configured amounts in both languages",()=>{
     const text=translatePhrase("Miễn phí giao hàng cho đơn trên 450.000 đ tại khu vực được hỗ trợ.",lang);
     assert.match(text,/450.000 đ/);
     assert.doesNotMatch(text,/Miễn phí/);
+  }
+});
+
+test("default tracking, review and receipt labels have both translations and keep template variables",()=>{
+  const labels=[...ORDER_TRACKING_FIELDS.map(([, ,value])=>value),...Object.values(REVIEW_PAGE_COPY),...Object.values(CHECKOUT_COPY),
+    ...Object.entries(CHECKOUT_RECEIPT_COPY).filter(([key])=>key!=="bankTransferNote").map(([,value])=>value)];
+  const variables=value=>(value.match(/\{+\w+\}+/g)||[]).sort();
+  for (const label of labels) {
+    if (typeof label !== "string" || !/[À-ỹ]/u.test(label)) continue;
+    for(const lang of ["en","ja"]) {
+      const result=exactTranslation(label,lang);
+      assert.ok(result,lang+" "+label);
+      assert.deepEqual(variables(result),variables(label),lang+" "+label);
+    }
   }
 });

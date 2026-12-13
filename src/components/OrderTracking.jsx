@@ -259,7 +259,7 @@ export default function OrderTracking() {
         code={code}
         phone={phone}
         busy={busy}
-        error={error}
+        error={tr(error)}
         onMode={switchMode}
         onCode={edit(setCode)}
         onPhone={edit(setPhone)}
@@ -273,7 +273,7 @@ export default function OrderTracking() {
               {trackingTemplate(copy.resultSummary, { count: orders.length })}
             </p>
           </div>
-          <div className="order-tracking-statuses" role="group" aria-label="Lọc theo tình trạng đơn hàng">
+          <div className="order-tracking-statuses" role="group" aria-label={tr("Lọc theo tình trạng đơn hàng")}>
             {[
               ["all", copy.allLabel],
               ...Object.entries(ORDER_STATUSES),
@@ -306,7 +306,7 @@ export default function OrderTracking() {
               <article key={order.code} className="order-tracking-summary" style={css("resultBody")}>
                 <div className="order-tracking-summary-code">
                   <strong className="tracking-summary-code-text">{order.code}</strong>
-                  <small>{date(order.createdAt)}</small>
+                  <small>{tr(date(order.createdAt))}</small>
                 </div>
                 <div className="order-tracking-summary-product">
                   {order.productName ? (
@@ -364,7 +364,7 @@ export default function OrderTracking() {
                 </button>
                 {detailErrors[order.code] && (
                   <p className="order-tracking-row-error" role="alert">
-                    {detailErrors[order.code]}
+                    {tr(detailErrors[order.code])}
                   </p>
                 )}
               </article>
@@ -400,7 +400,7 @@ export default function OrderTracking() {
               </button>
               {moreError && (
                 <p className="order-tracking-error" role="alert">
-                  {moreError}
+                  {tr(moreError)}
                 </p>
               )}
             </>

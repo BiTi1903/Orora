@@ -340,7 +340,7 @@ function ProductCarousel({ products, cardStyles, preview, selectedElement, onSel
       )}
 
       {looping && (
-        <div className="gallery-dots" role="group" aria-label="Chọn sản phẩm">
+        <div className="gallery-dots" role="group" aria-label={tr("Chọn sản phẩm")}>
           {products.map((product, i) => (
             <button
               key={product.id}
@@ -383,6 +383,7 @@ function Collection({
   /** class thêm (vd: related products dưới chi tiết) */
   className = "",
 }) {
+  const tr = useStorefrontTranslate({preview});
   const { products: liveProducts, loading, error, retry } = useProducts({ enabled: !preview });
   const catalogReady = !preview && !loading && !error && liveProducts.length > 0;
   const collectionRef = useRef(null);
@@ -568,15 +569,15 @@ function Collection({
 
       {filtering && <CatalogFilters value={effectiveFilters} activeView={grid?'grid':'carousel'} settings={filterSettings} onApply={changeFilters}/>}
       {showCategories && !isRelated && categories.length > 0 && (
-        <nav className="collection-categories" aria-label="Danh mục sản phẩm">
+        <nav className="collection-categories" aria-label={tr("Danh mục sản phẩm")}>
           <button type="button" aria-pressed={filtering ? !effectiveFilters.category : !categoryId} onClick={() => filtering ? changeFilters({ ...savedFilters, category: "", page: 1 }) : setCategoryId("")}>{translatePhrase("Tất cả", preview ? "vi" : locale)}</button>
           {categories.map((category) => <button type="button" key={category.id} aria-pressed={filtering ? effectiveFilters.category === category.id : categoryId === category.id} onClick={() => filtering ? changeFilters({ ...savedFilters, category: category.id, page: 1 }) : setCategoryId(category.id)}>{category.name}</button>)}
         </nav>
       )}
       {!preview && !isRelated && effectiveFilters.q && (
         <div className="catalog-search-active" role="status">
-          <span>Đang tìm: <strong>“{effectiveFilters.q}”</strong> · {products.length} sản phẩm</span>
-          <button type="button" onClick={() => changeFilters({ ...savedFilters, q: "", page: 1 })}>Xóa tìm kiếm ×</button>
+          <span>{tr("Đang tìm:")} <strong>“{effectiveFilters.q}”</strong> · {tr("{{count}} sản phẩm").replace("{{count}}",products.length)}</span>
+          <button type="button" onClick={() => changeFilters({ ...savedFilters, q: "", page: 1 })}>{tr("Xóa tìm kiếm")} ×</button>
         </div>
       )}
       {/* PRODUCTS */}
@@ -610,7 +611,7 @@ function Collection({
             opacity: 0.6,
           }}
         >
-          {filtering&&catalog.length?filterSettings.emptyLabel:categoryId?"Danh mục này chưa có sản phẩm.":"Sản phẩm sẽ sớm được cập nhật."}
+          {tr(filtering&&catalog.length?filterSettings.emptyLabel:categoryId?"Danh mục này chưa có sản phẩm.":"Sản phẩm sẽ sớm được cập nhật.")}
         </p>
       )}
     </section>

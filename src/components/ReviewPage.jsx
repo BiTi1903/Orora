@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import useHomeContent from "../hooks/useHomeContent";
-import { reviewPageCopy } from "../lib/review-copy";
+import { reviewPageCopy, REVIEW_PAGE_COPY } from "../lib/review-copy";
 import { useStorefrontTranslate } from "../lib/i18n";
 import "../styles/review-page.css";
 
 function Stars({ value, onChange, name, disabled, copy, tr }) {
   const label = (star) => tr(copy[`star${star}`]);
-  return <div className="review-stars-input" role="radiogroup" aria-label="Số sao">
+  return <div className="review-stars-input" role="radiogroup" aria-label={tr("Số sao")}>
     {[1, 2, 3, 4, 5].map((star) => <label key={star} className={star <= value ? "is-on" : ""}>
       <input type="radio" name={name} value={star} checked={value === star} disabled={disabled} onChange={() => onChange(star)} />
-      <span aria-hidden="true">★</span><span className="sr-only">{star} sao · {label(star)}</span>
+      <span aria-hidden="true">★</span><span className="sr-only">{tr("{{count}} sao").replace("{{count}}",star)} · {label(star)}</span>
     </label>)}
     <small aria-live="polite">{value ? label(value) : tr(copy.chooseStars)}</small>
   </div>;
@@ -32,7 +32,7 @@ export default function ReviewPage() {
   useEffect(() => {
     let active = true;
     fetch(`/api/storefront/reviews?o=${encodeURIComponent(o)}&t=${encodeURIComponent(t)}`)
-      .then(async (response) => { const data = await response.json().catch(() => ({})); if (!response.ok) throw Object.assign(new Error(data.message || ""), { fallback: !data.message }); return data; })
+      .then(async (response) => { const data = await response.json().catch(() => ({})); if (!response.ok) throw Object.assign(new Error(data.message || ""), { fallback: !data.message || data.message === REVIEW_PAGE_COPY.invalid }); return data; })
       .then((data) => {
         if (!active) return;
         setState({ loading: false, data });
@@ -66,7 +66,7 @@ export default function ReviewPage() {
     <p className="review-page-eyebrow">{tr(copy.eyebrow)}</p>
     <h1>{tr(copy.title)}{state.data?.orderCode ? <span> · {state.data.orderCode}</span> : null}</h1>
     {state.loading && <p className="review-page-muted" role="status">{tr(copy.loading)}</p>}
-    {state.error && <div className="review-page-note is-error" role="alert"><p>{state.error === true ? tr(copy.invalid) : state.error}</p><Link to="/">{tr(copy.homeLink)}</Link></div>}
+    {state.error && <div className="review-page-note is-error" role="alert"><p>{tr(state.error === true ? copy.invalid : state.error)}</p><Link to="/">{tr(copy.homeLink)}</Link></div>}
     {state.sent && <div className="review-page-note" role="status"><p>{tr(copy.thanks)}</p><Link to="/">{tr(copy.continueLink)}</Link></div>}
     {state.data && !state.sent && <form onSubmit={submit} noValidate>
       <p className="review-page-intro">{tr(copy.intro)}</p>
@@ -93,7 +93,7 @@ export default function ReviewPage() {
         <label className="review-page-name">{tr(copy.nameLabel)}
           <input value={displayName} maxLength={40} disabled={sending} onChange={(event) => setDisplayName(event.target.value)} />
         </label>
-        {message && <p className={`review-page-message${message.error ? " is-error" : ""}`} role={message.error ? "alert" : "status"}>{message.text}</p>}
+        {message && <p className={`review-page-message${message.error ? " is-error" : ""}`} role={message.error ? "alert" : "status"}>{tr(message.text)}</p>}
         <button type="submit" className="review-page-submit" disabled={sending} aria-busy={sending}>{sending ? tr(copy.sending) : tr(copy.submit)}</button>
       </>}
     </form>}

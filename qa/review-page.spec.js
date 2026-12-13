@@ -39,3 +39,11 @@ test('admin texts apply to the review page and a late settings update keeps what
  await expect(first.locator('textarea')).toHaveValue('Thấm nhanh, dịu nhẹ, rất hợp da mình.');
  expect(gets).toBe(1);
 });
+
+test('an expired review link shows a message in the current storefront language',async({page})=>{
+ await page.route('**/api/storefront/reviews*',route=>route.fulfill({status:403,json:{message:'Liên kết đánh giá không hợp lệ hoặc đã hết hạn. Vui lòng mở lại từ email ORORA.'}}));
+ await mount(page,`import Page from '/src/components/ReviewPage.jsx';import {setLocale} from '/src/lib/i18n.js';window.changeLanguage=setLocale;setLocale('en');D.createRoot(document.getElementById('root')).render(R.createElement(MemoryRouter,null,R.createElement(Page)));`,{'hooks/useHomeContent.js':'export default function home(){return {loading:false}}'});
+ await expect(page.getByRole('alert')).toContainText('This review link is invalid');
+ await page.evaluate(()=>window.changeLanguage('ja'));
+ await expect(page.getByRole('alert')).toContainText('レビュー用リンク');
+});

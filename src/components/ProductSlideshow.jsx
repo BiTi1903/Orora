@@ -87,7 +87,7 @@ export default function ProductSlideshow({
       ))}
 
       {showDots && list.length > 1 && (
-        <div className="product-slideshow-dots" role="group" aria-label="Chọn ảnh sản phẩm">
+        <div className="product-slideshow-dots" role="group" aria-label={tr("Chọn ảnh sản phẩm")}>
           {list.map((_, i) => (
             <button
               key={i}
