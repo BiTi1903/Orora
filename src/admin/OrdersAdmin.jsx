@@ -12,10 +12,9 @@ import MailPreviewDialog from "./MailPreviewDialog";
 import { mailActorLabel } from "../lib/mail-templates";
 import { EMPTY_ORDER_FILTERS, filterOrderDetails, invalidMoneyRange } from "../lib/order-filters";
 import { orderPaymentLabel } from "../lib/order-summary";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import PackingSlipSheet from "./PackingSlip";
-import { normalizePackingSlip, packingSlipItems, packingSlipPageSize } from "../lib/packing-slip";
+import { useEffect, useCallback, useRef, useState } from "react";
+import SlipPrinter from "./SlipPrinter";
+import { normalizePackingSlip, packingSlipItems } from "../lib/packing-slip";
 import RefundPanel from "./RefundPanel";
 import { PAYMENT_LABELS, formatVnd, parseVndPrice } from "../lib/commerce";
 import { effectiveMailState } from "../lib/mail-state";
@@ -416,15 +415,10 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
     }
     setPrintJob({ orders: list, settings });
   };
-  useLayoutEffect(() => {
-    if (!printJob) return;
-    const root = document.documentElement;
-    const finish = () => setPrintJob(null);
-    root.classList.add("is-printing-slips");
-    window.addEventListener("afterprint", finish, { once: true });
-    window.print();
-    return () => { window.removeEventListener("afterprint", finish); root.classList.remove("is-printing-slips"); };
-  }, [printJob]);
+  const finishPrinting = useCallback(failed => {
+    setPrintJob(null);
+    if (failed) setNotice({ error: true, text: "Chưa xác nhận được lệnh in. Kiểm tra máy in trước khi in lại." });
+  }, []);
   const filterCount = Object.keys(EMPTY_ORDER_FILTERS).filter(key => filters[key] !== EMPTY_ORDER_FILTERS[key]).length + Number(mailFilter !== "all");
   const anyFilter = Boolean(search || statusFilter !== "all" || mailFilter !== "all" || Object.keys(EMPTY_ORDER_FILTERS).some((key) => filters[key] !== EMPTY_ORDER_FILTERS[key]));
   const copy = (text, message) => { navigator.clipboard?.writeText(text).then(() => setNotice({ text: message })).catch(() => {}); };
@@ -504,6 +498,7 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
           <button type="button" className="admin-btn" disabled={busy} onClick={() => printSlips([selected])}>In phiếu giao hàng</button>
         </div>
       </div>
+      {selected.slipDispatchedAt && <p className="admin-muted">Máy chủ đã cấp phiếu tự in lúc {date(selected.slipDispatchedAt)}. Kiểm tra máy in trước khi in lại.</p>}
       <div className="admin-order-detail-columns">
         <div className="admin-order-detail-col">
           <section className="admin-detail-box" aria-label="Sản phẩm và tiền">
@@ -605,7 +600,7 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
       <p className="admin-muted order-detail-id">Mã lưu trữ: {selected.id}</p>
     </article></ModalDialog>}
     {composer && <ModalDialog title="Gửi email đơn hàng" className="admin-order-modal" onClose={() => setComposer(null)}>{composer.reused && <p className="admin-context-note">{composer.original ? "Đã chép mẫu vào thư mới. Chọn đơn và kiểm tra nội dung trước khi gửi." : "Nội dung được chép từ thư cũ. Kiểm tra lại tên khách, mã đơn, địa chỉ và số tiền trước khi gửi."}</p>}<OrderEmails purpose="send" canUseNewsletter={canUseNewsletter} initialDraft={composer.draft} initialOrderId={composer.orderId || ""} onSent={(order) => { patchLocal(order.id, order); setMailRevision((value) => value + 1); }} /></ModalDialog>}
-    {printJob && createPortal(<div className="packing-slip-print"><style>{`@page { size: ${packingSlipPageSize(printJob.settings.paper)}; margin: ${printJob.settings.paper === "label" ? "3mm" : "8mm"}; }`}</style><PackingSlipSheet orders={printJob.orders} settings={printJob.settings} /></div>, document.body)}
+    {printJob && <SlipPrinter job={printJob} onFinish={finishPrinting} />}
     {mailPreview && <MailPreviewDialog title="Thư của đơn hàng" message={mailPreview} onClose={() => setMailPreview(null)} metadata={<><p>Gửi tới: {mailPreview.recipient}</p><p>Tài khoản thao tác: {mailActorLabel(mailPreview)}</p>{mailPreview.errorCode && <p className="admin-error">Mã lỗi: {mailPreview.errorCode}{mailPreview.errorMessage ? ` · ${mailPreview.errorMessage}` : ""}</p>}</>} />}
   </section>;
 }

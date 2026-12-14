@@ -1,4 +1,5 @@
 // API quản trị đơn: danh sách, đổi trạng thái, hoàn tiền, gửi thư, đồng bộ trạng thái thư.
+import { claimPackingSlips } from "./order-print.js";
 import { templateIdentity } from "./template-snapshot.js";
 import { promotionCode, promotionRule } from "./promotions.js";
 import { checkReview, reviewPage, reviewCollection } from "./mail-review.js";
@@ -123,6 +124,7 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
         const activity = { activities: activityPage.docs.map((doc) => ({ id: doc.id, ...doc.data(), createdAt: millis(doc.data().createdAt) })), nextActivityCursor: activityPage.docs.length === 30 ? activityPage.docs.at(-1).id : null };
         if (req.query.activityCursor) return res.status(200).json(activity);
         const data = { ...order.data() }; delete data.requestHash;
+        if (data.slipDispatchedAt) data.slipDispatchedAt = millis(data.slipDispatchedAt);
         return res.status(200).json({ order: { id: order.id, ...data, ...(Array.isArray(data.refunds) ? { refunds: data.refunds.map((item) => ({ ...item, at: millis(item.at) })) } : {}), ...(data.payos?.exception ? { payos: { ...data.payos, exception: { ...data.payos.exception, at: millis(data.payos.exception.at) } } } : {}), createdAt: millis(data.createdAt), updatedAt: millis(data.updatedAt) }, mails: await resolveMailActors(history.docs.map((doc) => ({ id: doc.id, ...doc.data(), createdAt: millis(doc.data().createdAt), updatedAt: millis(doc.data().updatedAt) })), lookupUser), ...activity });
       }
       if (req.method === "GET") {
@@ -239,6 +241,10 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
         return res.status(200).json({ orders: page.docs.map(formatOrderDoc), nextCursor: page.docs.length === 50 ? page.docs.at(-1).id : null });
       }
       const body = readBody(req, env, 40000);
+      if (body.action === "startSlipPrinting") return res.status(200).json({ since: clock() });
+      if (body.action === "claimPackingSlips") {
+        return res.status(200).json(await claimPackingSlips(db, body.since, user.uid, clock()));
+      }
       if (body.action === "confirmPayosWebhook") {
         const siteOrigin = new URL(env.NEWSLETTER_SITE_ORIGIN || "https://ororavn.com").origin;
         const webhookUrl = `${siteOrigin}/api/payos-webhook`;

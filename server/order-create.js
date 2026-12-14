@@ -341,6 +341,7 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
         const record = {
           ...(deferBankMail ? {payos:{orderCode:allocatePayosOrderCode(allocated.code)}, paymentLinkState:"pending"} : {}),
           code: allocated.code,
+          ...(body.paymentMethod === "cod" ? { slipReadyAt: createdAt } : {}),
           orderDate,
           customer,
           quantity: totalQuantity,

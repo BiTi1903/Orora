@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import SlipPrinter from "./SlipPrinter";
+import { useCallback, useEffect, useState } from "react";
 import useDraftGuard from "../hooks/useDraftGuard";
 import { SloganTypographyEditor } from "./ProductSloganDesign";
 import { PackingSlip } from "./PackingSlip";
@@ -28,9 +29,14 @@ const FLAGS = [
 ];
 
 export default function PackingSlipSettings() {
+  const [sample, setSample] = useState(null);
   const [saved, setSaved] = useState(null);
   const [form, setForm] = useState(null);
   const [notice, setNotice] = useState(null);
+  const closeSample = useCallback(failed => {
+    setSample(null);
+    if (failed) setNotice({error: true, text: "Kiểm tra máy in và quyền in của trình duyệt."});
+  }, []);
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
   useEffect(() => {
@@ -84,6 +90,8 @@ export default function PackingSlipSettings() {
       </div>
       <div className="admin-card packing-slip-preview" aria-label="Xem trước phiếu giao hàng" role="region">
         <h2>Xem trước <small className="admin-muted">(đơn mẫu)</small></h2>
+        <button type="button" className="admin-btn" disabled={!!sample} onClick={() => setSample({orders:[SAMPLE_ORDER], settings:preview})}>In thử phiếu mẫu</button>
+        {sample && <SlipPrinter job={sample} onFinish={closeSample} />}
         <div className="packing-slip-paper" data-paper={preview.paper}><PackingSlip order={SAMPLE_ORDER} settings={preview} /></div>
       </div>
     </div>

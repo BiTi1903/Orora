@@ -108,6 +108,11 @@ test('packing slip settings edit content and print style with a live preview and
  await title.getByLabel('Căn chữ').selectOption('left');
  await expect(preview.locator('.packing-slip-title')).toHaveCSS('font-size','26px');
  await expect(preview.locator('.packing-slip-title')).toHaveCSS('text-align','left');
+ await page.evaluate(()=>{ window.print=()=>{ window.__samplePrint = document.querySelector('.packing-slip-print').textContent; }; });
+ await page.getByRole('button',{name:'In thử phiếu mẫu'}).click();
+ await expect.poll(()=>page.evaluate(()=>window.__samplePrint)).toContain('OW_MAU01');
+ await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+ await expect(page.locator('.packing-slip-print')).toHaveCount(0);
  await testInfo.attach('packing-slip-settings',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});
  await save.click();
  await expect(page.getByRole('status')).toHaveText('Đã lưu cài đặt phiếu giao hàng.');

@@ -2,6 +2,7 @@ import ConfirmProvider from "./ConfirmDialog";
 import { useConfirm } from "./confirm-context";
 import "../styles/product-detail.css";
 import { dirtyRegistry } from "../lib/dirty-registry";
+import AutoPrint from "./AutoPrint";
 import useOrderNotifications from "./useOrderNotifications";
 import { orderRequest } from "./order-api";
 import { newsletterRequest } from "./newsletter-api";
@@ -428,6 +429,7 @@ function AdminWorkspace({ user }) {
         onOpenProduct={(id) => { setProductRequest({ id }); navigate("products"); }}
       /></Suspense>}
       <main className="admin-main" inert={drawerOpen || undefined} aria-hidden={drawerOpen || undefined}>
+        <AutoPrint showSettings={tab === "packing-slip"} />
         {notifications.incoming && <div className="admin-order-notification" role="status"><div><strong>Có đơn hàng mới · {notifications.incoming.code}</strong><p>{notifications.snapshot?.pendingCount ?? ""} đơn đang chờ xác nhận.</p></div><button type="button" className="admin-btn" onClick={() => { setPendingRequest({ id: notifications.incoming.id }); navigate("orders"); notifications.dismiss(); }}>Xem đơn chờ</button><button type="button" className="notification-dismiss" aria-label="Đóng thông báo đơn mới" onClick={notifications.dismiss}>×</button></div>}
         <Suspense fallback={<div className="admin-card"><p className="admin-muted">Đang tải mục quản trị…</p></div>}>
           {tab === "settings" && <div className="admin-top"><div><h1>Cài đặt</h1><p className="admin-muted">Thanh toán, vận chuyển, chat, bản dịch và các thiết lập chung của cửa hàng.</p></div></div>}

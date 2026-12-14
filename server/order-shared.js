@@ -143,6 +143,12 @@ export async function applyOrderTransition(tx, db, ref, current, changes, actor,
     stockPatch = { inventory: { state: "pending_stock", reason: stockShortage, at: changes.updatedAt } };
   }
   const patch = { ...stockPatch, ...promoPatch, ...changes, updatedBy: actor.uid };
+  if (status === "cancelled" || status === "completed" || status === "shipping" || paymentStatus === "refunded") {
+    if (current.slipReadyAt) patch.slipReadyAt = null;
+  } else if (!current.slipDispatchedAt && !stockShortage && paymentStatus === "paid"
+    && (current.paymentStatus !== "paid" || current.inventory?.state === "pending_stock")) {
+    patch.slipReadyAt = changes.updatedAt;
+  }
   if (paymentStatus === "paid" && current.paymentReview) {
     patch.paymentReview = null;
     // Keep actual webhook exceptions for accounting. Only clear the temporary status check.

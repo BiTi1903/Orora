@@ -58,3 +58,8 @@
   .packing-slip-head { flex-direction: column; }
   .packing-slip-code { align-items: flex-start; text-align: left; }
 }
+
+.slip-station { display: grid; gap: 10px; margin-bottom: 16px; overflow-wrap: anywhere; }
+.slip-station-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.slip-station p { margin: 4px 0; }
+.slip-station summary { cursor: pointer; font-weight: 600; margin-top: 8px; }
