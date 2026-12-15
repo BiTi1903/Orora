@@ -40,7 +40,7 @@ async function seedOrderEnv() {
   await db.collection("products").doc("p2").set({ name: "Mist", price: "300.000 đ", active: true });
   await db.collection("inventory").doc("p1").set({ quantity: 10, reserved: 0, version: 1 });
   await db.collection("inventory").doc("p2").set({ quantity: 2, reserved: 0, version: 1 });
-  await db.collection("settings").doc("home").set({ paymentMethods: { cod: true, bank_transfer: true }, shippingSettings: { enabled: false } });
+  await db.collection("settings").doc("home").set({ shopLinks: {checkoutEnabled:true}, paymentMethods: { cod: true, bank_transfer: true }, shippingSettings: { enabled: false } });
   const placeHandler = createOrderHandler({
     getDb: async () => db,
     sendMail: async () => ({ trackingId: "t1", transport: "smtp" }),

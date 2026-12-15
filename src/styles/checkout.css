@@ -167,7 +167,7 @@
   background: var(--checkout-card-bg, #ffffff);
 }
 .checkout-form .checkout-card {
-  padding: 16px 0;
+  padding: 10px 0;
   border: 0;
   border-bottom: 1px solid var(--checkout-card-border, #f0e8ec);
   border-radius: 0;
@@ -207,7 +207,16 @@
 .checkout-shipping-note { margin-top: 8px !important; }
 
 /* Interactive Payment Option Cards */
-.checkout-payment-options { display: grid; gap: 8px; margin-bottom: 12px; }
+.checkout-payment-options, .checkout-extras {
+  display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+}
+.checkout-payment-options { margin-bottom: 8px; }
+.checkout-extras { grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); }
+.checkout-extras > details[open] { grid-column: 1 / -1; }
+.checkout-extras > details { min-width: 0; overflow-wrap: anywhere; }
+.checkout-extras > details > summary { min-height: 26px; }
+.checkout-payment-option:not(.is-selected) .checkout-payment-option-body small { display: none; }
+.checkout-payment-option:focus-within .checkout-payment-option-body small { display: block; }
 .website-order .checkout-payment-option {
   display: flex !important; align-items: flex-start; gap: 11px;
   margin: 0 !important; padding: 12px 13px;

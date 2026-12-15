@@ -13,9 +13,9 @@ export default function FreeShipProgress({shipping,total,settings}){
  const reached=progress?.reached;
  useEffect(()=>{
   if(!valid)return;
-  if(barRef.current&&reachedRef.current===false&&reached&&settings.freeShipCelebrate!==false)burstAt(barRef.current.getBoundingClientRect(),{count:14,spread:80});
+  if(barRef.current&&reachedRef.current===false&&reached&&settings.freeShipPetals===true)burstAt(barRef.current.getBoundingClientRect(),{count:14,spread:80});
   reachedRef.current=reached;
- },[valid,reached,settings.freeShipCelebrate]);
+ },[valid,reached,settings.freeShipPetals]);
  if(!valid)return null;
  const textStyle=freeShipTextCss(settings.freeShipText);
  const copy={...FREE_SHIP_COPY,...settings.copy};

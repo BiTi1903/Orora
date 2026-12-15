@@ -10,6 +10,11 @@
   overflow: hidden;
 }
 
+main > .footer:not(.footer--preview) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 480px;
+}
+
 /* chữ thương hiệu mờ phía sau */
 .footer::after {
   content: "ORORA";

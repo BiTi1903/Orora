@@ -8,7 +8,7 @@ const validId = (value) => typeof value === "string" && /^[a-zA-Z0-9_-]{1,150}$/
 export function cartReminderSettings(home = {}) {
   const raw = home?.cartReminders || {};
   const hours = Number(raw.delayHours);
-  return { enabled: raw.enabled !== false, delayHours: Number.isInteger(hours) && hours >= 1 && hours <= 72 ? hours : CART_REMINDER_DEFAULTS.delayHours };
+  return { enabled: home.shopLinks?.checkoutEnabled === true && raw.enabled !== false, delayHours: Number.isInteger(hours) && hours >= 1 && hours <= 72 ? hours : CART_REMINDER_DEFAULTS.delayHours };
 }
 
 export function cleanDraftItems(items) {

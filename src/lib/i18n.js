@@ -584,6 +584,7 @@ const PHRASE_DICTIONARY = {
   "Đang cập nhật": { en: "Updating", ja: "更新中" },
 
   // Checkout / Order Form
+  "Website đang tạm ngừng nhận đơn mới.": { en: "Online orders are temporarily paused.", ja: "現在、オンラインでのご注文受付を一時停止しています。" },
   "Đặt hàng trên website": { en: "Direct Checkout", ja: "ご注文手続き" },
   "Kiểm tra sản phẩm và nhập thông tin nhận hàng.": {
     en: "Review your items and enter your delivery details.",

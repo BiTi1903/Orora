@@ -197,11 +197,13 @@
   flex: 0 0 auto;
   padding: 0 4px;
   border: 0;
-  border-radius: 0;
-  background: none;
+  border-radius: 999px;
+  background: var(--pd-arrow-bg, #fff);
   box-shadow: none;
+  outline: 1px solid color-mix(in srgb, var(--pd-arrow-color) 35%, transparent);
   cursor: pointer;
 }
+.product-detail-thumb-peek:is(:hover,:focus-visible) { outline: 2px solid var(--pd-arrow-color); }
 .product-detail-thumb-peek.prev { flex-direction: row-reverse; --peek-fade: 270deg; }
 .product-detail-thumb-peek img {
   display: block;

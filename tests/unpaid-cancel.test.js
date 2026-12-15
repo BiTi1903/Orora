@@ -11,7 +11,7 @@ const orderBody = () => ({ requestId: randomUUID(), productId: "serum", quantity
 async function seed(db) {
   await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
   await db.collection("inventory").doc("serum").set({ quantity: 5, version: 1 });
-  await db.collection("settings").doc("home").set({ shopLinks: { paymentMethods: ["bank_transfer", "cod"] }, shippingSettings: { enabled: true, provinces: { "79": { fee: 0 } } } });
+  await db.collection("settings").doc("home").set({ shopLinks: { checkoutEnabled: true, paymentMethods: ["bank_transfer", "cod"] }, shippingSettings: { enabled: true, provinces: { "79": { fee: 0 } } } });
 }
 // PayOS giả: tạo link, hỏi trạng thái (status), hủy link.
 function payos(status = "PENDING") {

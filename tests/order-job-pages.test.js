@@ -22,7 +22,7 @@ const order = {
 for (const delay of [2, 48, 72]) {
   test(`cart reminder after ${delay}h skips a full page of processed drafts and respects the due time`, async () => {
     const ctx = fixture(), { db } = ctx;
-    await db.doc("settings/home").set({ cartReminders: { enabled: true, delayHours: delay } });
+    await db.doc("settings/home").set({ shopLinks: { checkoutEnabled: true }, cartReminders: { enabled: true, delayHours: delay } });
     await db.doc("products/serum").set({ name: "Test", price: "250.000đ", active: true });
     for (let i = 0; i < 100; i++) {
       await db.doc("checkoutDrafts/a" + i).set({
@@ -84,7 +84,7 @@ test("PayOS is checked beyond 300 unrelated orders and a paid order is kept", as
 test("an order after the first page of the same buyer's history suppresses the cart reminder", async () => {
   const ctx = fixture(), { db } = ctx;
   const email = "returning@example.com";
-  await db.doc("settings/home").set({ cartReminders: { enabled: true, delayHours: 2 } });
+  await db.doc("settings/home").set({ shopLinks: { checkoutEnabled: true }, cartReminders: { enabled: true, delayHours: 2 } });
   await db.doc("checkoutDrafts/cart").set({ createdAt: ago(4), updatedAt: ago(3), email });
   for (let i = 0; i < 100; i++) {
     await db.doc("orders/a" + i).set({ customer: { email }, createdAt: ago(72) });
@@ -97,6 +97,7 @@ test("an order after the first page of the same buyer's history suppresses the c
 
 test("removed items cannot keep subsequent drafts out of the reminder batch", async () => {
   const ctx = fixture(), { db } = ctx;
+  await db.doc("settings/home").set({ shopLinks: { checkoutEnabled:true } });
   await db.doc("products/serum").set({ name: "Test", price: "250.000đ", active: true });
   for (let i = 0; i <= 20; i++) {
     await db.doc("checkoutDrafts/d" + i).set({

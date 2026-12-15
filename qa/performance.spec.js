@@ -185,7 +185,7 @@ test('first-screen motion starts before visibility callbacks; hero batches point
 
 test('early shop and product photo work before live settings, while checkout waits', async ({page}) => {
  const {publicHomeShell}=await import('../src/lib/home-shell.js');
- const home={heroTitle:'ORORA',heroRotator:['dịu nhẹ'],heroStyles:{rotatorAccent:{color:'#ff80a6'}},
+ const home={shopLinks:{checkoutEnabled:true},heroTitle:'ORORA',heroRotator:['dịu nhẹ'],heroStyles:{rotatorAccent:{color:'#ff80a6'}},
   shopButtonText:'Xem sản phẩm',navStyles:{surfaces:{layout:'pink'}},
   homeSectionOrder:['collection'],collectionTitle:'Sản phẩm',sectionVisibility:{about:false,productneeds:false,footer:false}};
  const products=[{id:'1',name:'Gel',slug:'gel',image:'/gel.svg',price:'349000'}];
@@ -230,4 +230,27 @@ test('story photo controls keep their tap area and position when the active phot
   await dots.nth(1).click({position:{x:4,y:4}});
   await expect(dots.nth(1)).toHaveAttribute('aria-pressed', 'true');
   expect(await positions()).toEqual(before);
+});
+
+test('public settings share one request and only an explicit open allows checkout',async({page})=>{
+ const products=[{id:'1',name:'Gel',slug:'gel',image:'/preview/product.svg',price:'349000'}];
+ let requests=0, sdk=0, enabled=false;
+ page.on('request',request=>{if(/firebase-home-client|firebase_firestore/.test(request.url()))sdk++;});
+ await page.route('**/api/storefront-shell',r=>r.fulfill({json:{content:{}}}));
+ await page.route('**/api/storefront/catalog',r=>r.fulfill({json:{products}}));
+ await page.route('**/api/storefront/stock*',r=>r.fulfill({json:{availability:{}}}));
+ await page.route('**/api/storefront/settings',r=>{
+   requests++;
+   return r.fulfill({json:{home:{shopLinks:enabled?{checkoutEnabled:true}:{},sectionVisibility:{footer:false}},categories:{items:[]}}});
+ });
+ await page.goto('/product/gel');
+ await page.waitForFunction(()=>window.__ororaLiveHomeReady);
+ await expect(page.locator('.product-detail-info h1')).toHaveText('Gel');
+ await expect(page.locator('.purchase-cta-buy,.product-mobile-buy-cta')).toHaveCount(0);
+ expect(requests).toBe(1);
+ enabled=true;
+ await page.reload();
+ await expect(page.getByRole('button',{name:'Mua ngay',exact:true}).first()).toBeVisible();
+ expect(requests).toBe(2);
+ expect(sdk).toBe(0);
 });

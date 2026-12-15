@@ -20,16 +20,20 @@ test('merged public function keeps shell JSON, hero redirect and sitemap XML sep
  const db=memoryDb();await db.collection('settings').doc('home').set({heroTitle:'ORORA',heroImage:'/hero-current.jpg',privateField:'never-public'});await db.collection('products').doc('gel').set({name:'White Gel',active:true});
  const handler=createStorefrontHandler({getDb:()=>db});
  const shell=reply();await handler({method:'GET',query:{resource:'shell'}},shell);assert.equal(shell.statusCode,200);assert.equal(shell.body.content.heroTitle,'ORORA');assert.ok(!JSON.stringify(shell.body).includes('never-public'));assert.match(shell.headers['Content-Type'],/application\/json/);
+ const settings=reply();await handler({method:'GET',query:{resource:'settings'}},settings);
+ assert.equal(settings.statusCode,200);
+ assert.equal(settings.body.home.heroTitle,'ORORA');
+ assert.ok(!JSON.stringify(settings.body).includes('never-public'));
  const image=reply();await handler({method:'GET',query:{resource:'share-image',v:'hero-1'}},image);assert.equal(image.statusCode,302);assert.equal(image.headers.Location,'https://ororavn.com/hero-current.jpg');
  const sitemap=reply();await handler({method:'GET',query:{resource:'sitemap'}},sitemap);assert.equal(sitemap.statusCode,200);assert.match(sitemap.headers['Content-Type'],/application\/xml/);assert.match(sitemap.body,/white-gel/);
- for(const resource of ['shell','share-image','sitemap']){const res=reply();await handler({method:'POST',query:{resource}},res);assert.equal(res.statusCode,405);assert.equal(res.headers.Allow,'GET, HEAD');}
+ for(const resource of ['shell','settings','share-image','sitemap']){const res=reply();await handler({method:'POST',query:{resource}},res);assert.equal(res.statusCode,405);assert.equal(res.headers.Allow,'GET, HEAD');}
 });
 
 test('merged function rejects unknown routes before reading the database and supports HEAD',async()=>{
  let reads=0;const db=memoryDb(),handler=createStorefrontHandler({getDb:()=>{reads++;return db;}});
  for(const resource of [undefined,'orders','constructor','__proto__',['sitemap','shell']]){const res=reply();await handler({method:'GET',query:{resource}},res);assert.equal(res.statusCode,404);}
  assert.equal(reads,0);
- for(const resource of ['shell','share-image','sitemap']){const res=reply();await handler({method:'HEAD',query:{resource}},res);assert.ok([200,302].includes(res.statusCode));assert.ok(!res.body);}
+ for(const resource of ['shell','settings','share-image','sitemap']){const res=reply();await handler({method:'HEAD',query:{resource}},res);assert.ok([200,302].includes(res.statusCode));assert.ok(!res.body);}
 });
 
 test('public catalog omits hidden products and unpublished reviews',async()=>{

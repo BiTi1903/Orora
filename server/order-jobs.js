@@ -82,7 +82,7 @@ export async function runCartReminders({ db, sendMail, env, now }) {
         skipped += 1;
         continue;
       }
-      const outcome = await sendCartReminderMail({ db, draftId: doc.id, sendMail, env, dueBefore, expectedEmail: draft.email, expectedRevision: draft.revision || 0 });
+      const outcome = await sendCartReminderMail({ db, draftId: doc.id, sendMail, env, clock: now, dueBefore, expectedEmail: draft.email, expectedRevision: draft.revision || 0 });
       if (outcome?.skipped) skipped++;
       if (outcome?.state === "accepted") sent += 1;
     } catch {

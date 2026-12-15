@@ -8,7 +8,7 @@ const env = { NEWSLETTER_ADMIN_UIDS: "owner", NEWSLETTER_SITE_ORIGIN: "https://o
 const headers = { origin: env.NEWSLETTER_SITE_ORIGIN, authorization: "Bearer test", "content-type": "application/json" };
 const orderBody = (quantity = 2) => ({ requestId: randomUUID(), productId: "serum", quantity, name: "Buyer", email: "buyer@example.com", phone: "0900000000", address: "Test address in Vietnam", paymentMethod: "cod", consent: true });
 async function setup(quantity = null) {
-  const db = memoryDb(); await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", image: "Do not return", active: true });
+  const db = memoryDb(); await db.doc("settings/home").set({shopLinks:{checkoutEnabled:true}}); await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", image: "Do not return", active: true });
   if (quantity !== null) await db.collection("inventory").doc("serum").set({ quantity, version: 1 });
   const common = { getDb: () => db, verifyToken: async () => ({ uid: "owner" }), env };
   const handlers = { inventory: createInventoryHandler(common), orders: createAdminOrdersHandler(common), place: createOrderHandler({ ...common, sendMail: async () => {} }) };

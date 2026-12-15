@@ -12,7 +12,7 @@ const headers = { origin: env.NEWSLETTER_SITE_ORIGIN, "content-type": "applicati
 const body = () => ({ requestId: randomUUID(), productId: "serum", quantity: 2, name: "Buyer", email: "buyer@example.com", phone: "0900000000", provinceCode: "79", wardCode: "25747", addressDetail: "123 Đường thử nghiệm", paymentMethod: "bank_transfer", consent: true, expectedShippingFee: 15000 });
 async function setup() {
   const db = memoryDb(); await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
-  await db.collection("settings").doc("home").set({ shippingSettings: { enabled: true, freeAbove: null, provinces: { "79": { fee: 30000, wardFees: { "25747": 15000 } } } } });
+  await db.collection("settings").doc("home").set({ shopLinks: {checkoutEnabled:true}, shippingSettings: { enabled: true, freeAbove: null, provinces: { "79": { fee: 30000, wardFees: { "25747": 15000 } } } } });
   const handler = createOrderHandler({ getDb: () => db, env, sendMail: async () => {} });
   const call = async (data) => { const res = response(); await handler({ method: "POST", headers, body: data }, res); return res; };
   return { db, call };
@@ -40,7 +40,7 @@ test("orders snapshot canonical address and server-calculated fee/total; retries
   const { db, call } = await setup(); const data = body(); const result = await call({ ...data, shippingFee: 1, totalAmount: 1 });
   assert.equal(result.statusCode, 201); assert.equal(result.body.shippingFee, 15000); assert.equal(result.body.totalAmount, 515000);
   const saved = (await db.collection("orders").doc(data.requestId).get()).data(); assert.equal(saved.subtotal, 500000); assert.equal(saved.shippingFee, 15000); assert.equal(saved.customer.provinceCode, "79"); assert.equal(saved.customer.wardName, "Phường Thủ Dầu Một");
-  await db.collection("settings").doc("home").set({ shippingSettings: { enabled: true, provinces: { "79": { fee: 50000 } } } });
+  await db.collection("settings").doc("home").set({ shopLinks: {checkoutEnabled:true}, shippingSettings: { enabled: true, provinces: { "79": { fee: 50000 } } } });
   const retry = await call(data); assert.equal(retry.statusCode, 201); assert.equal(retry.body.code, result.body.code); assert.equal(retry.body.shippingFee, 15000);
   assert.equal((await db.collection("orders").get()).docs.length, 1);
 });
@@ -61,7 +61,7 @@ test("receipt templates can use shipping and grand total without altering previo
 
 test("hosted order uses ORORA free delivery above 400000, including the amount on the receipt",async()=>{
  const {db,call}=await setup();
- await db.collection("settings").doc("home").set({shippingSettings:{enabled:true,provinces:{"79":{fee:15000}}}});
+ await db.collection("settings").doc("home").set({ shopLinks: {checkoutEnabled:true},shippingSettings:{enabled:true,provinces:{"79":{fee:15000}}}});
  const data={...body(),expectedShippingFee:0};
  const res=await call(data);
  assert.equal(res.statusCode,201);assert.equal(res.body.totalAmount,500000);assert.equal(res.body.shippingFee,0);
@@ -78,10 +78,10 @@ test("a default fee covers provinces without their own tariff while province and
 });
 test("orders in a province without its own tariff use the saved default fee on the server", async () => {
   const { db, call } = await setup();
-  await db.collection("settings").doc("home").set({ shippingSettings: { enabled: true, freeAbove: null, defaultFee: 28000, provinces: { "79": { fee: 30000 } } } });
+  await db.collection("settings").doc("home").set({ shopLinks: {checkoutEnabled:true}, shippingSettings: { enabled: true, freeAbove: null, defaultFee: 28000, provinces: { "79": { fee: 30000 } } } });
   const result = await call({ ...body(), provinceCode: "01", wardCode: "00004", expectedShippingFee: 28000 });
   assert.equal(result.statusCode, 201); assert.equal(result.body.shippingFee, 28000); assert.equal(result.body.totalAmount, 528000);
-  await db.collection("settings").doc("home").set({ shippingSettings: { enabled: true, freeAbove: null, provinces: { "79": { fee: 30000 } } } });
+  await db.collection("settings").doc("home").set({ shopLinks: {checkoutEnabled:true}, shippingSettings: { enabled: true, freeAbove: null, provinces: { "79": { fee: 30000 } } } });
   assert.equal((await call({ ...body(), provinceCode: "01", wardCode: "00004", expectedShippingFee: 28000 })).statusCode, 400);
 });
 

@@ -312,6 +312,12 @@ export default function OrderForm({
       </ModalDialog>
     );
   if (!activeProduct) return null;
+  if (!busy && home.shopLinks?.checkoutEnabled === false) {
+    return <ModalDialog panel="checkout" title={tr(appearance.formLabels?.title || CHECKOUT_COPY.title)}
+      className="order-form-modal" style={modalStyle} headingStyle={titleStyle} onClose={onClose}>
+      <p role="status">{tr(appearance.formLabels?.checkoutClosed || CHECKOUT_COPY.checkoutClosed)}</p>
+    </ModalDialog>;
+  }
   return (
     <ModalDialog
       panel="checkout"

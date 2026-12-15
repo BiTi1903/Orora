@@ -45,7 +45,7 @@ test("ambiguous SMTP outcomes require explicit manual confirmation", async () =>
 });
 
 test("mail failures never reject an accepted order, and buyers are not enrolled in marketing", async () => {
-  const db = memoryDb(); await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
+  const db = memoryDb(); await db.doc("settings/home").set({shopLinks:{checkoutEnabled:true}}); await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
   const handler = createOrderHandler({ getDb: () => db, env, sendMail: async () => { throw new Error("mail_configuration_missing"); } });
   const body = { ...record().customer, requestId: randomUUID(), productId: "serum", quantity: 1, paymentMethod: "cod", consent: true };
   const res = response(); await handler({ method: "POST", headers, body }, res); assert.equal(res.statusCode, 201);

@@ -16,7 +16,7 @@ async function setup() {
   await db.collection("products").doc("gel").set({ name: "Gel", price: "150.000đ", active: true });
   await db.collection("inventory").doc("serum").set({ quantity: 50, version: 1 });
   await db.collection("inventory").doc("gel").set({ quantity: 50, version: 1 });
-  await db.collection("settings").doc("home").set({ shopLinks: { paymentMethods: ["cod"] } });
+  await db.collection("settings").doc("home").set({ shopLinks: { checkoutEnabled: true, paymentMethods: ["cod"] } });
   let clock = Date.parse("2026-12-01T03:00:00Z");
   const mails = [];
   const sendMail = async (to, message) => { mails.push({ to, message }); return { trackingId: randomUUID() }; };

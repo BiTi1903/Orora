@@ -1,5 +1,10 @@
+export function requiresPrepayment(order) {
+  return (order.paymentMethod === "bank_transfer" || order.payos?.exception?.type === "underpaid") &&
+    order.paymentStatus !== "paid";
+}
+
 export function needsReconciliation(order) {
-  if (order?.paymentReview) return true;
+  if (order?.paymentReview || order?.payos?.excessAmount > 0) return true;
   const exception = order?.payos?.exception;
   if (!exception) return false;
   // Older orders may still carry the shortage event after stock was settled.

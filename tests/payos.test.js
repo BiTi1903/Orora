@@ -66,7 +66,7 @@ test("bank_transfer order creates PayOS dynamic VietQR, handles webhook verifica
   await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
   await db.collection("inventory").doc("serum").set({ quantity: 10, version: 1 });
   await db.collection("settings").doc("home").set({
-    shopLinks: { paymentMethods: ["bank_transfer", "cod"] },
+    shopLinks: { checkoutEnabled: true, paymentMethods: ["bank_transfer", "cod"] },
     shippingSettings: { enabled: true, freeAbove: null, provinces: { "79": { fee: 0 } } },
   });
 
@@ -207,7 +207,7 @@ test("scheduled slow PayOS failure returns the order immediately, retains orderC
   await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
   await db.collection("inventory").doc("serum").set({ quantity: 10, version: 1 });
   await db.collection("settings").doc("home").set({
-    shopLinks: { paymentMethods: ["bank_transfer"] },
+    shopLinks: { checkoutEnabled: true, paymentMethods: ["bank_transfer"] },
     shippingSettings: { enabled: true, freeAbove: null, provinces: { "79": { fee: 0 } } },
   });
 
@@ -257,7 +257,7 @@ test("120 unpaid COD orders do not block the due transfer reminder with bank det
   await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
   await db.collection("inventory").doc("serum").set({ quantity: 10, version: 1 });
   await db.collection("settings").doc("home").set({
-    shopLinks: { paymentMethods: ["bank_transfer"] },
+    shopLinks: { checkoutEnabled: true, paymentMethods: ["bank_transfer"] },
     shippingSettings: { enabled: true, freeAbove: null, provinces: { "79": { fee: 0 } } },
     productDetailStyles: { purchaseOptions: { bankName: "MBBank", bankCode: "970422", bankAccountNumber: "1903170203", bankAccountName: "LE BAO THIEN" } },
   });
@@ -387,7 +387,7 @@ test("Checkout sends transfer template 675665 once with checkout phone, net amou
   const db = memoryDb();
   await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
   await db.collection("settings").doc("home").set({
-    shopLinks: { paymentMethods: ["bank_transfer", "cod"] },
+    shopLinks: { checkoutEnabled: true, paymentMethods: ["bank_transfer", "cod"] },
     shippingSettings: { enabled: true, provinces: { "79": { fee: 0 } } },
     productDetailStyles: { purchaseOptions: { bankCode:"970422", bankAccountNumber:"0000123456" } },
   });

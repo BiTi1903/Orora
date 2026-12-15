@@ -63,3 +63,20 @@
 .slip-station-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 .slip-station p { margin: 4px 0; }
 .slip-station summary { cursor: pointer; font-weight: 600; margin-top: 8px; }
+
+/* Nhãn 100 × 150 mm. Giữ mã và COD cạnh người nhận, kể cả khi ghi chú dài. */
+.packing-slip-sheet[data-paper="label"] {
+  & .packing-slip { font-size: 11px; line-height: 1.23; }
+  & .packing-slip-head { padding-bottom: 4px; gap: 6px; }
+  & .packing-slip-title { font-size: 14px; margin: 4px 0; }
+  & .packing-slip-to, & .packing-slip-collect { padding: 4px 6px; break-inside: avoid; }
+  & .packing-slip-body > p { margin: 4px 0; }
+  & .packing-slip-items { margin: 4px 0; font: inherit; table-layout: fixed; }
+  & .packing-slip-items :is(th,td):nth-child(2) { width: 26px; }
+  & .packing-slip-items :is(th,td):nth-child(3) { width: 24%; }
+  & .packing-slip-items :is(th,td) { padding: 1.5px 2px; }
+  & .packing-slip-items tr, & .packing-slip-totals { break-inside: avoid; }
+  & .packing-slip-totals { margin-bottom: 4px; }
+  & .packing-slip-totals div { padding: 1px 0; }
+  & .packing-slip-footer { margin-top: 5px !important; padding-top: 4px; }
+}

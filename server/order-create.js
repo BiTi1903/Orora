@@ -267,6 +267,7 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
           const product = productSnaps.get(item.productId);
           if (!product?.exists || product.data().active === false) throw Object.assign(new Error("Sản phẩm hiện không nhận đặt hàng."), { status: 404 });
         }
+        if (settings.data()?.shopLinks?.checkoutEnabled !== true) throw Object.assign(new Error("Website đang tạm ngừng nhận đơn mới."), { status: 409 });
         if (!availablePaymentMethods(settings.data() || {}).includes(body.paymentMethod)) throw Object.assign(new Error("Phương thức thanh toán đã thay đổi. Hãy tải lại trang và chọn lại."), { status: 400 });
         for (const item of rawItems) {
           const product = productSnaps.get(item.productId);
@@ -308,11 +309,12 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
         if (settings.data()?.shippingSettings?.enabled === true && shipping.fee === null) throw Object.assign(new Error(shipping.reason), { status: 400 });
         if (body.expectedShippingFee !== undefined && body.expectedShippingFee !== shipping.fee) throw Object.assign(new Error("Phí giao hàng vừa thay đổi. Hãy tải lại trang để kiểm tra tổng tiền trước khi đặt."), { status: 409 });
         let discount = 0;
-        let promoRef, promoUsed, customerUseRef, customerUses, legacyUseRef;
+        let promotionGeneration, promoRef, promoUsed, customerUseRef, customerUses, legacyUseRef;
         if (promo) {
           promoRef = db.collection("promotions").doc(promo);
           const rule = (await tx.get(promoRef)).data();
           discount = promotionDiscount(rule,subtotal,now());
+          promotionGeneration = rule.generation || null;
           if (discount !== body.expectedDiscount) throw Object.assign(new Error("Ưu đãi đã thay đổi. Vui lòng áp dụng lại mã."),{status:409});
           const mailbox = customer.email.replace(/^([^@]+)@(gmail\.com|googlemail\.com)$/, (_, local) =>
             local.split("+")[0].replaceAll(".", "") + "@gmail.com");
@@ -347,7 +349,7 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
           quantity: totalQuantity,
           product: summaryProduct,
           ...(resolvedItems.length > 1 ? { items: resolvedItems } : {}),
-          subtotal, totalAmount, ...(promo ? {promotionCode:promo,discount} : {}),
+          subtotal, totalAmount, ...(promo ? {promotionCode:promo,promotionGeneration,discount} : {}),
           paymentMethod: body.paymentMethod,
           confirmationMail: { state: deferBankMail ? "awaiting_payment" : "pending", updatedAt: createdAt },
           ...(deferBankMail ? { paymentReminderDueAt: new Date(clockMs + 5 * 60 * 1000), unpaidAutoCancel: true } : {}),

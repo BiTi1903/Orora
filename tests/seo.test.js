@@ -43,6 +43,10 @@ test("sitemap tracks published Firebase products and excludes hidden or sample r
   await createSitemapHandler({ getDb: () => db })({ method: "GET" }, res);
   assert.equal(res.statusCode, 200);
   assert.match(res.body, /https:\/\/ororavn.com\/product\/serum/);
+  assert.ok(res.body.includes("<loc>https://ororavn.com/jp/product/serum</loc>"));
+  assert.ok(res.body.includes('hreflang="ja" href="https://ororavn.com/jp/product/serum"'));
+  assert.ok(res.body.includes('hreflang="en" href="https://ororavn.com/en/chinh-sach"'));
+  assert.equal((res.body.match(/hreflang="x-default"/g)||[]).length,9);
   assert.ok(!res.body.includes("/san-pham"));
   assert.ok(!res.body.includes("/ve-orora"));
   assert.ok(!res.body.includes("/lien-he"));

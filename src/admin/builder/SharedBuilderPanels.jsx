@@ -17,7 +17,7 @@ import {
   trackingTheme,
   trackingTextSettings,
 } from "../../lib/order-tracking-copy";
-import { PAYMENT_LABELS, availablePaymentMethods, socialShopUrl } from "../../lib/commerce";
+import { PAYMENT_LABELS, availablePaymentMethods, configuredPaymentMethods, socialShopUrl } from "../../lib/commerce";
 import * as api from "../../lib/api";
 import { useConfirm } from "../confirm-context";
 import useCategories from "../../hooks/useCategories";
@@ -680,7 +680,7 @@ export function CategoriesBuilderPanel() {
   );
 }
 
-export function ShopLinksPreview({ shopLinks, showChannels = true }) {
+export function ShopLinksPreview({ shopLinks, showChannels = true, closedText }) {
   const methods = availablePaymentMethods({ shopLinks });
   return (
     <div style={{ padding: "32px 24px", maxWidth: 640, margin: "0 auto", fontFamily: "var(--font-body, sans-serif)" }}>
@@ -689,8 +689,9 @@ export function ShopLinksPreview({ shopLinks, showChannels = true }) {
       </h2>
       <div style={{ padding: 20, borderRadius: 16, border: "1px solid #f0dde5", background: "#fff8fb", marginBottom: 18 }}>
         <strong style={{ display: "block", color: "#3a1526", fontSize: 14, marginBottom: 10 }}>
-          Phương thức thanh toán đang bật trên đơn web
+          {methods.length ? "Phương thức thanh toán đang bật trên đơn web" : "Đang đóng đặt hàng và thanh toán trên web"}
         </strong>
+        {!methods.length && closedText && <p>{closedText}</p>}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           {methods.map((key) => (
             <span
@@ -741,7 +742,8 @@ export function ShopLinksBuilderPanel({ value, onChange }) {
     tiktokUrl: value?.tiktokUrl || "",
     facebookUrl: value?.facebookUrl || "",
     facebookAppId: value?.facebookAppId || "",
-    paymentMethods: availablePaymentMethods({ shopLinks: value }),
+    checkoutEnabled: value?.checkoutEnabled === true,
+    paymentMethods: configuredPaymentMethods({ shopLinks: value }),
   };
   const [warn, setWarn] = useState("");
 
@@ -773,6 +775,12 @@ export function ShopLinksBuilderPanel({ value, onChange }) {
         <h2>Kênh mua &amp; thanh toán</h2>
         <p>Chỉnh link TikTok Shop, Facebook dùng chung cho mọi sản phẩm và bật/tắt phương thức thanh toán.</p>
       </header>
+      <label className="admin-check">
+        <input type="checkbox" role="switch" checked={form.checkoutEnabled}
+          onChange={event => onChange({ ...form, checkoutEnabled: event.target.checked })} />
+        Mở đặt hàng và thanh toán trên web
+      </label>
+      <p className="admin-muted">Bật và lưu để mọi khách có thể đặt đơn thật. Tắt và lưu để ngừng nhận đơn mới, kể cả COD. Đơn cũ và liên kết mua bên ngoài vẫn hoạt động.</p>
       {warn && <p className="admin-error" role="alert">{warn}</p>}
       <div className="admin-form">
         <div className="admin-field">

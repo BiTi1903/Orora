@@ -5,6 +5,7 @@ import {boundedOrDefault as bounded} from './bounded.js';
 export const CHECKOUT_COPY={
  discardTitle:'Đóng form? Thông tin liên hệ vẫn được giữ trong tab này.', keepEditing:'Tiếp tục nhập', discardForm:'Đóng form',
  title:'Đặt hàng trên website',
+ checkoutClosed:'Website đang tạm ngừng nhận đơn mới.',
  intro:'Kiểm tra sản phẩm và nhập thông tin nhận hàng.',
  volumeLabel:'Dung tích',
  quantityLabel:'Số lượng',

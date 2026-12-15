@@ -583,41 +583,43 @@ function OrderFormFields({
               </div>
             )}
             {feedback.note("paymentMethod")}
-            <details className="checkout-note">
-              <summary>{label("noteLabel")}</summary>
-              <label>
-                {label("noteFieldLabel")}
-                <textarea
-                  name="note"
-                  rows={2}
-                  maxLength={1000}
-                  readOnly={preview}
-                  tabIndex={preview ? -1 : undefined}
-                  placeholder={label("notePlaceholder")}
-                />
-              </label>
-            </details>
-            {appearance.giftEnabled !== false && (
-              <details className="checkout-note checkout-gift-wrap" {...(preview ? { open: true } : {})}>
-                <summary>{label("giftLabel")}</summary>
-                <label className="checkout-gift-check">
-                  <input type="checkbox" name="giftWrap" disabled={preview} />
-                  {label("giftWrapLabel")}
-                </label>
+            <div className="checkout-extras">
+              <details className="checkout-note">
+                <summary>{label("noteLabel")}</summary>
                 <label>
-                  {label("giftMessageLabel")}
+                  {label("noteFieldLabel")}
                   <textarea
-                    name="giftMessage"
+                    name="note"
                     rows={2}
-                    maxLength={200}
+                    maxLength={1000}
                     readOnly={preview}
                     tabIndex={preview ? -1 : undefined}
-                    placeholder={label("giftMessagePlaceholder")}
+                    placeholder={label("notePlaceholder")}
                   />
                 </label>
-                {label("giftHint") && <small className="order-help">{label("giftHint")}</small>}
               </details>
-            )}
+              {appearance.giftEnabled !== false && (
+                <details className="checkout-note checkout-gift-wrap" {...(preview ? { open: true } : {})}>
+                  <summary>{label("giftLabel")}</summary>
+                  <label className="checkout-gift-check">
+                    <input type="checkbox" name="giftWrap" disabled={preview} />
+                    {label("giftWrapLabel")}
+                  </label>
+                  <label>
+                    {label("giftMessageLabel")}
+                    <textarea
+                      name="giftMessage"
+                      rows={2}
+                      maxLength={200}
+                      readOnly={preview}
+                      tabIndex={preview ? -1 : undefined}
+                      placeholder={label("giftMessagePlaceholder")}
+                    />
+                  </label>
+                  {label("giftHint") && <small className="order-help">{label("giftHint")}</small>}
+                </details>
+              )}
+            </div>
           </div>
         </section>
         <section

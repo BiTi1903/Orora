@@ -54,7 +54,8 @@ import {
   OrderTrackingBuilderPreview,
   OrderTrackingBuilderPanel,
 } from "./SharedBuilderPanels";
-import { availablePaymentMethods, socialShopUrl } from "../../lib/commerce";
+import { CHECKOUT_COPY } from "../../lib/checkout-presentation";
+import { configuredPaymentMethods, socialShopUrl } from "../../lib/commerce";
 import { DEFAULT_RETURN_POLICY } from "../../lib/return-policy";
 import { editedSectionPayload, changedValues, mergeSavedValues } from "./save-sections";
 import { applyBrandTypography, brandTypography } from "../../lib/brand-typography";
@@ -323,7 +324,8 @@ export default function VisualBuilder({
         tiktokUrl: data?.shopLinks?.tiktokUrl || "",
         facebookUrl: data?.shopLinks?.facebookUrl || "",
         facebookAppId: data?.shopLinks?.facebookAppId || "",
-        paymentMethods: availablePaymentMethods(data || {}),
+        checkoutEnabled: data?.shopLinks?.checkoutEnabled === true,
+        paymentMethods: configuredPaymentMethods(data || {}),
       },
       orderTrackingText: data?.orderTrackingText ? structuredClone(data.orderTrackingText) : {},
     });
@@ -642,7 +644,7 @@ export default function VisualBuilder({
         setMessage({type:"error",text:"Facebook App ID chỉ gồm chữ số."});
         return;
       }
-      if (!discovery.shopLinks.paymentMethods.length) {
+      if (discovery.shopLinks.checkoutEnabled && !discovery.shopLinks.paymentMethods.length) {
         switchSection("shoplinks");
         setMessage({type:"error",text:"Chọn ít nhất một phương thức thanh toán."});
         return;
@@ -819,7 +821,8 @@ export default function VisualBuilder({
       />
     ),
     shoplinks: () => (
-      <ShopLinksPreview shopLinks={discovery.shopLinks} showChannels={isEnabled("shoplinks")} />
+      <ShopLinksPreview shopLinks={discovery.shopLinks} showChannels={isEnabled("shoplinks")}
+        closedText={productDetail.purchaseOptions?.formLabels?.checkoutClosed || CHECKOUT_COPY.checkoutClosed} />
     ),
     ordertracking: () => (
       isEnabled("ordertracking") ? <OrderTrackingBuilderPreview value={discovery.orderTrackingText} /> :

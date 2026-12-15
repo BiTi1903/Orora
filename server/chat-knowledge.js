@@ -38,7 +38,7 @@ export function buildChatKnowledge(records, home = {}, path = "") {
     currentProduct: products.find((p) => p.id === current?.id) || null,
     policies: (Array.isArray(home.productPolicies) ? home.productPolicies : []).filter((p) => p && p.enabled !== false && text(p.title) && text(p.content)).slice(0, 12).map((p) => ({ title: text(p.title, 100), content: text(p.content, 1500) })),
     about: [text(home.storyTitle, 150), text(home.storyText, 1500)].filter(Boolean).join("\n"),
-    payments: availablePaymentMethods(home).map((key) => PAYMENT_LABELS[key]),
+    payments: home.shopLinks?.checkoutEnabled === true ? availablePaymentMethods(home).map((key) => PAYMENT_LABELS[key]) : [],
     shipping: home.shippingSettings?.enabled === true ? "Phí giao hàng được tính trong form đặt hàng sau khi chọn tỉnh/thành và phường/xã. Chưa có địa chỉ thì chưa có báo giá phí ship." : "Phí giao hàng sẽ được ORORA xác nhận sau khi nhận yêu cầu đặt hàng.",
   };
 }

@@ -106,6 +106,9 @@ async function preparePromotionRelease(tx, db, current, status, updatedAt) {
   const refs = [promoRef, ...(useRef ? [useRef] : []), ...(legacyRef ? [legacyRef] : [])];
   const snaps = typeof tx.getAll === "function" ? await tx.getAll(...refs) : await Promise.all(refs.map((r) => tx.get(r)));
   const promoSnap = snaps[0];
+  if (!promoSnap?.exists || (promoSnap.data().generation || null) !== (current.promotionGeneration || null)) {
+    return { promoPatch: { promotionReleased: true }, writePromotionRelease() {} };
+  }
   const useSnap = useRef ? snaps[1] : null;
   const legacySnap = legacyRef ? snaps[2] : null;
   return {
@@ -145,21 +148,24 @@ export async function applyOrderTransition(tx, db, ref, current, changes, actor,
   const patch = { ...stockPatch, ...promoPatch, ...changes, updatedBy: actor.uid };
   if (status === "cancelled" || status === "completed" || status === "shipping" || paymentStatus === "refunded") {
     if (current.slipReadyAt) patch.slipReadyAt = null;
-  } else if (!current.slipDispatchedAt && !stockShortage && paymentStatus === "paid"
+  } else if (!current.slipDispatchedAt && !current.slipClaimId && !stockShortage && paymentStatus === "paid"
     && (current.paymentStatus !== "paid" || current.inventory?.state === "pending_stock")) {
     patch.slipReadyAt = changes.updatedAt;
   }
   if (paymentStatus === "paid" && current.paymentReview) {
     patch.paymentReview = null;
     // Keep actual webhook exceptions for accounting. Only clear the temporary status check.
-    if (current.payos?.exception?.source === "status_check" && !current.payos.exception.reference) {
+    if (!changes.payos?.exception && current.payos?.exception?.source === "status_check" && !current.payos.exception.reference) {
       patch.payos = { ...(changes.payos || current.payos), exception: null };
     }
   }
   // Only resolve the inventory warning. Its immutable paymentExceptions event stays on file.
   if (current.payos?.exception?.type === "inventory_shortage" &&
       ["deducted", "released", "restocked"].includes(stockPatch.inventory?.state)) {
-    patch.payos = { ...(patch.payos || current.payos), exception: null };
+    const payos = patch.payos || current.payos;
+    patch.payos = { ...payos, exception: payos.excessAmount > 0
+      ? {type:"overpaid", amount:payos.paidAmount, difference:payos.excessAmount, reference:payos.reference, at:changes.updatedAt}
+      : null };
   }
   const activity = recordOrderActivity(tx, ref, {
     before: current, after: { ...current, ...patch }, user: actor, createdAt: changes.updatedAt,

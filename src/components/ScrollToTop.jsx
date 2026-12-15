@@ -1,6 +1,13 @@
 import { useLayoutEffect,useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 
+// Ignore hover lifts and reveal animations when measuring the catalog position.
+function layoutTop(card) {
+ let y = 0;
+ for (let node=card; node; node=node.offsetParent) y+=node.offsetTop;
+ return y;
+}
+
 export default function ScrollToTop(){
  const {pathname,hash,search,key,state}=useLocation(),lastPath=useRef(null);
  const navigationType = useNavigationType();
@@ -9,10 +16,20 @@ export default function ScrollToTop(){
   if (pathname !== '/') return;
   const record = () => {
    if (positions.current.size > 40) positions.current.delete(positions.current.keys().next().value);
-   positions.current.set(key, window.scrollY);
+   positions.current.set(key, {top:window.scrollY});
+  };
+  const rememberCard = event => {
+   const link = event.target.closest?.('.gallery-item a[href*="/product/"]');
+   if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
+   positions.current.set(key, {top:window.scrollY, href:link.getAttribute('href'),
+    offset:layoutTop(link.closest('.gallery-item')) - window.scrollY});
   };
   window.addEventListener('scroll', record, { passive: true });
-  return () => window.removeEventListener('scroll', record);
+  document.addEventListener('click', rememberCard, true);
+  return () => {
+   document.removeEventListener('click', rememberCard, true);
+   window.removeEventListener('scroll', record);
+  };
  }, [key, pathname]);
  useLayoutEffect(()=>{
   const previous=window.history.scrollRestoration;
@@ -25,23 +42,31 @@ export default function ScrollToTop(){
   if (!pathChanged && navigationType !== 'POP' && state?.keepScroll) return;
   const saved = pathname === '/' && navigationType === 'POP' ? positions.current.get(key) : undefined;
   if (saved !== undefined) {
-   const restore = () => window.scrollTo({ top: saved, behavior: 'instant' });
-   const observer = new ResizeObserver(() => {
-    restore();
-    if (Math.abs(window.scrollY - saved) < 2) stop();
-   });
+   const restore = () => {
+    const card = saved.href && [...document.querySelectorAll('.gallery-item a[href]')]
+     .find(link=>link.getAttribute('href')===saved.href)?.closest('.gallery-item');
+    const top = card ? layoutTop(card) - saved.offset : saved.top;
+    if (Math.abs(window.scrollY - top) >= 1) window.scrollTo({top, behavior:'instant'});
+   };
+   const observer = new ResizeObserver(restore);
    const stop = () => {
     observer.disconnect();
     clearTimeout(timer);
     window.removeEventListener('wheel', stop);
     window.removeEventListener('touchstart', stop);
+    window.removeEventListener('keydown',stop);
+    window.removeEventListener('pointerdown',stop);
    };
    const timer = setTimeout(stop, 2500);
    window.addEventListener('wheel', stop, { passive: true });
    window.addEventListener('touchstart', stop, { passive: true });
+   window.addEventListener('keydown',stop);
+   window.addEventListener('pointerdown',stop);
    observer.observe(document.body);
+   const shop = document.getElementById('shop');
+   if (shop) observer.observe(shop);
    restore();
-   if (Math.abs(window.scrollY - saved) < 2) stop();
+
    return stop;
   }
   let id=(hash||'').slice(1);

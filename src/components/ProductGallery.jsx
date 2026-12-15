@@ -179,9 +179,10 @@ export default function ProductGallery({
   })();
 
   const canSlideThumbs = thumbPool.length > 2;
+  const singleTarget = thumbPool.length === 1 ? allImages[(safeIndex + 1) % allImages.length] : null;
   const pairIndex = thumbPool.indexOf(displaySrc);
-  const prevThumb = canSlideThumbs ? thumbPool[(thumbStart - 1 + thumbPool.length) % thumbPool.length] : thumbPool.length === 2 ? thumbPool[pairIndex === 1 ? 0 : 1] : null;
-  const nextThumb = canSlideThumbs ? thumbPool[(thumbStart + 2) % thumbPool.length] : thumbPool.length === 2 ? thumbPool[pairIndex === 0 ? 1 : 0] : null;
+  const prevThumb = canSlideThumbs ? thumbPool[(thumbStart - 1 + thumbPool.length) % thumbPool.length] : thumbPool.length === 2 ? thumbPool[pairIndex === 1 ? 0 : 1] : singleTarget;
+  const nextThumb = canSlideThumbs ? thumbPool[(thumbStart + 2) % thumbPool.length] : thumbPool.length === 2 ? thumbPool[pairIndex === 0 ? 1 : 0] : singleTarget;
   const goThumbPrev = () => {
     if (!canSlideThumbs) return;
     setThumbStart((s) => (s - 1 + thumbPool.length) % thumbPool.length);

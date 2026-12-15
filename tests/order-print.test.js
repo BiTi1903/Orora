@@ -53,7 +53,7 @@ test("actual order creation queues COD immediately and transfers only once paid"
   const { db, request, claim } = await setup();
   await db.doc("products/serum").set({name:"Serum",price:"250.000đ",active:true});
   await db.doc("inventory/serum").set({quantity:100,version:1});
-  await db.doc("settings/home").set({shopLinks:{paymentMethods:["bank_transfer","cod"]},shippingSettings:{enabled:true,provinces:{"79":{fee:0}}}});
+  await db.doc("settings/home").set({shopLinks:{ checkoutEnabled: true,paymentMethods:["bank_transfer","cod"]},shippingSettings:{enabled:true,provinces:{"79":{fee:0}}}});
   const create = createOrderHandler({getDb:()=>db,env,now:()=>time+1});
   const ids = {};
   for(const paymentMethod of ["cod","bank_transfer"]) {
@@ -69,4 +69,20 @@ test("actual order creation queues COD immediately and transfers only once paid"
   }
   assert.deepEqual((await claim()).orders.map(o=>o.id),[ids.bank_transfer]);
   assert.deepEqual((await claim()).orders,[]);
+});
+
+test("a lost claim response is recoverable and only explicit confirmation marks slips printed",async()=>{
+  const {db,request}=await setup();
+  const id=randomUUID(), claimId=randomUUID(), ref=db.doc("orders/"+id);
+  await ref.set({status:"new",paymentMethod:"cod",paymentStatus:"unpaid",slipReadyAt:new Date(time+1)});
+  for(let i=0;i<2;i++){
+    const result=await request({action:"claimPackingSlips",since:time,claimId});
+    assert.equal(result.body.orders[0].id,id);
+    assert.equal((await ref.get()).data().slipDispatchedAt,undefined);
+  }
+  const confirm={action:"confirmPackingSlips",claimId,ids:[id]};
+  assert.equal((await request({...confirm,claimId:randomUUID()})).statusCode,409);
+  assert.equal((await request(confirm)).statusCode,200);
+  assert.equal((await ref.get()).data().slipConfirmed,true);
+  assert.equal((await request({action:"claimPackingSlips",since:time,claimId})).body.orders.length,0);
 });

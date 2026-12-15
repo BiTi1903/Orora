@@ -40,6 +40,14 @@ export default function Seo() {
     let canonical = document.head.querySelector('link[rel="canonical"]');
     if (!canonical) { canonical = document.createElement("link"); canonical.rel = "canonical"; document.head.append(canonical); }
     canonical.href = current.url;
+    document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach(link => link.remove());
+    for (const {lang, href} of current.alternates) {
+      const link = document.createElement("link");
+      link.rel = "alternate";
+      link.hreflang = lang;
+      link.href = href;
+      document.head.append(link);
+    }
     let data = document.getElementById("orora-structured-data");
     if (!data) { data = document.createElement("script"); data.id = "orora-structured-data"; data.type = "application/ld+json"; document.head.append(data); }
     data.textContent = JSON.stringify(current.structuredData);

@@ -99,7 +99,7 @@ export default function CartSettings({navbar,onChange}){
   </SettingGroup>
   <SettingGroup title="Thanh miễn phí giao hàng trong giỏ">
    <label><input type="checkbox" role="switch" checked={value.freeShipBar!==false} onChange={event=>patch({freeShipBar:event.target.checked})}/>Hiện thanh tiến độ (tắt thì chỉ hiện dòng chữ)</label>
-   <label><input type="checkbox" role="switch" checked={value.freeShipCelebrate!==false} onChange={event=>patch({freeShipCelebrate:event.target.checked})}/>Bung cánh hoa khi vừa đạt miễn phí giao hàng</label>
+   <label><input type="checkbox" role="switch" checked={value.freeShipPetals===true} onChange={event=>patch({freeShipPetals:event.target.checked})}/>Bung cánh hoa khi vừa đạt miễn phí giao hàng</label>
    {[['freeShipRemaining','Chữ khi chưa đạt ({{threshold}} là ngưỡng, {{amount}} là số tiền còn thiếu)'],['freeShipReached','Chữ khi đã đạt']].map(([key,label])=><label className="builder-field" key={key}>{label}<input value={value.copy?.[key]??FREE_SHIP_COPY[key]} onChange={event=>patch({copy:{...value.copy,[key]:event.target.value}})}/></label>)}
    <ColorField label="Màu thanh" value={value.freeShipBarColor||'#b53c77'} onChange={freeShipBarColor=>patch({freeShipBarColor})}/>
    <ColorField label="Màu nền thanh" value={value.freeShipTrackColor||'#f6dde8'} onChange={freeShipTrackColor=>patch({freeShipTrackColor})}/>

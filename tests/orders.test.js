@@ -8,7 +8,7 @@ const env = { NEWSLETTER_SITE_ORIGIN: "https://orora.example", NEWSLETTER_ADMIN_
 const headers = { origin: env.NEWSLETTER_SITE_ORIGIN, "content-type": "application/json", "x-forwarded-for": "192.0.2.1" };
 const body = () => ({ requestId: randomUUID(), productId: "serum", quantity: 2, name: "Khách thử nghiệm", phone: "0900000000", email: "buyer@example.com", address: "Địa chỉ thử nghiệm tại Hà Nội", note: "Ghi chú thử", paymentMethod: "cod", consent: true, website: "" });
 async function setup() {
-  const db = memoryDb();
+  const db = memoryDb(); await db.doc("settings/home").set({shopLinks:{checkoutEnabled:true}});
   await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
   await db.collection("inventory").doc("serum").set({ quantity: 100, version: 1 });
   const handler = createOrderHandler({ getDb: () => db, env, now: () => 1700000000000 });
@@ -41,7 +41,7 @@ test("invalid input, cross-origin requests, inactive products and disabled payme
   for (const patch of [{ quantity: 0 }, { quantity: 1.5 }, { quantity: 21 }, { consent: false }, { phone: "invalid" }, { paymentMethod: "credit_card" }]) assert.equal((await call({ ...body(), ...patch })).statusCode, 400);
   assert.equal((await call(body(), { headers: { ...headers, origin: "https://evil.example" } })).statusCode, 403);
   assert.equal((await db.collection("orders").get()).docs.length, 0);
-  await db.collection("settings").doc("home").set({ shopLinks: { paymentMethods: ["bank_transfer"] } });
+  await db.collection("settings").doc("home").set({ shopLinks: { checkoutEnabled: true, paymentMethods: ["bank_transfer"] } });
   assert.equal((await call(body())).statusCode, 400);
   assert.equal((await call({ ...body(), paymentMethod: "bank_transfer" })).statusCode, 201);
   await db.collection("products").doc("serum").set({ active: false }, { merge: true });
@@ -87,7 +87,7 @@ test("common shop links and price parsing reject misleading or unsupported value
   assert.equal(socialShopUrl("https://www.facebook.com/orora", "facebook"), "https://www.facebook.com/orora");
   for (const url of ["javascript:alert(1)", "https://facebook.com.evil.example/", "https://name@facebook.com/"]) assert.equal(socialShopUrl(url, "facebook"), null);
   assert.equal(parseVndPrice("1.290.000đ"), 1290000); assert.equal(parseVndPrice("Liên hệ"), null); assert.equal(parseVndPrice(0), 0);
-  assert.deepEqual(availablePaymentMethods({ shopLinks: { paymentMethods: ["cod", "cod", "fake"] } }), ["cod"]);
+  assert.deepEqual(availablePaymentMethods({ shopLinks: { checkoutEnabled: true, paymentMethods: ["cod", "cod", "fake"] } }), ["cod"]);
 });
 
 test("stale displayed prices are rejected before writing an order", async () => {
@@ -112,6 +112,10 @@ test("completing an order records payment atomically and locks backward status o
     const authorized = admin(db);
     assert.equal((await authorized({ id: data.requestId, status: "completed" })).statusCode, 409);
     assert.equal((await authorized({ id: data.requestId, status: "confirmed" })).statusCode, 200);
+    if (paymentMethod === "bank_transfer") {
+      assert.equal((await authorized({ id: data.requestId, status: "completed" })).statusCode, 409);
+      assert.equal((await authorized({ id: data.requestId, paymentStatus: "paid" })).statusCode, 200);
+    }
     assert.equal((await authorized({ id: data.requestId, status: "completed", paymentStatus: "unpaid" })).statusCode, 200);
     const record = (await db.collection("orders").doc(data.requestId).get()).data();
     assert.equal(record.status, "completed"); assert.equal(record.paymentStatus, "paid");
@@ -159,7 +163,7 @@ test("Outlook order checks require order authorization and preserve immutable se
 });
 
 test("order is durably saved and acknowledged before slow background email; duplicate submissions send once", async () => {
-  const db = memoryDb(); await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
+  const db = memoryDb(); await db.doc("settings/home").set({shopLinks:{checkoutEnabled:true}}); await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
   let release; const gate = new Promise((resolve) => { release = resolve; }); const tasks = []; let calls = 0;
   const handler = createOrderHandler({ getDb: () => db, env, schedule: (task) => tasks.push(task), sendMail: async () => { calls++; await gate; } });
   const data = body();
@@ -173,7 +177,7 @@ test("order is durably saved and acknowledged before slow background email; dupl
 });
 
 test("background confirmation failure preserves the accepted order and records admin failure", async () => {
-  const db = memoryDb(); await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
+  const db = memoryDb(); await db.doc("settings/home").set({shopLinks:{checkoutEnabled:true}}); await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
   const tasks = []; const data = body();
   const handler = createOrderHandler({ getDb: () => db, env, schedule: (task) => tasks.push(task), sendMail: async () => { throw new Error("mail_smtp_auth_failed"); } });
   const res = response(); await handler({ method: "POST", headers, body: data }, res); assert.equal(res.statusCode, 201);
@@ -182,7 +186,7 @@ test("background confirmation failure preserves the accepted order and records a
 });
 
 test("random order codes include the correct payment suffix and remain stable across concurrent retries", async () => {
-  const db = memoryDb(); await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
+  const db = memoryDb(); await db.doc("settings/home").set({shopLinks:{checkoutEnabled:true}}); await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
   const handler = createOrderHandler({ getDb: () => db, env, chooseCodeIndex: () => 0, sendMail: async () => {} });
   const call = async (data = body()) => { const res = response(); await handler({ method: "POST", headers, body: data }, res); return res; };
   const original = body();
@@ -196,7 +200,7 @@ test("random order codes include the correct payment suffix and remain stable ac
 });
 
 test("legacy codes survive retries; exhausted 4-digit pools roll over to 5-digit codes and invalid pools never reserve inventory", async () => {
-  const db = memoryDb(); await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
+  const db = memoryDb(); await db.doc("settings/home").set({shopLinks:{checkoutEnabled:true}}); await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
   const handler = createOrderHandler({ getDb: () => db, env, sendMail: async () => {} });
   const call = async (data) => { const res = response(); await handler({ method: "POST", headers, body: data }, res); return res; };
   const original = body(); await call(original);
@@ -556,6 +560,12 @@ test("validated promotions discount trusted prices and consume a single use on r
   assert.equal((await db.collection("promotions").doc("THANKS").get()).exists,false);
   assert.equal((await staff({action:"deletePromotion",code:"THANKS"})).statusCode,404);
   assert.equal((await db.collection("orders").doc(order.requestId).get()).data().discount,50000);
+  assert.equal((await staff(rule)).statusCode,200);
+  const newer = {...order,requestId:randomUUID()};
+  assert.equal((await call(newer)).statusCode,201);
+  assert.equal((await staff({id:order.requestId,status:"cancelled"})).statusCode,200);
+  assert.equal((await db.doc("promotions/THANKS").get()).data().used,1);
+  assert.deepEqual((await staff(null,{query:{promotionUsage:"thanks"}})).body.orders.map(o=>o.id),[newer.requestId]);
 });
 
 test("checkout newsletter consent is optional and preserves suppression",async()=>{
@@ -631,4 +641,19 @@ test("admin shipping update saves trackingCode atomically before shipping mail a
   const checked = await invoke({ action: "checkOrderOutlook", id: req.requestId, eventId: "payment-reminder" });
   assert.equal(checked.statusCode, 200);
   assert.equal(checked.body.outlook.state, "sent");
+});
+
+test("checkout defaults closed and stops new orders without losing existing receipts",async()=>{
+  const {db,call}=await setup();
+  const home=db.doc("settings/home");
+  const original=body();
+  assert.equal((await call(original)).statusCode,201);
+  for(const shopLinks of [{},{checkoutEnabled:false,paymentMethods:["cod","bank_transfer"]}]) {
+    await home.set({shopLinks});
+    for(const paymentMethod of ["cod","bank_transfer"])assert.equal((await call({...body(),paymentMethod})).statusCode,409);
+    assert.equal((await call(original)).statusCode,201);
+  }
+  assert.equal((await db.collection("orders").get()).docs.length,1);
+  await home.set({shopLinks:{checkoutEnabled:true,paymentMethods:["cod"]}});
+  assert.equal((await call(body())).statusCode,201);
 });

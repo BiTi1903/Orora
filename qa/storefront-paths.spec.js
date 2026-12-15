@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 async function setup(page) {
-  const home = {heroTitle:'ORORA',heroButtonLink:'#about',shopButtonLink:'#shop',shopButtonText:'Xem sản phẩm',
+  const home = {shopLinks:{checkoutEnabled:true},heroTitle:'ORORA',heroButtonLink:'#about',shopButtonLink:'#shop',shopButtonText:'Xem sản phẩm',
     collectionTitle:'Sản phẩm',homeSectionOrder:['collection'],navStyles:{surfaces:{layout:'pink'}},
     productDetailStyles:{},productPolicies:[],sectionVisibility:{about:false,productneeds:false}};
   const products = [{id:'1',name:'Gel',slug:'gel',categoryId:'id-1',price:'349000'}, {id:'2',name:'Mist',slug:'mist',categoryId:'id-2',price:'429000'}];

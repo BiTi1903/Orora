@@ -663,7 +663,7 @@ function ProductDetail({
                 </div>
               );
             })()}
-            {!preview && acceptsWebsiteOrders && !soldOut && OrderForm && orderProductId === (product.id || product.slug) && createPortal(<OrderForm key={product.id || product.slug} product={product} motionSource={orderSource} home={home} selection={{ variantId, quantity: choice.quantity }} fromCart={incoming?.productId === product.id} onSelectionChange={changeSelection} onClose={() => setCheckout(null)} />, document.body)}
+            {!preview && !soldOut && OrderForm && orderProductId === (product.id || product.slug) && createPortal(<OrderForm key={product.id || product.slug} product={product} motionSource={orderSource} home={home} selection={{ variantId, quantity: choice.quantity }} fromCart={incoming?.productId === product.id} onSelectionChange={changeSelection} onClose={() => setCheckout(null)} />, document.body)}
           </section>
 
         </div></div>

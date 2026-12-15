@@ -13,7 +13,7 @@ async function setup(home = {}) {
   const db = memoryDb();
   await db.collection("products").doc("serum").set({ name: "Serum Sakura", price: "250.000đ", image: "https://res.cloudinary.com/x/serum.jpg", active: true });
   await db.collection("inventory").doc("serum").set({ quantity: 20, version: 1 });
-  await db.collection("settings").doc("home").set({ shopLinks: { paymentMethods: ["cod"] }, ...home });
+  await db.collection("settings").doc("home").set({ shopLinks: { checkoutEnabled: true, paymentMethods: ["cod"] }, ...home });
   let clock = Date.parse("2026-12-02T03:00:00Z");
   const mails = [];
   const handler = createOrderHandler({ getDb: async () => db, env: ENV, now: () => clock, sendMail: async (to, message) => { mails.push({ to, message }); return { trackingId: randomUUID() }; } });
@@ -95,4 +95,18 @@ test("a cleared recipient cannot be restored by a delayed save, including the fi
   }
   ctx.tick(3 * HOUR);
   assert.equal((await ctx.dispatch()).body.sent, 0);
+});
+
+test("two sessions with the same basket send only one reminder per mailbox in 24 hours", async () => {
+  const ctx = await setup();
+  await ctx.draft({email:"first.last+one@gmail.com"});
+  await ctx.draft({email:"firstlast@gmail.com"});
+  ctx.tick(2*HOUR+1);
+  await ctx.dispatch();
+  assert.equal(ctx.mails.length,1);
+  ctx.tick(25*HOUR);
+  await ctx.draft({email:"firstlast@gmail.com"});
+  ctx.tick(2*HOUR+1);
+  await ctx.dispatch();
+  assert.equal(ctx.mails.length,2);
 });

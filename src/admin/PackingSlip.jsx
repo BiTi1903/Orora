@@ -34,6 +34,7 @@ export function PackingSlip({ order, settings }) {
         <p><strong>{customer.name}</strong>{customer.phone && <> · {customer.phone}</>}</p>
         {customer.address && <p className="packing-slip-preserve">{customer.address}</p>}
       </section>
+      {settings.paper === "label" && <p className="packing-slip-collect"><strong>{order.code} · {collect.text}</strong></p>}
       <table className="packing-slip-items">
         <thead><tr><th scope="col">Sản phẩm</th><th scope="col">SL</th>{settings.showPrices && <th scope="col">Đơn giá</th>}</tr></thead>
         <tbody>{items.map((item, index) => <tr key={index}><td>{item.name}</td><td>{item.quantity}</td>{settings.showPrices && <td>{item.price || "—"}</td>}</tr>)}</tbody>
@@ -44,7 +45,7 @@ export function PackingSlip({ order, settings }) {
         <div><dt>Phí giao hàng</dt><dd>{money(order.shippingFee, "Xác nhận sau")}</dd></div>
         <div className="packing-slip-total"><dt>Tổng tiền</dt><dd>{money(order.totalAmount, "Chưa chốt")}</dd></div>
       </dl>}
-      <p className="packing-slip-collect"><strong>{collect.text}</strong></p>
+      {settings.paper !== "label" && <p className="packing-slip-collect"><strong>{collect.text}</strong></p>}
       {settings.showCustomerNote && customer.note && <p className="packing-slip-preserve"><span className="packing-slip-label">Ghi chú của khách</span>{customer.note}</p>}
       {settings.showGift && gift && <p className="packing-slip-preserve packing-slip-gift"><span className="packing-slip-label">{gift.wrap ? "Gói quà" : "Thiệp lời nhắn"}</span>{gift.message ? `“${gift.message}”` : "Khách muốn gói quà"}</p>}
       {settings.showInternalNote && order.internalNote && <p className="packing-slip-preserve"><span className="packing-slip-label">Ghi chú nội bộ</span>{order.internalNote}</p>}

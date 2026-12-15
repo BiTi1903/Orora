@@ -346,3 +346,31 @@ test('a failed secondary photo keeps the previous photo and can be retried',asyn
  await expect(page.locator('.gallery-previous-photo')).toHaveCount(0);
  await expect(page.locator('.product-detail-main-img')).toHaveAttribute('src','/qa-broken.svg');
 });
+
+test('a single secondary photo can cycle to and from the cover',async({page})=>{
+ await page.route(/\/(cover|one)\.png$/, r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"/>'}));
+ const item={...product,image:'/cover.png',additionalImages:['/one.png']};
+ await detail(page,null,{'lib/public-catalog.js':`export const getProduct=async()=>(${JSON.stringify(item)});`});
+ await page.getByRole('button',{name:'Ảnh phụ sau',exact:true}).click();
+ await expect(page.locator('.product-detail-main-img')).toHaveAttribute('src',/one.png/);
+ await page.getByRole('button',{name:'Ảnh phụ trước',exact:true}).click();
+ await expect(page.locator('.product-detail-main-img')).toHaveAttribute('src',/cover.png/);
+});
+
+test('checkout switch preserves payment choices when closed',async({page})=>{
+ await mount(page,`import {ShopLinksBuilderPanel,ShopLinksPreview} from '/src/admin/builder/SharedBuilderPanels.jsx';
+  function Fixture(){
+   const [value,change]=R.useState({paymentMethods:['cod'],checkoutEnabled:false});
+   return R.createElement('div',null,R.createElement(ShopLinksBuilderPanel,{value,onChange:change}),
+     R.createElement('aside',null,R.createElement(ShopLinksPreview,{shopLinks:value})));
+  }
+  ${render("R.createElement(Fixture)")}`);
+ const toggle=page.getByRole('switch',{name:/Mở đặt hàng/});
+ await expect(toggle).not.toBeChecked();
+ await expect(page.locator('aside')).toContainText('Đang đóng');
+ await toggle.click();
+ await expect(page.locator('aside')).toContainText('COD');
+ await expect(page.locator('aside')).not.toContainText('Chuyển khoản');
+ await toggle.click();
+ await expect(page.locator('aside')).toContainText('Đang đóng');
+});

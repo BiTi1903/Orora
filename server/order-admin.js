@@ -1,5 +1,7 @@
 // API quản trị đơn: danh sách, đổi trạng thái, hoàn tiền, gửi thư, đồng bộ trạng thái thư.
-import { claimPackingSlips } from "./order-print.js";
+import { randomUUID } from "node:crypto";
+import { requiresPrepayment } from "../src/lib/payment-display.js";
+import { claimPackingSlips, confirmPackingSlips } from "./order-print.js";
 import { templateIdentity } from "./template-snapshot.js";
 import { promotionCode, promotionRule } from "./promotions.js";
 import { checkReview, reviewPage, reviewCollection } from "./mail-review.js";
@@ -47,7 +49,9 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
       if (req.method === "GET" && req.query?.promotionUsage) {
         const code = promotionCode(req.query.promotionUsage);
         const snap = await orders.where("promotionCode", "==", code).get();
+        const generation = (await db.collection("promotions").doc(code).get()).data()?.generation || null;
         const usedOrders = snap.docs
+          .filter(doc => (doc.data().promotionGeneration || null) === generation)
           .map((doc) => {
             const d = doc.data();
             return {
@@ -242,8 +246,11 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
       }
       const body = readBody(req, env, 40000);
       if (body.action === "startSlipPrinting") return res.status(200).json({ since: clock() });
+      if (body.action === "confirmPackingSlips") {
+        return res.status(200).json(await confirmPackingSlips(db, body.claimId, body.ids, user.uid, clock()));
+      }
       if (body.action === "claimPackingSlips") {
-        return res.status(200).json(await claimPackingSlips(db, body.since, user.uid, clock()));
+        return res.status(200).json(await claimPackingSlips(db, body.since, user.uid, clock(), body.claimId));
       }
       if (body.action === "confirmPayosWebhook") {
         const siteOrigin = new URL(env.NEWSLETTER_SITE_ORIGIN || "https://ororavn.com").origin;
@@ -257,7 +264,7 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
         await db.runTransaction(async tx => {
           const existing = await tx.get(ref);
           if (existing.exists && !body.edit) throw Object.assign(new Error("Mã đã tồn tại. Chọn mã trong danh sách để sửa."),{status:409});
-          tx.set(ref,rule,{merge:true});
+          tx.set(ref,existing.exists ? rule : { ...rule, generation: randomUUID() },{merge:true});
         });
         return res.status(200).json({ok:true});
       }
@@ -452,6 +459,9 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
         const cur = current.data();
         if (cur.status === "cancelled" && body.paymentStatus !== undefined && body.paymentStatus !== cur.paymentStatus) {
           throw Object.assign(new Error("Đơn đã hủy không thể cập nhật trạng thái thanh toán."), { status: 409 });
+        }
+        if (["shipping", "completed"].includes(body.status) && requiresPrepayment(cur)) {
+          throw Object.assign(new Error("Chưa nhận đủ tiền chuyển khoản. Đối soát thanh toán trước khi giao hàng."), { status: 409 });
         }
         if (body.status !== undefined && body.status !== cur.status) {
           if (cur.status === "cancelled") throw Object.assign(new Error("Đơn đã hủy không mở lại. Tạo đơn mới để số lượng và lịch sử kho được ghi nhận đúng."), { status: 409 });

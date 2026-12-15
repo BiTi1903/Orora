@@ -44,7 +44,7 @@ function renderPage(template, seo, locale, product, image, facebookAppId) {
     .replace(/<meta\s+(?:name|property)="([^"]+)"[^>]*>/g, (tag, key) => Object.hasOwn(meta, key) ? "" : tag)
     .replace(/<script type="application\/ld\+json" id="orora-structured-data">[\s\S]*?<\/script>/,
       () => `<script type="application/ld+json" id="orora-structured-data">${JSON.stringify(seo.structuredData).replace(/</g, "\\u003c")}</script>`)
-    .replace(/<meta charset="UTF-8"\s*\/?>/i, match => `${match}\n${tags}\n<link rel="canonical" href="${escape(seo.url)}">`)
+    .replace(/<meta charset="UTF-8"\s*\/?>/i, match => `${match}\n${tags}\n<link rel="canonical" href="${escape(seo.url)}">\n${seo.alternates.map(({lang,href}) => `<link rel="alternate" hreflang="${lang}" href="${escape(href)}">`).join("\n")}`)
     // Sau thẻ viewport: điện thoại đọc media của preload theo bề ngang thật, không theo 980px mặc định.
     .replace(/<meta\s+name="viewport"[^>]*>/i, match => preloads ? `${match}\n${preloads}` : match)
     .replace('<div id="root"></div>', () => `<div id="root"><noscript><main><h1>${escape(seo.name)}</h1><p>${escape(seo.description)}</p><img src="${escape(image)}" alt="${escape(seo.name)}" width="600" style="max-width:100%;height:auto"></main></noscript></div>`);

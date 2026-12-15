@@ -1,4 +1,4 @@
-import { millis } from "./values.js";
+import { millis, sha256 } from "./values.js";
 import { canRemind, unpaidOrderSettings } from "./payment-state.js";
 import { findMailPreset } from "../src/lib/mail-presets.js";
 import { reviewRecord } from "./mail-review.js";
@@ -15,7 +15,7 @@ import { ORDER_TOKENS } from "../src/lib/template-kinds.js";
 import { renderOrderEmailHtml } from "../src/lib/mail-html.js";
 import { REFUND_METHODS } from "../src/lib/order-summary.js";
 import { reviewUrl } from "./reviews.js";
-import { cartRestoreUrl } from "./cart-reminders.js";
+import { cartRestoreUrl, HOUR } from "./cart-reminders.js";
 import { productVolumeOptions, selectedVolumeOption, volumePriceText } from "../src/lib/product-options.js";
 import { parseVndPrice } from "../src/lib/commerce.js";
 export { ORDER_TOKENS };
@@ -582,7 +582,7 @@ export async function sendReviewInviteMail({ db, orderId, sendMail, env = proces
 }
 
 // Nhắc giỏ hàng bỏ dở: dựng "đơn nháp" từ sản phẩm hiện tại để hiện tên, ảnh, giá; gửi tối đa 1 lần.
-export async function sendCartReminderMail({ db, draftId, sendMail, env = process.env, dueBefore = Infinity, expectedEmail, expectedRevision }) {
+export async function sendCartReminderMail({ db, draftId, sendMail, env = process.env, dueBefore = Infinity, expectedEmail, expectedRevision, clock = Date.now }) {
   const draftRef = db.collection("checkoutDrafts").doc(draftId);
   const preset = findMailPreset("cart_reminder");
   const templateRef = db.collection("newsletterTemplates").doc(preset.id);
@@ -650,7 +650,17 @@ export async function sendCartReminderMail({ db, draftId, sendMail, env = proces
       reviewUrl: cartRestoreUrl(origin, items.map(item => ({ ...item, productId: item.id }))),
       actionLabel: "Hoàn tất đơn hàng",
     });
-    const at = new Date();
+    const at = new Date(clock());
+    // Different browser sessions can create separate drafts for the same cart.
+    const mailbox = data.email.trim().toLowerCase().replace(/^([^@]+)@(gmail\.com|googlemail\.com)$/, (_, local) =>
+      local.split("+")[0].replaceAll(".", "") + "@gmail.com");
+    const basket = items.map(item => [item.id, item.variantId || ""]).sort();
+    const lock = db.collection("cartReminderClaims").doc(sha256(JSON.stringify([mailbox, basket])));
+    if (millis((await tx.get(lock)).data()?.claimedAt) > at.getTime() - 24 * HOUR) {
+      tx.set(draftRef, { reminder: { skipped: "duplicate", at } }, { merge: true });
+      return null;
+    }
+    tx.set(lock, { claimedAt: at, expiresAt: new Date(at.getTime() + 24 * HOUR) });
     const reminder = {
       sentAt: at,
       state: "sending",

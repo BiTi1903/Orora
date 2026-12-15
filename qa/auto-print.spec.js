@@ -17,6 +17,7 @@ test('auto print is opt-in, prints a batch with the saved template and waits for
     }
     ${render('R.createElement(R.StrictMode,null,R.createElement(Fixture))')}`, {
     'admin/order-api.js':`export async function orderRequest(body) {
+      if(body.action==='confirmPackingSlips') return {ok:true};
       if(body.action==='startSlipPrinting') return {since:123};
       if(body.action!=='claimPackingSlips' || body.since!==123) throw Error('invalid');
       const first=++window.claims===1;
@@ -38,9 +39,29 @@ test('auto print is opt-in, prints a batch with the saved template and waits for
   expect(await page.evaluate(()=>window.claims)).toBe(1);
   await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
   await expect(page.locator('.packing-slip-print')).toHaveCount(0);
+  expect(await page.evaluate(()=>window.claims)).toBe(1);
+  await page.getByRole('button',{name:'Đã in đủ'}).click();
   await expect.poll(()=>page.evaluate(()=>window.claims)).toBe(2);
   await page.getByRole('button',{name:'Dừng tự in'}).click();
   await page.evaluate(()=>window.dispatchEvent(new Event('online')));
   expect(await page.evaluate(()=>window.claims)).toBe(2);
   expect(await page.evaluate(()=>window.printCalls)).toBe(1);
+});
+
+test('six items and COD stay on the same 100 × 150 mm label', async ({page},testInfo) => {
+  test.skip(page.viewportSize().width!==1440,'PDF layout is independent of viewport');
+  await page.addInitScript(()=>{ window.print=()=>{}; });
+  await mount(page,`import SlipPrinter from '/src/admin/SlipPrinter.jsx';
+    import {normalizePackingSlip} from '/src/lib/packing-slip.js';
+    const order = {id:'1',code:'OW_1024C',createdAt:1750000000000,
+      customer:{name:'Nguyễn Minh Anh',phone:'0900000000',address:'123 Nguyễn Huệ, Phường Sài Gòn, Thành phố Hồ Chí Minh',note:'Gọi trước khi giao'},
+      paymentMethod:'cod',subtotal:600000,discount:20000,totalAmount:610000,shippingFee:30000,
+      items:Array.from({length:6},(_,i)=>({name:'Gel dưỡng da dịu nhẹ ORORA '+(i+1), quantity:1, priceText:'100000'}))};
+    const job={orders:[order],settings:normalizePackingSlip({paper:'label',senderName:'ORORA',senderAddress:'Kho 01, TP Hồ Chí Minh'})};
+    ${render("R.createElement(SlipPrinter,{job,onFinish:()=>{}})")}`);
+  await expect(page.locator('html')).toHaveClass(/is-printing-slips/);
+  await page.emulateMedia({media:'print'});
+  await expect(page.locator('.packing-slip-collect')).toContainText('OW_1024C · Thu hộ (COD): 610.000 đ');
+  const pdf=await page.pdf({path:testInfo.outputPath('label.pdf'),preferCSSPageSize:true});
+  expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
 });

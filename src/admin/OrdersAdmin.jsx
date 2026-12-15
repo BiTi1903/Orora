@@ -1,4 +1,4 @@
-import { needsReconciliation } from "../lib/payment-display.js";
+import { needsReconciliation, requiresPrepayment } from "../lib/payment-display.js";
 import TranslationHelp from "./TranslationHelp";
 import { useConfirm } from "./confirm-context";
 import { ORDER_STATUSES as STATUSES } from "../lib/order-tracking";
@@ -179,6 +179,10 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
   };
   const [notifyOnCancel, setNotifyOnCancel] = useState(true);
   const update = async (order, patch) => {
+    if (patch.paymentStatus === "paid" && order.payos?.exception?.type === "underpaid") {
+      const received = formatVnd(order.payos.exception.amount);
+      if (!await confirm("PayOS mới ghi nhận " + received + ". Bạn đã kiểm tra sao kê và xác nhận nhận đủ tiền cho đơn " + order.code + " chưa?", { title:"Đối soát chuyển khoản", confirmLabel:"Đã nhận đủ" })) return;
+    }
     const draftMatches = metaDraft.id === order.id;
     const effectiveTracking = (draftMatches ? metaDraft.trackingCode : order.trackingCode || "").trim();
     if (patch.status === "shipping" && order.status !== "shipping") {
@@ -364,7 +368,7 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
   // Ô "chọn cả trang": ở đầu cột bảng trên máy tính, ở trên danh sách thẻ đơn trên điện thoại (bảng ẩn tiêu đề cột).
   const { togglePick, pageCheckbox } = pagePicker(picked, setPicked, pageIds, busy);
   const confirmable = pickedOrders.filter((order) => order.status === "new");
-  const shippable = pickedOrders.filter((order) => order.status === "new" || order.status === "confirmed");
+  const shippable = pickedOrders.filter((order) => !requiresPrepayment(order) && ["new","confirmed"].includes(order.status));
   const hasPicked = picked.size > 0;
   useEffect(() => {
     if (!hasPicked || slipSettings.current) return;
@@ -498,7 +502,11 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
           <button type="button" className="admin-btn" disabled={busy} onClick={() => printSlips([selected])}>In phiếu giao hàng</button>
         </div>
       </div>
-      {selected.slipDispatchedAt && <p className="admin-muted">Máy chủ đã cấp phiếu tự in lúc {date(selected.slipDispatchedAt)}. Kiểm tra máy in trước khi in lại.</p>}
+      {selected.slipClaimId && !selected.slipDispatchedAt && <p className="admin-muted">Phiếu đang chờ xác nhận. Kiểm tra bản giấy trước khi in lại. <button type="button" className="admin-btn" disabled={busy} onClick={() => perform(async () => {
+        await orderRequest({action:"confirmPackingSlips", claimId:selected.slipClaimId, ids:[selected.id]});
+        await showDetail(selected);
+      })}>Xác nhận đã in</button></p>}
+      {selected.slipDispatchedAt && <p className="admin-muted">{selected.slipConfirmed ? "Nhân viên xác nhận đã in lúc" : "Máy chủ đã cấp phiếu tự in lúc"} {date(selected.slipDispatchedAt)}. Kiểm tra máy in trước khi in lại.</p>}
       <div className="admin-order-detail-columns">
         <div className="admin-order-detail-col">
           <section className="admin-detail-box" aria-label="Sản phẩm và tiền">
@@ -516,7 +524,9 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
             <h3>Thanh toán</h3>
             <p>{PAYMENT_LABELS[selected.paymentMethod] || selected.paymentMethod}</p>
             {selected.paymentMethod==="bank_transfer" && selected.paymentStatus==="unpaid" && !selected.payos?.qrCode && selected.paymentLinkState!=="pending" && <p className="admin-muted">Đơn dùng VietQR tĩnh. Kiểm tra sao kê trước khi xác nhận thanh toán.</p>}
-            {needsReconciliation(selected) && selected.payos?.exception && <p role="status" className="admin-error">Cần đối soát PayOS · {selected.payos.exception.type==="after_refund"?"Tiền về sau khi hoàn tiền · ":""}{selected.payos.exception.amount?.toLocaleString("vi-VN")} ₫ · {selected.payos.exception.reference}{selected.payos.exception.type === "inventory_shortage" ? " · Đã nhận tiền nhưng chưa trừ được kho: cập nhật Kiểm kho rồi chuyển đơn sang Đang giao." : ""}</p>}
+            {requiresPrepayment(selected) && selected.status !== "cancelled" && <p className="admin-muted">Chỉ giao hàng khi đã nhận đủ tiền chuyển khoản.</p>}
+            {selected.payos?.excessAmount > 0 && <p className="admin-error" role="alert">Khách chuyển dư {formatVnd(selected.payos.excessAmount)}. Kiểm tra sao kê và liên hệ khách để hoàn phần dư.</p>}
+            {needsReconciliation(selected) && selected.payos?.exception && <p role="status" className="admin-error">Cần đối soát PayOS · {selected.payos.exception.type === "underpaid" ? "Đã nhận một phần · " : ""}{selected.payos.exception.type==="after_refund"?"Tiền về sau khi hoàn tiền · ":""}{selected.payos.exception.amount?.toLocaleString("vi-VN")} ₫ · {selected.payos.exception.reference}{selected.payos.exception.type === "inventory_shortage" ? " · Đã nhận tiền nhưng chưa trừ được kho: cập nhật Kiểm kho rồi chuyển đơn sang Đang giao." : ""}</p>}
             <label className="admin-check"><input type="checkbox" checked={selected.paymentStatus === "paid"} disabled={busy || detail.loading || selected.status === "completed" || selected.status === "cancelled" || selected.paymentStatus === "refunded" || (selected.paymentStatus === "paid" && selected.inventory?.state === "deducted")} onChange={(event) => update(selected, { paymentStatus: event.target.checked ? "paid" : "unpaid" })} />Đã thanh toán</label>
             <RefundPanel key={selected.id} order={selected} busy={busy || detail.loading} onRefund={async (form) => {
               let ok = false;
@@ -536,7 +546,7 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
             {(QUICK_STATUS_ACTIONS[selected.status]?.length > 0) && (
               <div className="admin-actions order-status-actions">
                 {QUICK_STATUS_ACTIONS[selected.status].map(([nextKey, label, isPrimary]) => (
-                  <button key={nextKey} type="button" className={`admin-btn ${nextKey === "cancelled" ? "danger" : isPrimary ? "primary" : ""}`} disabled={busy || detail.loading} onClick={() => update(selected, { status: nextKey })}>{label}</button>
+                  <button key={nextKey} type="button" className={`admin-btn ${nextKey === "cancelled" ? "danger" : isPrimary ? "primary" : ""}`} disabled={busy || detail.loading || (["shipping","completed"].includes(nextKey) && requiresPrepayment(selected))} onClick={() => update(selected, { status: nextKey })}>{label}</button>
                 ))}
               </div>
             )}

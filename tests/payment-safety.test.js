@@ -11,7 +11,7 @@ const HEADERS = { origin: ENV.NEWSLETTER_SITE_ORIGIN, "content-type": "applicati
 const orderBody = () => ({ requestId: randomUUID(), productId: "serum", quantity: 2, name: "Nguyễn An", phone: "0901234567", email: "buyer@example.com", provinceCode: "79", wardCode: "25747", addressDetail: "123 Nguyễn Huệ", paymentMethod: "bank_transfer", consent: true });
 async function seed(db) {
   await db.collection("products").doc("serum").set({ name: "Serum", price: "250.000đ", active: true });
-  await db.collection("settings").doc("home").set({ shopLinks: { paymentMethods: ["bank_transfer", "cod"] }, shippingSettings: { enabled: true, provinces: { "79": { fee: 0 } } } });
+  await db.collection("settings").doc("home").set({ shopLinks: { checkoutEnabled: true, paymentMethods: ["bank_transfer", "cod"] }, shippingSettings: { enabled: true, provinces: { "79": { fee: 0 } } } });
 }
 const payosFetch = async (url, init) => {
   const b = JSON.parse(init.body);
@@ -225,7 +225,7 @@ test("refunds are refused for unpaid orders", async () => {
   assert.match(res.body.message, /đã thanh toán/);
 });
 
-test("full refunds survive PayOS retries, later transfers and order completion", async () => {
+test("full refunds survive PayOS retries and block fulfillment", async () => {
   const db = memoryDb();
   await seed(db);
   await db.doc("inventory/serum").set({ quantity: 10, version: 1 });
@@ -247,8 +247,9 @@ test("full refunds survive PayOS retries, later transfers and order completion",
   for (let i = 0; i < 2; i++) assert.equal((await webhook(handler, order, "FT2")).body.status, "after_refund");
   assert.equal((await ref.collection("paymentExceptions").get()).docs.length, 1);
   assert.equal((await act({ paymentStatus: "paid" })).statusCode, 409);
-  for (const status of ["confirmed", "shipping", "completed"]) {
-    assert.equal((await act({ status })).body.paymentStatus, "refunded");
+  assert.equal((await act({ status: "confirmed" })).body.paymentStatus, "refunded");
+  for (const status of ["shipping", "completed"]) {
+    assert.equal((await act({ status })).statusCode, 409);
   }
   const saved = (await ref.get()).data();
   assert.equal(saved.paymentStatus, "refunded");
@@ -256,3 +257,35 @@ test("full refunds survive PayOS retries, later transfers and order completion",
   assert.equal((await db.doc("inventory/serum").get()).data().quantity, 8);
   assert.equal((await db.collection("siteAnalyticsDaily").get()).docs[0].data().paidAmount, 0);
 });
+
+for (const amounts of [[100000,400000],[550000]]) {
+  test("PayOS counts each transfer once and protects fulfillment: " + amounts.join("+"), async()=>{
+    const db=memoryDb(); await seed(db);
+    const stock=db.doc("inventory/serum");
+    await stock.set({quantity:10,version:1});
+    const handler=createOrderHandler({getDb:()=>db,env:ENV,fetchImpl:payosFetch});
+    const admin=createAdminOrdersHandler({getDb:()=>db,verifyToken:async()=>({uid:"owner"}),env:ENV});
+    const body=orderBody();
+    await handler({method:"POST",headers:HEADERS,query:{},body},response());
+    const ref=db.doc("orders/"+body.requestId);
+    const order=(await ref.get()).data();
+    for (const [i,amount] of amounts.entries()) {
+      const transfer={...order,totalAmount:amount};
+      await webhook(handler,transfer,"TX"+i);
+      await webhook(handler,transfer,"TX"+i);
+      if (i===0 && amount<500000) {
+        const result=response();
+        await admin({method:"POST",headers:{...HEADERS,authorization:"Bearer token"},body:{id:ref.id,status:"shipping"}},result);
+        assert.equal(result.statusCode,409);
+        assert.equal((await stock.get()).data().quantity,10);
+      }
+    }
+    await webhook(handler,{...order,totalAmount:amounts[0]},"TX0");
+    const saved=(await ref.get()).data();
+    assert.equal(saved.paymentStatus,"paid");
+    assert.equal(saved.payos.paidAmount,amounts.reduce((a,b)=>a+b));
+    assert.equal(saved.payos.exception?.type,amounts.length===1?"overpaid":undefined);
+    assert.equal(saved.payos.excessAmount,amounts.length===1?50000:0);
+    assert.equal((await stock.get()).data().quantity,8);
+  });
+}

@@ -30,35 +30,45 @@ export async function handlePayosWebhook({ req, res, getDb, sendMail, notifyStor
   }
   const orderDoc = found.docs[0];
   const ref = orders.doc(orderDoc.id);
-  const paidAmount = Math.round(Number(body.data.amount) || 0);
+  const amount = Number(body.data.amount);
+  if (!Number.isSafeInteger(amount) || amount <= 0) return res.status(400).json({ error: -1, message: "Invalid amount" });
   const outcome = await db.runTransaction(async (tx) => {
     const current = await tx.get(ref);
     if (!current.exists) return { status: "missing" };
     const cur = current.data();
-    const reference = String(body.data.reference || "");
-    const refunded = cur.paymentStatus === "refunded";
-    if (refunded && reference && reference === cur.payos?.reference) return { status: "refunded" };
-    const exception = refunded ? "after_refund"
-      : cur.status === "cancelled" ? "cancelled"
-      : cur.paymentStatus === "paid" ? "already_paid"
-      : paidAmount < cur.totalAmount ? "underpaid" : "";
-    if (exception) {
-      if (exception === "already_paid" && reference && reference === cur.payos?.reference) return {status:exception};
-      const eventRef = ref.collection("paymentExceptions").doc(hash(JSON.stringify([orderCode,reference,paidAmount,body.data.transactionDateTime || ""])));
-      if (!(await tx.get(eventRef)).exists) {
-        const event = {type:exception, amount:paidAmount, reference, at:new Date(now())};
-        tx.set(eventRef,event);
-        tx.set(ref,{payos:{...cur.payos,exception:event}}, {merge:true});
-      }
-      return {status:exception};
-    }
+    const reference = String(body.data.reference || "").trim();
+    const transactionTime = String(body.data.transactionDateTime || "");
+    const previous = cur.payos || {};
+    const legacy = previous.exception?.type === "underpaid" && previous.exception.reference && previous.exception.source !== "status_check" && previous.paidAmount == null ? previous.exception : null;
+    const key = hash(JSON.stringify([orderCode, reference || [transactionTime, amount]]));
+    const receipt = ref.collection("paymentTransfers").doc(key);
+    const duplicate = (await tx.get(receipt)).exists ||
+      (reference && (previous.reference === reference || legacy?.reference === reference));
+    const terminal = cur.paymentStatus === "refunded" ? "after_refund"
+      : cur.status === "cancelled" ? "cancelled" : cur.paymentStatus === "paid" ? "already_paid" : "";
+    if (duplicate) return { status: terminal === "after_refund" && previous.reference === reference ? "refunded" : terminal || "underpaid" };
     const paidAt = new Date(now());
+    const transfer = { amount, reference, transactionTime, at: paidAt };
+    const paidAmount = Number(previous.paidAmount ?? legacy?.amount ?? 0) + amount;
+    const type = terminal || (paidAmount < cur.totalAmount ? "underpaid" : paidAmount > cur.totalAmount ? "overpaid" : "");
+    const exception = type ? { ...transfer, type, ...(!terminal ? { amount: paidAmount, difference: paidAmount - cur.totalAmount } : {}) } : null;
+    // Inventory and revenue reads must precede all writes in the transaction.
+    function recordTransfer() {
+      tx.set(receipt, transfer);
+      if (legacy?.reference) tx.set(ref.collection("paymentTransfers").doc(hash(JSON.stringify([orderCode, legacy.reference]))), legacy);
+      if (exception) tx.set(ref.collection("paymentExceptions").doc(key), exception);
+    }
+    if (terminal || type === "underpaid") {
+      recordTransfer();
+      tx.set(ref, { payos: { ...previous, ...(!terminal ? { paidAmount } : {}), exception } }, { merge: true });
+      return { status: type };
+    }
     const nextPayos = {
       ...(cur.payos || {}),
       orderCode,
       status: "PAID",
       paidAmount,
-      reference: String(body.data.reference || ""),
+      reference, exception, excessAmount: paidAmount - cur.totalAmount,
       transactionDateTime: String(body.data.transactionDateTime || ""),
       counterAccountBankName: String(body.data.counterAccountBankName || ""),
       counterAccountNumber: String(body.data.counterAccountNumber || ""),
@@ -66,6 +76,7 @@ export async function handlePayosWebhook({ req, res, getDb, sendMail, notifyStor
     };
     const paidPatch = { paymentStatus: "paid", paymentLinkState: "paid", paidAt, payos: nextPayos, updatedAt: paidAt };
     const { stockShortage } = await applyOrderTransition(tx, db, ref, cur, paidPatch, { uid: "payos", email: "payos@webhook" }, env, { deferStockShortage: true });
+    recordTransfer();
     if (stockShortage) {
       const event = { type: "inventory_shortage", amount: paidAmount, reference, at: paidAt, message: stockShortage };
       tx.set(ref.collection("paymentExceptions").doc(hash(JSON.stringify(["inventory_shortage", orderCode, reference]))), event);

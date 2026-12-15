@@ -162,6 +162,7 @@ export function OrderFormBuilderSettings({selected,productDetail,onChange}){
   return <>
    <SettingGroup title="Tiêu đề hộp thoại">
    <p className="builder-help">Chỉnh viền, màu và nút tại phần nhắc chưa thanh toán của biên lai.</p>
+   {labelField('checkoutClosed','Khi tắt đặt hàng lúc khách đang nhập')}
    {labelField('discardTitle','Câu hỏi khi đang nhập đơn')}
    {labelField('keepEditing','Nút tiếp tục nhập')}
    {labelField('discardForm','Nút xác nhận đóng')}
