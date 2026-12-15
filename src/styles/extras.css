@@ -371,3 +371,10 @@ html[data-orora-layout="pink"] .newsletter {
 
 .newsletter-title { text-wrap: balance; }
 .newsletter-title em { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+
+/* Hai dòng nhấn đang ẩn không cần tải thêm font nghiêng ngay khi vào trang.
+   Khi Reveal bắt đầu, dùng lại kiểu chữ đã chọn trong Visual Builder. */
+@media screen {
+  .about .reveal:not(.in) .about-highlight,
+  .newsletter .reveal:not(.in) .newsletter-title em { font-style: normal !important; }
+}
