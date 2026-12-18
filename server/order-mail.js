@@ -80,8 +80,8 @@ export function renderOrderMessage(
     shippingFee: order.shippingFee == null ? "ORORA sẽ xác nhận" : formatVnd(order.shippingFee),
     totalAmount: totalFormatted,
     total: totalFormatted,
-    paymentMethod: PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod,
-    paymentStatus: order.paymentStatus === "paid" ? "Đã thanh toán" : "Chưa thanh toán",
+    paymentMethod: order.totalAmount === 0 ? "Đơn 0 đ" : PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod,
+    paymentStatus: order.totalAmount === 0 ? "Không cần thanh toán" : order.paymentStatus === "paid" ? "Đã thanh toán" : "Chưa thanh toán",
     address: order.customer.address,
     phone: order.customer.phone,
     email: order.customer.email,
@@ -99,6 +99,7 @@ export function renderOrderMessage(
       subject ? String(values[key] ?? "").replace(/[\r\n]/g, " ") : String(values[key] ?? ""),
     );
   let rawText = mailTrackingText(template.text, trackingEnabled);
+  if (order.totalAmount === 0) rawText = rawText.replace("Email này xác nhận đã tiếp nhận yêu cầu đặt hàng, chưa xác nhận thanh toán.", "Đơn hàng này không cần thanh toán.");
   if (!trackingCode) {
     rawText = rawText
       .split(/\r?\n/)
@@ -205,7 +206,7 @@ export async function sendOrderConfirmation({
     const trackingEnabled = sectionIsEnabled(home, "ordertracking");
     const usePaidDefault = manual && !customMessage && data.paymentStatus === "paid";
     const bankInfo =
-      !usePaidDefault && data.paymentMethod === "bank_transfer"
+      !usePaidDefault && data.totalAmount !== 0 && data.paymentMethod === "bank_transfer"
         ? home?.productDetailStyles?.purchaseOptions
         : null;
     let message;

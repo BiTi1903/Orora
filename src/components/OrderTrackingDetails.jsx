@@ -102,9 +102,9 @@ export default function OrderTrackingDetails({ order, copy: suppliedCopy, styles
    )}
   </dl></section>
   <section className="tracking-detail-section"><h3 style={css("detailHeading")}>{copy.paymentSectionTitle}</h3><dl>
-   {row(copy.methodLabel,tr(PAYMENT_LABELS[order.paymentMethod]||'Chưa cập nhật'),'is-wide')}
+   {order.totalAmount !== 0 && row(copy.methodLabel,tr(PAYMENT_LABELS[order.paymentMethod]||'Chưa cập nhật'),'is-wide')}
    {order.paymentReview&&row(copy.paymentLabel,tr(appearance[reviewKey] || CHECKOUT_RECEIPT_COPY[reviewKey]))}
-   {!order.paymentReview&&row(copy.paymentLabel,<span className={`tracking-payment-badge${paid?' is-paid':''}`}>{paid?copy.paidLabel:refunded?copy.refundedLabel:copy.unpaidLabel}</span>)}
+   {!order.paymentReview&&row(copy.paymentLabel,<span className={`tracking-payment-badge${paid?' is-paid':''}`}>{order.totalAmount===0?tr("Không cần thanh toán"):paid?copy.paidLabel:refunded?copy.refundedLabel:copy.unpaidLabel}</span>)}
    {order.trackingCode && row(copy.trackingCodeLabel, <span className="tracking-copy-dd"><strong>{order.trackingCode}</strong><button type="button" className="tracking-copy-pill" onClick={() => copyText('tracking', order.trackingCode)}>{tr(copiedKey === 'tracking' ? '✓ Đã chép' : 'Sao chép')}</button></span>, 'is-wide')}
   </dl></section>
   <section className="tracking-detail-section tracking-cost-section"><h3 style={css("detailHeading")}>{copy.costSectionTitle}</h3><dl>

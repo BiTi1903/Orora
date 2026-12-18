@@ -95,10 +95,10 @@ export function createOrderTrackingHandler({ getDb, env = process.env, now = () 
         quantity:Number.isInteger(order.quantity) ? order.quantity : null,
         totalAmount:amount(order.totalAmount),
         paymentMethod:['cod','bank_transfer'].includes(order.paymentMethod) ? order.paymentMethod : 'unknown',
-        paymentStatus:['paid','refunded'].includes(order.paymentStatus) ? order.paymentStatus : 'unpaid',
+        paymentStatus:['paid','refunded','not_required'].includes(order.paymentStatus) ? order.paymentStatus : 'unpaid',
       });
       const fullProjection = order => {
-        const unpaidTransfer = !paymentReview(order) && order.paymentMethod === 'bank_transfer' && !['paid', 'refunded'].includes(order.paymentStatus) && order.status !== 'cancelled';
+        const unpaidTransfer = order.totalAmount !== 0 && !paymentReview(order) && order.paymentMethod === 'bank_transfer' && !['paid', 'refunded'].includes(order.paymentStatus) && order.status !== 'cancelled';
         const trackingCode = String(order.trackingCode || '').trim().slice(0, 120);
         const transferNote = String(order.transferNote || '').trim().slice(0, 120);
         const discount = amount(order.discount);

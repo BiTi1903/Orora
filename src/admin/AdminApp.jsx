@@ -299,6 +299,7 @@ function AdminWorkspace({ user }) {
     if (tab === "dashboard") {
       return (
         <Dashboard
+          onOpenPayment={() => navigate("payments")}
           pendingCount={notifications.snapshot?.pendingCount}
           statusCounts={notifications.snapshot?.counts}
           revision={notifications.revision}

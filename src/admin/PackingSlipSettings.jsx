@@ -77,13 +77,14 @@ export default function PackingSlipSettings() {
           </div>
           {FLAGS.map(([key, label]) => <label className="admin-check" key={key}><input type="checkbox" checked={form[key]} onChange={(event) => set(key, event.target.checked)} />{label}</label>)}
         </div>
-        <div className="admin-card admin-form">
-          <h2>Kiểu chữ</h2>
+        <details className="admin-card admin-form slip-typography">
+          <summary>Kiểu chữ và màu sắc</summary>
           <SloganTypographyEditor print title="Tiêu đề phiếu" value={form.titleStyle} onChange={(patch) => set("titleStyle", { ...form.titleStyle, ...patch })} />
           <SloganTypographyEditor print body title="Chữ trong phiếu" value={form.bodyStyle} onChange={(patch) => set("bodyStyle", { ...form.bodyStyle, ...patch })} />
-        </div>
+        </details>
         {notice && <p role="status" className={notice.error ? "admin-error" : "admin-success"}>{notice.text}</p>}
-        <div className="admin-actions">
+        <div className="admin-actions slip-save-bar">
+          <button className="admin-btn" type="button" onClick={e => e.currentTarget.closest(".packing-slip-settings").querySelector(".packing-slip-preview").scrollIntoView({block:"start"})}>Xem mẫu</button>
           <button type="button" className="admin-btn primary" disabled={busy || !dirty} onClick={save}>{busy ? "Đang lưu…" : "Lưu phiếu giao hàng"}</button>
           <button type="button" className="admin-btn" disabled={busy || !dirty} onClick={() => setForm(saved)}>Bỏ thay đổi</button>
         </div>

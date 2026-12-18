@@ -1,3 +1,4 @@
+import useDraftGuard from "../hooks/useDraftGuard";
 import { useEffect, useMemo, useState } from 'react';
 import './gift-codes.css';
 import { orderRequest } from './order-api';
@@ -53,6 +54,17 @@ export default function PromotionsAdmin({ onOpenOrder }) {
     load().catch((e) => setNotice({ error: true, text: e.message }));
   }, []);
 
+  const [baseline, setBaseline] = useState(blank);
+  const changed = JSON.stringify(form) !== JSON.stringify(baseline);
+  useDraftGuard(null, { dirty: changed, busy });
+  const switchForm = async row => {
+    if (busy || (row && editing && row.code === form.code)) return;
+    if (changed && !await confirm("Mã quà đang chỉnh chưa được lưu. Bỏ thay đổi?", { confirmLabel: "Bỏ thay đổi", danger: true })) return;
+    const next = row ? { ...blank, ...row } : blank;
+    setBaseline(next);
+    setForm(next);
+    setEditing(Boolean(row));
+  };
   const patch = (key, value) => setForm((old) => ({ ...old, [key]: value }));
 
   async function save(e) {
@@ -64,7 +76,7 @@ export default function PromotionsAdmin({ onOpenOrder }) {
       await load();
       setNotice({ text: `${editing ? 'Đã cập nhật' : 'Đã tạo'} mã quà ${form.code.toUpperCase()}.` });
       setEditing(false);
-      setForm(blank);
+      setForm(blank); setBaseline(blank);
     } catch (error) {
       setNotice({ error: true, text: error.message });
     } finally {
@@ -86,7 +98,7 @@ export default function PromotionsAdmin({ onOpenOrder }) {
       await load();
       if (editing && form.code === row.code) {
         setEditing(false);
-        setForm(blank);
+        setForm(blank); setBaseline(blank);
       }
       setNotice({ text: res?.message || `Đã xóa mã quà ${row.code}.` });
     } catch (error) {
@@ -142,7 +154,7 @@ export default function PromotionsAdmin({ onOpenOrder }) {
           </p>
         </div>
         {editing && (
-          <button type="button" className="admin-btn" disabled={busy} onClick={() => { setForm(blank); setEditing(false); }}>
+          <button type="button" className="admin-btn" disabled={busy} onClick={() => switchForm(null)}>
             + Tạo mã mới
           </button>
         )}
@@ -222,7 +234,7 @@ export default function PromotionsAdmin({ onOpenOrder }) {
                 </label>
                 <div className="admin-actions">
                   {editing && (
-                    <button type="button" className="admin-btn" onClick={() => { setForm(blank); setEditing(false); }}>
+                    <button type="button" className="admin-btn" onClick={() => switchForm(null)}>
                       Hủy sửa
                     </button>
                   )}
@@ -269,7 +281,7 @@ export default function PromotionsAdmin({ onOpenOrder }) {
                         type="button"
                         className="gift-code-pill"
                         disabled={busy}
-                        onClick={() => { setEditing(true); setForm({ ...blank, ...row }); }}
+                        onClick={() => switchForm(row)}
                       >
                         {row.code}
                       </button>
@@ -306,7 +318,7 @@ export default function PromotionsAdmin({ onOpenOrder }) {
                         type="button"
                         className="admin-btn"
                         disabled={busy}
-                        onClick={() => { setEditing(true); setForm({ ...blank, ...row }); }}
+                        onClick={() => switchForm(row)}
                       >
                         Sửa
                       </button>

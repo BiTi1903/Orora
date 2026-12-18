@@ -1,6 +1,6 @@
 // API quản trị đơn: danh sách, đổi trạng thái, hoàn tiền, gửi thư, đồng bộ trạng thái thư.
 import { randomUUID } from "node:crypto";
-import { requiresPrepayment } from "../src/lib/payment-display.js";
+import { noPaymentDue, requiresPrepayment } from "../src/lib/payment-display.js";
 import { claimPackingSlips, confirmPackingSlips } from "./order-print.js";
 import { templateIdentity } from "./template-snapshot.js";
 import { promotionCode, promotionRule } from "./promotions.js";
@@ -468,6 +468,7 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
           if (!NEXT_ORDER_STATUSES[cur.status]?.includes(body.status)) throw Object.assign(new Error("Không thể chuyển sang trạng thái này từ trạng thái hiện tại."), { status: 409 });
         }
         if (body.status === undefined) {
+          if (noPaymentDue(cur)) throw Object.assign(new Error("Đơn này không cần thanh toán."), { status: 409 });
           if (cur.status === "cancelled") throw Object.assign(new Error("Đơn đã hủy không thể cập nhật trạng thái thanh toán."), { status: 409 });
           if (body.paymentStatus === "unpaid") {
             if (cur.status === "completed") throw Object.assign(new Error("Đơn đã hoàn tất không thể bỏ đánh dấu đã thanh toán."), { status: 409 });
@@ -475,7 +476,7 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
           }
         }
         const nextStatus = body.status ?? cur.status;
-        const nextPaymentStatus = body.status === undefined ? body.paymentStatus
+        const nextPaymentStatus = noPaymentDue(cur) ? "not_required" : body.status === undefined ? body.paymentStatus
           : body.status === "completed" && cur.paymentStatus !== "refunded" ? "paid" : cur.paymentStatus;
         const metaPatch = {};
         if (typeof body.trackingCode === "string") metaPatch.trackingCode = body.trackingCode.trim().slice(0, 120);
@@ -504,7 +505,7 @@ export function createAdminOrdersHandler({ getDb, verifyToken, sendMail, lookupU
         catch { mailState = "unknown"; }
       }
       let message = body.status === "completed"
-        ? updated.paymentStatus === "refunded" ? "Đã hoàn tất đơn hàng. Đơn đã hoàn đủ tiền." : "Đã hoàn tất đơn hàng và ghi nhận đã thanh toán."
+        ? updated.paymentStatus === "not_required" ? "Đã hoàn tất đơn hàng. Không cần thanh toán." : updated.paymentStatus === "refunded" ? "Đã hoàn tất đơn hàng. Đơn đã hoàn đủ tiền." : "Đã hoàn tất đơn hàng và ghi nhận đã thanh toán."
         : body.status === "cancelled"
           ? "Đã hủy đơn hàng."
           : "Đã cập nhật trạng thái đơn hàng.";

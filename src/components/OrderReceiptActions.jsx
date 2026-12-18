@@ -1,4 +1,4 @@
-import {useStorefrontTranslate} from '../lib/i18n';
+import {useLocale,translatePhrase,useStorefrontTranslate} from '../lib/i18n';
 import {useEffect,useRef,useState} from 'react';
 import {contactLinks} from '../lib/contact';
 import {socialShopUrl} from '../lib/commerce';
@@ -9,21 +9,26 @@ import { builderMark } from '../lib/builder-selection';
 export default function OrderReceiptActions({order,home={},appearance={},preview=false,selectedElement,onSelect}){
  const tr=useStorefrontTranslate({preview});
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[statusNote,setStatusNote]=useState('');
- const [blob,setBlob]=useState(null),[renderFailed,setRenderFailed]=useState(false);
+ const locale=useLocale();
+ const [image,setImage]=useState(null);
+ const current=image && image.order===order && image.home===home && image.locale===locale;
+ const blob=current ? image.blob : null, renderFailed=current && image.failed;
  const shareBroken=useRef(false);
  useEffect(()=>{
   if(preview||!order)return;
   let alive=true;
-  renderOrderReceiptBlob(order,home).then(next=>{if(alive)setBlob(next);}).catch(()=>{if(alive)setRenderFailed(true);});
+  renderOrderReceiptBlob(order,home,value=>translatePhrase(value,locale))
+    .then(blob=>{if(alive)setImage({order,home,locale,blob});})
+    .catch(()=>{if(alive)setImage({order,home,locale,failed:true});});
   return()=>{alive=false;};
- },[order,home,preview]);
+ },[order,home,preview,locale]);
  const links=contactLinks(home,'',home.productDetailStyles?.contactActions||{});
  const facebook=socialShopUrl(home.shopLinks?.facebookUrl||home.footerFacebook,'facebook');
  const pay=order?.paymentMethod,zaloLabel=tr(receiptText(appearance,'receiptZaloLabel',pay)),fbLabel=tr(receiptText(appearance,'receiptFacebookLabel',pay)),saveLabel=tr(appearance.receiptSaveLabel||'Lưu ảnh đơn hàng');
  const saveReceipt=async()=>{
   if(preview||busy||!order)return;
   setBusy(true);setError('');
-  try{await downloadOrderReceipt(order,blob||undefined);setStatusNote('Đã lưu ảnh đơn hàng vào máy.');}catch{setError('Chưa lưu được ảnh. Vui lòng thử lại.');}finally{setBusy(false);}
+  try{await downloadOrderReceipt(order,blob||undefined,home,tr);setStatusNote('Đã lưu ảnh đơn hàng vào máy.');}catch{setError('Chưa lưu được ảnh. Vui lòng thử lại.');}finally{setBusy(false);}
  };
  const handleZaloClick=event=>{
   if(preview||!order)return;
@@ -33,7 +38,7 @@ export default function OrderReceiptActions({order,home={},appearance={},preview
   if(!sharing){
    setError('');
    setStatusNote('Đang lưu ảnh đơn hàng và mở Zalo…');
-   downloadOrderReceipt(order,blob||undefined)
+   downloadOrderReceipt(order,blob||undefined,home,tr)
     .then(()=>setStatusNote('Đã lưu ảnh đơn hàng — khi qua Zalo bạn có thể chọn ảnh vừa lưu để gửi ngay.'))
     .catch(()=>{setStatusNote('');setError('Chưa lưu được ảnh đơn hàng. Bạn có thể bấm nút Lưu ảnh đơn hàng bên dưới.');});
    return;

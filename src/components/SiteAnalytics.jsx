@@ -1,3 +1,4 @@
+import {localizedPath} from "../lib/locale-path";
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import {send} from '../lib/shop-analytics';
@@ -27,7 +28,7 @@ export default function SiteAnalytics(){
   },[location.pathname,location.key]);
   useEffect(()=>{
     // Bubble after React's carousel capture handler: cancelled drags never reach here.
-    const click=event=>{if(currentPath.current.startsWith('/admin')||event.button!==0)return;const link=event.target?.closest?.('a[href]');if(!link)return;try{const url=new URL(link.href,window.location.origin);if(url.origin===window.location.origin&&url.pathname.startsWith('/product/'))send('product_click',url.pathname);}catch{/* Ignore invalid links. */}};
+    const click=event=>{if(currentPath.current.startsWith('/admin')||event.button!==0)return;const link=event.target?.closest?.('a[href]');if(!link)return;try{const url=new URL(link.href,window.location.origin);if(url.origin===window.location.origin&&localizedPath(url.pathname,'vi').startsWith('/product/'))send('product_click',url.pathname);}catch{/* Ignore invalid links. */}};
     document.addEventListener('click',click);return()=>document.removeEventListener('click',click);
   },[]);
   return null;

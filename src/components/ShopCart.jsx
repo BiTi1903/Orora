@@ -1,3 +1,5 @@
+import { contactLinks } from "../lib/contact";
+import { CHECKOUT_COPY } from "../lib/checkout-presentation";
 import { send as trackShopEvent } from "../lib/shop-analytics";
 import { burstAt } from "../lib/burst";
 import FreeShipProgress from "./FreeShipProgress";
@@ -41,6 +43,9 @@ export default function ShopCart() {
     ]),
   );
   const acceptsWebsiteOrders = !home.loading && !home.error && availablePaymentMethods(home).length > 0;
+  const support = contactLinks(home, "", home.productDetailStyles?.contactActions || {});
+  const supportUrl = support.zalo || support.phone || support.email;
+  const closedText = home.productDetailStyles?.purchaseOptions?.formLabels?.checkoutClosed || CHECKOUT_COPY.checkoutClosed;
   const popupDuration = Math.max(200, Math.min(700, Number(settings.popupDuration) || 420));
   const popupMotion = settings.popupAnimation !== false;
   const [restored] = useState(() =>
@@ -602,7 +607,7 @@ export default function ShopCart() {
                       {resolved.length - checkoutableItems.length} dòng chưa thể mua
                     </p>
                   )}
-                  <FreeShipProgress shipping={home.shippingSettings} total={total} settings={settings} />
+                  {acceptsWebsiteOrders && <FreeShipProgress shipping={home.shippingSettings} total={total} settings={settings} />}
                   <p className="cart-footer-shipping">
                     <span style={shippingStyle}>{copy.shipping}</span>
                   </p>
@@ -613,6 +618,10 @@ export default function ShopCart() {
                     </strong>
                   </div>
                 </div>
+                {!acceptsWebsiteOrders && !home.loading && <div className="cart-paused" role="status">
+                  <span style={shippingStyle}>{translatePhrase(home.error ? "Chưa tải được thông tin cửa hàng." : closedText, locale)}</span>
+                  {supportUrl && <a style={shippingStyle} href={supportUrl} target={support.zalo ? "_blank" : undefined} rel="noopener noreferrer">{translatePhrase("Liên hệ ORORA",locale)} ↗</a>}
+                </div>}
                 {acceptsWebsiteOrders && (
                   <button
                     type="button"

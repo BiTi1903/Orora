@@ -36,7 +36,7 @@ const orderCreatedPayload = (result, mailStatus) => ({
   status: result.status, paymentReview: paymentReview(result),
   ...(result.paymentLinkState ? {paymentLinkState:result.paymentLinkState} : {}),
   ...(result.status !== "cancelled" && result.paymentStatus === "unpaid" && !paymentReview(result) && result.payos?.qrCode ? { payos: Object.fromEntries(["qrCode","bin","accountNumber","accountName","amount","description","checkoutUrl","orderCode"].map(key=>[key,result.payos[key]])) } : {}),
-  message: result.shippingFee == null ? "Đã nhận đơn hàng. ORORA sẽ liên hệ xác nhận sản phẩm, phí giao hàng và cách thanh toán." : result.paymentMethod === "bank_transfer" ? "Đã nhận đơn hàng. Vui lòng chuyển khoản theo thông tin bên dưới, ORORA sẽ tự xác nhận khi nhận được tiền." : "Đã nhận đơn hàng. ORORA sẽ liên hệ xác nhận và hỗ trợ thanh toán.",
+  message: result.totalAmount === 0 ? "Không cần thanh toán" : result.shippingFee == null ? "Đã nhận đơn hàng. ORORA sẽ liên hệ xác nhận sản phẩm, phí giao hàng và cách thanh toán." : result.paymentMethod === "bank_transfer" ? "Đã nhận đơn hàng. Vui lòng chuyển khoản theo thông tin bên dưới, ORORA sẽ tự xác nhận khi nhận được tiền." : "Đã nhận đơn hàng. ORORA sẽ liên hệ xác nhận và hỗ trợ thanh toán.",
 });
 export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env = process.env, now = () => Date.now(), chooseCodeIndex, fetchImpl }) {
   return async (req, res) => {
@@ -343,7 +343,7 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
         const record = {
           ...(deferBankMail ? {payos:{orderCode:allocatePayosOrderCode(allocated.code)}, paymentLinkState:"pending"} : {}),
           code: allocated.code,
-          ...(body.paymentMethod === "cod" ? { slipReadyAt: createdAt } : {}),
+          ...(body.paymentMethod === "cod" || totalAmount === 0 ? { slipReadyAt: createdAt } : {}),
           orderDate,
           customer,
           quantity: totalQuantity,
@@ -353,7 +353,7 @@ export function createOrderHandler({ getDb, sendMail, notifyStore, schedule, env
           paymentMethod: body.paymentMethod,
           confirmationMail: { state: deferBankMail ? "awaiting_payment" : "pending", updatedAt: createdAt },
           ...(deferBankMail ? { paymentReminderDueAt: new Date(clockMs + 5 * 60 * 1000), unpaidAutoCancel: true } : {}),
-          paymentStatus: "unpaid", shippingFee: shipping.fee, status: "new", channel: "website", createdAt, requestHash: digest,
+          paymentStatus: totalAmount === 0 ? "not_required" : "unpaid", shippingFee: shipping.fee, status: "new", channel: "website", createdAt, requestHash: digest,
           ...(orderSource ? { source: orderSource } : {}),
         };
         const reservationPlans = [];

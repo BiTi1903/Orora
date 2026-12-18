@@ -540,7 +540,7 @@ function PurchaseFunnel({ steps, funnel }) {
       })}
     </ol>
     {funnel && <details className="analytics-notes"><summary>Xem theo thiết bị</summary>
-      <div className="analytics-data-scroll"><table className="admin-table analytics-table"><thead><tr><th>Bước</th><th className="num">Điện thoại</th><th className="num">Máy tính</th></tr></thead><tbody>
+      <div className="analytics-data-scroll" tabIndex={0}><table className="admin-table analytics-table"><thead><tr><th>Bước</th><th className="num">Điện thoại</th><th className="num">Máy tính</th></tr></thead><tbody>
         {Object.entries({ product_view: "Xem sản phẩm", add_cart: "Thêm vào giỏ", checkout_start: "Mở trang đặt hàng", order_success: "Đặt hàng thành công" }).map(([key, label]) => <tr key={key}><th>{label}</th><td className="num">{formatCount(funnel.mobile?.[key])}</td><td className="num">{formatCount(funnel.desktop?.[key])}</td></tr>)}
       </tbody></table></div>
     </details>}
@@ -688,7 +688,7 @@ export default function AnalyticsDashboard() {
 
           <details className="admin-filter-panel">
             <summary>Bảng số liệu từng ngày ({series.length} ngày)</summary>
-            <div className="analytics-data-scroll">
+            <div className="analytics-data-scroll" tabIndex={0}>
               <table className="admin-table analytics-table">
                 <thead><tr><th>Ngày</th><th className="num">Doanh thu</th><th className="num">Đơn TT</th><th className="num">Lượt xem</th><th className="num">Khách</th><th className="num">Bấm SP</th></tr></thead>
                 <tbody>

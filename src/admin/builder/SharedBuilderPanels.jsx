@@ -732,7 +732,7 @@ export function ShopLinksPreview({ shopLinks, showChannels = true, closedText })
           )}
         </div>
       </div>
-      ) : <p>Kênh mua ngoài đang ẩn. Thanh toán trên web vẫn áp dụng.</p>}
+      ) : <p>Kênh mua ngoài đang ẩn.{methods.length ? " Thanh toán trên web vẫn áp dụng." : ""}</p>}
     </div>
   );
 }

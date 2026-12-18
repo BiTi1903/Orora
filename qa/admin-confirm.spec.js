@@ -160,6 +160,13 @@ test('order automation edits the welcome mail directly without template pickers 
   await expect(page.getByText('Gửi thử tới email của bạn')).toHaveCount(0);
   await expect(page.getByRole('button', {name:/Nạp mẫu|Chọn mẫu/})).toHaveCount(0);
   await expect(page.getByText('Tra cứu đơn trong bản xem trước')).toHaveCount(0);
+  const subject = page.getByLabel('Tiêu đề thư', {exact:true});
+  await subject.fill('Đơn đang sửa');
+  await page.getByRole('tab', {selected:true}).click();
+  await expect(subject).toHaveValue('Đơn đang sửa');
+  await page.getByRole('tab', {name:'Chào mừng đăng ký'}).click();
+  await page.getByRole('tab', {name:/1. Đã xác nhận đơn/}).click();
+  await expect(subject).toHaveValue('Đơn đang sửa');
   await page.getByRole('tab', {name:'Chào mừng đăng ký'}).click();
   await expect(page.getByLabel('Tiêu đề thư', {exact:true})).toHaveValue('Chào mừng bạn');
   await page.getByLabel('Tiêu đề thư', {exact:true}).fill('Chào mừng đến ORORA');

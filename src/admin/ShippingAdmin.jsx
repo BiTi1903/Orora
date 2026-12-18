@@ -9,12 +9,14 @@ import { useConfirm } from "./confirm-context";
 import {
   validShippingFee,
   shippingPolicy,
+  shippingFeeFor,
   freeShippingThreshold,
   defaultShippingFee,
   hasShippingTariff,
 } from "../lib/shipping";
 import { formatVnd } from "../lib/commerce";
 export default function ShippingAdmin() {
+  const [sampleValue, setSampleValue] = useState("349000");
   const [freeFrom, setFreeFrom] = useState("");
   const [defaultFee, setDefaultFee] = useState("");
   const confirm = useConfirm();
@@ -143,6 +145,7 @@ export default function ShippingAdmin() {
     { enabled, drafts, defaultFee },
     { enabled: !loading && !failed, busy, dirty: hasUnsavedChanges },
   );
+  const quote = shippingFeeFor(settings, provinceCode, wardCode, Number(sampleValue));
   const current = settings.provinces?.[provinceCode] || {};
   const draft = drafts[provinceCode] || {};
   const fee = draft.fee ?? (current.fee == null ? "" : String(current.fee));
@@ -393,6 +396,14 @@ export default function ShippingAdmin() {
               placeholder="Tìm và chọn phường/xã"
               onChange={setWardCode}
             />
+            {wardCode && <div className="admin-field shipping-quote">
+              <label htmlFor="shipping-sample">Thử tính phí theo bảng đã lưu · Tiền hàng (đ)</label>
+              <input type="number" min="0" step="1" id="shipping-sample" value={sampleValue} onChange={e=>setSampleValue(e.target.value)} />
+              <output htmlFor="shipping-sample" aria-live="polite">
+                {!sampleValue || !Number.isSafeInteger(Number(sampleValue)) || Number(sampleValue) < 0 ? "Nhập số tiền hợp lệ" :
+                  quote.fee === null ? quote.reason : quote.fee === 0 ? "Miễn phí giao hàng" : "Phí giao hàng · " + formatVnd(quote.fee)}
+              </output>
+            </div>}
             {wardCode && (
               <form
                 aria-busy={busy && savingAction === "ward"}

@@ -102,6 +102,7 @@ test('packing slip settings edit content and print style with a live preview and
  await expect(preview).toContainText('Quay video khi mở hàng giúp shop nhé');
  await expect(preview.locator('.packing-slip-totals')).toHaveCount(0);
  await expect(preview.locator('.packing-slip-paper')).toHaveAttribute('data-paper','label');
+ await page.getByText('Kiểu chữ và màu sắc',{exact:true}).click();
  const title=page.getByRole('group',{name:'Tiêu đề phiếu'});
  await title.getByLabel('Cỡ chữ khi in (px)').fill('26');
  await expect(title.getByLabel('Cỡ chữ điện thoại (px)')).toHaveCount(0);

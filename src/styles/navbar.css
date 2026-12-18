@@ -244,7 +244,7 @@
   .nav-links { gap: 28px; }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 960px) {
   .navbar { padding: 16px 24px; }
   .nav-links { display: none; }
   .menu { display: flex; }
@@ -261,7 +261,7 @@
 }
 
 /* Desktop — ẩn drawer */
-@media (min-width: 769px) {
+@media (min-width: 961px) {
   .mobile-overlay,
   .mobile-drawer {
     display: none !important;
@@ -573,4 +573,10 @@ html[data-orora-layout="pink"] .nav-dropdown-panel a:is(:hover,:focus-visible) {
    (Admin › Navbar › Nút chuyển ngôn ngữ › "Hiện cả trên thanh đầu trang điện thoại"). */
 @media (max-width: 768px) {
   .navbar-actions > .navbar-lang-switcher.is-phone-hidden { display: none; }
+}
+
+@media (min-width: 769px) and (max-width: 960px) {
+  .navbar .nav-links { display: none; }
+  .navbar .menu { display: flex; }
+  .mobile-drawer { width: min(390px, 78vw); }
 }

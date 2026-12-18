@@ -577,7 +577,7 @@ html[data-orora-layout="pink"] .hero .scroll {
   padding-inline: 2px;
 }
 .hero[data-plain-labels] .hero-mobile-chips { column-gap: max(12px, var(--hmc-gap)); }
-@media (max-width: 600px) {
+@media (max-width: 600px), (max-width: 1024px) and (orientation: portrait) {
   .hero-media img[data-mobile-art] {
     position: absolute;
     left: var(--hero-mobile-inset);
@@ -605,4 +605,8 @@ html[data-orora-layout="pink"] .hero .scroll {
       to { transform: translateY(var(--home-scroll-pan, 2%)) scale(var(--home-scroll-scale, 1.04)); }
     }
   }
+}
+
+@media (min-width: 601px) and (max-width: 1024px) and (orientation: portrait) {
+  .hero .hero-media img { object-fit: contain; animation: none; }
 }

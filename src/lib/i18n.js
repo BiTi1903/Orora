@@ -1,3 +1,4 @@
+import { policyUsesShippingText } from "./shipping.js";
 import { applySheet } from "./translation-rows.js";
 import { useSyncExternalStore } from "react";
 
@@ -64,6 +65,13 @@ export function useStorefrontTranslate({ preview = false } = {}) {
 
 // Built-in dictionary of storefront phrases & default CMS copy -> { en, ja }
 const PHRASE_DICTIONARY = {
+  "Chưa tải được thông tin cửa hàng.": {"en": "Store information is unavailable.", "ja": "ショップ情報を読み込めませんでした。"},
+  "Không cần thanh toán": {"en": "No payment required", "ja": "お支払いは不要です"},
+  "Nội dung chính": {"en": "On this page", "ja": "目次"},
+  "Tình trạng": {"en": "Payment status", "ja": "お支払い状況"},
+  "Ngày đặt": {"en": "Order date", "ja": "注文日"},
+  "Người nhận": {"en": "Recipient", "ja": "お届け先"},
+  "Điện thoại": {"en": "Phone", "ja": "電話番号"},
   "Bạn có thể tra cứu đơn hàng bằng mã đơn ở trên.": {en:"Track your order using the order number above.",ja:"上記の注文番号で注文状況を確認できます。"},
   "Đang gửi…": {en:"Sending…",ja:"送信中…"},
   "Điện thoại / Zalo": {"en": "Phone / Zalo", "ja": "電話 / Zalo"},
@@ -863,7 +871,15 @@ function applyTranslationsDeep(base, overrideMap, locale) {
 export function localizeHomeContent(home, locale = currentLocale) {
   if (!home || typeof home !== "object" || locale === "vi") return home;
   const custom = home.translations?.[locale] || {};
-  return applySheet(applyTranslationsDeep(home, custom, locale), home, "home", locale);
+  const translated = applySheet(applyTranslationsDeep(home, custom, locale), home, "home", locale);
+  // Resolve legacy automatic shipping copy against the original text, before localization.
+  if (Array.isArray(translated.productPolicies)) {
+    translated.productPolicies = translated.productPolicies.map((item, i) => {
+      const original = home.productPolicies[i];
+      return original && item ? { ...item, autoText: policyUsesShippingText(original) } : item;
+    });
+  }
+  return translated;
 }
 
 export function localizeProduct(product, locale = currentLocale, productTranslations = {}) {

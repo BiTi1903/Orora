@@ -477,6 +477,7 @@ function formatOrderDate(order) {
 }
 
 function renderBankTransferBlock(order, bankInfo, frame, interactivePreview = false) {
+  if (order?.totalAmount === 0) return "";
   const showManualFallback = order?.paymentMethod === "bank_transfer" && order?.paymentStatus !== "paid" && order?.paymentLinkState === "manual";
   if ((!frame.showOrderBank && !showManualFallback) || order?.paymentMethod !== "bank_transfer") return "";
   const bodyFont = resolveFont(frame.font, FONT_SANS);
@@ -568,11 +569,11 @@ export function renderOrderEmailHtml({
   // Nhãn trạng thái: đơn hủy ghi "Đã hủy"; đơn COD chưa thu tiền ghi "Thanh toán khi nhận hàng" thay vì "Chưa thanh toán".
   const badgeTone = isRefunded ? ["#eef3fb", "#2f4f7a", "#cfdcef"] : isCancelled ? ["#f4f1f2", "#6f5a63", "#e2d8dc"] : isPaid ? ["#eef8f2", "#1f6e43", "#b7e2c7"] : isCod ? ["#f6f1fb", "#5d3f7a", "#e2d4ef"] : ["#fff6ea", "#9a5a12", "#f3d9b1"];
   const [paymentBadgeBg, paymentBadgeColor, paymentBadgeBorder] = badgeTone;
-  const paymentBadgeLabel = isRefunded ? frame.refundedLabel : isCancelled ? frame.cancelledLabel : isPaid ? frame.paidLabel : isCod ? frame.codLabel : frame.unpaidLabel;
+  const paymentBadgeLabel = isRefunded ? frame.refundedLabel : isCancelled ? frame.cancelledLabel : order?.totalAmount === 0 ? "Không cần thanh toán" : isPaid ? frame.paidLabel : isCod ? frame.codLabel : frame.unpaidLabel;
   const subtotalText = order?.subtotal == null ? "ORORA sẽ báo giá" : formatVnd(order.subtotal);
   const shippingText = order?.shippingFee == null ? "ORORA sẽ xác nhận" : order.shippingFee === 0 ? frame.freeShippingLabel : formatVnd(order.shippingFee);
   const totalText = order?.totalAmount == null ? "ORORA sẽ xác nhận" : formatVnd(order.totalAmount);
-  const paymentMethodLabel = PAYMENT_LABELS[order?.paymentMethod] || order?.paymentMethod || "Thanh toán khi nhận hàng (COD)";
+  const paymentMethodLabel = order?.totalAmount === 0 ? "Không cần thanh toán" : PAYMENT_LABELS[order?.paymentMethod] || order?.paymentMethod || "Thanh toán khi nhận hàng (COD)";
   const customer = order?.customer || {};
   // Nút thư đơn hàng luôn dẫn tới trang tra cứu đơn; riêng đơn đã hủy không còn gì để tra cứu nên về trang chủ.
   // Thư mời đánh giá: nút dẫn tới trang gửi đánh giá (link có chữ ký do máy chủ tạo).

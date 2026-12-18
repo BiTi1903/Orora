@@ -13,7 +13,7 @@ import useHomeContent from "../hooks/useHomeContent";
 import useCategories from "../hooks/useCategories";
 import useProducts from "../hooks/useProducts";
 import { formatProductPrice, socialShopUrl } from "../lib/commerce";
-import { normalizeSearch } from "../lib/catalog-filters";
+import { matchesProduct, normalizeSearch } from "../lib/catalog-filters";
 import { productPath } from "../lib/product-identity";
 import { cdnSrc, THUMB } from "../lib/image-cdn";
 import { toCss } from "../lib/typography";
@@ -101,7 +101,7 @@ function LanguageSwitcher({ settings = {}, preview = false, className = "", onSe
   );
 }
 
-function NavbarQuickSearch() {
+function NavbarQuickSearch({categories}) {
   const tr = useStorefrontTranslate();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -134,7 +134,7 @@ function NavbarQuickSearch() {
   const term = normalizeSearch(query).trim();
   const matches = term
     ? products
-        .filter((item) => item && item.active !== false && normalizeSearch(`${item.name || ""} ${item.description || ""}`).includes(term))
+        .filter((item) => item && item.active !== false && matchesProduct(item, term, categories))
         .slice(0, 6)
     : products.filter((item) => item && item.active !== false).slice(0, 4);
 
@@ -198,7 +198,10 @@ function NavbarQuickSearch() {
               ))}
             </div>
           ) : (
-            <p className="navbar-search-empty">{tr("Không tìm thấy sản phẩm phù hợp.")}</p>
+            <div className="navbar-search-empty" role="status">
+              {tr("Không tìm thấy sản phẩm phù hợp.")}
+              <div><Link to="/san-pham" onClick={() => { setOpen(false); setQuery(""); }}>{tr("Xem tất cả sản phẩm")}</Link></div>
+            </div>
           )}
         </div>
       )}
@@ -353,7 +356,7 @@ function Navbar({
         </div>
 
         <div className="navbar-actions">
-          {!preview && <NavbarQuickSearch />}
+          {!preview && <NavbarQuickSearch categories={categories} />}
           {showLanguages && <LanguageSwitcher settings={langSettings} preview={preview} className={`${langSettings.mobileNavbar === true ? "" : "is-phone-hidden "}${selectedClass("navLang")}`} onSelect={select("navLang")} />}
           <span ref={preview?undefined:mountNavbarCartSlot} className="navbar-cart-slot" data-desktop-cart-slot={preview?undefined:""}>{preview&&<CartButton settings={styles.cart} inNavbar preview className={selectedClass("navCart")} onClick={select("navCart")}/>}</span>
           <button

@@ -339,7 +339,7 @@ export default function OrderTracking() {
                     data-payment={order.paymentStatus || "unpaid"}
                     aria-label={copy.paymentLabel}
                   >
-                    {[
+                    {order.totalAmount === 0 ? tr("Không cần thanh toán") : [
                       order.paymentStatus === "paid"
                         ? copy.paidLabel
                         : order.paymentStatus === "refunded"

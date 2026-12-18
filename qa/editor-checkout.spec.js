@@ -226,8 +226,13 @@ test('the compact thumbnail strip shows two square images with borderless previe
  await expect(previous).toHaveCSS('box-shadow','none');
  await expect(previous).toHaveCSS('border-top-width','0px');
  const next = page.getByRole('button',{name:'Ảnh phụ sau',exact:true});
- await expect(next.locator('img')).toHaveAttribute('src', /sample-2/);
- await next.click();
+ // Previous from the cover wraps to the last image. Next returns to the cover.
+ await expect(next.locator('img')).toHaveAttribute('src', /sample-0/);
+ for(const number of [0,1,2]) {
+   await expect(next.locator('img')).toHaveAttribute('src', new RegExp('sample-'+number));
+   await next.click();
+   await expect(page.locator('.product-detail-gallery')).toContainText((number+1)+' / 5');
+ }
  await expect(next.locator('img')).toHaveAttribute('src', /sample-3/);
  await next.click();
  await expect(tiles).toHaveCount(2);

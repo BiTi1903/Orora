@@ -1,3 +1,4 @@
+import useDraftGuard from "../hooks/useDraftGuard";
 import { needsReconciliation, requiresPrepayment } from "../lib/payment-display.js";
 import TranslationHelp from "./TranslationHelp";
 import { useConfirm } from "./confirm-context";
@@ -200,10 +201,10 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
       if (!await confirm(cancelNote, { title: "Xác nhận hủy đơn", confirmLabel: "Hủy đơn", danger: true })) return;
       if (willMail) patch = { ...patch, notifyCustomer: true };
     } else if (patch.status === "completed" && order.status !== "completed") {
-      if (!await confirm(`Đánh dấu hoàn tất đơn ${order.code}? ${order.paymentStatus === "refunded" ? "Đơn sẽ giữ nguyên trạng thái đã hoàn đủ tiền." : "Thao tác này sẽ ghi nhận đã thanh toán, trừ kho (nếu chưa trừ) và không thể lùi trạng thái."}`, { title: "Xác nhận hoàn tất đơn", confirmLabel: "Hoàn tất" })) return;
+      if (!await confirm(`Đánh dấu hoàn tất đơn ${order.code}? ${order.totalAmount === 0 ? "Không thu tiền. Kho sẽ được cập nhật nếu chưa trừ." : order.paymentStatus === "refunded" ? "Đơn sẽ giữ nguyên trạng thái đã hoàn đủ tiền." : "Thao tác này sẽ ghi nhận đã thanh toán, trừ kho (nếu chưa trừ) và không thể lùi trạng thái."}`, { title: "Xác nhận hoàn tất đơn", confirmLabel: "Hoàn tất" })) return;
     }
     return perform(async () => {
-      if (patch.status === "completed" && order.paymentStatus !== "refunded") patch = { ...patch, paymentStatus: "paid" };
+      if (patch.status === "completed" && order.totalAmount !== 0 && order.paymentStatus !== "refunded") patch = { ...patch, paymentStatus: "paid" };
       const localPatch = { ...patch };
       delete localPatch.notifyCustomer;
       const previous = Object.fromEntries(Object.keys(localPatch).map((key) => [key, order[key]]));
@@ -310,6 +311,18 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
   const activeMeta = selected
     ? (metaDraft.id === selected.id ? metaDraft : { id: selected.id, trackingCode: selected.trackingCode || "", internalNote: selected.internalNote || "" })
     : { id: "", trackingCode: "", internalNote: "" };
+  const metaDirty = !!selected && (activeMeta.trackingCode !== (selected.trackingCode || "") ||
+    activeMeta.internalNote !== (selected.internalNote || ""));
+  useDraftGuard(null, { dirty: metaDirty });
+  const closeDetail = async () => {
+    if (busy) return;
+    if (metaDirty && !await confirm("Mã vận đơn hoặc ghi chú chưa lưu. Bỏ thay đổi và đóng đơn?", {
+      title: "Thay đổi chưa lưu", confirmLabel: "Bỏ thay đổi", danger: true,
+    })) return;
+    sequence.current.value++;
+    setMetaDraft({ id:"", trackingCode:"", internalNote:"" });
+    setDetail(null);
+  };
   const saveOrderMeta = () => {
     if (!selected) return;
     perform(async () => {
@@ -491,7 +504,7 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
       })}>Tải thêm đơn cùng trạng thái</button>}
       {statusFilter==="all" && cursor && <button className="admin-btn" disabled={busy} onClick={() => perform(async () => { extended.current = true; const data = await orderRequest(null, { cursor }); setOrders((items) => [...new Map([...items, ...data.orders].map((item) => [item.id, item])).values()]); setCursor(data.nextCursor); })}>Tải thêm đơn</button>}
     </>}
-    {selected && <ModalDialog title={`Đơn ${selected.code}`} className="admin-order-modal admin-order-fullscreen" onClose={() => { sequence.current.value++; setDetail(null); }}><article aria-busy={busy || detail.loading} className="admin-order-detail" aria-label={`Chi tiết đơn ${selected.code}`}>
+    {selected && <ModalDialog title={`Đơn ${selected.code}`} className="admin-order-modal admin-order-fullscreen" onClose={closeDetail}><article aria-busy={busy || detail.loading} className="admin-order-detail" aria-label={`Chi tiết đơn ${selected.code}`}>
       {notice && <p role="status" className={notice.error ? "admin-error" : "admin-success"}>{notice.text}</p>}
       <div className="order-detail-heading">
         <span className={`order-state-badge ${selected.status}`}>{STATUSES[selected.status] || selected.status}</span>
@@ -522,12 +535,12 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
           </section>
           <section className="admin-detail-box" aria-label="Thanh toán">
             <h3>Thanh toán</h3>
-            <p>{PAYMENT_LABELS[selected.paymentMethod] || selected.paymentMethod}</p>
-            {selected.paymentMethod==="bank_transfer" && selected.paymentStatus==="unpaid" && !selected.payos?.qrCode && selected.paymentLinkState!=="pending" && <p className="admin-muted">Đơn dùng VietQR tĩnh. Kiểm tra sao kê trước khi xác nhận thanh toán.</p>}
+            <p>{selected.totalAmount === 0 ? "Không cần thanh toán" : PAYMENT_LABELS[selected.paymentMethod] || selected.paymentMethod}</p>
+            {selected.totalAmount !== 0 && selected.paymentMethod==="bank_transfer" && selected.paymentStatus==="unpaid" && !selected.payos?.qrCode && selected.paymentLinkState!=="pending" && <p className="admin-muted">Đơn dùng VietQR tĩnh. Kiểm tra sao kê trước khi xác nhận thanh toán.</p>}
             {requiresPrepayment(selected) && selected.status !== "cancelled" && <p className="admin-muted">Chỉ giao hàng khi đã nhận đủ tiền chuyển khoản.</p>}
             {selected.payos?.excessAmount > 0 && <p className="admin-error" role="alert">Khách chuyển dư {formatVnd(selected.payos.excessAmount)}. Kiểm tra sao kê và liên hệ khách để hoàn phần dư.</p>}
             {needsReconciliation(selected) && selected.payos?.exception && <p role="status" className="admin-error">Cần đối soát PayOS · {selected.payos.exception.type === "underpaid" ? "Đã nhận một phần · " : ""}{selected.payos.exception.type==="after_refund"?"Tiền về sau khi hoàn tiền · ":""}{selected.payos.exception.amount?.toLocaleString("vi-VN")} ₫ · {selected.payos.exception.reference}{selected.payos.exception.type === "inventory_shortage" ? " · Đã nhận tiền nhưng chưa trừ được kho: cập nhật Kiểm kho rồi chuyển đơn sang Đang giao." : ""}</p>}
-            <label className="admin-check"><input type="checkbox" checked={selected.paymentStatus === "paid"} disabled={busy || detail.loading || selected.status === "completed" || selected.status === "cancelled" || selected.paymentStatus === "refunded" || (selected.paymentStatus === "paid" && selected.inventory?.state === "deducted")} onChange={(event) => update(selected, { paymentStatus: event.target.checked ? "paid" : "unpaid" })} />Đã thanh toán</label>
+            {selected.totalAmount !== 0 && <label className="admin-check"><input type="checkbox" checked={selected.paymentStatus === "paid"} disabled={busy || detail.loading || selected.status === "completed" || selected.status === "cancelled" || selected.paymentStatus === "refunded" || (selected.paymentStatus === "paid" && selected.inventory?.state === "deducted")} onChange={(event) => update(selected, { paymentStatus: event.target.checked ? "paid" : "unpaid" })} />Đã thanh toán</label>}
             <RefundPanel key={selected.id} order={selected} busy={busy || detail.loading} onRefund={async (form) => {
               let ok = false;
               await perform(async () => {
@@ -584,14 +597,14 @@ export default function OrdersAdmin({ initialMailDraft, refreshKey = 0, pendingR
             {selected.gift && <p className="order-preserve-text order-gift-note"><strong>🎁 {selected.gift.wrap ? "Khách muốn gói quà" : "Có lời nhắn thiệp"}</strong>{selected.gift.message ? <><br />Lời nhắn trên thiệp: “{selected.gift.message}”</> : null}</p>}
             <div className="admin-field">
               <label htmlFor="order-tracking-code">Mã vận đơn (GHTK / GHN / J&T / ViettelPost…) <TranslationHelp label="mã vận đơn">Sau khi lưu, mã vận đơn tự điền vào biến {"{{trackingCode}}"} trong thư Đang giao và hiện trên trang Tra cứu đơn.</TranslationHelp></label>
-              <input id="order-tracking-code" maxLength={120} value={activeMeta.trackingCode} onChange={(event) => setMetaDraft({ ...activeMeta, id: selected.id, trackingCode: event.target.value })} placeholder="Nhập mã vận đơn…" />
+              <input id="order-tracking-code" disabled={busy || detail.loading} maxLength={120} value={activeMeta.trackingCode} onChange={(event) => setMetaDraft({ ...activeMeta, id: selected.id, trackingCode: event.target.value })} placeholder="Nhập mã vận đơn…" />
             </div>
           </section>
           <section className="admin-detail-box" aria-label="Ghi chú nội bộ">
             <h3>Ghi chú nội bộ</h3>
             <div className="admin-field">
               <label htmlFor="order-internal-note">Chỉ admin thấy</label>
-              <textarea id="order-internal-note" rows={3} maxLength={1000} value={activeMeta.internalNote} onChange={(event) => setMetaDraft({ ...activeMeta, id: selected.id, internalNote: event.target.value })} placeholder="Ghi chú xác nhận, hẹn giao lại, khách VIP…" />
+              <textarea id="order-internal-note" disabled={busy || detail.loading} rows={3} maxLength={1000} value={activeMeta.internalNote} onChange={(event) => setMetaDraft({ ...activeMeta, id: selected.id, internalNote: event.target.value })} placeholder="Ghi chú xác nhận, hẹn giao lại, khách VIP…" />
             </div>
             <button type="button" className="admin-btn primary" disabled={busy || detail.loading} onClick={saveOrderMeta}>Lưu mã vận đơn & ghi chú</button>
           </section>

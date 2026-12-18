@@ -21,11 +21,11 @@
       }).then(function (value) {
         if (!value || !value.content) return null;
         if (__isHomeRoute) {
-          var image = value.images && (matchMedia('(max-width: 600px)').matches ? value.images.mobile : value.images.desktop);
+          var image = value.images && (matchMedia('(max-width: 600px), (max-width: 1024px) and (orientation: portrait)').matches ? value.images.mobile : value.images.desktop);
           if (!window.__ororaLiveHomeReady && typeof image === 'string' && /^(https?:\/\/|\/(?!\/))/.test(image)) {
             var link = document.createElement('link');
             link.rel = 'preload'; link.as = 'image'; link.href = image; link.fetchPriority = 'high';
-            var candidates = matchMedia('(max-width: 600px)').matches ? value.images.mobileSrcSet : value.images.desktopSrcSet;
+            var candidates = matchMedia('(max-width: 600px), (max-width: 1024px) and (orientation: portrait)').matches ? value.images.mobileSrcSet : value.images.desktopSrcSet;
             if (typeof candidates === 'string') { link.imageSrcset = candidates; link.imageSizes = '100vw'; }
             document.head.appendChild(link);
           }

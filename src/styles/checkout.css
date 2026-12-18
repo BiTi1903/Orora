@@ -677,3 +677,24 @@
 @media (max-width: 600px) {
   .checkout-form :is(input,select,textarea):not([type="radio"],[type="checkbox"]) { font-size:max(16px, 1em); }
 }
+
+.checkout-price-actions { display:grid; justify-items:end; gap:3px; max-width:46%; }
+.checkout-form .checkout-product-card:has(.selection-edit[aria-expanded="false"]) .checkout-product-header {
+  border:0; margin:0; padding:0; align-items:center;
+}
+.checkout-form .selection-edit.order-retry-btn {
+  min-height:34px; padding:3px 6px; margin:0; border:0; background:transparent;
+  box-shadow:none; font:inherit; font-weight:600; color:var(--checkout-accent, var(--rose-deep));
+  text-decoration:underline; text-underline-offset:3px;
+}
+.checkout-form .checkout-product-meta { overflow-wrap:anywhere; }
+.checkout-form .checkout-product-card { padding:12px; margin-bottom:6px; }
+.checkout-form .order-field-row label:not([hidden]) { margin-bottom:0; }
+.checkout-form .checkout-fields-stack { gap:2px; }
+.checkout-form .checkout-section { padding:10px 0 6px; }
+.checkout-form .checkout-step-heading { margin-bottom:10px; }
+@media (max-width:480px) {
+  .checkout-form .checkout-product-header, .checkout-form .checkout-product-lead { gap:8px; }
+  .checkout-form .checkout-product-thumb { width:42px; height:42px; flex-basis:42px; }
+  .checkout-form .checkout-price-actions .checkout-item-price { white-space:normal; text-align:right; overflow-wrap:anywhere; }
+}

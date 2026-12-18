@@ -44,7 +44,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const [directory,setDirectory]=useState(null);
  useEffect(()=>{
-  if(preview || order.paymentMethod!=='bank_transfer')return;
+  if(preview || order.totalAmount===0 || order.paymentMethod!=='bank_transfer')return;
   const controller=new AbortController();
   fetch(`https://api.vietqr.io/v2/${ios?'ios':'android'}-app-deeplinks`,{signal:controller.signal,referrerPolicy:'no-referrer'})
    .then(response=>response.ok?response.json():null)
@@ -54,7 +54,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
     if(list?.length&&!controller.signal.aborted)setDirectory(list);
    }).catch(()=>{});
   return ()=>controller.abort();
- },[ios,preview,order.paymentMethod]);
+ },[ios,preview,order.totalAmount,order.paymentMethod]);
  const apps=directory || paymentApps.filter(app=>!ios||app.ios);
  const [bankSearch,setBankSearch]=useState('');
  const normalize=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replaceAll('đ','d');
@@ -109,7 +109,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
   return ()=>{active=false;};
  },[payload]);
  useEffect(()=>{
-  if(preview||order.paymentMethod!=='bank_transfer'||!order.requestId||cancelState.done||livePaymentStatus==='refunded')return;
+  if(preview||order.totalAmount===0||order.paymentMethod!=='bank_transfer'||!order.requestId||cancelState.done||livePaymentStatus==='refunded')return;
   let active=true, attempts=0, timeout;
   const controller=new AbortController();
   const poll=async()=>{
@@ -157,7 +157,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
   document.addEventListener('visibilitychange',onReturn);
   window.addEventListener('focus',onReturn);
   return ()=>{active=false;controller.abort();if(quick1)window.clearTimeout(quick1);if(quick2)window.clearTimeout(quick2);window.clearInterval(timer);document.removeEventListener('visibilitychange',onReturn);window.removeEventListener('focus',onReturn);};
- },[preview,order.paymentMethod,order.requestId,livePaymentStatus,linkState,cancelState.done]);
+ },[preview,order.totalAmount,order.paymentMethod,order.requestId,livePaymentStatus,linkState,cancelState.done]);
  const recipientBank=payos?resolveBank(payos.bin):bank;
  const recipientAccount=payos?payos.accountNumber:bankAccountNumber;
  const amount=payos?payos.amount:transferAmount;
@@ -168,7 +168,8 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
   am:String(amount), tn:memo, url:window.location.origin
  }) : null;
  const qrUrl=qr?.payload===payload?qr.url:"";
- const isPaid=!preview&&livePaymentStatus==='paid';
+ const free=order.totalAmount===0;
+ const isPaid=!free&&!preview&&livePaymentStatus==='paid';
  const hasBankInfo=Boolean(payos||appearance.bankName||appearance.bankAccountNumber||appearance.bankAccountName);
  // Khách bấm đóng khi đơn chuyển khoản chưa thanh toán: nhắc trước, cho chọn tiếp tục / đã chuyển / hủy đơn (hoàn kho).
  const [leaving,setLeaving]=useState(false);
@@ -241,7 +242,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
       {!preview&&<button type="button" className="order-copy-pill" onClick={()=>copyValue('code',order.code)}>{tr(copiedKey==='code'?'✓ Đã chép':'Sao chép')}</button>}
      </div>
     </div>
-    {!refunded&&!cancelState.done&&!review&&!isPaid&&<p {...mark('osMessage','order-received-msg')} style={messageStyle}>{linkState==='manual'?text('receiptManual'):displayMessage}</p>}
+    {!refunded&&!cancelState.done&&!review&&!isPaid&&<p {...mark('osMessage','order-received-msg')} style={messageStyle}>{free?tr('Không cần thanh toán'):linkState==='manual'?text('receiptManual'):displayMessage}</p>}
    </div>
    {!refunded&&!cancelState.done&&!review&&text('receiptNextStepsBody')&&(
     <div {...mark('osNextSteps','order-received-details checkout-card')}>
@@ -251,10 +252,10 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
       <li className={isPaid?'is-done':undefined}><span>2</span><strong>{tr(isPaid?'Đã thanh toán':'Xác nhận & đóng gói')}</strong></li>
       <li><span>3</span><strong>{tr('Giao tận nơi')}</strong></li>
      </ol>
-     {!isPaid&&<p className="order-help" style={nextStepsStyle}>{text('receiptNextStepsBody')}</p>}
+     {!isPaid&&!free&&<p className="order-help" style={nextStepsStyle}>{text('receiptNextStepsBody')}</p>}
     </div>
    )}
-   {order.paymentMethod==='bank_transfer'&&!cancelState.done&&!refunded&&(
+   {!free&&order.paymentMethod==='bank_transfer'&&!cancelState.done&&!refunded&&(
     <div {...mark('osBank','order-received-details checkout-card order-bank-card')} style={bankTextStyle}>
      <h3 style={cardHeadingStyle}>{text('bankHeading')}</h3>
      {autoCancelNote&&!review&&!isPaid&&!cancelState.done&&<p className="order-auto-cancel-note">{autoCancelNote}</p>}
@@ -323,7 +324,7 @@ export function OrderSuccessContent({order,home={},appearance={},onClose,preview
      {Array.isArray(order.items)&&order.items.length>1
       ?<div className="order-received-items-row"><dt>{text('receiptProductLabel')} ({order.items.length})</dt><dd><ul className="order-received-items">{order.items.map((item,idx)=><li key={`${item.id||item.productId||idx}:${item.variantId||''}`}>{item.name}{item.variantLabel?` (${item.variantLabel})`:''} × {item.quantity}</li>)}</ul></dd></div>
       :<div><dt>{text('receiptProductLabel')}</dt><dd>{order.productName}{order.variantLabel?` (${order.variantLabel})`:''} × {order.quantity}</dd></div>}
-     <div><dt>{text('receiptPaymentLabel')}</dt><dd>{tr(PAYMENT_LABELS[order.paymentMethod]||order.paymentMethod)}</dd></div>
+     <div><dt>{text('receiptPaymentLabel')}</dt><dd>{free?tr("Không cần thanh toán"):tr(PAYMENT_LABELS[order.paymentMethod]||order.paymentMethod)}</dd></div>
      <div><dt>{text('receiptSubtotalLabel')}</dt><dd>{order.subtotal==null?tr('ORORA sẽ báo giá khi xác nhận'):formatVnd(order.subtotal)}</dd></div>
      {order.discount>0&&<div><dt>{tr('Ưu đãi')}{order.promotionCode?` (${order.promotionCode})`:''}</dt><dd>−{formatVnd(order.discount)}</dd></div>}
      <div><dt>{text('receiptShippingLabel')}</dt><dd>{order.shippingFee==null?tr('Xác nhận sau'):formatVnd(order.shippingFee)}</dd></div>

@@ -432,7 +432,7 @@ function Collection({
   const availableProducts=excludeId?rawProducts.filter(product=>product.id!==excludeId&&product.slug!==excludeId):rawProducts;
   const catalog=withProductIdentity(availableProducts);
   const effectiveFilters=filtering?catalogFilters({...savedFilters,category:categoryId,...(filterSettings.showPrice===false?{min:'',max:'',price:'all'}:{}),...(filterSettings.showVolume===false?{volume:''}:{})}):catalogFilters({category:categoryId,q:savedFilters.q});
-  const products=filterCatalog(catalog,effectiveFilters);
+  const products=filterCatalog(catalog,effectiveFilters,categories);
   const requestedView=savedFilters.view==='auto'?(filterSettings.layout||'auto'):savedFilters.view;
   const grid=filtering&&(requestedView==='grid'||(requestedView==='auto'&&(activeCatalogFilters(effectiveFilters)>0||availableProducts.length>12)));
   const pageSize=Math.max(4,Math.min(48,Number.parseInt(filterSettings.pageSize,10)||12));

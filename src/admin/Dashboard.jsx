@@ -1,3 +1,5 @@
+import StoreStatus from "./StoreStatus";
+import useHomeContent from "../hooks/useHomeContent";
 import TodayTasks from "./TodayTasks";
 import { useEffect, useState } from "react";
 import { getProducts } from "../lib/api";
@@ -34,7 +36,8 @@ function KpiSkeleton() {
   return <div className="kpi-row analytics-skeleton" aria-hidden="true">{Array.from({ length: 4 }).map((_, idx) => <div className="admin-card analytics-skeleton-card" key={idx} />)}</div>;
 }
 
-export default function Dashboard({ pendingCount, statusCounts, onOpenOrder, onOpenOrders, onOpenProducts, onOpenInventory, onOpenAnalytics, revision }) {
+export default function Dashboard({ onOpenPayment, pendingCount, statusCounts, onOpenOrder, onOpenOrders, onOpenProducts, onOpenInventory, onOpenAnalytics, revision }) {
+  const home = useHomeContent({ raw:true });
   const [days, setDays] = useState(7);
   const [count, setCount] = useState(null);
   const report = useAnalyticsReport(days);
@@ -59,6 +62,7 @@ export default function Dashboard({ pendingCount, statusCounts, onOpenOrder, onO
         {onOpenAnalytics && <button type="button" className="admin-btn" onClick={onOpenAnalytics}>Xem thống kê</button>}
       </div>
     </div>
+    <StoreStatus home={home} onOpen={onOpenPayment} />
     {report.loading ? <KpiSkeleton /> : report.error
       ? <p className="admin-context-note" role="status">Chưa tải được số liệu bán hàng: {report.error}</p>
       : <KpiRow metrics={keyMetrics(report.data)} onOpen={onOpenAnalytics} />}

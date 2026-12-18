@@ -170,3 +170,6 @@ html[data-glass-frames] #root dialog.shop-cart.orora-modal[open] { backdrop-filt
 .shop-cart .cart-quantity button { display:grid; place-items:center; width:30px; min-width:30px; height:30px; min-height:30px; border-radius:max(6px,calc(var(--cart-quantityRadius,999px) - 3px)); font-size:17px; line-height:1; }
 .shop-cart .cart-quantity button:hover:not(:disabled) { background:color-mix(in srgb,var(--cart-accent,#b8446d) 10%,transparent); }
 .shop-cart .cart-quantity input { width:32px; min-height:30px; height:30px; padding:0; border:0; font-weight:600; }
+
+.cart-paused { display:grid; gap:6px; padding:10px 14px; background:var(--cream,#fff8fa); border-radius:14px; color:var(--plum,#3a1526); font-size:14px; line-height:1.45; }
+.cart-paused a { color:var(--rose-deep,#a32a60); font-weight:600; text-underline-offset:3px; justify-self:start; padding:5px 0; }

@@ -128,6 +128,16 @@ export default function MailWriter({ mode, onModeChange, value, onChange, typeOp
     {title && <h2>{title}</h2>}
     <fieldset className="writer-fields" disabled={working}>
       <div className="mail-writer-grid">
+        <div className="writer-mobile-tools">
+          <button type="button" className="admin-btn" onClick={e => {
+            const target = e.currentTarget.closest(".mail-writer-grid").querySelector(".mail-editor-preview");
+            if (target) { target.open = true; target.scrollIntoView({ block: "start" }); }
+          }}>Xem trước</button>
+          <button type="button" className="admin-btn" onClick={() => subjectRef.current?.focus()}>Soạn thư</button>
+          {mode !== "private" && purpose !== "send"
+            ? <button type="button" className="admin-btn primary" disabled={!valid} onClick={() => perform(() => onApply(mode, value), "save")}>Lưu mẫu</button>
+            : <button type="button" className="admin-btn" onClick={e => e.currentTarget.closest(".mail-writer-grid").querySelector(".mail-writer-side").scrollIntoView({block:"start"})}>Gửi thư ↓</button>}
+        </div>
         <div className="mail-writer-main">
           {allowedModes.length > 1 && <div className="admin-field"><label htmlFor={`${fieldId}-writer-mode`}>Loại thư muốn viết</label><select id={`${fieldId}-writer-mode`} className="mail-template-select" value={mode} onChange={(event) => { onModeChange(event.target.value); setNotice(null); }}>{[["welcome_auto", "Thư Đăng Ký"], ["order_auto", "Thư Đơn Hàng"], ["private", "Gửi riêng"]].filter(([key]) => allowedModes.includes(key)).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>}
 
@@ -160,7 +170,7 @@ export default function MailWriter({ mode, onModeChange, value, onChange, typeOp
             {selectedOrder && !lockedOrder && <p>Người nhận của đơn: <strong>{selectedOrder.customer.email || "Chưa có email"}</strong> · {MAIL_STATES[mailState] || "Chưa có lịch sử"}</p>}
           </div>}
 
-          {mode !== "private" && purpose !== "send" && <div className="admin-detail-box">
+          {mode !== "private" && purpose !== "send" && <div className="admin-detail-box writer-save-desktop">
             <h3>Áp dụng tự động</h3>
             <button type="button" className="admin-btn primary" style={{ width: "100%" }} aria-busy={localBusy && busyAction === "save"} disabled={!valid} onClick={() => perform(() => onApply(mode, value), "save")}>Lưu làm thư {mode === "order_auto" ? "đơn hàng" : "đăng ký"} tự động</button>
             <p className="admin-muted" style={{ marginTop: 8 }}>Lưu chỉ áp dụng cho các lần gửi tự động mới.</p>

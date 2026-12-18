@@ -404,17 +404,6 @@ export function Newsletter({
               style={css("input")}
               readOnly={preview || submission.busy}
             />
-            <button
-              type="submit"
-              disabled={!preview && submission.busy}
-              aria-busy={!preview && submission.busy}
-              ref={watchShimmer} className={selectedClass("nlButton")}
-              data-builder-key={preview ? "nlButton" : undefined}
-              onClick={select("nlButton")}
-              style={css("button")}
-            >
-              {submission.busy ? busyLabel : c.newsletterButton || "Đăng ký"}
-            </button>
           </div>
 
           {feedback.note("email")}
@@ -428,6 +417,19 @@ export function Newsletter({
             <span>{c.newsletterConsent ?? "Tôi đồng ý nhận email về sản phẩm và ưu đãi từ ORORA. Có thể hủy đăng ký bất cứ lúc nào."}</span>
           </label>
           {feedback.note("newsletterConsent")}
+          <div className="news-form-row news-form-actions">
+            <button
+              type="submit"
+              disabled={!preview && submission.busy}
+              aria-busy={!preview && submission.busy}
+              ref={watchShimmer} className={selectedClass("nlButton")}
+              data-builder-key={preview ? "nlButton" : undefined}
+              onClick={select("nlButton")}
+              style={css("button")}
+            >
+              {submission.busy ? busyLabel : c.newsletterButton || "Đăng ký"}
+            </button>
+          </div>
         </form>
         {!preview && submission.message && (
           <p role="status" className={`newsletter-result ${submission.ok ? "success" : "error"}`}>{submission.message}</p>

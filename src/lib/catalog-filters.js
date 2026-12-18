@@ -66,7 +66,15 @@ export function catalogVolumes(products) {
     .map(([value, label]) => ({ value, label }))
     .sort((a, b) => a.label.localeCompare(b.label, "vi", { numeric: true }));
 }
-export function filterCatalog(products, value = {}) {
+export function matchesProduct(product, query, categories = []) {
+  const category = categories.find(item => item.id === product.categoryId);
+  const fields = [product.name, product.description, product.id, product.number, product.publicId,
+    product.category, category?.name, product.material, product.keywords, product.ingredients,
+    ...(Array.isArray(product.detailSections) ? product.detailSections : []).filter(section => section?.enabled !== false)
+      .flatMap(section => [section?.title, section?.content])];
+  return normalizeSearch(fields.join(" ")).includes(query);
+}
+export function filterCatalog(products, value = {}, categories = []) {
   const s = catalogFilters(value),
     query = normalizeSearch(s.q),
     min = s.min === "" ? null : Number(s.min),
@@ -76,13 +84,7 @@ export function filterCatalog(products, value = {}) {
     .map((product) => ({ product, prices: productCatalogPrices(product).values }))
     .filter(({ product, prices }) => {
       if (s.category && product.categoryId !== s.category) return false;
-      if (
-        query &&
-        !normalizeSearch(
-          [product.name, product.description, product.id, product.number, product.publicId].join(" "),
-        ).includes(query)
-      )
-        return false;
+      if (query && !matchesProduct(product, query, categories)) return false;
       if (s.volume && !productVolumeOptions(product).some((option) => volumeKey(option.label) === s.volume))
         return false;
       if (s.price === "contact") return prices.length === 0;

@@ -33,25 +33,25 @@ export default function SalesReport({ days, sales }) {
       </div>
     )}
     <h3>Theo sản phẩm</h3>
-    <div className="analytics-data-scroll"><table className="admin-table analytics-table">
+    <div className="analytics-data-scroll" tabIndex={0}><table className="admin-table analytics-table">
       <thead><tr><th>Sản phẩm</th><th className="num">Lượt xem</th><th className="num">Đơn</th><th className="num">SL bán</th><th className="num">Chuyển đổi <small>(đơn/lượt xem)</small></th><th className="num">Doanh thu</th></tr></thead>
       <tbody>{products.length ? products.map((item) => <tr key={item.id}><td>{item.name}</td><td className="num">{num(item.views)}</td><td className="num">{num(item.orders)}</td><td className="num">{num(item.units)}</td><td className="num">{pct(item.conversion)}</td><td className="num">{formatVnd(item.revenue)}</td></tr>) : <tr><td colSpan={6} className="admin-muted">Chưa có đơn hoặc lượt xem sản phẩm trong khoảng này.</td></tr>}</tbody>
     </table></div>
     {variants.length > 0 && <>
       <h3>Theo dung tích / phiên bản</h3>
-      <div className="analytics-data-scroll"><table className="admin-table analytics-table">
+      <div className="analytics-data-scroll" tabIndex={0}><table className="admin-table analytics-table">
         <thead><tr><th>Sản phẩm</th><th>Dung tích</th><th className="num">Đơn</th><th className="num">SL bán</th><th className="num">Doanh thu</th></tr></thead>
         <tbody>{variants.map((item) => <tr key={`${item.id}::${item.optionLabel}`}><td>{item.name}</td><td><span className="admin-badge off">{item.optionLabel}</span></td><td className="num">{num(item.orders)}</td><td className="num">{num(item.units)}</td><td className="num">{formatVnd(item.revenue)}</td></tr>)}</tbody>
       </table></div>
     </>}
     <h3>Nguồn khách</h3>
-    <div className="analytics-data-scroll"><table className="admin-table analytics-table">
+    <div className="analytics-data-scroll" tabIndex={0}><table className="admin-table analytics-table">
       <thead><tr><th>Nguồn</th><th className="num">Đơn</th><th className="num">Đã TT</th><th className="num">Doanh thu</th><th className="num">Tỷ trọng</th><th>Chiến dịch</th></tr></thead>
       <tbody>{sources.length ? sources.map((item) => <tr key={item.source}><td>{item.label}</td><td className="num">{num(item.orders)}</td><td className="num">{num(item.paidOrders)}</td><td className="num">{formatVnd(item.revenue)}</td><td className="num">{pct(item.share)}</td><td>{item.campaigns.join(", ")}</td></tr>) : <tr><td colSpan={6} className="admin-muted">Chưa có đơn trong khoảng này.</td></tr>}</tbody>
     </table></div>
     <p className="admin-muted">Nguồn lấy từ tham số UTM của link quảng cáo (vd. <code>?utm_source=facebook&amp;utm_campaign=tet</code>) hoặc trang giới thiệu. Đơn đặt trước khi có tính năng hiện “Chưa ghi nhận”.</p>
     <h3>Theo mã ưu đãi</h3>
-    <div className="analytics-data-scroll"><table className="admin-table analytics-table">
+    <div className="analytics-data-scroll" tabIndex={0}><table className="admin-table analytics-table">
       <thead><tr><th>Mã</th><th className="num">Đơn</th><th className="num">Đã TT</th><th className="num">Tổng giảm</th><th className="num">Doanh thu</th></tr></thead>
       <tbody>{promotions.length ? promotions.map((item) => <tr key={item.code}><td><code>{item.code}</code></td><td className="num">{num(item.orders)}</td><td className="num">{num(item.paidOrders)}</td><td className="num">{formatVnd(item.discount)}</td><td className="num">{formatVnd(item.revenue)}</td></tr>) : <tr><td colSpan={5} className="admin-muted">Chưa có đơn dùng mã ưu đãi trong khoảng này.</td></tr>}</tbody>
     </table></div>

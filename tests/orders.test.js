@@ -657,3 +657,37 @@ test("checkout defaults closed and stops new orders without losing existing rece
   await home.set({shopLinks:{checkoutEnabled:true,paymentMethods:["cod"]}});
   assert.equal((await call(body())).statusCode,201);
 });
+
+test("a fully discounted order ships without collecting money, but shipping charges remain payable", async () => {
+  for (const fee of [0, 20000]) {
+    const {db, call} = await setup();
+    await db.doc("settings/home").set({
+      shopLinks:{ checkoutEnabled:true, paymentMethods:["cod","bank_transfer"] },
+      shippingSettings:{enabled:true, freeAbove:fee === 0 ? 400000 : 900000, defaultFee:20000},
+    });
+    const staff = admin(db);
+    const rule = {action:"savePromotion", code:"THANKS", active:true, minimum:300000, limit:1, type:"percent", value:100, expires:""};
+    assert.equal((await staff(rule)).statusCode, 200);
+    const input = {...body(), provinceCode:"01", wardCode:"00004", addressDetail:"Số 2 đường ABC",
+      promotionCode:"THANKS", expectedDiscount:500000, paymentMethod:"bank_transfer"};
+    const created = await call(input);
+    assert.equal(created.statusCode, 201);
+    assert.equal(created.body.totalAmount, fee);
+    assert.equal(created.body.paymentStatus, fee ? "unpaid" : "not_required");
+    if (!fee) {
+      assert.equal(created.body.message,"Không cần thanh toán");
+      assert.equal(created.body.payos, undefined);
+      assert.equal((await staff({id:input.requestId,paymentStatus:"paid"})).statusCode,409);
+    }
+    const ship = await staff({id:input.requestId,status:"shipping"});
+    assert.equal(ship.statusCode, fee ? 409 : 200);
+    if (!fee) {
+      const done = await staff({id:input.requestId,status:"completed"});
+      assert.equal(done.statusCode,200);
+      const order = (await db.doc("orders/"+input.requestId).get()).data();
+      assert.equal(order.paymentStatus,"not_required");
+      assert.equal(order.inventory.state,"deducted");
+      assert.equal(order.paidAt,undefined);
+    }
+  }
+});

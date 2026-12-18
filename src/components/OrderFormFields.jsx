@@ -54,12 +54,13 @@ function OrderFormFields({
   error,
   onSubmit,
   preview = false,
+  simulation = false,
   selectedElement,
   onSelect,
 }) {
   const [marketing, setMarketing] = useState(() => {
     // Đồng ý nhận tin phải do khách tự chọn (không tích sẵn); chỉ nhớ lựa chọn khách đã bấm trong phiên.
-    if (preview) return false;
+    if (preview || simulation) return false;
     try {
       return sessionStorage.getItem("orora.checkout.marketing") === "on";
     } catch {
@@ -70,7 +71,7 @@ function OrderFormFields({
   const feedback = useFormFeedback("orderConsent");
   const locale = useLocale();
   const tr = useStorefrontTranslate({ preview });
-  const [initialProfile] = useState(() => readProfile(preview));
+  const [initialProfile] = useState(() => readProfile(preview || simulation));
   const savedProfile = initialProfile.fields;
   const [remember, setRemember] = useState(initialProfile.remember);
   const pendingProfile = useRef(null);
@@ -98,7 +99,7 @@ function OrderFormFields({
     };
   }, [preview]);
   function storeProfile(form, persist, immediate = false) {
-    if (preview || !form) return;
+    if (preview || simulation || !form) return;
     clearTimeout(pendingProfile.current?.timer);
     pendingProfile.current = { form, persist };
     if (immediate) {
@@ -274,7 +275,7 @@ function OrderFormFields({
               </p>
               {!isMulti && !preview && (
                 <span>
-                  {options.find((o) => o.id === variantId)?.label} × {quantity}
+                  {[options.find((o) => o.id === variantId)?.label, "× " + quantity].filter(Boolean).join(" ")}
                 </span>
               )}
               {preview && copy.intro && (
@@ -284,6 +285,7 @@ function OrderFormFields({
               )}
             </div>
           </div>
+          <div className="checkout-price-actions">
           <strong
             {...mark("ofPrice", "checkout-item-price")}
             style={pricePillStyle}
@@ -291,6 +293,17 @@ function OrderFormFields({
           >
             {itemTotal}
           </strong>
+            {!preview && !isMulti && (
+              <button
+                type="button"
+                className="order-retry-btn selection-edit"
+                aria-expanded={editSelection || Boolean(options.length && !variantId)}
+                onClick={() => setEditSelection(!editSelection)}
+              >
+                {label(editSelection ? "selectionDone" : "selectionEdit")}
+              </button>
+            )}
+          </div>
         </div>
         {isMulti ? (
           <details open={preview || undefined}>
@@ -311,16 +324,6 @@ function OrderFormFields({
           </details>
         ) : (
           <>
-            {!preview && (
-              <button
-                type="button"
-                className="order-retry-btn"
-                aria-expanded={editSelection || Boolean(options.length && !variantId)}
-                onClick={() => setEditSelection(!editSelection)}
-              >
-                {label(editSelection ? "selectionDone" : "selectionEdit")}
-              </button>
-            )}
             <div
               hidden={!preview && !editSelection && !(options.length && !variantId)}
               {...mark("ofSelection")}
@@ -441,7 +444,7 @@ function OrderFormFields({
                 {label("cartReminderNotice")}
               </small>
             )}
-            <label className="checkout-remember">
+            {!simulation && <label className="checkout-remember">
               <input
                 type="checkbox"
                 checked={remember}
@@ -451,7 +454,7 @@ function OrderFormFields({
                 }}
               />{" "}
               {tr("Ghi nhớ thông tin trên thiết bị này")}
-            </label>
+            </label>}
             {remember && <small>{tr("Bỏ chọn để xóa thông tin đã ghi nhớ trên thiết bị.")}</small>}
           </div>
         </section>
@@ -743,6 +746,7 @@ function OrderFormFields({
             disabled={preview}
             onChange={(e) => {
               setMarketing(e.target.checked);
+              if (simulation) return;
               try {
                 sessionStorage.setItem("orora.checkout.marketing", e.target.checked ? "on" : "off");
               } catch {

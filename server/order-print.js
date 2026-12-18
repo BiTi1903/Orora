@@ -24,7 +24,7 @@ export async function claimPackingSlips(db, since, uid, now, claimId = randomUUI
       const data = doc.data();
       const eligible = (!data.slipClaimId || (data.slipClaimId === claimId && data.slipClaimedBy === uid)) && !data.slipDispatchedAt && ["new", "confirmed"].includes(data.status)
         && !data.paymentReview && !data.refundedAmount && data.inventory?.state !== "pending_stock"
-        && (data.paymentStatus === "paid" || (data.paymentMethod === "cod" && data.paymentStatus === "unpaid"));
+        && (data.paymentStatus === "paid" || (data.totalAmount === 0 && data.paymentStatus === "not_required") || (data.paymentMethod === "cod" && data.paymentStatus === "unpaid"));
       if (!retry.docs.length) tx.update(doc.ref, { slipReadyAt: null, ...(eligible ? { slipClaimId: claimId, slipClaimedAt: new Date(now), slipClaimedBy: uid } : {}) });
       if (!eligible) continue;
       const { code, trackingCode, createdAt, customer = {}, product, items, quantity, gift,

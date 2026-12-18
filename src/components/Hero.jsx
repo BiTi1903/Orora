@@ -160,7 +160,7 @@ function Hero({
       data-builder-key={preview ? "image" : undefined}
     >
       {imageUrl && <picture style={!classic ? {"--pink-tint":(hs.tintPercent ?? 15)/100, "--hero-mobile-inset": Math.min(10,Math.max(0,hs.mobileImageInset ?? 5))+"%"} : undefined} key={imageKey} className={`hero-media${preview || paintedImage === imageKey ? " is-ready" : ""}`} aria-hidden="true">
-        {imageMobileUrl && <source media="(max-width: 600px)" srcSet={sources.mobileSrcSet || imageMobileUrl} sizes="100vw"/>}
+        {imageMobileUrl && <source media="(max-width: 600px), (max-width: 1024px) and (orientation: portrait)" srcSet={sources.mobileSrcSet || imageMobileUrl} sizes="100vw"/>}
         <img data-mobile-art={!classic && !!imageMobileUrl && hs.mobileImageInset !== 0 || undefined} src={imageUrl} srcSet={sources.desktopSrcSet || undefined} sizes="100vw" alt="" loading="eager" fetchPriority="high" decoding="async" onLoad={revealImage}/>
       </picture>}
 

@@ -1,5 +1,11 @@
+// Only a final, known zero balance can bypass collection. Pending quotes remain payable.
+export function noPaymentDue(order) {
+  return order?.totalAmount === 0 && !order.paymentReview &&
+    order.payos?.exception?.type !== "underpaid" && order.paymentStatus !== "refunded";
+}
+
 export function requiresPrepayment(order) {
-  return (order.paymentMethod === "bank_transfer" || order.payos?.exception?.type === "underpaid") &&
+  return !noPaymentDue(order) && (order.paymentMethod === "bank_transfer" || order.payos?.exception?.type === "underpaid") &&
     order.paymentStatus !== "paid";
 }
 
@@ -13,7 +19,9 @@ export function needsReconciliation(order) {
 }
 
 // Shared by the receipt and order lookup. Unknown payment states must not invite a second transfer.
-export function canRequestTransfer({paymentMethod, paymentStatus = "unpaid", status, paymentReview}) {
+export function canRequestTransfer(order) {
+  if (noPaymentDue(order)) return false;
+  const {paymentMethod, paymentStatus = "unpaid", status, paymentReview} = order;
   return paymentMethod === "bank_transfer" && paymentStatus === "unpaid" &&
     status !== "cancelled" && !paymentReview;
 }

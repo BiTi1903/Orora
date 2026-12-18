@@ -64,6 +64,7 @@ export function packingSlipItems(order) {
 
 // Dòng tiền cho người giao: đơn đã thanh toán thì không thu; COD thu đúng tổng tiền.
 export function packingSlipCollect(order) {
+  if (order?.totalAmount === 0) return { amount: 0, text: "Không thu tiền" };
   if (["paid", "refunded"].includes(order?.paymentStatus)) return { amount: 0, text: "Đã thanh toán — không thu tiền" };
   const total = Number.isFinite(order?.totalAmount) ? order.totalAmount : null;
   if (order?.paymentMethod === "cod") return { amount: total, text: total === null ? "Thu hộ (COD): chưa chốt tổng tiền" : `Thu hộ (COD): ${formatVnd(total)}` };

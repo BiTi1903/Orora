@@ -378,3 +378,6 @@ html[data-orora-layout="pink"] .newsletter {
   .about .reveal:not(.in) .about-highlight,
   .newsletter .reveal:not(.in) .newsletter-title em { font-style: normal !important; }
 }
+
+.news-form .news-form-actions { justify-content: center; }
+.news-form .news-form-actions button { min-width: min(100%, 210px); }

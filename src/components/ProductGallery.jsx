@@ -83,7 +83,12 @@ export default function ProductGallery({
   };
   const stepMainImage = (delta) => {
     if (allImages.length <= 1) return;
-    setActiveImageIndex((current) => (current + delta + allImages.length) % allImages.length);
+    const next = (safeIndex + delta + allImages.length) % allImages.length;
+    setActiveImageIndex(next);
+    const target = thumbPool.indexOf(allImages[next]);
+    if (target < 0) setThumbStart(0);
+    else if (thumbPool.length > 2 && !visibleThumbs.includes(allImages[next]))
+      setThumbStart(delta > 0 ? Math.max(0, target - 1) : target);
   };
 
   // Layout từ Visual Builder — ngang/margin/padding cả khối; dọc chỉ khung ảnh chính
@@ -179,10 +184,8 @@ export default function ProductGallery({
   })();
 
   const canSlideThumbs = thumbPool.length > 2;
-  const singleTarget = thumbPool.length === 1 ? allImages[(safeIndex + 1) % allImages.length] : null;
-  const pairIndex = thumbPool.indexOf(displaySrc);
-  const prevThumb = canSlideThumbs ? thumbPool[(thumbStart - 1 + thumbPool.length) % thumbPool.length] : thumbPool.length === 2 ? thumbPool[pairIndex === 1 ? 0 : 1] : singleTarget;
-  const nextThumb = canSlideThumbs ? thumbPool[(thumbStart + 2) % thumbPool.length] : thumbPool.length === 2 ? thumbPool[pairIndex === 0 ? 1 : 0] : singleTarget;
+  const prevThumb = allImages[(safeIndex - 1 + allImages.length) % allImages.length];
+  const nextThumb = allImages[(safeIndex + 1) % allImages.length];
   const goThumbPrev = () => {
     if (!canSlideThumbs) return;
     setThumbStart((s) => (s - 1 + thumbPool.length) % thumbPool.length);
@@ -368,8 +371,7 @@ export default function ProductGallery({
               aria-label={tr("Ảnh phụ trước")}
               onClick={(e) => {
                 e.stopPropagation();
-                promoteToMain(prevThumb, false);
-                goThumbPrev();
+                stepMainImage(-1);
               }}
             >
               <img src={cdnSrc(prevThumb, THUMB)} alt="" draggable={false} />
@@ -420,8 +422,7 @@ export default function ProductGallery({
               aria-label={tr("Ảnh phụ sau")}
               onClick={(e) => {
                 e.stopPropagation();
-                promoteToMain(nextThumb, false);
-                goThumbNext();
+                stepMainImage(1);
               }}
             >
               <img src={cdnSrc(nextThumb, THUMB)} alt="" draggable={false} />
